@@ -3,6 +3,7 @@ import { resolve } from 'path';
 import { defineConfig } from 'electron-vite';
 import { defaultClientConditions, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { russianCopy } from './scripts/russian-copy.mjs';
 
 // Our own workspace packages must be bundled into the main and preload output,
 // never left as runtime requires. They are ESM-only (`"type": "module"` with an
@@ -35,7 +36,7 @@ function recordBundledPackages(section: string): Plugin {
 
 export default defineConfig({
   main: {
-    plugins: [recordBundledPackages('main')],
+    plugins: [russianCopy(__dirname, true), recordBundledPackages('main')],
     build: {
       // Keep ws bundled as before; native optional helpers remain external below.
       externalizeDeps: { exclude: [...workspacePackages, 'ws'] },
@@ -87,7 +88,7 @@ export default defineConfig({
         input: { index: resolve(__dirname, 'src/renderer/index.html') },
       },
     },
-    plugins: [react(), recordBundledPackages('renderer'), {
+    plugins: [react(), russianCopy(__dirname), recordBundledPackages('renderer'), {
       name: 'preserve-elk-bundle',
       apply: 'build',
       enforce: 'post',

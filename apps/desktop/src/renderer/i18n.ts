@@ -1,22 +1,8 @@
+import { rememberLocale } from './russian.js';
 import { useStore } from './store.js';
 
-/** Languages we ship UI translations for. */
-export const LANGUAGES = [
-  { code: 'en', label: 'English', badge: 'EN' },
-  { code: 'es', label: 'Español', badge: 'ES' },
-  { code: 'fr', label: 'Français', badge: 'FR' },
-  { code: 'de', label: 'Deutsch', badge: 'DE' },
-  { code: 'pt', label: 'Português', badge: 'PT' },
-  { code: 'ja', label: '日本語', badge: 'あ' },
-  { code: 'zh', label: '简体中文', badge: '中' },
-] as const;
-
-export type Language = typeof LANGUAGES[number]['code'];
-const languageCodes: ReadonlySet<string> = new Set(LANGUAGES.map(({ code }) => code));
-export const isLanguage = (value: string): value is Language => languageCodes.has(value);
-
-// An empty string survives the settings JSON transport and means follow the system.
-export const languagePatch = (value: Language | '') => ({ language: value });
+import { isLanguage, resolveLang, type Language } from './locale.js';
+export * from './locale.js';
 
 // English defines the keys each shipped locale must provide.
 export const en = {
@@ -394,29 +380,60 @@ const zh: Dict = {
   'theme.system': '系统',
 };
 
-const DICTS: Record<Language, Dict> = { en, es, fr, de, pt, ja, zh };
+const ru: Dict = {
+  'settings.languageAndHelp': "Язык и справка",
+  'settings.showTips': "Показывать подсказки",
+  'settings.setupWizard': "Мастер настройки",
+  'settings.setupWizardHint': "Повторить знакомство с приложением.",
+  'settings.replaySetup': "Пройти заново",
+  'settings.general': "Основные",
+  'nav.breadcrumb': "Навигация",
+  'nav.command': "Агенты",
+  'nav.artifacts': "Библиотека",
+  'nav.design': "Дизайн",
+  'nav.skills': "Навыки",
+  'nav.training': "Обучение",
+  'nav.workflows': "Автоматизация",
+  'nav.models': "Модели",
+  'nav.modelserver': "Сервер моделей",
+  'nav.connectors': "Коннекторы",
+  'nav.plugins': "Плагины",
+  'nav.git': "Git",
+  'nav.memory': "Память",
+  'nav.code': "Код",
+  'nav.more': "Ещё",
+  'nav.fleet': "Устройства",
+  'nav.settings': "Настройки",
+  'nav.feedback': "Отправить отзыв",
+  'settings.title': "Настройки",
+  'settings.appearance': "Внешний вид",
+  'settings.theme': "Тема",
+  'settings.accent': "Основной цвет",
+  'settings.accent2': "Дополнительный цвет",
+  'settings.themeAuto': "Авто",
+  'settings.themeLight': "Светлая",
+  'settings.themeDark': "Тёмная",
+  'settings.customColors': "Свои цвета",
+  'settings.customColorsHint': "Настройте основной цвет и градиент на цветовом круге.",
+  'settings.customColorsOn': "Поверх этой темы применяется выбранный Вами цвет.",
+  'settings.systemPicker': "Системная палитра",
+  'settings.resetColors': "Вернуть цвета темы",
+  'settings.mascot': "Показывать талисман Nekko",
+  'settings.language': "Язык",
+  'settings.languageHint': "Выберите язык интерфейса. По умолчанию используется язык системы.",
+  'settings.systemDefault': "Как в системе",
+  'settings.updates': "Обновления",
+  'settings.checkAuto': "Автоматически проверять обновления",
+  'settings.checkNow': "Проверить сейчас",
+  'settings.sandbox': "Песочница",
+  'settings.chatModes': "Режимы чата",
+  'settings.guardrails': "Ограничения",
+  'theme.light': "светлая",
+  'theme.dark': "тёмная",
+  'theme.system': "системная",
+};
 
-function preferredLanguages(): readonly string[] {
-  const native = typeof window === 'undefined' ? undefined : window.nekkoChrome?.systemLanguages;
-  if (native?.length) return native;
-  return typeof navigator === 'undefined' ? [] : [...(navigator.languages ?? []), navigator.language];
-}
-
-export function supportedLanguage(tag?: string): Language | undefined {
-  const base = tag?.trim().toLowerCase().split(/[-_]/)[0];
-  return base && isLanguage(base) ? base : undefined;
-}
-
-/** An explicit choice wins, then the first supported computer language, then English. */
-export function resolveLang(setting?: string, preferences = preferredLanguages()): Language {
-  const explicit = supportedLanguage(setting);
-  if (explicit) return explicit;
-  for (const preference of preferences) {
-    const system = supportedLanguage(preference);
-    if (system) return system;
-  }
-  return 'en';
-}
+const DICTS: Record<Language, Dict> = { en, es, fr, de, pt, ja, zh, ru };
 
 export function useLanguage(): Language {
   return resolveLang(useStore((s) => s.settings?.language));
@@ -429,7 +446,11 @@ export function syncDocumentLanguage() {
   };
   apply(useStore.getState().settings?.language);
   return useStore.subscribe((state, prev) => {
-    if (state.settings?.language !== prev.settings?.language) apply(state.settings?.language);
+    if (state.settings && (!prev.settings || state.settings.language !== prev.settings.language)) {
+      apply(state.settings.language);
+      // Only the legacy screens with module-level copy need a fresh renderer.
+      if (rememberLocale(state.settings.language ?? '')) location.reload();
+    }
   });
 }
 

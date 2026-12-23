@@ -1,0 +1,306 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: FeraVolt <2546305+feravolt@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 00:14:39 +0600
+Subject: [PATCH] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
+ packed restore
+
+
+diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
+index 3c74042fb..802c0c828 100644
+--- a/engine/src/poly/engine.cpp
++++ b/engine/src/poly/engine.cpp
+@@ -4793,13 +4793,13 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+     // Clover is a qwen35moe model trained to also guess a block of tokens at once (Qwen35)
+     const bool qwen35 = name == "qwen35moe" || name == "clover_moe";
+     const bool qwen4 = name == "qwen4exp";
+-    if (o.kv_format == KvFmt::kIq4Nl) {
++    if (hip_packed_kv(o.kv_format)) {
+ #ifdef STRATA_USE_HIP
+         if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv || o.auto_kv ||
+             (!o.draft_model.empty() && !Engine::external_drafter(o.draft_model)) || !o.dmtp_dir.empty() || o.spec_auto || !o.layer_split.empty())
+-            throw std::runtime_error("--kv iq4_nl requires Qwen4, MTP, DFlash2 or --no-draft, one HIP device, one sequence and resident KV");
++            throw std::runtime_error("--kv iq4_nl/tq4 requires Qwen4, MTP, DFlash2 or --no-draft, one HIP device, one sequence and resident KV");
+ #else
+-        throw std::runtime_error("--kv iq4_nl requires HIP");
++        throw std::runtime_error("--kv iq4_nl/tq4 requires HIP");
+ #endif
+     }
+     if (!o.ple_gguf.empty() && !qwen4)
+@@ -9542,7 +9542,7 @@ void Engine::load(const Options& o) {
+                     // The bundled profile counts a single pass. Like the Titus loop branch,
+                     // rank each repeated layer by expected visits per generated token.
+                     // Never reweight a user's recorded profile or the live usage counters.
+-                    if (!opt_.loop_adapter.empty() && opt_.kv_format == KvFmt::kIq4Nl) {
++                    if (!opt_.loop_adapter.empty() && hip_packed_kv(opt_.kv_format)) {
+                         const auto cfg = load_qwen4_loop_config(opt_.loop_adapter);
+                         const int passes = opt_.loop_passes > 0 ? opt_.loop_passes : cfg.num_passes;
+                         const char* factor = std::getenv("STRATA_Q4_LOOP_EXPERT_WEIGHT");
+diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
+index 9a70bf5b8..63c8c4e58 100644
+--- a/engine/src/poly/engine.hpp
++++ b/engine/src/poly/engine.hpp
+@@ -86,7 +86,8 @@ struct KvFull : std::runtime_error {
+ /// geometry before allocation on Metal; other backends default to fp16.  q4_0 is 4-bit block_q4_0.  fp8 is Inkling
+ /// 2's: E4M3 codes and a float scale a head and row.  nvfp4 is Qwen4's native unrotated NVFP4-G16 (E2M1 4-bit values
+ /// + per-16 UE4M3 scales, 576 B/cell, SM80+ CUDA).
+-enum class KvFmt { kAuto = -1, kFp16 = 0, kQ8_0 = 1, kInt8 = 2, kInt8K = 3, kQ4_0 = 4, kFp8 = 5, kNvfp4 = 6, kIq4Nl = 7 };
++enum class KvFmt { kAuto = -1, kFp16 = 0, kQ8_0 = 1, kInt8 = 2, kInt8K = 3, kQ4_0 = 4, kFp8 = 5, kNvfp4 = 6, kIq4Nl = 7, kTurbo4 = 8 };
++inline bool hip_packed_kv(KvFmt fmt) { return fmt == KvFmt::kIq4Nl || fmt == KvFmt::kTurbo4; }
+ 
+ /// Recurrent rollback snapshot precision (opt-in via --snap-dtype).
+ enum class SnapDtype : uint8_t { kF32 = 0, kFP16 = 1, kBF16 = 2 };
+@@ -99,6 +100,7 @@ inline const char* kv_fmt_name(KvFmt fmt) noexcept {
+         case KvFmt::kQ8_0: return "q8_0";
+         case KvFmt::kQ4_0: return "q4_0";
+         case KvFmt::kIq4Nl: return "iq4_nl";
++        case KvFmt::kTurbo4: return "tq4";
+         case KvFmt::kFp8: return "fp8";
+         case KvFmt::kInt8: return "int8";
+         case KvFmt::kInt8K: return "int8k";
+diff --git a/engine/src/poly/hip_iq4_nl_kv.hpp b/engine/src/poly/hip_iq4_nl_kv.hpp
+index 92027371f..c1466cc58 100644
+--- a/engine/src/poly/hip_iq4_nl_kv.hpp
++++ b/engine/src/poly/hip_iq4_nl_kv.hpp
+@@ -10,4 +10,7 @@ namespace strata::poly {
+ void hip_iq4_nl_kv(const float* src, block_q4_0* packed, int8_t* codes, uint16_t* scales,
+                    int width, int rows, int64_t pos, const long long* at, void* stream);
+ 
++void hip_turbo_kv(const float* src, block_q4_0* packed, int8_t* codes, uint16_t* scales,
++                  int width, int rows, int64_t pos, const long long* at, void* stream);
++
+ }  // namespace strata::poly
+diff --git a/engine/src/poly/hip_iq4_nl_kv_test.cu b/engine/src/poly/hip_iq4_nl_kv_test.cu
+index a01f9f20e..4544d0aea 100644
+--- a/engine/src/poly/hip_iq4_nl_kv_test.cu
++++ b/engine/src/poly/hip_iq4_nl_kv_test.cu
+@@ -1,5 +1,6 @@
+ // Compare packed KV and expanded attention inputs with a scalar search.
+ #include "hip_iq4_nl_kv.cuh"
++#include "hip_turbo_kv.cuh"
+ #include <cmath>
+ #include <cstdio>
+ #include <vector>
+@@ -66,6 +67,29 @@ int main() {
+                 return 2;
+         }
+     }
++    std::vector<int8_t> original(n);
++    std::vector<uint16_t> steps(n / 32);
++    for (int mode = 0; mode < 3; ++mode) {
++        check(hipMemset(codes, 0x7f, n + width));
++        check(hipMemset(scales, 0, (n / 32 + pad) * sizeof(uint16_t)));
++        hip_turbo_kv(mode == 2 ? nullptr : input, packed, codes, scales, width, rows,
++                     mode == 1 ? 0 : pos, mode == 1 ? at : nullptr, nullptr);
++        check(hipDeviceSynchronize());
++        std::vector<int8_t> c(n);
++        std::vector<uint16_t> s(n / 32);
++        check(hipMemcpy(c.data(), codes + width, n, hipMemcpyDeviceToHost));
++        check(hipMemcpy(s.data(), scales + pad, s.size() * 2, hipMemcpyDeviceToHost));
++        if (!mode) { original = c; steps = s; }
++        if (original != c || steps != s || s[0] != 0) return 3;
++        double err = 0, power = 0;
++        for (int i = 0; i < n; ++i) {
++            const double delta = float(__ushort_as_half(s[i/32])) * c[i] - x[i];
++            err += delta * delta;
++            power += x[i] * x[i];
++        }
++        if (!(err / power < .02)) return 4;
++        std::printf("TurboQuant-MSE KV: mode %d, relative squared error %.6f\n", mode, err / power);
++    }
+     check(hipFree(at)); check(hipFree(input)); check(hipFree(packed)); check(hipFree(codes)); check(hipFree(scales));
+     std::printf("IQ4_NL KV: %d values, host and device offsets and packed restore OK\n", n);
+ }
+diff --git a/engine/src/poly/hip_turbo_kv.cuh b/engine/src/poly/hip_turbo_kv.cuh
+new file mode 100644
+index 000000000..a1e91acef
+--- /dev/null
++++ b/engine/src/poly/hip_turbo_kv.cuh
+@@ -0,0 +1,84 @@
++#pragma once
++#include "hip_iq4_nl_kv.hpp"
++#include <hip/hip_runtime.h>
++#include <hip/hip_fp16.h>
++#include <stdexcept>
++
++namespace strata::poly {
++namespace {
++
++// Block TurboQuant-MSE. One wave32 per block, sign-randomized Walsh-Hadamard
++// rotation. Positive Lloyd-Max centroids for the marginal on S^31 scaled
++// by sqrt(32), density proportional to (1 - x*x / 32)^14.5. Negative half
++// by symmetry. The packed block keeps 32 nibbles and a half L2 norm.
++// As with IQ4_NL, expand once on write/restore for the Qwen4 attention path.
++__device__ __constant__ float tq_levels[8] = {
++    .12631356f, .38140889f, .64429319f, .92161177f,
++    1.22295539f, 1.56448431f, 1.97947202f, 2.56497722f
++};
++
++__device__ float tq_hadamard(float x, int lane) {
++#pragma unroll
++    for (int bit = 1; bit < 32; bit <<= 1) {
++        const float y = __shfl_xor(x, bit, 32);
++        x = lane & bit ? y - x : x + y;
++    }
++    return x;
++}
++
++template<bool encode>
++__global__ void tq_rows(const float* src, block_q4_0* packed, int8_t* codes, uint16_t* scales,
++                        int blocks, int total, int64_t pos, const long long* at) {
++    const int t = blockIdx.x * blockDim.x + threadIdx.x;
++    const int i = t >> 5, lane = t & 31;
++    if (i >= total) return;
++    const size_t dst = size_t(at ? *at : pos) * blocks + i;
++    block_q4_0& b = packed[dst];
++    // Derive signs from the column, independent of token position, chunking and restore.
++    unsigned seed = 0x9e3779b9u * (1u + unsigned(i % blocks));
++    seed = (seed ^ (seed >> 16)) * 0x7feb352du;
++    seed = (seed ^ (seed >> 15)) * 0x846ca68bu;
++    const float sign = ((seed ^ (seed >> 16)) >> lane) & 1u ? -1.f : 1.f;
++    int q;
++    float norm;
++    if constexpr (encode) {
++        const float x = src[t];
++        float ss = x * x;
++#pragma unroll
++        for (int bit = 1; bit < 32; bit <<= 1) ss += __shfl_xor(ss, bit, 32);
++        norm = sqrtf(ss);
++        const float y = tq_hadamard(x * sign, lane) / (norm > 0.f ? norm : 1.f);
++        const float a = fabsf(y);
++        const int k = (a > .25386122f) + (a > .51285104f) + (a > .78295248f)
++                    + (a > 1.07228358f) + (a > 1.39371985f) + (a > 1.77197817f) + (a > 2.27222462f);
++        q = k | (y < 0.f ? 8 : 0);
++        const int hi = __shfl_xor(q, 16, 32);
++        if (lane < 16) b.qs[lane] = uint8_t(q | (hi << 4));
++        const auto saved = __half_as_ushort(__float2half(norm));
++        if (!lane) b.d = saved;
++        norm = __half2float(__ushort_as_half(saved));
++    } else {
++        q = (b.qs[lane & 15] >> (lane < 16 ? 0 : 4)) & 15;
++        norm = __half2float(__ushort_as_half(b.d));
++    }
++    const float x = tq_hadamard((q & 8 ? -1.f : 1.f) * tq_levels[q & 7], lane) * sign;
++    float peak = fabsf(x);
++#pragma unroll
++    for (int bit = 1; bit < 32; bit <<= 1) peak = fmaxf(peak, __shfl_xor(peak, bit, 32));
++    if (!lane) scales[dst] = __half_as_ushort(__float2half(norm * peak / (32.f * 127.f)));
++    codes[dst * 32 + lane] = norm > 0.f && peak > 0.f ? int8_t(rintf(127.f * x / peak)) : 0;
++}
++} // namespace
++
++void hip_turbo_kv(const float* src, block_q4_0* packed, int8_t* codes, uint16_t* scales,
++                  int width, int rows, int64_t pos, const long long* at, void* stream) {
++    if (width <= 0 || width % 32) throw std::invalid_argument("tq4 KV requires whole 32-value blocks");
++    if (rows <= 0) return;
++    const int blocks = width / 32, total = blocks * rows;
++    const auto s = reinterpret_cast<hipStream_t>(stream);
++    if (src)
++        tq_rows<true><<<(total+3)/4, 128, 0, s>>>(src, packed, codes, scales, blocks, total, pos, at);
++    else
++        tq_rows<false><<<(total+3)/4, 128, 0, s>>>(nullptr, packed, codes, scales, blocks, total, pos, at);
++}
++} // namespace strata::poly
+diff --git a/engine/src/poly/kernels.cu b/engine/src/poly/kernels.cu
+index f5d584400..d67f80729 100644
+--- a/engine/src/poly/kernels.cu
++++ b/engine/src/poly/kernels.cu
+@@ -19,6 +19,7 @@
+ #include "hip_split_attend.cuh"
+ #include "hip_value_split.cuh"
+ #include "hip_iq4_nl_kv.cuh"
++#include "hip_turbo_kv.cuh"
+ #endif
+ 
+ #include <algorithm>
+diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
+index edcd62e15..0550cb14f 100644
+--- a/engine/src/poly/main.cpp
++++ b/engine/src/poly/main.cpp
+@@ -7071,6 +7071,7 @@ void usage() {
+                  "                         (default 0 = off)\n"
+                  "  --no-draft             do not run the block that guesses ahead\n"
+ #if defined(STRATA_USE_HIP)
++                 "  --kv tq4               TurboQuant-MSE, 4-bit blocks with the same limits as iq4_nl\n"
+                  "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, MTP, DFlash2 or --no-draft\n"
+ #endif
+                  "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
+@@ -8339,6 +8340,7 @@ int main(int argc, char** argv) {
+             else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
+             else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
+             else if (fmt == "iq4_nl") o.kv_format = KvFmt::kIq4Nl;
++            else if (fmt == "tq4") o.kv_format = KvFmt::kTurbo4;
+             else if (fmt == "int8") o.kv_format = KvFmt::kInt8;
+             else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
+             else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
+@@ -8346,7 +8348,7 @@ int main(int argc, char** argv) {
+             else {
+                 std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, "
+ #ifdef STRATA_USE_HIP
+-                                     "iq4_nl, "
++                                     "iq4_nl, tq4, "
+ #endif
+                                      "nvfp4, int8, int8k or fp8)\n",
+                              fmt.c_str());
+diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
+index 91c237277..635266e39 100644
+--- a/engine/src/poly/qwen4.cpp
++++ b/engine/src/poly/qwen4.cpp
+@@ -3793,7 +3793,7 @@ void Qwen4::on_loaded() {
+     q4_qsa_v3_warmup(device_);
+ #endif
+     // The segmented batch kernel has no IQ4_NL encoder. Use the resident single-sequence path.
+-    if (opt_.kv_format != KvFmt::kIq4Nl && !basinkv_on() && kv_ring() == 0 &&
++    if (!hip_packed_kv(opt_.kv_format) && !basinkv_on() && kv_ring() == 0 &&
+         n_attn_slots_ > 0 && sequences() > 0 && sequences() <= 255) {
+         const int n_seq = sequences();
+         std::vector<QsaSegSlot> h_slots((size_t) n_attn_slots_ * (size_t) n_seq);
+@@ -4689,9 +4689,9 @@ void Qwen4::attn_store(Block& B, CacheSlot& S, int64_t pos, int n, bool kv_proj_
+     }
+     const int kv_stride = n_kv_ * head_dim_;
+ #ifdef STRATA_USE_HIP
+-    if (opt_.kv_format == KvFmt::kIq4Nl) {
+-        hip_iq4_nl_kv(k_, S.k_q4, S.k_codes, S.k_scales, kv_stride, n, pos, at, st_);
+-        hip_iq4_nl_kv(v_, S.v_q4, S.v_codes, S.v_scales, kv_stride, n, pos, at, st_);
++    if (hip_packed_kv(opt_.kv_format)) {
++        (opt_.kv_format == KvFmt::kTurbo4 ? hip_turbo_kv : hip_iq4_nl_kv)(k_, S.k_q4, S.k_codes, S.k_scales, kv_stride, n, pos, at, st_);
++        (opt_.kv_format == KvFmt::kTurbo4 ? hip_turbo_kv : hip_iq4_nl_kv)(v_, S.v_q4, S.v_codes, S.v_scales, kv_stride, n, pos, at, st_);
+         return;
+     }
+ #endif
+@@ -6752,9 +6752,9 @@ void Qwen4::attn_rows(Block& B, CacheSlot& S, int, int n, bool store_only) {
+             block_q4_0* vb = (block_q4_0*) seq_buf(r.seq, S.v_q4);
+ #ifdef STRATA_USE_HIP
+             // A verified MTP span can have non-contiguous destination rows.
+-            if (opt_.kv_format == KvFmt::kIq4Nl) {
+-                hip_iq4_nl_kv(k_ + (size_t) i * kv, kb, (int8_t*) kq.codes, (uint16_t*) kq.scales, (int) kv, m, 0, ai, st_);
+-                hip_iq4_nl_kv(v_ + (size_t) i * kv, vb, (int8_t*) vq.codes, (uint16_t*) vq.scales, (int) kv, m, 0, ai, st_);
++            if (hip_packed_kv(opt_.kv_format)) {
++                (opt_.kv_format == KvFmt::kTurbo4 ? hip_turbo_kv : hip_iq4_nl_kv)(k_ + (size_t) i * kv, kb, (int8_t*) kq.codes, (uint16_t*) kq.scales, (int) kv, m, 0, ai, st_);
++                (opt_.kv_format == KvFmt::kTurbo4 ? hip_turbo_kv : hip_iq4_nl_kv)(v_ + (size_t) i * kv, vb, (int8_t*) vq.codes, (uint16_t*) vq.scales, (int) kv, m, 0, ai, st_);
+             } else
+ #endif
+             {
+@@ -10567,8 +10567,8 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
+         const size_t sk = (size_t) (first - from) * q4_row, all = (size_t) count * q4_row;
+         const auto unpack = [&](block_q4_0* packed, int8_t* codes, uint16_t* scales) {
+ #ifdef STRATA_USE_HIP
+-            if (opt_.kv_format == KvFmt::kIq4Nl) {
+-                hip_iq4_nl_kv(nullptr, packed, codes, scales, kv_stride, (int) n, first, nullptr, st_);
++            if (hip_packed_kv(opt_.kv_format)) {
++                (opt_.kv_format == KvFmt::kTurbo4 ? hip_turbo_kv : hip_iq4_nl_kv)(nullptr, packed, codes, scales, kv_stride, (int) n, first, nullptr, st_);
+                 return;
+             }
+ #endif
+diff --git a/engine/src/poly/qwen4.hpp b/engine/src/poly/qwen4.hpp
+index 38d201186..aa89d7fa7 100644
+--- a/engine/src/poly/qwen4.hpp
++++ b/engine/src/poly/qwen4.hpp
+@@ -474,7 +474,7 @@ private:
+         const int r = kv_ring();
+         return r > 0 ? (r < kKvStageRows ? r : kKvStageRows) : 0;
+     }
+-    bool packed4_kv() const { return opt_.kv_format == KvFmt::kQ4_0 || opt_.kv_format == KvFmt::kIq4Nl; }
++    bool packed4_kv() const { return opt_.kv_format == KvFmt::kQ4_0 || hip_packed_kv(opt_.kv_format); }
+     bool codes_read() const { return opt_.kv_format == KvFmt::kQ8_0 || packed4_kv(); }
+     int qsa_top_blocks(int idx_block) const { return idx_block > 0 ? idx_top_k_ / idx_block : 0; }
+     int qsa_dense_limit(int idx_block) const { return idx_block > 0 ? (qsa_top_blocks(idx_block) + 1) * idx_block - 1 : 0; }

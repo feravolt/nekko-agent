@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import { terminalPresentation, terminalPrUrl } from './terminalActivity.js';
 import { ComputerChip, useComputerOf } from './ComputerChip.js';
 import { syncedComputer, syncedHomes } from '../syncedComputers.js';
@@ -365,7 +366,7 @@ function WorkspaceCardImpl({
         ? shortModelName(resolvedClaudeCodeModel)
         : session.modelId
           ? shortModelName(session.modelId, modelInfo?.name)
-          : 'No model yet'
+          : russian ? 'Модель ещё не выбрана' : 'No model yet'
     : terminal
       ? terminal.shell.split(/[\\/]/).pop() || terminal.shell
       : 'Shell';
@@ -438,7 +439,7 @@ function WorkspaceCardImpl({
         {renaming && onRename
           ? <RenameField title={title} onDone={onRename} />
           : <span className={`min-w-0 flex-1 truncate text-xs leading-[18px] text-ink ${needsReview ? 'font-bold' : done ? 'font-normal' : 'font-semibold'}`}>
-            {cut?.shown ?? title}
+            {russian && draft && title === 'New chat' ? 'Новый чат' : cut?.shown ?? title}
           </span>}
         {/* A title-only card has no room for both: its PR says more than the time. */}
         {showUpdated && lastReply && !(showPullRequests && prLine === 'title' && prs.length > 0) && (

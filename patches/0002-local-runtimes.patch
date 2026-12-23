@@ -1,0 +1,671 @@
+diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8853d2aea697cc5629dec8be60a5d19dfc10bf89
+--- /dev/null
++++ b/apps/desktop/atomic/launch.py
+@@ -0,0 +1,102 @@
++"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
++import argparse
++import json
++import os
++from pathlib import Path
++import sys
++import tempfile
++
++ROOT = Path(__file__).resolve().parent
++TERMINAL = ROOT / "terminal"
++SWIFT = "swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf"
++
++
++def configure(model, name, context, draft, kv, loop, work):
++    swift = model.name.lower() == SWIFT
++    worker = ROOT / "bin" / "strata-poly.exe"
++    args = ["--serve", "--model", str(model), "--max-context", str(context),
++            "--threads", "8", "--lookup", "0", "--kv", kv,
++            "--vram-reserve-mib", "660"]
++    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0"}
++    if not swift:
++        draft, loop = "none", False
++    if draft == "none":
++        args += ["--no-draft", "--window", "1"]
++    else:
++        if draft == "mtp":
++            args += ["--qwen4-mtp", "--window", "3"]
++        else:
++            args += ["--qwen4-dflash2", str(model.parent), "--window", "8"]
++            env.update(STRATA_POLY_DF2_QUANT="q4_0", STRATA_POLY_DF2_CB_Q4="1")
++            if draft == "hybrid":
++                args += ["--hybridspec"]
++        vocab = model.with_name("draft-vocab-cyrillic.bin")
++        if not vocab.is_file():
++            raise FileNotFoundError(vocab)
++        args += ["--draft-vocab-file", str(vocab)]
++    if loop:
++        adapter = model.parent / "default_t2"
++        if not adapter.exists():
++            adapter = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "adapters" / "default_t2"
++        if not (adapter / "loop_adapter_mlx.safetensors").is_file():
++            raise FileNotFoundError(adapter)
++        args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
++    if swift:
++        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1"]
++        env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
++                   STRATA_HIP_IQ3S_CACHE="1", STRATA_QWEN4_BELL="1", STRATA_POLY_BELL_MULTI="1")
++    config = dict(exe=str(worker), args=args, cwd=str(ROOT / "bin"),
++                  tokenizer=str(work / "tokenizer"), model_name=name, env=env)
++    mmproj = model.with_name("mmproj-Qwen4-35B-A3B-Q8_0.gguf")
++    if swift and mmproj.is_file():
++        config["vision"] = dict(exe=str(worker.with_name("strata-vision.exe")), model=str(model),
++                                mmproj=str(mmproj), gpu=False, elastic=True, threads=8)
++    return config
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--model", type=Path, required=True)
++    ap.add_argument("--name", required=True)
++    ap.add_argument("--port", type=int, required=True)
++    ap.add_argument("--context", type=int, default=131072)
++    ap.add_argument("--draft", choices=["mtp", "dflash2", "hybrid", "none"], default="mtp")
++    ap.add_argument("--kv", choices=["q8_0", "iq4_nl", "tq4"], default="q8_0")
++    ap.add_argument("--no-loop", action="store_true")
++    a = ap.parse_args()
++    if not a.model.is_absolute() or not a.model.is_file() or a.model.suffix.lower() != ".gguf":
++        ap.error("Atomic needs an absolute path to a local GGUF")
++    sys.path[:0] = [str(TERMINAL), str(TERMINAL / "tools"), str(ROOT / "packages")]
++    from serve import server
++    import strata_tokenizer
++    # The supervisor may terminate us without Python cleanup. Reuse only complete,
++    # immutable tokenizer exports. Keep all writable state out of the app folder.
++    import hashlib
++    model = a.model
++    stat = model.stat()
++    key = hashlib.sha256(f"{model}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()
++    cache = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "tokenizers"
++    cache.mkdir(exist_ok=True, parents=True)
++    work = cache / key
++    if not work.exists():
++        with tempfile.TemporaryDirectory(dir=cache) as tmp:
++            export = Path(tmp) / "export"
++            strata_tokenizer.extract(model, export)
++            try:
++                export.rename(work)
++            except FileExistsError:
++                pass
++    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work)
++    # Keep the worker config local, unique to the port and free of credentials.
++    conf = work / f"run-{a.port}.json"
++    conf.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
++    os.chdir(work)
++    try:
++        return server._main(["--engine", "strata", "--config", str(conf), "--port", str(a.port),
++                             "--host", "127.0.0.1", "--offline", "--no-batch-telemetry"])
++    finally:
++        conf.unlink(missing_ok=True)
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/apps/desktop/electron-builder.yml b/apps/desktop/electron-builder.yml
+index 782f66963e4cc6653800dcd1ade9998a91efa058..615aaaeb2678032b5d8c6daf3f06d70768721f7d 100644
+--- a/apps/desktop/electron-builder.yml
++++ b/apps/desktop/electron-builder.yml
+@@ -42,7 +42,7 @@ protocols:
+       - nekko-agent
+ publish:
+   provider: github
+-  owner: nekko-labs
++  owner: feravolt
+   repo: nekko-agent
+ win:
+   target:
+diff --git a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx b/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
+index 3398392b8cc67ef294222d854038485b476a30c6..ad24ea4686a90802ff5448c688356a0541335e55 100644
+--- a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
++++ b/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
+@@ -1,3 +1,4 @@
++import { engineText } from '../../russian.js';
+ import { useDownloadAction } from './useDownloadAction.js';
+ import { EngineUpdateStatus } from './EngineUpdateStatus.js';
+ import { useState } from 'react';
+@@ -75,7 +76,7 @@ export function EngineInstallCard({
+               ))}
+             </select>
+             <p className="mt-1 text-xs text-ink-faint">
+-              {install.available.find((b) => b.id === buildId)?.requires ?? install.recommended.requires}
++              {engineText(install.available.find((b) => b.id === buildId)?.requires ?? install.recommended.requires)}
+             </p>
+           </div>
+ 
+diff --git a/apps/desktop/src/renderer/components/engine/Engines.tsx b/apps/desktop/src/renderer/components/engine/Engines.tsx
+index f25ba6c01f98c3276758b2e24ae9e005f558886e..3b0db2a8c3eed2437764b4eec6515d1a8633cbd3 100644
+--- a/apps/desktop/src/renderer/components/engine/Engines.tsx
++++ b/apps/desktop/src/renderer/components/engine/Engines.tsx
+@@ -1,11 +1,12 @@
+ import { useCallback, useEffect, useRef, useState } from 'react';
+-import type { EngineBuild, EngineInstallPreview, EngineStatus } from '@nekko-agent/shared';
++import type { EngineBuild, EngineInstallPreview, EngineSettings, EngineStatus } from '@nekko-agent/shared';
+ import { useStore } from '../../store.js';
+ import { useVisibleInterval } from '../../visibleInterval.js';
+ import { ChevronIcon } from '../../icons.js';
+ import { GfDownloadIcon } from '../../gentleface-icons.js';
+ import { StatusDot } from '../primitives/index.js';
+ import { formatBytes } from '../runtimes/verdict.js';
++import { engineText } from '../../russian.js';
+ import { EngineUpdateStatus } from './EngineUpdateStatus.js';
+ import { EngineInstallDialog } from './EngineInstallDialog.js';
+ import { useDownloadAction } from './useDownloadAction.js';
+@@ -44,14 +45,61 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
+         Engines
+         <ChevronIcon className="fold-panel-chevron" aria-hidden="true" />
+       </span>
+-      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{using.name} in use</span>}
++      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name} in use</span>}
+     </summary>
+     <div className="fold-panel-body">
+       <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
++      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
+     </div>
+   </details>;
+ }
+ 
++function AtomicSettings({ settings, changed }: { settings: EngineSettings; changed: () => void }) {
++  const [saving, pending] = useState(false);
++  const [info, notify] = useState('');
++  async function save(update: Partial<EngineSettings>) {
++    pending(true);
++    try {
++      await window.nekko.engineSettingsSave(update);
++      changed();
++      notify('Чтобы применить изменения, выгрузите и снова загрузите модель.');
++    } catch (error) { notify(String(error)); }
++    finally { pending(false); }
++  }
++  async function check() {
++    pending(true);
++    try {
++      const result = await window.nekko.checkForUpdates();
++      notify(result.state === 'error' ? result.message ?? 'Ошибка проверки обновлений' :
++        result.version ? 'Версия в канале FeraVolt · ' + result.version :
++        result.state === 'none' ? 'Установлена последняя версия.' : 'Идёт проверка обновлений…');
++    } catch (error) { notify(String(error)); }
++    finally { pending(false); }
++  }
++  return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
++    <legend>Swift-Qwen4 · Atomic Engine</legend>
++    <label>Спекулятивная генерация
++      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'mtp'}
++        onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
++        <option value="mtp">MTP · 3</option><option value="hybrid">HybridSpec</option>
++        <option value="dflash2">DFlash 2</option><option value="none">Выкл.</option>
++      </select>
++    </label>
++    <label>Кэш KV
++      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'q8_0'}
++        onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
++        <option value="q8_0">Q8_0</option><option value="tq4">TurboQuant MSE · 4 бит (эксперимент)</option>
++        <option value="iq4_nl">IQ4_NL</option>
++      </select>
++    </label>
++    <label><input type="checkbox" checked={settings.atomicLoop ?? true}
++      onChange={e => void save({ atomicLoop:e.target.checked })}/> Loop T2 · два прохода</label>
++    <p>Atomic и stable-diffusion.cpp обновляются вместе с Неко из feravolt/nekko-agent.</p>
++    <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>
++    <output aria-live="polite">{info}</output>
++  </fieldset>;
++}
++
+ /** The block's body, apart from its fold and its data, so a fixture or a test can render any machine's rows. */
+ export function EngineGroups({ groups, builds = [], loading = false, open = true, onChanged }: {
+   groups: EngineGroup[];
+@@ -84,7 +132,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
+       {row.labels.map((label) => <span key={label} className="ml-2 whitespace-nowrap text-xs font-normal text-info-text">{label}</span>)}
+       {row.inUse && <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />In use</span>}
+     </span>
+-    <span className="mt-(--q-tight) block text-xs text-ink-faint">{row.detail}</span>
++    <span className="mt-(--q-tight) block text-xs text-ink-faint">{engineText(row.detail)}</span>
+   </>;
+   // A row that cannot be picked takes no hover wash (`aria-disabled`) and has no actions to reveal.
+   return <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row aria-disabled={row.disabled || undefined}
+diff --git a/apps/desktop/src/renderer/components/engine/engineRows.ts b/apps/desktop/src/renderer/components/engine/engineRows.ts
+index 4d9554e92dbb6365629046fde3ed89bbca51feab..d52f37637ca2b4edb57eba98589e7d239cc24734 100644
+--- a/apps/desktop/src/renderer/components/engine/engineRows.ts
++++ b/apps/desktop/src/renderer/components/engine/engineRows.ts
+@@ -48,10 +48,11 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
+   return engines.map((e, i) => {
+     const usable = e.state === 'usable';
+     const installed = usable && Boolean(e.installed);
++    const atomic = e.version?.startsWith('Atomic Engine ');
+     return {
+       id: e.id,
+-      name: e.name,
+-      detail: usable ? e.detail : e.reason ?? e.detail,
++      name: atomic ? "Atomic Engine" : e.name,
++      detail: atomic && usable ? "ROCm · gfx1031 · Swift-Qwen4" : usable ? e.detail : e.reason ?? e.detail,
+       disabled: !usable,
+       labels: (e.labels ?? []).map((l) => LABELS[l]),
+       inUse: Boolean(e.inUse),
+@@ -60,7 +61,7 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
+       runtime: usable ? e.runtime : undefined,
+       action: !usable ? null : installed ? (e.inUse || e.id === 'airllm' ? null : 'use') : e.runtime ? 'install' : null,
+       primary: i === next && e.id !== 'llama',
+-      removable: installed && e.source === 'managed',
++      removable: installed && !atomic && e.source === 'managed',
+     };
+   });
+ }
+@@ -81,7 +82,7 @@ function imageRows(install?: EngineInstall): EngineRow[] {
+     runtime: 'diffusion',
+     action: installed ? null : 'install',
+     primary: false,
+-    removable: installed && install.source === 'managed',
++    removable: installed && !install.version?.startsWith('stable-diffusion.cpp ') && install.source === 'managed',
+   }];
+ }
+ 
+diff --git a/crates/nekko-engine/src/engines.rs b/crates/nekko-engine/src/engines.rs
+index 8ac0d664237e78461828df3bd0fee0486ab2bf99..45ab2636f583f20b3bdae2b5836f9e8c5779a6b2 100644
+--- a/crates/nekko-engine/src/engines.rs
++++ b/crates/nekko-engine/src/engines.rs
+@@ -314,6 +314,10 @@ pub fn list(m: &Machine, installs: &Value, chosen: Option<&str>) -> Value {
+                 }
+                 if let Some(install) = install_of(e, installs) {
+                     o.insert("installed".into(), json!(true));
++                    if e.id == "llama" && install["bundled"] == true {
++                        o.insert("name".into(), json!("Atomic Engine"));
++                        o.insert("detail".into(), json!("ROCm · gfx1031 · Swift-Qwen4"));
++                    }
+                     for k in ["version", "source"] {
+                         if let Some(v) = install.get(k).filter(|v| nekko_js::truthy(Some(v))) {
+                             o.insert(k.into(), v.clone());
+diff --git a/crates/nekko-engine/src/install.rs b/crates/nekko-engine/src/install.rs
+index 8f843484dbf6d52744c032db0858e04dc25c55f2..a1426ad90c771d3500a2147c131291e21aed59ff 100644
+--- a/crates/nekko-engine/src/install.rs
++++ b/crates/nekko-engine/src/install.rs
+@@ -281,6 +281,10 @@ struct Asset {
+     digest: Option<Value>,
+ }
+ 
++fn bundled_notice() -> Value {
++    json!({"ok": false, "message": "This runtime updates with Nekko Agent from feravolt/nekko-agent."})
++}
++
+ fn version_of(out: &str) -> Option<String> {
+     static B: OnceLock<Regex> = OnceLock::new();
+     static V: OnceLock<Regex> = OnceLock::new();
+@@ -482,7 +486,30 @@ impl Installer {
+         found
+     }
+ 
++    // Local Windows editions ship both servers alongside nekkod. Keep the
++    // existing runtime ids for saved providers, the library and IPC clients.
++    fn bundled(&self) -> Option<Value> {
++        if !cfg!(windows) || self.platform != "win32" { return None; }
++        let root = std::env::current_exe().ok()?.parent()?.to_path_buf();
++        let (folder, file, name) = match self.runtime {
++            "llama" => ("atomic", "python/python.exe", "Atomic Engine"),
++            "diffusion" => ("diffusion", "sd-server.exe", "stable-diffusion.cpp"),
++            _ => return None,
++        };
++        let dir = root.join(folder);
++        let bin = dir.join(file);
++        let version = std::fs::read_to_string(dir.join("version.txt")).ok()?;
++        if !bin.is_file() || (folder == "atomic" && !dir.join("bin/strata-poly.exe").is_file()) {
++            return None;
++        }
++        let build = json!({"id": format!("{folder}-gfx1031"), "backend":"hip", "requires":"AMD gfx1031"});
++        Some(json!({"binPath":bin, "source":"managed", "backend":"hip",
++            "version":format!("{name} {}", version.trim()), "bundled":true,
++            "available":[build], "recommended":build}))
++    }
++
+     async fn detect_install(&self) -> Value {
++        if let Some(info) = self.bundled() { return info; }
+         let gpu = (self.gpu)().await;
+         let adapters = (self.adapters)().await;
+         let cuda = self.cuda_support(gpu.as_ref()).await;
+@@ -709,6 +736,7 @@ impl Installer {
+ 
+     /// The download one build would be (`preview`).
+     pub async fn preview(&self, build_id: Option<&str>) -> Value {
++        if self.bundled().is_some() { return bundled_notice(); }
+         let gpu = (self.gpu)().await;
+         let adapters = (self.adapters)().await;
+         let cuda = self.cuda_support(gpu.as_ref()).await;
+@@ -749,6 +777,7 @@ impl Installer {
+         group_label: Option<&str>,
+         role: Option<&str>,
+     ) -> Value {
++        if self.bundled().is_some() { return bundled_notice(); }
+         let gpu = (self.gpu)().await;
+         let adapters = (self.adapters)().await;
+         let cuda = self.cuda_support(gpu.as_ref()).await;
+@@ -847,6 +876,7 @@ impl Installer {
+         group_label: Option<&str>,
+         role: Option<&str>,
+     ) -> Value {
++        if self.bundled().is_some() { return bundled_notice(); }
+         let gpu = (self.gpu)().await;
+         let adapters = (self.adapters)().await;
+         let cuda = self.cuda_support(gpu.as_ref()).await;
+@@ -1039,6 +1069,7 @@ impl Installer {
+ 
+     /// Remove a managed install; an external binary is never touched (`uninstall`).
+     pub fn uninstall(&self) -> Value {
++        if self.bundled().is_some() { return bundled_notice(); }
+         let Some(record) = self.read_record() else {
+             return json!({ "ok": false, "message": "No managed engine is installed." });
+         };
+@@ -1060,6 +1091,7 @@ impl Installer {
+ 
+     /// The binary `detect` would use, found without the GPU probe (`installedBin`).
+     pub async fn installed_bin(&self) -> Option<String> {
++        if let Some(info) = self.bundled() { return info["binPath"].as_str().map(str::to_owned); }
+         if let Some(external) = (self.external)().filter(|e| !e.is_empty() && is_file(e)) {
+             return Some(external);
+         }
+diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
+index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..838975ffb6cab2b6700892a3e05873269d6a088b 100644
+--- a/crates/nekko-engine/src/launch.rs
++++ b/crates/nekko-engine/src/launch.rs
+@@ -49,6 +49,30 @@ fn truthy(m: &Value, k: &str) -> bool {
+     nekko_js::truthy(m.get(k))
+ }
+ 
++/// Start Atomic's loopback bridge in the packaged isolated interpreter. No
++/// model metadata, prompt or setting is interpreted as a shell command.
++pub fn atomic_args(bin: &str, port: &str, model: &Value, params: &Value, settings: &Value) -> Result<Vec<String>, String> {
++    let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
++    let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
++    let swift = file.to_ascii_lowercase().ends_with("swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf");
++    let draft = match settings["atomicDraft"].as_str() {
++        _ if !swift || params["speculative"] == false => "none",
++        Some(v @ ("dflash2" | "hybrid" | "none")) => v,
++        _ => "mtp",
++    };
++    let kv = match settings["atomicKv"].as_str() {
++        Some(v @ ("iq4_nl" | "tq4")) if swift => v,
++        _ => "q8_0",
++    };
++    let context = params["contextTokens"].as_f64().filter(|n| *n > 0.0)
++        .unwrap_or(if swift { 131072.0 } else { 8192.0 }).clamp(512.0, 131072.0) as u64;
++    let mut args: Vec<String> = vec!["-I".into(), "-B".into(), "-u".into(), root.join("launch.py").to_string_lossy().into_owned(),
++        "--port".into(), port.into(), "--model".into(), file.into(), "--name".into(), "nekko-atomic".into(),
++        "--context".into(), context.to_string(), "--draft".into(), draft.into(), "--kv".into(), kv.into()];
++    if !swift || settings["atomicLoop"] == false { args.push("--no-loop".into()); }
++    Ok(args)
++}
++
+ /* ------------------------------------------------------------- llama.cpp */
+ 
+ /// Files a model needs beside its weights (`ModelCompanions`).
+@@ -738,6 +762,22 @@ pub fn diffusion_args(
+             ));
+         }
+     }
++    // The user can still override the encoder and VAE in the image preset.
++    let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
++    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
++        let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
++        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
++        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
++        let mut tokenizer = file.with_file_name("tokenizer.json");
++        if !tokenizer.is_file() && let Some(local) = std::env::var_os("LOCALAPPDATA") {
++            tokenizer = std::path::PathBuf::from(local).join("Nekko Agent/diffusion/moss/tokenizer.json");
++        }
++        if !tokenizer.is_file() {
++            return Err("MOSS-Image requires the official Qwen3.5 tokenizer.json beside the model.".into());
++        }
++        args.extend(["--tokenizer".into(), tokenizer.to_string_lossy().into_owned(), "--backend".into(),
++            "clip=cpu".into(), "-t".into(), "8".into(), "--steps".into(), "8".into(), "--cfg-scale".into(), "1".into()]);
++    }
+     for key in ROLES {
+         let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
+         if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
+diff --git a/crates/nekko-engine/src/library.rs b/crates/nekko-engine/src/library.rs
+index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..3ad6cdf7f24f2d529f3ffb192e2d616b00ce4bd5 100644
+--- a/crates/nekko-engine/src/library.rs
++++ b/crates/nekko-engine/src/library.rs
+@@ -58,6 +58,11 @@ pub fn model_modality(
+     readable: Option<&Value>,
+ ) -> &'static str {
+     let arch = architecture.unwrap_or("");
++    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch)
++        || test(regex!(r"^moss[-_](image|qizhen)"), name.unwrap_or(""))
++    {
++        return "image";
++    }
+     let unreadable = readable == Some(&Value::Bool(false));
+     if !arch.is_empty() {
+         if test(
+diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
+index df26dac9c657e56892d6910ead2fe84897d24963..62e229e615d297ea8c254ea5418d9a30fcf5fc26 100644
+--- a/crates/nekko-engine/src/server.rs
++++ b/crates/nekko-engine/src/server.rs
+@@ -1126,6 +1126,10 @@ impl ModelServer {
+             self.set_error(id, &message);
+             return reply(false, message);
+         };
++        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("Atomic Engine "));
++        if atomic && adapter_path.is_some() {
++            return reject("Atomic Engine uses its own Loop adapter, not llama.cpp LoRA arguments.".into());
++        }
+         if !image && let Some(reason) = unsupported_load_reason(&model) {
+             self.set_error(id, &reason);
+             return reply(false, reason);
+@@ -1136,6 +1140,7 @@ impl ModelServer {
+             && !mlx
+             && !basalt
+             && !prefer_bloomery
++            && !atomic
+             && let Some(check) = load_check(&model, &in_use)
+         {
+             if check.level == Level::Blocked {
+@@ -1155,7 +1160,7 @@ impl ModelServer {
+         if existing.is_some() {
+             self.unload(id).await;
+         }
+-        if !mlx && !basalt {
++        if !mlx && !basalt && !atomic {
+             let copied = self.env.vc_runtime(&path::dirname(&bin));
+             if !copied.is_empty() {
+                 self.say(format!("Added the Visual C++ runtime beside the engine ({}).", copied.join(", ")));
+@@ -1171,7 +1176,7 @@ impl ModelServer {
+         // or video model counts its companion files and sd.cpp's working
+         // allowance. Idle models go first, least recently used first; a model
+         // kept resident (its own TTL of 0) never goes.
+-        let need = if mlx || basalt {
++        let need = if mlx || basalt || atomic {
+             None
+         } else if image {
+             image_needed_bytes(&model, &params)
+@@ -1244,6 +1249,7 @@ impl ModelServer {
+             && !basalt
+             && !prefer_flyx
+             && !prefer_bloomery
++            && !atomic
+             && adapter_path.is_none()
+             && draft_id.is_none()
+         {
+@@ -1266,7 +1272,7 @@ impl ModelServer {
+         }
+ 
+         // Bloomery finds a vision projector or MTP draft beside the model by itself.
+-        let mut companions = if image || mlx || basalt || prefer_bloomery {
++        let mut companions = if image || mlx || basalt || prefer_bloomery || atomic {
+             Companions::default()
+         } else {
+             match resolve_companions(&model, self.env.work_dir().as_deref(), self.env.companions_dir(id).as_deref()) {
+@@ -1348,7 +1354,9 @@ impl ModelServer {
+         let mut capped_context: Option<f64> = None;
+         let mut llama_placed = false;
+         let mut launch_note: Option<String> = None;
+-        let args = if let Some((script, layers)) = &airllm_paths {
++        let args = if atomic {
++            crate::launch::atomic_args(&bin, DAEMON_PORT, &model, &params, &self.env.settings())
++        } else if let Some((script, layers)) = &airllm_paths {
+             Ok(crate::launch::airllm_args(&model, DAEMON_PORT, &params, script, layers))
+         } else if image {
+             let mut m = model.clone();
+@@ -1515,6 +1523,9 @@ impl ModelServer {
+                 let cur_path = std::env::var("PATH").unwrap_or_default();
+                 spec.insert("env".into(), json!({ "PATH": format!("{cudart_dir}{path_sep}{cur_path}") }));
+             }
++        } else if atomic {
++            spec.insert("upstreamModel".into(), json!("nekko-atomic"));
++            spec.insert("env".into(), json!({"PYTHONUTF8":"1", "HF_HUB_OFFLINE":"1"}));
+         } else if dflash2.is_some() {
+             // mlx-vlm reports HTTP 200 during background preload and will
+             // report model_ready even if it fell back to target-only decoding.
+@@ -2080,6 +2091,11 @@ pub fn drafter_of(
+     let has = |flag: &str| args.iter().any(|a| a == flag);
+     let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
+     match runtime {
++        "llama" if has("--draft") => match args.iter().skip_while(|s| s.as_str() != "--draft").nth(1).map(String::as_str) {
++            Some("mtp") => "mtp",
++            Some("dflash2" | "hybrid") => "dflash2",
++            _ => "none",
++        },
+         "mlx-dflash2" => "dflash2",
+         "mlx" if has("--draft-model") => "draft",
+         "flyx" if off => "none",
+diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
+index 0837f2c75d7a55b91ff4ff296f77ed6855bc83c4..128f8384657f8fcc74ca0338f248c3939ac019da 100644
+--- a/crates/nekko-settings/src/lib.rs
++++ b/crates/nekko-settings/src/lib.rs
+@@ -721,15 +721,70 @@ impl SettingsStore {
+         s
+     }
+ 
++    // The Windows edition seeds once per profile. This never overwrites
++    // a saved provider or model, and the marker preserves removals.
++    fn bundled_defaults(&self, mut settings: Map<String, Value>) -> Map<String, Value> {
++        if !cfg!(windows) || settings.get("atomicDefaultsV1") == Some(&Value::Bool(true))
++            || !std::env::current_exe().ok().and_then(|p| p.parent().map(|p| p.join("atomic/launch.py").is_file())).unwrap_or(false)
++        {
++            return settings;
++        }
++        settings.insert("atomicDefaultsV1".into(), Value::Bool(true));
++        settings.entry("language").or_insert(json!("ru"));
++        let providers = settings.entry("providers").or_insert(json!([]));
++        if let Some(list) = providers.as_array_mut()
++            && !list.iter().any(|p| p["id"] == "kilo-free")
++        {
++            list.push(json!({"id":"kilo-free","kind":"openai-compat","label":"Kilo Free",
++                "baseUrl":"https://ai-gateway.kilo.ai/api/v1","enabled":true}));
++        }
++        let dir = std::path::Path::new(r"C:\AI\MODELS\text\Swift-Qwen4");
++        let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
++        if dir.join(format!("{swift}.gguf")).is_file() && dir.join(format!("{swift}.gguf").replace("00001-", "00002-")).is_file() {
++            let engine = settings.entry("engine").or_insert(json!({}));
++            let mut prefix = String::from("swift");
++            if let Some(engine) = engine.as_object_mut() {
++                engine.insert("autoStart".into(), json!(true));
++                engine.insert("jitLoad".into(), json!(true));
++                let folders = engine.entry("modelFolders").or_insert(json!([]));
++                if let Some(rows) = folders.as_array_mut() {
++                    if let Some(row) = rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir)) {
++                        prefix = row["id"].as_str().unwrap_or("swift").to_owned();
++                    } else {
++                        while rows.iter().any(|r| r["id"] == prefix) { prefix.push('1'); }
++                        rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
++                    }
++                    let images = std::path::Path::new(r"C:\AI\MODELS\images");
++                    if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
++                        && !rows.iter().any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images))
++                    {
++                        rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
++                    }
++                }
++            }
++            if settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty) {
++                settings.insert("defaultProviderId".into(), json!("nekko-engine"));
++                settings.insert("defaultModelId".into(), json!(format!("{prefix}/{swift}")));
++                // Otherwise Fusion overrides the selected model at chat creation,
++                // even when the default provider points to the local runtime.
++                if let Some(options) = settings.entry("defaultSessionOptions").or_insert(json!({})).as_object_mut() {
++                    options.entry("autoModel").or_insert(json!(false));
++                    options.entry("autoProviderSwitch").or_insert(json!(false));
++                }
++            }
++        }
++        settings
++    }
++
+     /// The merged view, read on first use; in a split store brought up to the
+     /// machine file's newest keys (with `st`, the machine's lock, held).
+     fn current_with(&self, cache: &mut Cache, st: Option<&mut MachineState>) -> Arc<Value> {
+         let (Some(machine), Some(st)) = (&self.machine, st) else {
+-            return cache.value.get_or_insert_with(|| Arc::new(Value::Object(self.load()))).clone();
++            return cache.value.get_or_insert_with(|| Arc::new(Value::Object(self.bundled_defaults(self.load())))).clone();
+         };
+         let part = machine.part(st);
+         match &cache.value {
+-            None => cache.value = Some(Arc::new(Value::Object(self.load_split(&part)))),
++            None => cache.value = Some(Arc::new(Value::Object(self.bundled_defaults(self.load_split(&part))))),
+             Some(old) if cache.machine_version != st.version => {
+                 // The machine's keys as saved now, then this profile's own.
+                 let mut view = (*part).clone();
+diff --git a/crates/nekkod/src/installs.rs b/crates/nekkod/src/installs.rs
+index 9263c01154b93e55e12a7b450fe851c44128f557..53f98ddb56df2c0163db31deee0fd0a63c180a0c 100644
+--- a/crates/nekkod/src/installs.rs
++++ b/crates/nekkod/src/installs.rs
+@@ -173,6 +173,7 @@ impl Installs {
+     /// Install the best llama.cpp for this machine and wait until it is in
+     /// place. Dropping the wait cancels the download.
+     pub async fn install_llama(&self) -> Result<(), String> {
++        if self.llama.detect().await["bundled"] == true { return Ok(()); }
+         struct Stop<'a>(&'a Downloads, String);
+         impl Drop for Stop<'_> {
+             fn drop(&mut self) {
+diff --git a/crates/nekkod/src/native.rs b/crates/nekkod/src/native.rs
+index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81236d03c6 100644
+--- a/crates/nekkod/src/native.rs
++++ b/crates/nekkod/src/native.rs
+@@ -37,7 +37,7 @@ pub const CHANNELS: &[&str] = &[
+ ];
+ 
+ /// Where the release notes are (`RELEASE_NOTES_URL`).
+-const NOTES_URL: &str = "https://github.com/nekko-labs/nekko-agent/releases/latest";
++const NOTES_URL: &str = "https://github.com/feravolt/nekko-agent/releases/latest";
+ /// Wait before the first automatic check, as main waited.
+ const AUTO_CHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(4);
+ 
+diff --git a/crates/nekkod/tests/daemon/native.rs b/crates/nekkod/tests/daemon/native.rs
+index b5302fe0175fd165306e9a58cda189c4719c193b..6879eda5ec8eabd0e7b401c10c620ea36e10149d 100644
+--- a/crates/nekkod/tests/daemon/native.rs
++++ b/crates/nekkod/tests/daemon/native.rs
+@@ -246,7 +246,7 @@ async fn updates_from_a_release_feed_with_checksums_and_events() {
+     let (_, state) = post(d.port, "update:download", json!([]), Some(TOKEN)).await;
+     assert_eq!(
+         state,
+-        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/nekko-labs/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
++        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/feravolt/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
+     );
+     let kept = cache.join("pending").join(&name);
+     assert_eq!(nekko_native::update::sha512_file(&kept).unwrap(), sha, "the download is kept, verified");
+diff --git a/packages/shared/src/engine.ts b/packages/shared/src/engine.ts
+index cb0cbfd79fdef25ac8e32378f3c78415e940f7bf..9dde0dfc732a63678f7f1efcb8bad61ef8862332 100644
+--- a/packages/shared/src/engine.ts
++++ b/packages/shared/src/engine.ts
+@@ -198,6 +198,10 @@ export interface ImageGenerationResult {
+  * key needed, nothing started until asked.
+  */
+ export interface EngineSettings {
++  /** Swift-Qwen4 on the packaged Atomic HIP backend. Applied on the next load. */
++  atomicDraft?: 'mtp' | 'hybrid' | 'dflash2' | 'none';
++  atomicKv?: 'q8_0' | 'tq4' | 'iq4_nl';
++  atomicLoop?: boolean;
+   port: number;
+   /** `local` binds 127.0.0.1; `lan` binds 0.0.0.0 and is a deliberate act. */
+   bind: 'local' | 'lan';
+diff --git a/packages/shared/src/update.ts b/packages/shared/src/update.ts
+index 39661e3ed090098c69696f0100bb8169e35a703a..da1add36aa3dca7a80079d4a2a301efa4a3bf7e9 100644
+--- a/packages/shared/src/update.ts
++++ b/packages/shared/src/update.ts
+@@ -37,4 +37,4 @@ export interface UpdateInfo {
+   edition: 'desktop' | 'web';
+ }
+ 
+-export const RELEASE_NOTES_URL = 'https://github.com/nekko-labs/nekko-agent/releases/latest';
++export const RELEASE_NOTES_URL = 'https://github.com/feravolt/nekko-agent/releases/latest';

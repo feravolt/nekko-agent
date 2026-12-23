@@ -40,6 +40,7 @@ import { runCeremonyWindow } from './webauthnWindow.js';
 import { configurePlatformAuthenticator } from './webauthnPlatform.js';
 import { WEBAUTHN_CEREMONY_CHANNEL } from '../webauthnCeremony.js';
 import { createDisplayWindows, type DisplayWindows, type SpacesApi } from './displayWindows.js';
+import { registerPeers } from './atomicPeers.js';
 import { createScreenAccess } from './screenAccess.js';
 import { setScreenGate } from './windowCapture.js';
 import { SCREEN_ACCESS_NEEDED_EVENT, SCREEN_ACCESS_REQUEST_CHANNEL, SCREEN_ACCESS_SETTINGS_CHANNEL, SCREEN_ACCESS_SETTINGS_URL, SCREEN_ACCESS_STATE_CHANNEL } from '../screenAccess.js';
@@ -522,6 +523,7 @@ function registerDisplayWindows(dataDir: string): void {
     settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
   });
   setScreenGate((sessionId) => screenAccess.need(sessionId));
+  registerPeers(() => engine, trusted);
   ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
   ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });
   ipcMain.handle(SCREEN_ACCESS_SETTINGS_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.openSettings(); });

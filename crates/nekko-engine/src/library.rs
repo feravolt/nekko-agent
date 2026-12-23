@@ -58,6 +58,11 @@ pub fn model_modality(
     readable: Option<&Value>,
 ) -> &'static str {
     let arch = architecture.unwrap_or("");
+    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch)
+        || test(regex!(r"^moss[-_](image|qizhen)"), name.unwrap_or(""))
+    {
+        return "image";
+    }
     let unreadable = readable == Some(&Value::Bool(false));
     if !arch.is_empty() {
         if test(

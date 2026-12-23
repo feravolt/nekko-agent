@@ -12,3 +12,6 @@
 # Official plugin folders are hashed byte for byte (plugins/index.json content hashes, crates/nekko-plugins/tests/official_catalog.rs):
 # a Windows checkout must not turn their LF into CRLF.
 /plugins/** -text
+
+/patches/*.patch -text -whitespace
+/patches/**/*.patch -text -whitespace

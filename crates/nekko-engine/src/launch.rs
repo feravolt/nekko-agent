@@ -49,6 +49,30 @@ fn truthy(m: &Value, k: &str) -> bool {
     nekko_js::truthy(m.get(k))
 }
 
+/// Start Atomic's loopback bridge in the packaged isolated interpreter. No
+/// model metadata, prompt or setting is interpreted as a shell command.
+pub fn atomic_args(bin: &str, port: &str, model: &Value, params: &Value, settings: &Value) -> Result<Vec<String>, String> {
+    let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
+    let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
+    let swift = file.to_ascii_lowercase().ends_with("swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf");
+    let draft = match settings["atomicDraft"].as_str() {
+        _ if !swift || params["speculative"] == false => "none",
+        Some(v @ ("dflash2" | "hybrid" | "none")) => v,
+        _ => "mtp",
+    };
+    let kv = match settings["atomicKv"].as_str() {
+        Some(v @ ("iq4_nl" | "tq4")) if swift => v,
+        _ => "q8_0",
+    };
+    let context = params["contextTokens"].as_f64().filter(|n| *n > 0.0)
+        .unwrap_or(if swift { 131072.0 } else { 8192.0 }).clamp(512.0, 131072.0) as u64;
+    let mut args: Vec<String> = vec!["-I".into(), "-B".into(), "-u".into(), root.join("launch.py").to_string_lossy().into_owned(),
+        "--port".into(), port.into(), "--model".into(), file.into(), "--name".into(), "nekko-atomic".into(),
+        "--context".into(), context.to_string(), "--draft".into(), draft.into(), "--kv".into(), kv.into()];
+    if !swift || settings["atomicLoop"] == false { args.push("--no-loop".into()); }
+    Ok(args)
+}
+
 /* ------------------------------------------------------------- llama.cpp */
 
 /// Files a model needs beside its weights (`ModelCompanions`).
@@ -737,6 +761,22 @@ pub fn diffusion_args(
                 missing.join(", ")
             ));
         }
+    }
+    // The user can still override the encoder and VAE in the image preset.
+    let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
+    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
+        let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
+        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
+        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
+        let mut tokenizer = file.with_file_name("tokenizer.json");
+        if !tokenizer.is_file() && let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            tokenizer = std::path::PathBuf::from(local).join("Nekko Agent/diffusion/moss/tokenizer.json");
+        }
+        if !tokenizer.is_file() {
+            return Err("MOSS-Image requires the official Qwen3.5 tokenizer.json beside the model.".into());
+        }
+        args.extend(["--tokenizer".into(), tokenizer.to_string_lossy().into_owned(), "--backend".into(),
+            "clip=cpu".into(), "-t".into(), "8".into(), "--steps".into(), "8".into(), "--cfg-scale".into(), "1".into()]);
     }
     for key in ROLES {
         let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };

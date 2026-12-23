@@ -1126,6 +1126,10 @@ impl ModelServer {
             self.set_error(id, &message);
             return reply(false, message);
         };
+        let atomic = runtime == "llama" && in_use.version.as_deref().is_some_and(|v| v.starts_with("Atomic Engine "));
+        if atomic && adapter_path.is_some() {
+            return reject("Atomic Engine uses its own Loop adapter, not llama.cpp LoRA arguments.".into());
+        }
         if !image && let Some(reason) = unsupported_load_reason(&model) {
             self.set_error(id, &reason);
             return reply(false, reason);
@@ -1136,6 +1140,7 @@ impl ModelServer {
             && !mlx
             && !basalt
             && !prefer_bloomery
+            && !atomic
             && let Some(check) = load_check(&model, &in_use)
         {
             if check.level == Level::Blocked {
@@ -1155,7 +1160,7 @@ impl ModelServer {
         if existing.is_some() {
             self.unload(id).await;
         }
-        if !mlx && !basalt {
+        if !mlx && !basalt && !atomic {
             let copied = self.env.vc_runtime(&path::dirname(&bin));
             if !copied.is_empty() {
                 self.say(format!("Added the Visual C++ runtime beside the engine ({}).", copied.join(", ")));
@@ -1171,7 +1176,7 @@ impl ModelServer {
         // or video model counts its companion files and sd.cpp's working
         // allowance. Idle models go first, least recently used first; a model
         // kept resident (its own TTL of 0) never goes.
-        let need = if mlx || basalt {
+        let need = if mlx || basalt || atomic {
             None
         } else if image {
             image_needed_bytes(&model, &params)
@@ -1244,6 +1249,7 @@ impl ModelServer {
             && !basalt
             && !prefer_flyx
             && !prefer_bloomery
+            && !atomic
             && adapter_path.is_none()
             && draft_id.is_none()
         {
@@ -1266,7 +1272,7 @@ impl ModelServer {
         }
 
         // Bloomery finds a vision projector or MTP draft beside the model by itself.
-        let mut companions = if image || mlx || basalt || prefer_bloomery {
+        let mut companions = if image || mlx || basalt || prefer_bloomery || atomic {
             Companions::default()
         } else {
             match resolve_companions(&model, self.env.work_dir().as_deref(), self.env.companions_dir(id).as_deref()) {
@@ -1348,7 +1354,9 @@ impl ModelServer {
         let mut capped_context: Option<f64> = None;
         let mut llama_placed = false;
         let mut launch_note: Option<String> = None;
-        let args = if let Some((script, layers)) = &airllm_paths {
+        let args = if atomic {
+            crate::launch::atomic_args(&bin, DAEMON_PORT, &model, &params, &self.env.settings())
+        } else if let Some((script, layers)) = &airllm_paths {
             Ok(crate::launch::airllm_args(&model, DAEMON_PORT, &params, script, layers))
         } else if image {
             let mut m = model.clone();
@@ -1515,6 +1523,9 @@ impl ModelServer {
                 let cur_path = std::env::var("PATH").unwrap_or_default();
                 spec.insert("env".into(), json!({ "PATH": format!("{cudart_dir}{path_sep}{cur_path}") }));
             }
+        } else if atomic {
+            spec.insert("upstreamModel".into(), json!("nekko-atomic"));
+            spec.insert("env".into(), json!({"PYTHONUTF8":"1", "HF_HUB_OFFLINE":"1"}));
         } else if dflash2.is_some() {
             // mlx-vlm reports HTTP 200 during background preload and will
             // report model_ready even if it fell back to target-only decoding.
@@ -2080,6 +2091,11 @@ pub fn drafter_of(
     let has = |flag: &str| args.iter().any(|a| a == flag);
     let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
     match runtime {
+        "llama" if has("--draft") => match args.iter().skip_while(|s| s.as_str() != "--draft").nth(1).map(String::as_str) {
+            Some("mtp") => "mtp",
+            Some("dflash2" | "hybrid") => "dflash2",
+            _ => "none",
+        },
         "mlx-dflash2" => "dflash2",
         "mlx" if has("--draft-model") => "draft",
         "flyx" if off => "none",

@@ -42,7 +42,7 @@ protocols:
       - nekko-agent
 publish:
   provider: github
-  owner: nekko-labs
+  owner: feravolt
   repo: nekko-agent
 win:
   target:

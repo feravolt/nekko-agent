@@ -48,10 +48,11 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
   return engines.map((e, i) => {
     const usable = e.state === 'usable';
     const installed = usable && Boolean(e.installed);
+    const atomic = e.version?.startsWith('Atomic Engine ');
     return {
       id: e.id,
-      name: e.name,
-      detail: usable ? e.detail : e.reason ?? e.detail,
+      name: atomic ? "Atomic Engine" : e.name,
+      detail: atomic && usable ? "ROCm · gfx1031 · Swift-Qwen4" : usable ? e.detail : e.reason ?? e.detail,
       disabled: !usable,
       labels: (e.labels ?? []).map((l) => LABELS[l]),
       inUse: Boolean(e.inUse),
@@ -60,7 +61,7 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
       runtime: usable ? e.runtime : undefined,
       action: !usable ? null : installed ? (e.inUse || e.id === 'airllm' ? null : 'use') : e.runtime ? 'install' : null,
       primary: i === next && e.id !== 'llama',
-      removable: installed && e.source === 'managed',
+      removable: installed && !atomic && e.source === 'managed',
     };
   });
 }
@@ -81,7 +82,7 @@ function imageRows(install?: EngineInstall): EngineRow[] {
     runtime: 'diffusion',
     action: installed ? null : 'install',
     primary: false,
-    removable: installed && install.source === 'managed',
+    removable: installed && !install.version?.startsWith('stable-diffusion.cpp ') && install.source === 'managed',
   }];
 }
 

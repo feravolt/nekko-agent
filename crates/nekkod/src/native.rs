@@ -37,7 +37,7 @@ pub const CHANNELS: &[&str] = &[
 ];
 
 /// Where the release notes are (`RELEASE_NOTES_URL`).
-const NOTES_URL: &str = "https://github.com/nekko-labs/nekko-agent/releases/latest";
+const NOTES_URL: &str = "https://github.com/feravolt/nekko-agent/releases/latest";
 /// Wait before the first automatic check, as main waited.
 const AUTO_CHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(4);
 

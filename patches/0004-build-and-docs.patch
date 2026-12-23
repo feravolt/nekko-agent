@@ -1,0 +1,504 @@
+diff --git a/.gitattributes b/.gitattributes
+index 8af8680620f603f111002b9c83524d5863acd211..d41db44a403446388709596cb65b985c414b8903 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -12,3 +12,6 @@
+ # Official plugin folders are hashed byte for byte (plugins/index.json content hashes, crates/nekko-plugins/tests/official_catalog.rs):
+ # a Windows checkout must not turn their LF into CRLF.
+ /plugins/** -text
++
++/patches/*.patch -text -whitespace
++/patches/**/*.patch -text -whitespace
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 63418f917e25267dc3e6ea8221fce6ce8da46b5f..b05035be8f1777a1f32b525de0ba01f7624b897b 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -1,24 +1,7 @@
+ name: Release
+ 
+ on:
+-  push:
+-    tags:
+-      # A full release tag, pushed by a person: `v0.9.0` starts the 0.9 line
+-      # (docs/decisions/0055). A short `v0.9` is expanded to `v0.9.0` by
+-      # version-release.yml. The nightly counter tags (`nightly/<platform>/...`)
+-      # match neither, and are pushed with GITHUB_TOKEN, which starts nothing.
+-      - 'v[0-9]+.[0-9]+.[0-9]+'
+-      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+-  # Dispatched at a tag by version-release.yml (a tag pushed with GITHUB_TOKEN
+-  # can't trigger the push event above), and usable by hand to re-run a release
+-  # for an existing tag. Use --ref v1.2.3 for tag-local tooling, or
+-  # --ref main -f release_tag=v1.2.3 for current tooling and immutable tag source.
+-  #
+-  # The release channels (docs/decisions/0178): nightly-release.yml dispatches
+-  # this at each night's tag with channel=nightly, which publishes a signed
+-  # GitHub prerelease (the nightly channel's update feed) and nothing on npm.
+-  # promote-stable.yml promotes daily without rebuilding. On Mondays it
+-  # dispatches this with npm_only=true at the stable tag.
++  # The fork publishes its tested gfx1031 installer and runtimes from the local release build.
+   workflow_dispatch:
+     inputs:
+       release_tag:
+@@ -658,4 +641,4 @@ jobs:
+           publish apps/local-web-ui/cli-dist nekko-agent-local-web-ui
+         env:
+ 
+-          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+\ No newline at end of file
++          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+diff --git a/.gitignore b/.gitignore
+index 2a11be113c9e3c1673ed9fceef6b715721e58a15..ada8897ce52fce2a42f7773454b63cfde023ec30 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -69,3 +69,7 @@ apps/website/brand/nekko-agent-banner-1280x640.png
+ # Designs and reports are private: they live in nekko-labs/nekko-brain (AGENTS.md).
+ /nekko-designs/
+ /reports/
++
++# Pinned upstream working copies materialized by the Windows build.
++/vendor/atomic-engine/
++/vendor/stable-diffusion.cpp/
+diff --git a/AGENTS.md b/AGENTS.md
+index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..0b0c4330f839574364577f6d618c0094ee60ccff 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,3 +1,10 @@
++# Форк FeraVolt для Windows x64
++
++- Рабочий репозиторий и канал обновлений обоих движков — feravolt/nekko-agent. В upstream ничего не отправлять. Для сборки сверить все три ветки, разобрать изменения, перенести патчи и обновить закреплённые ревизии. Выпущенную версию воспроизводить с `-Pinned`.
++- Собирать весь продукт в Release под Haswell и RX 6700 XT. Использовать O3, AVX2, полную LTO для Rust, HIP/ROCm gfx1031. Не включать флаги, меняющие вычисления, без проверки качества, устойчивости и скорости.
++- Инструкции и ограничения в [docs/feravolt.md](docs/feravolt.md). Все серии и базовые ревизии в `patches/`. Держать рабочие копии движков в `vendor/`. Не включать в Git и релизы профили, журналы, ключи, модели, адаптеры и пользовательские файлы.
++- Проверки — `python -B patches/export.py --check`, `node --test apps/desktop/scripts/russian-copy.test.mjs` и тесты из инструкции. Сборка — `pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version <версия>`. Проверить приложение в отдельном профиле и сверить контрольные суммы релиза.
++
+ # Agent workflow
+ 
+ Conventions for any AI agent or human opening PRs in this repo. This file is
+diff --git a/docs/feravolt.md b/docs/feravolt.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..561604b4fdf7b9bef858698253f3ab851398fb47
+--- /dev/null
++++ b/docs/feravolt.md
+@@ -0,0 +1,39 @@
++# Nekko Agent для RX 6700 XT
++
++Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
++
++## Локальный запуск
++
++По умолчанию выбран Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S, если обе части GGUF находятся в C:\AI\MODELS\text\Swift-Qwen4 и ранее модель не выбрана. Рядом нужен draft-vocab-cyrillic.bin. Для Loop положите адаптер в default_t2 рядом с моделью или в %LOCALAPPDATA%\Nekko Agent\atomic\adapters\default_t2. Веса в релиз не входят. После смены параметров выгрузите модель и загрузите снова.
++
++Профиль использует контекст до 131072, MTP с окном 3, Loop T2, Q8_0 KV, пакет 2048, 8 потоков и резерв 660 МиБ. Для HybridSpec и DFlash 2 нужны совместимые файлы драфтера. Экспериментальный tq4 реализует блочное квантизование MSE с вращением Адамара для HIP Qwen4. При восстановлении данные распаковываются. Это не означает расхода четыре бита на каждый элемент рабочего кэша GPU или поддержки всех методов TurboQuant.
++
++Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
++
++## Рой и память
++
++В чате нажмите «Рой» у выбора модели. Выберите до трёх ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
++
++Список Kilo перенесён из Atomic Chat по срезу Artificial Analysis от 21.12.2026 среди сопоставленных бесплатных моделей. Это Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. Доступность маршрутов меняется.
++
++В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
++
++## Сборка и проверка
++
++Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
++
++```powershell
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1011 -Pinned
++python -B patches/export.py --check
++node --test apps/desktop/scripts/russian-copy.test.mjs
++npm.cmd exec -w @nekko-agent/desktop -- vitest run src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
++$model = (Get-ChildItem C:\AI\MODELS\text\Swift-Qwen4\*-00001-of-00002.gguf).FullName
++python -B scripts/test-atomic.py $model
++python -B scripts/test-atomic.py $model --draft hybrid --kv tq4 --no-loop
++```
++
++Для новой версии опустите -Pinned. При изменении базовых ревизий сначала проверьте upstream, обновите код, серию Atomic и контрольное дерево в скрипте. После коммитов изменённого кода запустите `python -B patches/export.py --write`, затем `--check`. Архивы создаются в target/artifacts, установщик в apps/desktop/release. Не публикуйте журнал сборки.
++
++## Контроль скорости
++
++Два запуска каждого движка в порядке прежний, новый, новый, прежний. В каждом прогрев на 48 токенов и три русских запроса из docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json движка, до 96 токенов на ответ. MTP, Loop T2 и Q8_0 одинаковы, температура 0, seed 42. Суммарное число токенов после прогрева разделено на время генерации без обработки запроса. Прежний Atomic дал 55,58 токена/с, сборка форка 55,69. Последовательности токенов различались. На такой выборке устойчивый прирост не установлен.
+diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ae778ec9ea9a4511f5483b64d7bfe72ca954d57
+--- /dev/null
++++ b/scripts/archive-gfx1031.py
+@@ -0,0 +1,67 @@
++"""Export the patched source trees and the two model-free Windows runtimes."""
++from pathlib import Path
++import copy
++import shutil
++import subprocess
++import sys
++import tempfile
++import zipfile
++
++root = Path(__file__).resolve().parents[1]
++out = root / "target/artifacts"
++out.mkdir(exist_ok=True, parents=True)
++runtime = root / "target/release"
++names = {"atomic-engine": "8c8cc0af7", "stable-diffusion.cpp": "397255483"}
++banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
++def git(repo, *args):
++    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
++
++def snapshot(name, tag):
++    repo = root / "vendor" / name
++    if git(repo, "status", "--porcelain", "--untracked-files=no").strip():
++        raise RuntimeError(f"Commit or restore local changes in {name} before exporting sources")
++    parts = [repo]
++    for line in git(repo, "submodule", "status", "--recursive").splitlines():
++        if not line.startswith(" "):
++            raise RuntimeError(f"Unexpected submodule version: {line}")
++        parts.append(repo / line.split()[1])
++    path = out / f"{name}-{tag}-source.zip"
++    with tempfile.TemporaryDirectory(dir=out) as tmp, zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as dst:
++        partial = Path(tmp) / "part.zip"
++        for part in parts:
++            prefix = part.relative_to(repo.parent).as_posix()
++            git(part, "archive", "--format=zip", "-0", "--output=" + str(partial), "HEAD")
++            with zipfile.ZipFile(partial) as src:
++                for f in src.infolist():
++                    p = Path(f.filename)
++                    if f.is_dir() or p.suffix.lower() in banned or p.name == ".env":
++                        continue
++                    f = copy.copy(f)
++                    f.filename = prefix + "/" + f.filename
++                    f.compress_type = zipfile.ZIP_DEFLATED
++                    with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
++                        shutil.copyfileobj(stream, dest)
++    print(path, path.stat().st_size, flush=True)
++
++def binaries(name, tag):
++    dirs = ["atomic"] if name == "atomic-engine" else ["diffusion", ".kpack"]
++    path = out / f"{name}-{tag}-windows-x64-gfx1031.zip"
++    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as dst:
++        for d in dirs:
++            base = runtime / d
++            if not base.is_dir():
++                raise FileNotFoundError(base)
++            for p in sorted(base.rglob("*")):
++                if not p.is_file():
++                    continue
++                if p.suffix.lower() in banned or p.name == ".env" or p.is_symlink():
++                    raise ValueError(p)
++                dst.write(p, p.relative_to(runtime).as_posix())
++    print(path, path.stat().st_size, flush=True)
++
++if __name__ == "__main__":
++    for name, tag in names.items():
++        if "--binaries-only" not in sys.argv:
++            snapshot(name, tag)
++        if "--sources-only" not in sys.argv:
++            binaries(name, tag)
+diff --git a/scripts/build-agent-browser.mjs b/scripts/build-agent-browser.mjs
+index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621ca3f5f40 100644
+--- a/scripts/build-agent-browser.mjs
++++ b/scripts/build-agent-browser.mjs
+@@ -43,6 +43,9 @@ try {
+   const hash = createHash('sha256');
+   for (const file of [join(vendor, 'pin.json'), join(vendor, 'stdio.patch'), join(vendor, 'main.rs'), fileURLToPath(import.meta.url)]) hash.update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+   hash.update(`${profile}\n${process.platform}-${process.arch}\n${execFileSync(rustc, ['-vV'], { cwd: root, env, encoding: 'utf8' })}`);
++  for (const key of Object.keys(env).filter(k => /^(RUSTFLAGS|CARGO_ENCODED_RUSTFLAGS|CARGO_PROFILE_RELEASE_|CFLAGS|CXXFLAGS)/.test(k)).sort()) {
++    hash.update(JSON.stringify([key, env[key]]));
++  }
+   cached = join(resolve(root, git(['rev-parse', '--git-common-dir'])), 'agent-browser-cache', hash.digest('hex').slice(0, 16), name);
+ } catch { /* no git checkout or no rustc: build without the cache */ }
+ if (cached && existsSync(cached)) {
+diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..571747709a43f9cee2e50f76baa56bf6e74b2162
+--- /dev/null
++++ b/scripts/build-gfx1031.ps1
+@@ -0,0 +1,138 @@
++#Requires -Version 7.4
++[CmdletBinding()]
++param(
++    [string]$Tools=$env:NEKKO_BUILD_TOOLS,
++    [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
++    [switch]$Pinned
++)
++$ErrorActionPreference='Stop'
++$PSNativeCommandUseErrorActionPreference=$true
++Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..'))
++if (!$IsWindows -or !$Tools) { throw 'Specify -Tools for the Windows x64 toolchain' }
++$kit=(Resolve-Path -LiteralPath $Tools).Path
++New-Item .scratch -ItemType Directory -Force | Out-Null
++function Get-SourceRevision([string]$url, [string]$ref) {
++    $tip=git ls-remote --exit-code $url $ref
++    return ($tip -split '\s+')[0]
++}
++$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
++$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
++$atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
++$sdPin='3972554839a853ee82f8284d35187b40afa460d6'
++if (!$Pinned) {
++    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
++    $atomic=Get-SourceRevision $atomicURL refs/heads/main
++    $sd=Get-SourceRevision $sdURL refs/heads/master
++    Write-Host "Nekko $main | Atomic $atomic | sd.cpp $sd"
++    if($atomic -ne $atomicPin -or $sd -ne $sdPin){throw 'Review engine changes and rebase patches before updating the source pins.'}
++    git merge-base --is-ancestor $main HEAD
++}
++function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
++    $dest="vendor/$name"
++    if (!(Test-Path -LiteralPath $dest)) {
++        git -c core.autocrlf=false clone --no-checkout --filter=blob:none $url $dest
++        git -C $dest config core.autocrlf false
++        git -C $dest checkout --detach $pin
++        if($name -eq 'atomic-engine') {
++            $patches=Get-ChildItem 'patches/atomic-engine/*.patch' | Sort-Object Name
++            foreach($patch in $patches) {
++                git -C $dest -c user.name='Nekko Build' -c user.email='build@localhost' am --keep-cr $patch.FullName
++            }
++        } else {
++            git -C $dest submodule update --init --recursive --depth 1
++        }
++    }
++    if(git -C $dest status --porcelain --untracked-files=no){throw "Uncommitted changes in $name"}
++    git -C $dest merge-base --is-ancestor $pin HEAD
++}
++Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
++Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '5914df15c622fa39df104fbe3ebac9a62f882f27'){throw 'Check the Atomic patch series'}
++if((git -C vendor/stable-diffusion.cpp rev-parse HEAD) -ne $sdPin){throw 'Check the diffusion checkout'}
++$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
++$sdk="$kit\sdk\c"
++$inc="$sdk\Include\10.0.26100.0"
++$env:PATH="$kit\rustup\toolchains\stable-x86_64-pc-windows-msvc\bin;$vc\bin\Hostx64\x64;$sdk\bin\10.0.26100.0\x64;$kit\hip\Lib\site-packages\cmake\data\bin;$kit\hip\Scripts;$env:PATH"
++$env:LIB="$vc\lib\x64;$sdk\um\x64;$sdk\ucrt\x64"
++$env:INCLUDE="$vc\include;$inc\um;$inc\shared;$inc\ucrt;$inc\winrt;$inc\cppwinrt"
++$env:VCINSTALLDIR="$kit\msvc\Contents\VC\"
++$env:VCToolsInstallDir="$vc\"
++$env:WindowsSdkDir="$sdk\"
++$env:WindowsSDKVersion="10.0.26100.0\"
++$env:CMAKE_GENERATOR="Ninja"
++$env:CARGO_PROFILE_RELEASE_OPT_LEVEL='3'
++$env:CARGO_PROFILE_RELEASE_LTO='fat'
++$env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='1'
++$env:CARGO_PROFILE_RELEASE_INCREMENTAL='false'
++$env:CARGO_BUILD_JOBS='8'
++$env:RUSTFLAGS='-C target-cpu=haswell'
++$env:CFLAGS_x86_64_pc_windows_msvc='/O2 /Ob3 /arch:AVX2'
++$env:CXXFLAGS_x86_64_pc_windows_msvc=$env:CFLAGS_x86_64_pc_windows_msvc
++$ErrorActionPreference='Stop'
++$hash='2076c0dc32095338841011431766d532479b50e1c37f17638325c792f37f9fdb'
++Invoke-WebRequest "https://download.visualstudio.microsoft.com/download/pr/45d3b8dd-bced-4b37-9974-142f748d710c/$hash/Microsoft.VC.14.44.17.14.CRT.Redist.x64.OneCore.Desktop.base.vsix" -OutFile .scratch/vc.zip
++if((Get-FileHash .scratch/vc.zip).Hash -ne $hash){throw 'VC runtime hash mismatch'}
++Expand-Archive -LiteralPath .scratch/vc.zip -DestinationPath .scratch/vc -Force
++$env:VCToolsRedistDir="$PWD\.scratch\vc\Contents\VC\Redist\MSVC\14.44.35112\onecore"
++$crt=Get-ChildItem "$env:VCToolsRedistDir/x64/Microsoft.VC143.CRT/*.dll"
++if(!$crt -or ($crt | Get-AuthenticodeSignature | Where-Object Status -ne 'Valid')){throw 'Verify Microsoft CRT signatures'}
++$ErrorActionPreference='Stop'
++$omp="$PWD\.scratch\openmp"
++New-Item $omp -ItemType Directory -Force|Out-Null
++Invoke-WebRequest 'https://conda.anaconda.org/conda-forge/win-64/llvm-openmp-23.1.7-ha52be66_0.conda' -OutFile "$omp\llvm.zip"
++if((Get-FileHash "$omp\llvm.zip").Hash -ne '1061b2e62b871b6b4849ec434ebd0f51381a399bf74ee83af57cefd4acd947a5'){throw "OpenMP hash mismatch"}
++Expand-Archive -LiteralPath "$omp\llvm.zip" -DestinationPath $omp -Force
++Get-ChildItem $omp -Filter '*.zst' |ForEach-Object {tar.exe -xf $_.FullName -C $omp}
++
++npm.cmd ci --ignore-scripts --no-audit --no-fund
++node node_modules/electron/install.js
++npm.cmd run build:core
++npm.cmd run build --workspace=apps/cli
++npm.cmd run build:app --prefix apps/cli
++npm.cmd run typecheck -w @nekko-agent/desktop
++npm.cmd run build -w @nekko-agent/desktop
++node scripts/third-party.mjs notices
++node scripts/build-agent-browser.mjs
++node apps/desktop/scripts/stage-daemon.mjs
++$env:CFLAGS='-O3 -march=haswell -mtune=haswell'
++$env:CXXFLAGS=$env:CFLAGS
++$env:PYTHONUTF8="1"
++python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --jobs 4
++python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --check
++python -B scripts/stage-atomic.py
++$oldPath=$env:PATH
++$ErrorActionPreference="Stop"
++$rocm=(& "$kit\hip\Scripts\python.exe" -m rocm_sdk path --root).Trim()
++$env:HIP_PLATFORM="amd"
++$env:HIP_PATH=$rocm
++$env:ROCM_PATH=$rocm
++$env:HIP_DEVICE_LIB_PATH="$rocm\lib\llvm\amdgcn\bitcode"
++$env:PATH="$rocm\bin;$rocm\lib\llvm\bin;$env:PATH"
++$base='vendor/stable-diffusion.cpp'
++$build="$base/build-hip"
++$env:CFLAGS='-O3 -march=haswell -mtune=haswell'
++$env:CXXFLAGS=$env:CFLAGS
++$rp=$rocm.Replace('\','/')
++
++cmake -S $base -B $build -G Ninja -DSD_HIPBLAS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
++cmake --build $build --target sd-server sd-cli -j 3
++$env:PATH=$oldPath
++$env:CFLAGS=$null
++$env:CXXFLAGS=$null
++python -B scripts/stage-diffusion.py $rocm
++foreach ($dir in "diffusion","atomic/bin"){node scripts/vc-runtime.mjs --copy "target/release/$dir" --arch x64}
++python -B scripts/archive-gfx1031.py
++$bin="$PWD\apps\desktop\resources\bin"
++New-Item -Path $bin -ItemType Directory -Force | Out-Null
++foreach($part in 'atomic','diffusion','.kpack'){
++    $from="$PWD\target\release\$part"
++    if(!(Test-Path -LiteralPath $from)){throw "Missing $part"}
++    Copy-Item -LiteralPath $from -Destination $bin -Recurse -Force
++}
++Copy-Item -LiteralPath 'apps/desktop/src/atomic/LICENSE.atomic-chat' -Destination "$bin\LICENSE.atomic-chat" -Force
++$env:CSC_IDENTITY_AUTO_DISCOVERY='false'
++Push-Location apps/desktop
++try {
++    & ..\..\node_modules\.bin\electron-builder.cmd --win nsis --x64 --publish never "-c.extraMetadata.version=$Version" "-c.electronDist=../../node_modules/electron/dist" "-c.nsis.runAfterFinish=false"
++    if($LASTEXITCODE){throw 'electron-builder failed'}
++} finally {Pop-Location}
+diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..20d2abe16e76ed346eb74eefb997b8dc1b8c78f7
+--- /dev/null
++++ b/scripts/stage-atomic.py
+@@ -0,0 +1,43 @@
++"""Stage the pinned Atomic Engine and isolated CPython runtime. No model files."""
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import zipfile
++
++root = Path(__file__).resolve().parents[1]
++src = root / "vendor/atomic-engine"
++build = src / "build/hip-gfx1031"
++dest = root / "target/release/atomic"
++runtime = dest / "python"
++runtime.mkdir(parents=True, exist_ok=True)
++prefix = Path(sys.base_prefix)
++if sys.platform != "win32" or sys.version_info[:2] != (3, 13):
++    sys.exit("Use Windows CPython 3.13 x64")
++for name in ("python.exe", "python313.dll", "python3.dll", "LICENSE.txt", "vcruntime140.dll", "vcruntime140_1.dll"):
++    shutil.copy2(prefix / name, runtime)
++for file in (prefix / "DLLs").iterdir():
++    if file.suffix in {".pyd", ".dll"} and not file.name.startswith(("_test", "_tk", "tk", "tcl")):
++        shutil.copy2(file, runtime)
++with zipfile.ZipFile(runtime / "python313.zip", "w", compression=zipfile.ZIP_DEFLATED) as archive:
++    lib = prefix / "Lib"
++    for path in lib.rglob("*.py"):
++        rel = path.relative_to(lib)
++        if rel.parts[0] not in {"test", "tests", "site-packages", "idlelib", "tkinter", "ensurepip", "turtledemo"}:
++            archive.write(path, rel.as_posix())
++(runtime / "python313._pth").write_text("python313.zip\n.\n", encoding="ascii")
++
++packages = root / ".scratch/atomic-python"
++if not packages.exists():
++    subprocess.run([sys.executable, "-m", "pip", "install", "--only-binary=:all:", "--no-compile",
++                    "--target", str(packages), "-r", str(src / "terminal/requirements.txt")], check=True)
++shutil.copytree(packages, dest / "packages", dirs_exist_ok=True, ignore=shutil.ignore_patterns("bin", "__pycache__", "tests"))
++for sub in ("terminal/serve", "terminal/tools", "terminal/strata_control", "terminal/strata_cli", "terminal/data"):
++    shutil.copytree(src / sub, dest / sub, dirs_exist_ok=True,
++                    ignore=shutil.ignore_patterns("test_*", "tests", "__pycache__", ".git", "*.gguf", "*.safetensors", "*.exe", "*.bin"))
++shutil.copytree(build / "bin", dest / "bin", dirs_exist_ok=True,
++                ignore=shutil.ignore_patterns("*test.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
++shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
++shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
++shutil.copy2(src / "LICENSE", dest)
++(dest / "version.txt").write_text("8c8cc0af7-gfx1031.1\n", encoding="ascii")
+diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b49e608296af63b1ff6f5dc8f3ee64d129681db7
+--- /dev/null
++++ b/scripts/stage-diffusion.py
+@@ -0,0 +1,33 @@
++"""Stage both isolated gfx1031 runtimes and their redistribution notices."""
++from pathlib import Path
++import shutil
++import sys
++
++root = Path(__file__).resolve().parents[1]
++sd = root / "vendor/stable-diffusion.cpp"
++atomic = root / "target/release/atomic"
++output = root / "target/release/diffusion"
++rocm = Path(sys.argv[1])
++omp = root / ".scratch/openmp"
++output.mkdir(parents=True, exist_ok=True)
++for name in ("sd-cli.exe", "sd-server.exe"):
++    shutil.copy2(sd / "build-hip/bin" / name, output)
++shutil.copy2(sd / "LICENSE", output)
++shutil.copy2(sd / "ggml/LICENSE", output / "LICENSE.ggml")
++shutil.copy2(omp / "Library/bin/libomp.dll", output)
++shutil.copy2(omp / "info/licenses/openmp/LICENSE.TXT", output / "LICENSE.openmp")
++for dll in (atomic / "bin").glob("*.dll"):
++    shutil.copy2(dll, output)
++shutil.copytree(atomic / "bin/rocblas", output / "rocblas", dirs_exist_ok=True)
++# The kpack loader locates this folder one level above the DLLs.
++shutil.copytree(atomic / ".kpack", output.parent / ".kpack", dirs_exist_ok=True)
++for runtime in (atomic, output):
++    notices = runtime / "licenses/rocm"
++    for license_file in (rocm / "share/doc").rglob("*"):
++        if license_file.is_file() and license_file.name.lower().startswith(("license", "notice", "copyright")):
++            dest = notices / license_file.relative_to(rocm / "share/doc")
++            dest.parent.mkdir(exist_ok=True, parents=True)
++            shutil.copy2(license_file, dest)
++    if not (notices / "rocblas").is_dir():
++        raise RuntimeError("The SDK's ROCm notices are missing")
++(output / "version.txt").write_text("397255483-gfx1031.1\n", encoding="ascii")
+diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9ce9fd579
+--- /dev/null
++++ b/scripts/test-atomic.py
+@@ -0,0 +1,59 @@
++"""Local smoke check. Use synthetic prompts and a free loopback port."""
++from pathlib import Path
++import argparse
++import json
++import socket
++import subprocess
++import time
++import urllib.request
++import urllib.error
++
++parser = argparse.ArgumentParser()
++parser.add_argument("model", type=Path)
++parser.add_argument("--runtime", type=Path, default=Path("target/release/atomic"))
++parser.add_argument("--draft", default="mtp")
++parser.add_argument("--kv", default="q8_0")
++parser.add_argument("--no-loop", action="store_true")
++opt = parser.parse_args()
++with socket.socket() as sock:
++    sock.bind(("127.0.0.1", 0))
++    port = sock.getsockname()[1]
++url = f"http://127.0.0.1:{port}"
++proc = subprocess.Popen([opt.runtime / "python/python.exe", "-I", "-B", "-u", opt.runtime / "launch.py",
++                         "--port", str(port), "--name", "nekko-atomic", "--model", opt.model.resolve(),
++                         "--draft", opt.draft, "--kv", opt.kv, *(["--no-loop"] if opt.no_loop else [])],
++                        creationflags=subprocess.CREATE_NO_WINDOW)
++try:
++    start = time.monotonic()
++    while proc.poll() is None and time.monotonic() - start < 240:
++        try:
++            with urllib.request.urlopen(url + "/health", timeout=2) as result:
++                print("health", result.status, result.read()[:200], flush=True)
++            break
++        except OSError:
++            time.sleep(.5)
++    else:
++        raise RuntimeError(f"Atomic did not become ready ({proc.poll()})")
++    def query(body):
++        req = urllib.request.Request(url+"/v1/chat/completions", data=json.dumps(body).encode(),
++                                     headers={"Content-Type":"application/json"})
++        try:
++            return urllib.request.urlopen(req, timeout=160)
++        except urllib.error.HTTPError as exc:
++            print(exc.read()[:500])
++            raise
++    prompt = {"model":"nekko-atomic", "temperature":0, "max_tokens":96, "stream":False,
++              "messages":[{"role":"user", "content":"Сколько будет 17 + 25? Ответь только числом, без рассуждений."}]}
++    with query(prompt) as result:
++        response = json.load(result)
++        message = response["choices"][0]["message"]
++        print("reply", message.get("content"), response.get("usage"), flush=True)
++        assert "42" in (message["content"] or "")
++    prompt.update(stream=True, messages=[{"role":"user","content":"Write only the word Paris."}])
++    with query(prompt) as result:
++        stream = result.read().decode()
++        assert "data: [DONE]" in stream and "Paris" in stream, stream[-400:]
++        print("stream OK", flush=True)
++finally:
++    proc.terminate()
++    proc.wait(timeout=20)

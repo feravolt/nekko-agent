@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 /**
  * How the Agents panel arranges its cards: what it groups them by, what order
  * each group is in, and what it shows. A per-window preference, remembered like
@@ -174,12 +175,12 @@ export const DRAFT_GROUP = 'status:draft';
 
 /** The activity groups: what needs you first, the agent loop in order, then the stopped. */
 export const STATUS_GROUPS = [
-  { key: NEEDS_INPUT_GROUP, name: 'Needs input' },
-  { key: DRAFT_GROUP, name: 'Draft' },
-  { key: 'status:building', name: 'Building' },
-  { key: 'status:verifying', name: 'Verifying' },
-  { key: 'status:watching', name: 'Watching' },
-  { key: 'status:done', name: 'Done' },
+  { key: NEEDS_INPUT_GROUP, name: russian ? 'Нужно ответить' : 'Needs input' },
+  { key: DRAFT_GROUP, name: russian ? 'Черновики' : 'Draft' },
+  { key: 'status:building', name: russian ? 'В работе' : 'Building' },
+  { key: 'status:verifying', name: russian ? 'Проверка' : 'Verifying' },
+  { key: 'status:watching', name: russian ? 'Наблюдение' : 'Watching' },
+  { key: 'status:done', name: russian ? 'Готово' : 'Done' },
 ] as const;
 
 /**
@@ -266,7 +267,7 @@ export function dateGroupOf(at: number, now: number): string {
 export const IDLE_GROUP = 'status:idle';
 
 /** Where Idle sits among the activity groups: last, after Done. */
-export const ACTIVITY_GROUPS = [...STATUS_GROUPS, { key: IDLE_GROUP, name: 'Idle' }] as const;
+export const ACTIVITY_GROUPS = [...STATUS_GROUPS, { key: IDLE_GROUP, name: russian ? 'Ожидают' : 'Idle' }] as const;
 
 type TerminalActivity = { running: boolean; activity?: { state?: 'running' | 'idle' | 'attention' } };
 

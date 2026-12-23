@@ -1,0 +1,547 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: feravolt <2546305+feravolt@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 21:53:38 +0600
+Subject: [PATCH] [Engine] Build Qwen4 for Windows gfx1031 and support opt-in
+ IQ4_NL KV on HIP
+
+
+diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
+index fae5d6dad..1e170d043 100644
+--- a/engine/cmake/strata_poly.cmake
++++ b/engine/cmake/strata_poly.cmake
+@@ -564,6 +564,13 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+                                                           ${_strata_gpu_include_directories})
+   target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
+   add_executable(poly_hip_value_split_test src/poly/hip_value_split_test.cu src/poly/kernels.cu)
++  if(STRATA_ENABLE_HIP)
++    add_executable(poly_hip_iq4_nl_kv_test src/poly/hip_iq4_nl_kv_test.cu)
++    target_include_directories(poly_hip_iq4_nl_kv_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
++    target_link_libraries(poly_hip_iq4_nl_kv_test PRIVATE ${_strata_gpu_runtime_target})
++    add_test(NAME poly_hip_iq4_nl_kv_test COMMAND poly_hip_iq4_nl_kv_test)
++    set_tests_properties(poly_hip_iq4_nl_kv_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
++  endif()
+   target_include_directories(poly_hip_value_split_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
+                             ${_strata_gpu_include_directories})
+   target_link_libraries(poly_hip_value_split_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
+diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
+index 3458ffbdb..2060d2f64 100644
+--- a/engine/src/poly/engine.cpp
++++ b/engine/src/poly/engine.cpp
+@@ -4788,6 +4788,15 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+     // Clover is a qwen35moe model trained to also guess a block of tokens at once (Qwen35)
+     const bool qwen35 = name == "qwen35moe" || name == "clover_moe";
+     const bool qwen4 = name == "qwen4exp";
++    if (o.kv_format == KvFmt::kIq4Nl) {
++#ifdef STRATA_USE_HIP
++        if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv ||
++            o.draft || o.spec_auto || !o.layer_split.empty())
++            throw std::runtime_error("--kv iq4_nl requires Qwen4, --no-draft, one HIP device, one sequence and resident KV");
++#else
++        throw std::runtime_error("--kv iq4_nl requires HIP");
++#endif
++    }
+     if (!o.ple_gguf.empty() && !qwen4)
+         throw std::runtime_error("--ple-gguf is supported only for qwen4exp; this is a '" + name + "' model");
+     if (o.kv_format == KvFmt::kQ8_0 && !qwen35 && !qwen4 && name != "kolibri1" && name != "flint" && name != "lfm2moe" &&
+diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
+index a2371337d..5554ef6ab 100644
+--- a/engine/src/poly/engine.hpp
++++ b/engine/src/poly/engine.hpp
+@@ -86,7 +86,7 @@ struct KvFull : std::runtime_error {
+ /// geometry before allocation on Metal; other backends default to fp16.  q4_0 is 4-bit block_q4_0.  fp8 is Inkling
+ /// 2's: E4M3 codes and a float scale a head and row.  nvfp4 is Qwen4's native unrotated NVFP4-G16 (E2M1 4-bit values
+ /// + per-16 UE4M3 scales, 576 B/cell, SM80+ CUDA).
+-enum class KvFmt { kAuto = -1, kFp16 = 0, kQ8_0 = 1, kInt8 = 2, kInt8K = 3, kQ4_0 = 4, kFp8 = 5, kNvfp4 = 6 };
++enum class KvFmt { kAuto = -1, kFp16 = 0, kQ8_0 = 1, kInt8 = 2, kInt8K = 3, kQ4_0 = 4, kFp8 = 5, kNvfp4 = 6, kIq4Nl = 7 };
+ 
+ /// Recurrent rollback snapshot precision (opt-in via --snap-dtype).
+ enum class SnapDtype : uint8_t { kF32 = 0, kFP16 = 1, kBF16 = 2 };
+@@ -98,6 +98,7 @@ inline const char* kv_fmt_name(KvFmt fmt) noexcept {
+         case KvFmt::kFp16: return "fp16";
+         case KvFmt::kQ8_0: return "q8_0";
+         case KvFmt::kQ4_0: return "q4_0";
++        case KvFmt::kIq4Nl: return "iq4_nl";
+         case KvFmt::kFp8: return "fp8";
+         case KvFmt::kInt8: return "int8";
+         case KvFmt::kInt8K: return "int8k";
+diff --git a/engine/src/poly/hip_iq4_nl_kv.cuh b/engine/src/poly/hip_iq4_nl_kv.cuh
+new file mode 100644
+index 000000000..28ba4fb05
+--- /dev/null
++++ b/engine/src/poly/hip_iq4_nl_kv.cuh
+@@ -0,0 +1,87 @@
++#pragma once
++
++#include "hip_iq4_nl_kv.hpp"
++#include <hip/hip_runtime.h>
++#include <hip/hip_fp16.h>
++#include <stdexcept>
++
++namespace strata::poly {
++namespace {
++
++// ggml IQ4_NL. Follow the GPU set-rows quantizer's signed peak, nearest
++// code (ties go up), then its x^2-weighted least-squares fit for the scale.
++__device__ __constant__ int8_t kv_iq4_levels[16] = {
++    -127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113
++};
++
++__device__ int kv_iq4_index(float x) {
++    int lo = 0, hi = 15;
++#pragma unroll
++    for (int i = 0; i < 4; ++i) {
++        const int mid = (lo + hi) / 2;
++        if (x < kv_iq4_levels[mid]) hi = mid;
++        else lo = mid;
++    }
++    return x - kv_iq4_levels[lo] < kv_iq4_levels[hi] - x ? lo : hi;
++}
++
++template<bool encode>
++__global__ void iq4_nl_rows(const float* src, block_q4_0* packed, int8_t* codes, uint16_t* scales,
++                            int blocks, int total, int64_t pos, const long long* at) {
++    const int i = blockIdx.x * blockDim.x + threadIdx.x;
++    if (i >= total) return;
++    const size_t dst = size_t(at ? *at : pos) * blocks + i;
++    block_q4_0& b = packed[dst];
++    float inv = 0.f, peak = 0.f;
++    if constexpr (encode) {
++        src += size_t(i) * 32;
++#pragma unroll
++        for (int j = 0; j < 32; ++j)
++            if (fabsf(src[j]) > fabsf(peak)) peak = src[j];
++        const float d = peak / -127.f;
++        inv = d != 0.f ? 1.f / d : 0.f;
++    }
++    float numerator = 0.f, denominator = 0.f;
++#pragma unroll
++    for (int j = 0; j < 16; ++j) {
++        int a, c;
++        if constexpr (encode) {
++            a = kv_iq4_index(src[j] * inv);
++            c = kv_iq4_index(src[j + 16] * inv);
++            b.qs[j] = uint8_t(a | (c << 4));
++        } else {
++            a = b.qs[j] & 15;
++            c = b.qs[j] >> 4;
++        }
++        const int8_t u = kv_iq4_levels[a], v = kv_iq4_levels[c];
++        codes[dst * 32 + j] = u;
++        codes[dst * 32 + j + 16] = v;
++        if constexpr (encode) {
++            const float x = src[j], y = src[j + 16];
++            const float wx = x * x, wy = y * y;
++            numerator += wx * u * x + wy * v * y;
++            denominator += wx * u * u + wy * v * v;
++        }
++    }
++    if constexpr (encode) {
++        const float d = denominator > 0.f ? numerator / denominator : peak / -127.f;
++        b.d = __half_as_ushort(__float2half(d));
++    }
++    scales[dst] = b.d;
++}
++}  // namespace
++
++void hip_iq4_nl_kv(const float* src, block_q4_0* packed, int8_t* codes, uint16_t* scales,
++                   int width, int rows, int64_t pos, const long long* at, void* stream) {
++    if (width <= 0 || width % 32) throw std::invalid_argument("iq4_nl KV requires whole 32-value blocks");
++    if (rows <= 0) return;
++    const int blocks = width / 32, total = blocks * rows;
++    const int grid = (total + 63) / 64;
++    const auto s = reinterpret_cast<hipStream_t>(stream);
++    if (src)
++        iq4_nl_rows<true><<<grid, 64, 0, s>>>(src, packed, codes, scales, blocks, total, pos, at);
++    else
++        iq4_nl_rows<false><<<grid, 64, 0, s>>>(nullptr, packed, codes, scales, blocks, total, pos, at);
++}
++
++}  // namespace strata::poly
+diff --git a/engine/src/poly/hip_iq4_nl_kv.hpp b/engine/src/poly/hip_iq4_nl_kv.hpp
+new file mode 100644
+index 000000000..92027371f
+--- /dev/null
++++ b/engine/src/poly/hip_iq4_nl_kv.hpp
+@@ -0,0 +1,13 @@
++#pragma once
++
++#include "strata/poly/kernels.hpp"
++
++namespace strata::poly {
++
++// IQ4_NL uses the same 18-byte layout as Q4_0. The attention reader gets
++// the exact signed table values and the original half scale, without rounding
++// them a second time. A null source expands previously saved packed rows.
++void hip_iq4_nl_kv(const float* src, block_q4_0* packed, int8_t* codes, uint16_t* scales,
++                   int width, int rows, int64_t pos, const long long* at, void* stream);
++
++}  // namespace strata::poly
+diff --git a/engine/src/poly/hip_iq4_nl_kv_test.cu b/engine/src/poly/hip_iq4_nl_kv_test.cu
+new file mode 100644
+index 000000000..a01f9f20e
+--- /dev/null
++++ b/engine/src/poly/hip_iq4_nl_kv_test.cu
+@@ -0,0 +1,71 @@
++// Compare packed KV and expanded attention inputs with a scalar search.
++#include "hip_iq4_nl_kv.cuh"
++#include <cmath>
++#include <cstdio>
++#include <vector>
++
++using namespace strata::poly;
++
++static void check(hipError_t e) {
++    if (e != hipSuccess) throw std::runtime_error(hipGetErrorString(e));
++}
++template<class T> static T* device(size_t n) {
++    T* ptr = nullptr;
++    check(hipMalloc(reinterpret_cast<void**>(&ptr), n * sizeof(T)));
++    return ptr;
++}
++
++int main() {
++    int devices = 0;
++    if (hipGetDeviceCount(&devices) != hipSuccess || !devices) return 77;
++    constexpr int width = 768, rows = 11, n = rows * width, pad = width / 32;
++    const int level[] = {-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113};
++    std::vector<float> x(n);
++    for (int i = 32; i < n; ++i) x[i] = float((i * 379 + i / 3) % 509 - 254) / 32;
++    x[32] = 12; x[33] = -12;
++    float* input = device<float>(n);
++    auto* packed = device<block_q4_0>(n / 32 + pad);
++    auto* codes = device<int8_t>(n + width);
++    auto* scales = device<uint16_t>(n / 32 + pad);
++    auto* at = device<long long>(1);
++    const long long pos = 1;
++    check(hipMemcpy(input, x.data(), n * sizeof(float), hipMemcpyHostToDevice));
++    check(hipMemcpy(at, &pos, sizeof(pos), hipMemcpyHostToDevice));
++    for (int mode = 0; mode < 3; ++mode) {
++        check(hipMemset(codes, 0, n + width));
++        check(hipMemset(scales, 0, (n / 32 + pad) * sizeof(uint16_t)));
++        hip_iq4_nl_kv(mode == 2 ? nullptr : input, packed, codes, scales, width, rows,
++                      mode == 1 ? 0 : pos, mode == 1 ? at : nullptr, nullptr);
++        check(hipDeviceSynchronize());
++        std::vector<block_q4_0> b(n / 32);
++        std::vector<int8_t> c(n);
++        std::vector<uint16_t> s(n / 32);
++        check(hipMemcpy(b.data(), packed + pad, b.size() * sizeof(b[0]), hipMemcpyDeviceToHost));
++        check(hipMemcpy(c.data(), codes + width, n, hipMemcpyDeviceToHost));
++        check(hipMemcpy(s.data(), scales + pad, s.size() * 2, hipMemcpyDeviceToHost));
++        for (int i = 0; i < n / 32; ++i) {
++            const float* row = x.data() + 32 * i;
++            float peak = 0;
++            for (int j = 0; j < 32; ++j)
++                if (fabsf(row[j]) > fabsf(peak)) peak = row[j];
++            const float inv = peak ? 1.f / (peak / -127.f) : 0;
++            double num = 0, den = 0;
++            for (int j = 0; j < 32; ++j) {
++                const float value = row[j] * inv;
++                int best = 0;
++                for (int k = 1; k < 16; ++k)
++                    if (fabsf(value - level[k]) <= fabsf(value - level[best])) best = k;
++                const int nibble = (b[i].qs[j % 16] >> (j < 16 ? 0 : 4)) & 15;
++                if (best != nibble || c[32 * i + j] != level[best]) return 1;
++                const double w = double(row[j]) * row[j], v = level[best];
++                num += w * v * row[j];
++                den += w * v * v;
++            }
++            const double ref = den ? num / den : 0;
++            if (s[i] != b[i].d || std::abs(float(__ushort_as_half(s[i])) - ref) > 0.00051 * std::abs(ref))
++                return 2;
++        }
++    }
++    check(hipFree(at)); check(hipFree(input)); check(hipFree(packed)); check(hipFree(codes)); check(hipFree(scales));
++    std::printf("IQ4_NL KV: %d values, host and device offsets and packed restore OK\n", n);
++}
+diff --git a/engine/src/poly/kernels.cu b/engine/src/poly/kernels.cu
+index 50d51e9d4..f5d584400 100644
+--- a/engine/src/poly/kernels.cu
++++ b/engine/src/poly/kernels.cu
+@@ -18,6 +18,7 @@
+ #include "hip_prefill_gemm.cuh"
+ #include "hip_split_attend.cuh"
+ #include "hip_value_split.cuh"
++#include "hip_iq4_nl_kv.cuh"
+ #endif
+ 
+ #include <algorithm>
+diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
+index 03fcf26c4..11e6f335d 100644
+--- a/engine/src/poly/main.cpp
++++ b/engine/src/poly/main.cpp
+@@ -7031,6 +7031,9 @@ void usage() {
+                  "                         the recurrent state (Qwen4 35B: +126 MiB, +63 with --snap-dtype fp16)\n"
+                  "                         (default 0 = off)\n"
+                  "  --no-draft             do not run the block that guesses ahead\n"
++#if defined(STRATA_USE_HIP)
++                 "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, requires --no-draft\n"
++#endif
+                  "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
+                  "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
+                  "  --dflash2 PATH         alias for --draft-model PATH (Qwen4 DFlash2 speculative drafter)\n"
+@@ -8295,6 +8298,7 @@ int main(int argc, char** argv) {
+             if (o.auto_kv || fmt == "fp16") o.kv_format = KvFmt::kFp16;
+             else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
+             else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
++            else if (fmt == "iq4_nl") o.kv_format = KvFmt::kIq4Nl;
+             else if (fmt == "int8") o.kv_format = KvFmt::kInt8;
+             else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
+             else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
+diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
+index 6527aa97d..1b790c4dc 100644
+--- a/engine/src/poly/qwen4.cpp
++++ b/engine/src/poly/qwen4.cpp
+@@ -1,6 +1,9 @@
+ // src/poly/qwen4.cpp - Qwen4 MoE (llama.cpp architecture "qwen4exp") forward pass, QSA indexer, PLE engram, and 4-stream MTP.
+ // Reference: llama.cpp src/models/qwen4exp.cpp and src/llama-memory-hybrid-idx.cpp.
+ #include "qwen4.hpp"
++#ifdef STRATA_USE_HIP
++#include "hip_iq4_nl_kv.hpp"
++#endif
+ #include "strata/platform/memory.hpp"
+ #include "basinkv_paged.hpp"
+ 
+@@ -394,7 +397,7 @@ void Qwen4::load_geometry() {
+     n_kv_ = shape_i("attention.head_count_kv");
+     head_dim_ = shape_i("attention.key_length");
+     if (codes_read() && (n_kv_ * head_dim_) % 32 != 0)
+-        throw std::runtime_error("--kv " + std::string(opt_.kv_format == KvFmt::kQ4_0 ? "q4_0" : "q8_0") +
++        throw std::runtime_error("--kv " + std::string(kv_fmt_name(opt_.kv_format)) +
+                                  " needs n_kv*head_dim to be a multiple of 32; got " + std::to_string(n_kv_ * head_dim_));
+     if (nvfp4_kv()) {
+ #if defined(STRATA_GPU_METAL)
+@@ -1871,9 +1874,10 @@ void Qwen4::alloc_caches() {
+         const size_t row_bytes = (size_t) n_kv_ * head_dim_ + (size_t) n_kv_ * (head_dim_ / 32) * sizeof(uint16_t);
+         std::fprintf(stderr, "strata-poly: Qwen4 q8_0 KV cache: %zu bytes a row\n", row_bytes);
+     }
+-    if (opt_.kv_format == KvFmt::kQ4_0 && !axes_) {
++    if (packed4_kv() && !axes_) {
+         const size_t q4_row_bytes = (size_t) n_kv_ * (head_dim_ / 32) * sizeof(block_q4_0);
+-        std::fprintf(stderr, "strata-poly: Qwen4 q4_0 KV cache: %zu bytes a row (%zu K + %zu V)\n", 2 * q4_row_bytes,
++        std::fprintf(stderr, "strata-poly: Qwen4 %s KV cache: %zu bytes a row (%zu K + %zu V)\n",
++                     kv_fmt_name(opt_.kv_format), 2 * q4_row_bytes,
+                      q4_row_bytes, q4_row_bytes);
+     }
+     if (nvfp4_kv() && !axes_) {
+@@ -1977,7 +1981,7 @@ void Qwen4::alloc_caches() {
+                     S.h_k_nvfp4 = (uint8_t*) hmalloc(full * nvfp4_row, "pinned RAM attention k_nvfp4", hk_live);
+                     S.h_v_nvfp4 = (uint8_t*) hmalloc(full * nvfp4_row, "pinned RAM attention v_nvfp4", hk_live);
+                 }
+-            } else if (opt_.kv_format == KvFmt::kQ4_0) {
++            } else if (packed4_kv()) {
+                 if (ring == 0 || kv_staged_) {   // (--kv-block-stage-above reads prompts with the cache whole: the plain path's Q4_0 rows)
+                     S.k_q4 = (block_q4_0*) kv_alloc(q4_row, 1);
+                     S.v_q4 = (block_q4_0*) kv_alloc(q4_row, 1);
+@@ -3788,7 +3792,9 @@ void Qwen4::on_loaded() {
+ #if !defined(STRATA_USE_HIP)
+     q4_qsa_v3_warmup(device_);
+ #endif
+-    if (!basinkv_on() && kv_ring() == 0 && n_attn_slots_ > 0 && sequences() > 0 && sequences() <= 255) {
++    // The segmented batch kernel has no IQ4_NL encoder. Use the resident single-sequence path.
++    if (opt_.kv_format != KvFmt::kIq4Nl && !basinkv_on() && kv_ring() == 0 &&
++        n_attn_slots_ > 0 && sequences() > 0 && sequences() <= 255) {
+         const int n_seq = sequences();
+         std::vector<QsaSegSlot> h_slots((size_t) n_attn_slots_ * (size_t) n_seq);
+         for (const CacheSlot& S : slots_) {
+@@ -4682,6 +4688,13 @@ void Qwen4::attn_store(Block& B, CacheSlot& S, int64_t pos, int n, bool kv_proj_
+         return;
+     }
+     const int kv_stride = n_kv_ * head_dim_;
++#ifdef STRATA_USE_HIP
++    if (opt_.kv_format == KvFmt::kIq4Nl) {
++        hip_iq4_nl_kv(k_, S.k_q4, S.k_codes, S.k_scales, kv_stride, n, pos, at, st_);
++        hip_iq4_nl_kv(v_, S.v_q4, S.v_codes, S.v_scales, kv_stride, n, pos, at, st_);
++        return;
++    }
++#endif
+     if (nvfp4_kv()) {
+ #if !defined(STRATA_GPU_METAL)
+         if (at)
+@@ -10365,7 +10378,7 @@ size_t Qwen4::card_row_bytes() const {
+     size_t kv_b = 0;
+     if (nvfp4_kv())
+         kv_b = (size_t) n_attn_slots_ * 2 * nvfp4_row_bytes();
+-    else if (opt_.kv_format == KvFmt::kQ4_0)
++    else if (packed4_kv())
+         kv_b = (size_t) n_attn_slots_ * 2 * (size_t) n_kv_ * (head_dim_ / 32) * sizeof(block_q4_0);
+     else if (opt_.kv_format == KvFmt::kQ8_0)
+         kv_b = (size_t) n_attn_slots_ * 2 * ((size_t) n_kv_ * head_dim_ + (size_t) n_kv_ * (head_dim_ / 32) * sizeof(uint16_t));
+@@ -10411,7 +10424,7 @@ void Qwen4::save_card_rows(int64_t first, int64_t n, uint8_t* dst) {
+                 ck(cudaMemcpy(dst, B.v_nvfp4 + at, bytes, cudaMemcpyDeviceToHost), "save rows v_nvfp4"); dst += bytes;
+             }
+         }
+-    } else if (opt_.kv_format == KvFmt::kQ4_0) {
++    } else if (packed4_kv()) {
+         const size_t q4_row = (size_t) n_kv_ * (head_dim_ / 32) * sizeof(block_q4_0);
+         const size_t at = (size_t) first * q4_row, bytes = (size_t) n * q4_row;
+         for (const CacheSlot& B : slots_) {
+@@ -10537,12 +10550,22 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
+                 ck(cudaMemcpy(B.v_nvfp4 + at, src + sk, bytes, cudaMemcpyHostToDevice), "load rows v_nvfp4"); src += all;
+             }
+         }
+-    } else if (opt_.kv_format == KvFmt::kQ4_0) {
++    } else if (packed4_kv()) {
+         const int kv_stride = n_kv_ * head_dim_;
+         const int nb = kv_stride / 32;
+         const size_t q4_row = (size_t) nb * sizeof(block_q4_0);
+         const size_t at = (size_t) first * q4_row, bytes = (size_t) n * q4_row;
+         const size_t sk = (size_t) (first - from) * q4_row, all = (size_t) count * q4_row;
++        const auto unpack = [&](block_q4_0* packed, int8_t* codes, uint16_t* scales) {
++#ifdef STRATA_USE_HIP
++            if (opt_.kv_format == KvFmt::kIq4Nl) {
++                hip_iq4_nl_kv(nullptr, packed, codes, scales, kv_stride, (int) n, first, nullptr, st_);
++                return;
++            }
++#endif
++            dequant_q4_to_q8(packed + (size_t) first * nb, codes + (size_t) first * kv_stride,
++                             scales + (size_t) first * nb, kv_stride, (int) n, st_);
++        };
+         for (const CacheSlot& B : slots_) {
+             if (!B.k_q4 && !B.h_k_q4) continue;
+             if (ring > 0) {
+@@ -10550,12 +10573,10 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
+                 std::memcpy((uint8_t*) B.h_v_q4 + at, src + sk, bytes); src += all;
+             } else {
+                 ck(cudaMemcpy((uint8_t*) B.k_q4 + at, src + sk, bytes, cudaMemcpyHostToDevice), "load rows k_q4");
+-                dequant_q4_to_q8(B.k_q4 + (size_t) first * nb, B.k_codes + (size_t) first * kv_stride,
+-                                 B.k_scales + (size_t) first * nb, kv_stride, (int) n, st_);
++                unpack(B.k_q4, B.k_codes, B.k_scales);
+                 src += all;
+                 ck(cudaMemcpy((uint8_t*) B.v_q4 + at, src + sk, bytes, cudaMemcpyHostToDevice), "load rows v_q4");
+-                dequant_q4_to_q8(B.v_q4 + (size_t) first * nb, B.v_codes + (size_t) first * kv_stride,
+-                                 B.v_scales + (size_t) first * nb, kv_stride, (int) n, st_);
++                unpack(B.v_q4, B.v_codes, B.v_scales);
+                 src += all;
+             }
+         }
+diff --git a/engine/src/poly/qwen4.hpp b/engine/src/poly/qwen4.hpp
+index 7a1c7dc47..38d201186 100644
+--- a/engine/src/poly/qwen4.hpp
++++ b/engine/src/poly/qwen4.hpp
+@@ -474,7 +474,8 @@ private:
+         const int r = kv_ring();
+         return r > 0 ? (r < kKvStageRows ? r : kKvStageRows) : 0;
+     }
+-    bool codes_read() const { return opt_.kv_format == KvFmt::kQ8_0 || opt_.kv_format == KvFmt::kQ4_0; }
++    bool packed4_kv() const { return opt_.kv_format == KvFmt::kQ4_0 || opt_.kv_format == KvFmt::kIq4Nl; }
++    bool codes_read() const { return opt_.kv_format == KvFmt::kQ8_0 || packed4_kv(); }
+     int qsa_top_blocks(int idx_block) const { return idx_block > 0 ? idx_top_k_ / idx_block : 0; }
+     int qsa_dense_limit(int idx_block) const { return idx_block > 0 ? (qsa_top_blocks(idx_block) + 1) * idx_block - 1 : 0; }
+ 
+diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
+new file mode 100644
+index 000000000..694b504a8
+--- /dev/null
++++ b/terminal/tools/hip/gfx1031.py
+@@ -0,0 +1,111 @@
++"""Build Atomic Engine for one Windows RX 6700 XT and test HIP without a model.
++
++Use an x64 Developer PowerShell with CMake, Ninja and ROCM_PATH, or pass
++--tools for a local MSVC/Windows SDK/ROCm toolchain. No setup or downloads.
++"""
++import argparse
++import os
++from pathlib import Path
++import re
++import shutil
++import subprocess
++
++from dll_closure import dll_closure, pe_imports
++
++ROOT = Path(__file__).resolve().parents[3]
++BUILD = ROOT / "build" / "hip-gfx1031"
++BIN = BUILD / "bin"
++TESTS = ("hip_intrinsics", "hip_gemm_f16_io_parity", "iq_avx2_parity", "poly_hip_iq4_nl_kv_test")
++
++
++def local_toolchain(tools: Path) -> Path:
++    vc, = (tools / "msvc/Contents/VC/Tools/MSVC").iterdir()
++    sdk = tools / "sdk/c"
++    headers, = (sdk / "Include").iterdir()
++    scripts = tools / "hip/Scripts"
++    os.environ["INCLUDE"] = os.pathsep.join(map(str, (
++        vc / "include", headers / "ucrt", headers / "shared", headers / "um", headers / "winrt")))
++    os.environ["LIB"] = os.pathsep.join(map(str, (
++        vc / "lib/x64", sdk / "um/x64", sdk / "ucrt/x64")))
++    os.environ["PATH"] = os.pathsep.join(map(str, (
++        scripts, vc / "bin/Hostx64/x64", sdk / "bin" / headers.name / "x64", os.environ["PATH"])))
++    return Path(subprocess.check_output(
++        [scripts / "python.exe", "-m", "rocm_sdk", "path", "--root"], text=True).strip())
++
++
++def build(rocm: Path, jobs: int) -> None:
++    root = rocm.as_posix()
++    llvm = f"{root}/lib/llvm"
++    subprocess.run([
++        "cmake", "-S", ROOT / "engine", "-B", BUILD, "-G", "Ninja",
++        f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={BIN.as_posix()}",
++        "-DCMAKE_BUILD_TYPE=Release", "-DSTRATA_PORTABLE=ON",
++        "-DSTRATA_ENABLE_HIP=ON", "-DSTRATA_ENABLE_CUDA=OFF", "-DCMAKE_HIP_ARCHITECTURES=gfx1031",
++        "-DSTRATA_BUILD_POLY=ON", "-DSTRATA_BUILD_TESTS=ON", "-DSTRATA_BUILD_SPLIT=OFF",
++        f"-DCMAKE_C_COMPILER={llvm}/bin/clang.exe", f"-DCMAKE_CXX_COMPILER={llvm}/bin/clang++.exe",
++        f"-DCMAKE_HIP_COMPILER={llvm}/bin/clang++.exe", f"-DCMAKE_HIP_COMPILER_ROCM_ROOT={root}",
++        f"-DCMAKE_PREFIX_PATH={root}",
++        f'-DCMAKE_HIP_FLAGS=--rocm-path="{root}" --rocm-device-lib-path="{llvm}/amdgcn/bitcode"',
++    ], check=True)
++    subprocess.run(["cmake", "--build", BUILD, "-j", str(jobs), "--target",
++                    "strata-device", *TESTS, "strata-poly"], check=True)
++    # Windows searches System32 before PATH. Stage the matching runtime
++    # beside the worker. rocBLAS looks for device code in ../.kpack.
++    imports = ["amd_comgr.dll"]
++    for target in ("strata-device", *TESTS, "strata-poly"):
++        imports.extend(pe_imports(BIN / f"{target}.exe"))
++    for name in dll_closure(rocm / "bin", imports):
++        shutil.copy2(rocm / "bin" / name, BIN / name)
++    library = rocm / "bin/rocblas/library"
++    for file in library.glob("*gfx1031*"):
++        dest = BIN / "rocblas/library" / file.name
++        dest.parent.mkdir(parents=True, exist_ok=True)
++        if file.is_dir():
++            shutil.copytree(file, dest, dirs_exist_ok=True)
++        else:
++            shutil.copy2(file, dest)
++    (BUILD / ".kpack").mkdir(exist_ok=True)
++    shutil.copy2(rocm / ".kpack/blas_lib_gfx1031.kpack", BUILD / ".kpack")
++
++
++def check() -> None:
++    device = BIN / "strata-device.exe"
++    subprocess.run([device, "--list-devices"], check=True, timeout=60)
++    result = subprocess.run([device, "--selftest"], stdout=subprocess.PIPE, timeout=60)
++    print(result.stdout.decode(errors="replace"), flush=True)
++    result.check_returncode()
++    if not re.search(rb"HIP arch\s+gfx1031\b", result.stdout) or b"selftest OK" not in result.stdout:
++        raise SystemExit("Expected the HIP device self-test to pass on gfx1031.")
++    for test in TESTS:
++        subprocess.run([BIN / f"{test}.exe"], check=True, timeout=120)
++    # The worker returns usage status 2 for --help.
++    help_text = subprocess.run([BIN / "strata-poly.exe", "--help"], capture_output=True, timeout=60)
++    if help_text.returncode not in (0, 2) or b"usage: strata-poly" not in help_text.stderr + help_text.stdout:
++        raise SystemExit(f"strata-poly --help failed ({help_text.returncode}): {help_text.stderr[:500]!r}")
++    print("strata-poly, gfx1031 HIP and AVX2 checks passed without a model.")
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--tools", type=Path, help="local tools directory with msvc, sdk and hip")
++    parser.add_argument("--jobs", type=int, default=4)
++    parser.add_argument("--check", action="store_true", help="test the existing build only")
++    args = parser.parse_args()
++    if args.check:
++        check()
++        return
++    if args.jobs < 1:
++        parser.error("--jobs must be positive")
++    if not args.tools and not os.environ.get("ROCM_PATH"):
++        parser.error("set ROCM_PATH or supply --tools")
++    rocm = local_toolchain(args.tools.resolve()) if args.tools else Path(os.environ["ROCM_PATH"])
++    if not (rocm / ".kpack/blas_lib_gfx1031.kpack").is_file():
++        parser.error(f"ROCm gfx1031 kernel pack missing in {rocm}")
++    os.environ.update(HIP_PLATFORM="amd", HIP_PATH=str(rocm), ROCM_PATH=str(rocm))
++    os.environ["PATH"] = os.pathsep.join(map(str, (rocm / "bin", rocm / "lib/llvm/bin", os.environ["PATH"])))
++    build(rocm, args.jobs)
++    check()
++
++
++if __name__ == "__main__":
++    main()

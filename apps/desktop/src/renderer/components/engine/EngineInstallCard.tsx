@@ -1,3 +1,4 @@
+import { engineText } from '../../russian.js';
 import { useDownloadAction } from './useDownloadAction.js';
 import { EngineUpdateStatus } from './EngineUpdateStatus.js';
 import { useState } from 'react';
@@ -75,7 +76,7 @@ export function EngineInstallCard({
               ))}
             </select>
             <p className="mt-1 text-xs text-ink-faint">
-              {install.available.find((b) => b.id === buildId)?.requires ?? install.recommended.requires}
+              {engineText(install.available.find((b) => b.id === buildId)?.requires ?? install.recommended.requires)}
             </p>
           </div>
 

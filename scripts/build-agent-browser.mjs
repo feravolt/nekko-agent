@@ -43,6 +43,9 @@ try {
   const hash = createHash('sha256');
   for (const file of [join(vendor, 'pin.json'), join(vendor, 'stdio.patch'), join(vendor, 'main.rs'), fileURLToPath(import.meta.url)]) hash.update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
   hash.update(`${profile}\n${process.platform}-${process.arch}\n${execFileSync(rustc, ['-vV'], { cwd: root, env, encoding: 'utf8' })}`);
+  for (const key of Object.keys(env).filter(k => /^(RUSTFLAGS|CARGO_ENCODED_RUSTFLAGS|CARGO_PROFILE_RELEASE_|CFLAGS|CXXFLAGS)/.test(k)).sort()) {
+    hash.update(JSON.stringify([key, env[key]]));
+  }
   cached = join(resolve(root, git(['rev-parse', '--git-common-dir'])), 'agent-browser-cache', hash.digest('hex').slice(0, 16), name);
 } catch { /* no git checkout or no rustc: build without the cache */ }
 if (cached && existsSync(cached)) {

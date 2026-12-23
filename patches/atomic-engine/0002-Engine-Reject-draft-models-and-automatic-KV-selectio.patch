@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: feravolt <2546305+feravolt@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 21:54:55 +0600
+Subject: [PATCH] [Engine] Reject draft models and automatic KV selection with
+ HIP IQ4_NL
+
+
+diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
+index 1e170d043..46157acd4 100644
+--- a/engine/cmake/strata_poly.cmake
++++ b/engine/cmake/strata_poly.cmake
+@@ -563,7 +563,6 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+   target_include_directories(poly_merge_attn_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
+                                                           ${_strata_gpu_include_directories})
+   target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
+-  add_executable(poly_hip_value_split_test src/poly/hip_value_split_test.cu src/poly/kernels.cu)
+   if(STRATA_ENABLE_HIP)
+     add_executable(poly_hip_iq4_nl_kv_test src/poly/hip_iq4_nl_kv_test.cu)
+     target_include_directories(poly_hip_iq4_nl_kv_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+@@ -571,6 +570,7 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+     add_test(NAME poly_hip_iq4_nl_kv_test COMMAND poly_hip_iq4_nl_kv_test)
+     set_tests_properties(poly_hip_iq4_nl_kv_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+   endif()
++  add_executable(poly_hip_value_split_test src/poly/hip_value_split_test.cu src/poly/kernels.cu)
+   target_include_directories(poly_hip_value_split_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
+                             ${_strata_gpu_include_directories})
+   target_link_libraries(poly_hip_value_split_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
+diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
+index 2060d2f64..7df9c3348 100644
+--- a/engine/src/poly/engine.cpp
++++ b/engine/src/poly/engine.cpp
+@@ -4790,8 +4790,8 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+     const bool qwen4 = name == "qwen4exp";
+     if (o.kv_format == KvFmt::kIq4Nl) {
+ #ifdef STRATA_USE_HIP
+-        if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv ||
+-            o.draft || o.spec_auto || !o.layer_split.empty())
++        if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv || o.auto_kv ||
++            o.draft || !o.draft_model.empty() || o.spec_auto || !o.layer_split.empty())
+             throw std::runtime_error("--kv iq4_nl requires Qwen4, --no-draft, one HIP device, one sequence and resident KV");
+ #else
+         throw std::runtime_error("--kv iq4_nl requires HIP");
+diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
+index 11e6f335d..e1b58e3f9 100644
+--- a/engine/src/poly/main.cpp
++++ b/engine/src/poly/main.cpp
+@@ -8304,7 +8304,11 @@ int main(int argc, char** argv) {
+             else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
+             else if (fmt == "nvfp4" || fmt == "fp4") o.kv_format = KvFmt::kNvfp4;
+             else {
+-                std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, nvfp4, int8, int8k or fp8)\n",
++                std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, "
++#ifdef STRATA_USE_HIP
++                                     "iq4_nl, "
++#endif
++                                     "nvfp4, int8, int8k or fp8)\n",
+                              fmt.c_str());
+                 std::exit(2);
+             }
+diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
+index 694b504a8..d62911799 100644
+--- a/terminal/tools/hip/gfx1031.py
++++ b/terminal/tools/hip/gfx1031.py
+@@ -80,7 +80,8 @@ def check() -> None:
+         subprocess.run([BIN / f"{test}.exe"], check=True, timeout=120)
+     # The worker returns usage status 2 for --help.
+     help_text = subprocess.run([BIN / "strata-poly.exe", "--help"], capture_output=True, timeout=60)
+-    if help_text.returncode not in (0, 2) or b"usage: strata-poly" not in help_text.stderr + help_text.stdout:
++    usage = help_text.stderr + help_text.stdout
++    if help_text.returncode not in (0, 2) or b"usage: strata-poly" not in usage or b"--kv iq4_nl" not in usage:
+         raise SystemExit(f"strata-poly --help failed ({help_text.returncode}): {help_text.stderr[:500]!r}")
+     print("strata-poly, gfx1031 HIP and AVX2 checks passed without a model.")
+ 

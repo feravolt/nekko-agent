@@ -1531,6 +1531,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
 }
 
 export interface SendOptions {
+  /** Per-request context, excluded from transcript and history. */
+  atomicContext?: { providerId: string; modelId: string; body: string };
   sessionId: string;
   providerId: string;
   modelId: string;

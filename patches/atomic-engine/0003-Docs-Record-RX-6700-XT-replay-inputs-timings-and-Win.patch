@@ -1,0 +1,230 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: feravolt <2546305+feravolt@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 21:57:34 +0600
+Subject: [PATCH] [Docs] Record RX 6700 XT replay inputs, timings and Windows
+ build steps
+
+
+diff --git a/README.md b/README.md
+index 4add55cd1..34efc5ebb 100644
+--- a/README.md
++++ b/README.md
+@@ -281,7 +281,7 @@ Our focus is sustained throughput, TTFT and memory behavior on real consumer har
+ | `AD-IQ3_S` | 31.09 GB | Tested on both CUDA laptops and M4 Max |
+ | `AD-Q4_K_M-Compact` | 36.02 GB | Tested on both CUDA laptops; a larger quantized variant |
+ 
+-The catalog also includes IQ4_XS, Q4_K_M, Q5_K_M, Q6_K and Q8_0. Their presence in the catalog is not proof of equivalent runtime validation. Qwen4 support through the `qwen4-poly` family is currently **experimental, text-only, single-device CUDA or Metal, and one request at a time**. The one-shot CLI also supports a separate DFlash2 drafter. HIP and multiple GPUs are outside this Qwen4 port. See the [model guide](docs/models/qwen4.md) and [engine notes](docs/QWEN4_POLY.md).
++The catalog also includes IQ4_XS, Q4_K_M, Q5_K_M, Q6_K and Q8_0. Their presence in the catalog is not proof of equivalent runtime validation. Qwen4 support through the `qwen4-poly` family is currently **experimental, text-only, single-device CUDA or Metal, and one request at a time**. The one-shot CLI also supports a separate DFlash2 drafter. For a community-tested HIP source build on a Windows RX 6700 XT, see the [model guide](docs/models/qwen4.md#windows-rx-6700-xt). See also the [engine notes](docs/QWEN4_POLY.md).
+ 
+ ### Model coverage by backend
+ 
+diff --git a/docs/AMD_HIP.md b/docs/AMD_HIP.md
+index 2673458ed..d3b5e86da 100644
+--- a/docs/AMD_HIP.md
++++ b/docs/AMD_HIP.md
+@@ -28,7 +28,8 @@ has both. Other AMD architectures and mixed AMD/NVIDIA runs are not supported.
+ | RX 9060 XT | gfx1200 | Validated by its owner |
+ | RX 7800 XT / 7700 XT | gfx1101 | Validated by its owner |
+ | RX 7600 XT | gfx1102 | Reported working, not validated |
+-| RX 6800 / 6900 series, RX 6700 XT | gfx1030, gfx1031 | Has a package, not tested on a real card ([RDNA2](#rdna2-gfx1030)) |
++| RX 6800 / 6900 series | gfx1030 | Has a package, not tested on a real card ([RDNA2](#rdna2-gfx1030)) |
++| RX 6700 XT | gfx1031 | Community-tested [Qwen4 source build on Windows](models/qwen4.md#windows-rx-6700-xt) |
+ | Ryzen AI Max (Strix Halo) | gfx1151 | [STRIX_HALO.md](STRIX_HALO.md) |
+ | Radeon 780M / 760M | gfx1103 | Linux, opt-in build: [RADEON_780M.md](RADEON_780M.md) |
+ | Instinct MI50 / MI60, Radeon VII | gfx906 | Source build, community-tested ([gfx906](#gfx906-instinct-mi50--mi60-radeon-vii-wave64-built-from-source)) |
+diff --git a/docs/bench-results/2026-12-20-rx6700xt-qwen4/README.md b/docs/bench-results/2026-12-20-rx6700xt-qwen4/README.md
+new file mode 100644
+index 000000000..625691920
+--- /dev/null
++++ b/docs/bench-results/2026-12-20-rx6700xt-qwen4/README.md
+@@ -0,0 +1,95 @@
++# Qwen4 on a Windows RX 6700 XT with HIP
++
++Community measurement, 2026-12-20. One RX 6700 XT completed all three 256-token
++requests at a median **50.24 tokens/s** with `strata-poly` and **20.53 tokens/s**
++with llama.cpp. This compares two specific builds on short prompts. It does not
++measure the effect of IQ4_NL against a previous Atomic Engine build.
++
++## System and binaries
++
++- Windows 11 Pro x64 build 26300, Radeon RX 6700 XT (gfx1031, 12,272 MiB),
++  driver 32.0.21045.35002, Xeon E5-1680 v3 (8 cores, 16 threads), 64 GiB RAM, NVMe.
++  PCIe link, clocks, power and background activity were not recorded during the runs.
++- Atomic Engine built locally from `8d1ae9dc8` with the changes recorded in
++  `19062d309`. The measured `strata-poly.exe` SHA-256 was
++  `a947a23fafea3c1a15dda3f6d0009ca55a83617073fed04ace569b914f23277b`.
++  See [Windows build and checks](../../models/qwen4.md#windows-rx-6700-xt).
++  ROCm 10.2.0, MSVC 14.44 headers and Windows SDK 10.0.26100.0.
++  The engine automatically loaded `terminal/data/profiles/qwen4exp-40x256.prof`.
++- llama.cpp Windows ROCm 10.0 build b13494, commit `22089e2be`, from Atomic Chat.
++- Both engines read the same single GGUF from
++  `mradermacher/Swift-Qwen4-35B-A3B-LiberShift-i1-GGUF`, IQ4_XS, stored as
++  `model.gguf`, 31,497,151,712 bytes. SHA-256
++  `3157850a482d3378df9895b228022df9c3015f991a40ceb8375798296a020502`.
++  Original revision unavailable. Text only, no draft model, thinking off.
++
++## Decode results
++
++| Series | Engine | CPU workers | Stars | Languages | Novel | Median (tokens/s) |
++| --- | --- | ---: | ---: | ---: | ---: | ---: |
++| fixed256 | strata-poly | 8 | 50.24 | 49.40 | 50.30 | 50.24 |
++| fixed256 | llama.cpp | 8 | 20.26 | 20.53 | 20.56 | 20.53 |
++| auto128 | strata-poly | 11 | 42.44 | 44.89 | 48.55 | 44.89 |
++| auto128 | llama.cpp | 8 | 20.36 | 20.59 | 20.82 | 20.59 |
++
++[Per-request timings](runs.csv) include warmups. For each stream the client measured
++`(generated_tokens - 1) / first_to_last_s` with Python's monotonic performance
++counter, excluding loading, prompt processing and the first token. The engines'
++reported decode times agreed within 0.3 ms per measured request. Each request
++reached its cap. Outputs were generated independently and can differ.
++
++In fixed256 the Windows GPU process counter `DedicatedUsage` after warmup and
++after the final request read 10,332.7 and 10,426.2 MiB for Atomic Engine, and
++11,280.6 MiB both times for llama.cpp. These samples do not measure peak usage.
++Atomic Engine keeps a packed IQ4_NL cache plus expanded codes for attention.
++Both engines used system memory and the GPU. Selected startup output follows.
++
++```text
++strata-poly: Qwen4 iq4_nl KV cache: 576 bytes a row (288 K + 288 V)
++strata-poly: loaded in 11.4 s; 4395 of 10240 routed experts in VRAM (6.8 GiB), 8 CPU threads
++READY 16384 stop
++
++common_params_fit_impl:   - ROCm0 (AMD Radeon RX 6700 XT): 41 layers (20 overflowing),  10978 MiB used,   1139 MiB free
++llama_kv_cache: size =   90.00 MiB ( 16384 cells,  10 layers,  1/1 seqs), K (iq4_nl):   45.00 MiB, V (iq4_nl):   45.00 MiB
++resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
++```
++
++## Replay
++
++Use a fresh process for each engine and series. Set `HIP_VISIBLE_DEVICES=0`.
++Set `$env:GGUF` to the same file and use an available loopback port for `$port`.
++For fixed256 the commands, with executable paths abbreviated, were
++
++```powershell
++strata-poly.exe --serve --model $env:GGUF --max-context 16384 --threads 8 --no-draft --kv iq4_nl
++llama-server.exe --model $env:GGUF --ctx-size 16384 -np 1 -t 8 -kvu -ctk iq4_nl -ctv iq4_nl -fa auto --fit on --fit-target 1024 --device ROCm0 --host 127.0.0.1 --port $port --no-webui --offline -lv 4
++```
++
++Run the engines one at a time. Use [the exact token IDs](prompts.json) in file
++order, including the Qwen4 chat template. The four Russian prompts ask for
++nature facts, a description of star formation, language study tips and a science
++fiction chapter. Keep the process alive for the four requests. Wait for each to finish.
++
++1. Run auto128 first, llama.cpp then Atomic Engine. Omit `-t 8` and `--threads 8`.
++   Generate 32 warmup tokens and then 128 tokens per measured request.
++2. Run fixed256 next, Atomic Engine then llama.cpp. Use the commands above.
++   Generate 128 warmup tokens and then 256 tokens per measured request.
++3. For Atomic Engine, after `READY` write one line per request to stdin,
++   `GEN N temperature=0 top_k=1 seed=42 IDS`, replacing N with the cap and
++   IDS with the comma-separated token IDs. Time the `T` frames and check
++   each `DONE` count. Send `QUIT` at the end.
++4. For llama.cpp, POST to `/completion` with the ID array as `prompt`, the cap
++   as `n_predict`, `stream=true`, `return_tokens=true`, `cache_prompt=false`,
++   `temperature=0`, `top_k=1`, `seed=42` and `repeat_penalty=1`.
++   Time the streamed tokens and check the final `timings.predicted_n`.
++
++The two series differ in warmup, output length, order and CPU worker settings.
++They cannot isolate a threading effect. Each prompt was 50–62 tokens after
++warmup. Full 16K occupancy, output quality, other cards and other models remain
++untested. This is a custom comparison outside the draft standard protocol.
++
++During preparation the first HIP startup failed with `seq_buf: not in a buffer
++of the sequence`. The fix skips segmented batch initialization for IQ4_NL.
++The first llama.cpp launch at default verbosity lacked the cache details
++required by the harness. It was stopped before generation and repeated with
++`-lv 4`. Neither startup yielded a timed response.
+diff --git a/docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json b/docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json
+new file mode 100644
+index 000000000..370a4fa5e
+--- /dev/null
++++ b/docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json
+@@ -0,0 +1,6 @@
++{
++  "warmup": [248045, 8678, 198, 24342, 286, 4879, 369, 716, 310, 974, 13, 248046, 198, 248045, 846, 198, 51844, 26125, 148969, 220, 18, 15, 222364, 17050, 148318, 148779, 7958, 200798, 7347, 193081, 171756, 22346, 170551, 5624, 171297, 179298, 10161, 13, 248046, 198, 248045, 74455, 198, 248068, 248069],
++  "stars": [248045, 8678, 198, 24342, 286, 4879, 369, 716, 310, 974, 13, 248046, 198, 248045, 846, 198, 81573, 148686, 28420, 154216, 32401, 195924, 12, 148428, 171447, 32401, 154598, 12696, 155534, 153179, 152930, 7958, 170218, 11, 150914, 159713, 178261, 152024, 42565, 8688, 149055, 7347, 243920, 13, 158147, 21918, 5241, 178570, 8688, 5301, 42565, 171158, 148325, 186357, 13, 248046, 198, 248045, 74455, 198, 248068, 248069],
++  "languages": [248045, 8678, 198, 24342, 286, 4879, 369, 716, 310, 974, 13, 248046, 198, 248045, 846, 198, 18727, 150838, 4669, 154216, 32401, 177782, 22346, 220, 20, 15, 226554, 17160, 167947, 148922, 192510, 153437, 148336, 13, 34208, 188835, 197272, 149348, 148969, 159233, 152698, 1424, 13, 248046, 198, 248045, 74455, 198, 248068, 248069],
++  "novel": [248045, 8678, 198, 24342, 286, 4879, 369, 716, 310, 974, 13, 248046, 198, 248045, 846, 198, 81573, 148686, 28420, 175912, 149146, 149628, 195924, 12, 18768, 157146, 6389, 158638, 163765, 148841, 215937, 18096, 171758, 220, 16, 17, 15, 15, 152930, 7958, 219123, 44633, 237456, 149280, 64611, 153051, 13302, 42395, 232820, 195118, 2040, 53887, 148317, 171082, 13, 248046, 198, 248045, 74455, 198, 248068, 248069]
++}
+diff --git a/docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv b/docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv
+new file mode 100644
+index 000000000..89fe71a32
+--- /dev/null
++++ b/docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv
+@@ -0,0 +1,17 @@
++series,engine,cpu_threads,prompt,prompt_tokens,generated_tokens,stream_tokens,finish,prompt_ms,decode_ms,first_to_last_s,tokens_per_s
++auto128,llama.cpp,8,warmup,45,32,32,limit,2515.253,1610.38,1.61048,19.2489
++auto128,llama.cpp,8,stars,62,128,128,limit,1297.379,6237.677,6.23781,20.3597
++auto128,llama.cpp,8,languages,50,128,128,limit,1073.246,6167.111,6.16724,20.5927
++auto128,llama.cpp,8,novel,62,128,128,limit,1145.96,6100.539,6.10078,20.8170
++auto128,strata-poly,11,warmup,45,32,32,length,716.4,1416.8,1.41655,21.8842
++auto128,strata-poly,11,stars,62,128,128,length,370.2,2992.7,2.99249,42.4395
++auto128,strata-poly,11,languages,50,128,128,length,281.8,2829.2,2.82904,44.8915
++auto128,strata-poly,11,novel,62,128,128,length,282.8,2616.2,2.61600,48.5474
++fixed256,strata-poly,8,warmup,45,128,128,length,662.0,3694.8,3.69470,34.3735
++fixed256,strata-poly,8,stars,62,256,256,length,314.6,5075.7,5.07549,50.2414
++fixed256,strata-poly,8,languages,50,256,256,length,295.3,5162.1,5.16183,49.4011
++fixed256,strata-poly,8,novel,62,256,256,length,277.0,5069.9,5.06973,50.2985
++fixed256,llama.cpp,8,warmup,45,128,128,limit,2444.161,6423.252,6.42232,19.7748
++fixed256,llama.cpp,8,stars,62,256,256,limit,1209.62,12585.829,12.58601,20.2606
++fixed256,llama.cpp,8,languages,50,256,256,limit,1071.163,12420.188,12.42044,20.5307
++fixed256,llama.cpp,8,novel,62,256,256,limit,1126.505,12403.396,12.40345,20.5588
+diff --git a/docs/bench-results/README.md b/docs/bench-results/README.md
+index 5a466d022..5fd3b7bf4 100644
+--- a/docs/bench-results/README.md
++++ b/docs/bench-results/README.md
+@@ -4,7 +4,7 @@ Raw results and short reports from measurement runs, one folder per run, named b
+ the PolyStrata version, hardware and method of its own day, and none is a statement about a later release. Current numbers are in the
+ [docs](../README.md) and the [README](../../README.md); how to measure is in [BENCHMARK_PROTOCOL.md](../BENCHMARK_PROTOCOL.md).
+ 
+-This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 207 folders and 3 loose files, 3378 files in all.
++This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 208 folders and 3 loose files, 3381 files in all.
+ 
+ 
+ ## 2026-09
+@@ -233,6 +233,7 @@ This page is built by `python tools/bench_results_index.py` (`--check` fails whe
+ | [2026-12-05-qwen4-35b-7-nvidia](2026-12-05-qwen4-35b-7-nvidia/) | Qwen4-35B-A3B on 7 NVIDIA cards: Atomic Engine vs llama.cpp vs Strata (05.12.2026) | 550 |
+ | [2026-12-17-qwen4-auto3](2026-12-17-qwen4-auto3/) | Qwen4-35B-A3B IQ2_XS on CUDA · Atomic Engine r7 and Auto 3 | 5 |
+ | [2026-12-17-qwen4-auto3-ple](2026-12-17-qwen4-auto3-ple/) | Qwen4 Auto 3 on CUDA with 16 and 32 GiB host memory budgets | 5 |
++| [2026-12-20-rx6700xt-qwen4](2026-12-20-rx6700xt-qwen4/) | Qwen4 on a Windows RX 6700 XT with HIP | 3 |
+ 
+ ## Loose files
+ 
+diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
+index 92d8129ca..ee2bc4d70 100644
+--- a/docs/models/qwen4.md
++++ b/docs/models/qwen4.md
+@@ -5,6 +5,34 @@ For Windows with 8 GB VRAM and 16 GB RAM, follow the
+ The `qwen4-poly` family supports automatic MTP on single-GPU CUDA with an embedded draft block.
+ See [Poly engine settings](../QWEN4_POLY.md) for CUDA and Metal.
+ 
++## Windows RX 6700 XT
++
++The experimental HIP path runs `strata-poly` directly on one gfx1031 card.
++The [hardware report](../bench-results/2026-12-20-rx6700xt-qwen4/README.md) covers one
++Swift Qwen4 35B A3B IQ4_XS GGUF. The packaged setup and other cards remain unverified here.
++
++In an x64 Developer PowerShell with Python, CMake and Ninja on PATH, set `ROCM_PATH` to
++the Windows ROCm SDK root. The tested ROCm 10.2.0 install includes Clang, the libraries
++and the gfx1031 device package with `.kpack/blas_lib_gfx1031.kpack`. From the repo root run
++
++```powershell
++python -B terminal/tools/hip/gfx1031.py --jobs 4
++python -B terminal/tools/hip/gfx1031.py --check
++```
++
++The first command builds, stages the runtime and checks the GPU without a model.
++The second repeats the checks. Keep `bin/rocblas` and the sibling `.kpack` directory
++when moving the build. With `$env:GGUF` set to your model file, start the stdio worker with
++
++```powershell
++$env:HIP_VISIBLE_DEVICES = "0"
++& .\build\hip-gfx1031\bin\strata-poly.exe --serve --model $env:GGUF --max-context 16384 --threads 8 --no-draft --kv iq4_nl
++```
++
++Wait for `READY` and send `QUIT` on its own line to exit. The optional `--kv iq4_nl`
++quantizes both keys and values. It requires resident KV, a single sequence and no drafting.
++Attention also keeps expanded signed codes and scales in VRAM. Omit the flag for the usual FP16 cache.
++
+ ## Additional strata-poly downloads
+ 
+ The AtomicChat catalog keeps its existing names. For the other Qwen4 files use the matching family.

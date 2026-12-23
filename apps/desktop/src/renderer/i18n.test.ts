@@ -10,6 +10,8 @@ describe('desktop app language', () => {
     expect(resolveLang(undefined, ['nl-NL', 'pt-BR', 'en-US'])).toBe('pt');
     expect(resolveLang(undefined, [' ZH_hans_CN ', 'ja-JP'])).toBe('zh');
     expect(resolveLang(undefined, ['ja-JP', 'en-US'])).toBe('ja');
+    expect(resolveLang(undefined, ['ru-RU','en'])).toBe('ru');
+    expect(resolveLang('ru', ['de-DE'])).toBe('ru');
   });
 
   it('uses English only when no available preference is supported', () => {

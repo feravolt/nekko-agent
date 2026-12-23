@@ -9,6 +9,7 @@ declare global {
      * have chrome of their own.
      */
     nekkoChrome?: {
+      atomic?: import('../atomic/bridge.js').PeerBridge;
       reportNotificationVisibility: (report: import('../notificationVisibility.js').NotificationVisibilityReport) => void;
       deepLinksReady?: () => void;
       postBillingNotice?: (kind: string, id: string) => void;

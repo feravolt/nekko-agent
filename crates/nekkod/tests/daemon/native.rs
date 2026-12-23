@@ -246,7 +246,7 @@ async fn updates_from_a_release_feed_with_checksums_and_events() {
     let (_, state) = post(d.port, "update:download", json!([]), Some(TOKEN)).await;
     assert_eq!(
         state,
-        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/nekko-labs/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
+        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/feravolt/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
     );
     let kept = cache.join("pending").join(&name);
     assert_eq!(nekko_native::update::sha512_file(&kept).unwrap(), sha, "the download is kept, verified");

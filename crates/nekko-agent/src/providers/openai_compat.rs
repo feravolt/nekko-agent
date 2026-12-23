@@ -303,6 +303,18 @@ impl OpenAiCompatProvider {
     }
 
     pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
+        // A curated no-key provider, not Kilo's full catalog (which includes
+        // paid endpoints). Listing it should not contact the cloud on startup.
+        if self.config.id == "kilo-free" && self.base().trim_end_matches('/') == "https://ai-gateway.kilo.ai/api/v1" {
+            return Ok([
+                ("upstage/solar-mini-4-5-free", "№1 Solar Mini 4.5", 524288),
+                ("reflection/beam-contributor", "№2 Beam 1.0", 1048576),
+                ("nvidia/nemotron-3.5-super-vl:free", "№3 Nemotron 3.5 Super VL", 1000000),
+            ].into_iter().map(|(id, name, context)| ModelInfo {
+                id: id.into(), name: name.into(), provider_id: self.config.id.clone(),
+                context_length: Some(context), ..Default::default()
+            }).collect());
+        }
         let listed = self.list_models_live().await;
         // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
         // `openclaw/default`) is always offered, first, even when the server

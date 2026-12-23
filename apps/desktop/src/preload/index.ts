@@ -453,6 +453,16 @@ const chrome: WindowChromeBridge = {
   postBillingNotice: (kind, id) => { if (process.isMainFrame) ipcRenderer.send(BILLING_NOTICE_CHANNEL, kind, id); },
   deepLinksReady: () => { if (process.isMainFrame) ipcRenderer.send(DEEP_LINKS_READY_CHANNEL); },
   platform: process.platform,
+  atomic: {
+    async run(job, delta) {
+      const channel = 'nekko:atomic-peer:delta:' + job.id;
+      const onChunk = (_event: unknown, s: string) => delta(s);
+      ipcRenderer.on(channel, onChunk);
+      try { return await ipcRenderer.invoke('nekko:atomic-peer', job); }
+      finally { ipcRenderer.off(channel, onChunk); }
+    },
+    cancel: id => { ipcRenderer.send('nekko:atomic-peer:cancel', id); },
+  },
   systemLanguages: process.argv.find((a) => a.startsWith(SYSTEM_LANGUAGES_ARG))?.slice(SYSTEM_LANGUAGES_ARG.length).split(',').filter(Boolean) ?? [],
   titleBarHeight: TITLEBAR_HEIGHT,
   setTitleBarOverlay: (theme: TitleBarOverlayTheme) => ipcRenderer.send(TITLEBAR_OVERLAY_CHANNEL, theme),

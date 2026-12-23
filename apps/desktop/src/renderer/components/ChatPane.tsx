@@ -95,6 +95,7 @@ import {
 } from './agent-console/index.js';
 import type { PendingApproval } from './agent-console/index.js';
 import { subagentModelPatch } from './SubagentModelControl.js';
+import { useAtomicPanel } from './AtomicPanel.js';
 import { FusionColumn, fusionStarterSettings, type FusionCatalog } from './agent-console/FusionColumn.js';
 import { replyIconState } from './agent-console/ReplyStatus.js';
 import { LiveTurn, producedTokens, useProducedTokens } from './agent-console/LiveTurn.js';
@@ -810,6 +811,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const voiceSent = useRef<() => void>(() => {});
   const [voice] = useState(() => voiceComposer({ get: () => voiceDraft.current, set: setVoiceDraft, send: (text, admitted) => voiceSend.current(text, admitted), sent: () => voiceSent.current(), lastSent: () => latestSessionRef.current?.messages.filter((m) => m.role === 'user').at(-1)?.content.trim() ?? '' }));
   const [streaming, setStreaming] = useState(false);
+  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile);
   // Mirrors for the long-lived agent-event listener, so a token does not set
   // state that is already set.
   const streamingRef = useRef(false);
@@ -2181,6 +2183,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       try { return await sendNarration(override, admitted); }
       catch (e) { turnFailed(e); return false; }
     }
+    if (atomic.busy) return false;
     try { return await sendDraft(override, admitted, wrap); }
     catch (e) { turnFailed(e); return false; }
   };
@@ -2311,6 +2314,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       // the reason is shown once per turn that actually moves providers.
       useStore.getState().pushToast('info', pick.reason);
     }
+    const peers = await atomic.prepare(brain, typed,
+      override === undefined && !images.length && !videos.length && !freshPaths.length && !skills.length && !typed.startsWith('@workflow '));
     captureSendOrigin();
     // What the composer held, for a send refused before its turn saved it (refusedDraft).
     const kept = override === undefined ? { text: input, images, videos, paths: freshPaths } : null;
@@ -2338,6 +2343,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         providerId: brain.providerId,
         modelId: brain.modelId,
         text: applyWorkflow(text),
+        ...(peers?.context ? {atomicContext: peers.context} : {}),
         ...(images.length ? { images } : {}),
         ...(videos.length ? { videos } : {}),
         ...(skillRecord ? { skill: skillRecord } : {}),
@@ -2349,6 +2355,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
           reason: pick.reason,
         } } : {}),
       });
+      if (peers) void peers.review();
     } finally {
       // The turn is over (or was refused): its prompt is saved or was never taken.
       setSentPrompt((p) => (p === sent ? null : p));
@@ -3574,7 +3581,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // The nudge when a chat nears its window: what starting fresh would save.
   const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
-  const contextWindow = selectedModelInfo?.contextLength ?? 0;
+  const swift = providerId === 'nekko-engine' && modelId?.endsWith('/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002');
+  const contextWindow = swift ? Math.min(selectedModelInfo?.contextLength || 131072, 131072) : selectedModelInfo?.contextLength ?? 0;
   const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
 
   // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
@@ -3595,8 +3603,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       bundle={ctx}
       skill={skillTokens}
       draft={draft}
-      contextWindow={selectedModelInfo?.contextLength}
-      windowReported={!!selectedModelInfo?.contextLength}
+      contextWindow={contextWindow || undefined}
+      windowReported={!!contextWindow}
       reported={reportedCtx}
       alignRight
     />
@@ -3739,6 +3747,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const pickerModelId = primary?.modelId ?? modelId;
   const modelControls = (
     <div className="flex min-w-0 shrink items-center gap-2 rounded-lg">
+      {atomic.control}
     {(showModel || needsModel) && <ModelPicker
       providers={providers}
       filterProviders={modelProviderFilter}
@@ -3792,7 +3801,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   </>}
                   {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
                   {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
-                  {modelInRow && modelControls}
+                  {modelInRow ? modelControls : agentRow && atomic.control}
                   <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                     {promptSuggestions}
                     {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title="Every message is translated into the other language. Click to stop." aria-label={`Translating ${interpretLabel(session.interpret)}. Stop`}
@@ -3964,6 +3973,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                 {imageMode
                   ? <ImageLiveTurn sessionId={sessionId} streaming={streaming} />
                   : <LiveTurn sessionId={sessionId} held={held} prs={prs} priorPrUrls={priorPrUrls} onImageClick={setLightbox} pendingCallId={approval?.call.id} worker={workerName} />}
+                {atomic.activity}
+                {atomic.report}
                 <LiveReplyStatus
                   sessionId={sessionId}
                   backgroundTasks={claudeBackground}
@@ -4111,7 +4122,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                     sessionId={sessionId}
                     marks={marks}
                     baseUsed={ctxUsed}
-                    windowTokens={selectedModelInfo?.contextLength ?? ctx?.contextWindow ?? 0}
+                    windowTokens={contextWindow || ctx?.contextWindow || 0}
                     session={session}
                     streaming={streaming}
                     onCompacted={onCompacted}

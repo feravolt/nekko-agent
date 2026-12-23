@@ -1,0 +1,102 @@
+"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+TERMINAL = ROOT / "terminal"
+SWIFT = "swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf"
+
+
+def configure(model, name, context, draft, kv, loop, work):
+    swift = model.name.lower() == SWIFT
+    worker = ROOT / "bin" / "strata-poly.exe"
+    args = ["--serve", "--model", str(model), "--max-context", str(context),
+            "--threads", "8", "--lookup", "0", "--kv", kv,
+            "--vram-reserve-mib", "660"]
+    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0"}
+    if not swift:
+        draft, loop = "none", False
+    if draft == "none":
+        args += ["--no-draft", "--window", "1"]
+    else:
+        if draft == "mtp":
+            args += ["--qwen4-mtp", "--window", "3"]
+        else:
+            args += ["--qwen4-dflash2", str(model.parent), "--window", "8"]
+            env.update(STRATA_POLY_DF2_QUANT="q4_0", STRATA_POLY_DF2_CB_Q4="1")
+            if draft == "hybrid":
+                args += ["--hybridspec"]
+        vocab = model.with_name("draft-vocab-cyrillic.bin")
+        if not vocab.is_file():
+            raise FileNotFoundError(vocab)
+        args += ["--draft-vocab-file", str(vocab)]
+    if loop:
+        adapter = model.parent / "default_t2"
+        if not adapter.exists():
+            adapter = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "adapters" / "default_t2"
+        if not (adapter / "loop_adapter_mlx.safetensors").is_file():
+            raise FileNotFoundError(adapter)
+        args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
+    if swift:
+        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1"]
+        env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
+                   STRATA_HIP_IQ3S_CACHE="1", STRATA_QWEN4_BELL="1", STRATA_POLY_BELL_MULTI="1")
+    config = dict(exe=str(worker), args=args, cwd=str(ROOT / "bin"),
+                  tokenizer=str(work / "tokenizer"), model_name=name, env=env)
+    mmproj = model.with_name("mmproj-Qwen4-35B-A3B-Q8_0.gguf")
+    if swift and mmproj.is_file():
+        config["vision"] = dict(exe=str(worker.with_name("strata-vision.exe")), model=str(model),
+                                mmproj=str(mmproj), gpu=False, elastic=True, threads=8)
+    return config
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", type=Path, required=True)
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--context", type=int, default=131072)
+    ap.add_argument("--draft", choices=["mtp", "dflash2", "hybrid", "none"], default="mtp")
+    ap.add_argument("--kv", choices=["q8_0", "iq4_nl", "tq4"], default="q8_0")
+    ap.add_argument("--no-loop", action="store_true")
+    a = ap.parse_args()
+    if not a.model.is_absolute() or not a.model.is_file() or a.model.suffix.lower() != ".gguf":
+        ap.error("Atomic needs an absolute path to a local GGUF")
+    sys.path[:0] = [str(TERMINAL), str(TERMINAL / "tools"), str(ROOT / "packages")]
+    from serve import server
+    import strata_tokenizer
+    # The supervisor may terminate us without Python cleanup. Reuse only complete,
+    # immutable tokenizer exports. Keep all writable state out of the app folder.
+    import hashlib
+    model = a.model
+    stat = model.stat()
+    key = hashlib.sha256(f"{model}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()
+    cache = Path(os.environ["LOCALAPPDATA"]) / "Nekko Agent" / "atomic" / "tokenizers"
+    cache.mkdir(exist_ok=True, parents=True)
+    work = cache / key
+    if not work.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as tmp:
+            export = Path(tmp) / "export"
+            strata_tokenizer.extract(model, export)
+            try:
+                export.rename(work)
+            except FileExistsError:
+                pass
+    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work)
+    # Keep the worker config local, unique to the port and free of credentials.
+    conf = work / f"run-{a.port}.json"
+    conf.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+    os.chdir(work)
+    try:
+        return server._main(["--engine", "strata", "--config", str(conf), "--port", str(a.port),
+                             "--host", "127.0.0.1", "--offline", "--no-batch-telemetry"])
+    finally:
+        conf.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

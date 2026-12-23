@@ -1,24 +1,7 @@
 name: Release
 
 on:
-  push:
-    tags:
-      # A full release tag, pushed by a person: `v0.9.0` starts the 0.9 line
-      # (docs/decisions/0055). A short `v0.9` is expanded to `v0.9.0` by
-      # version-release.yml. The nightly counter tags (`nightly/<platform>/...`)
-      # match neither, and are pushed with GITHUB_TOKEN, which starts nothing.
-      - 'v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+-*'
-  # Dispatched at a tag by version-release.yml (a tag pushed with GITHUB_TOKEN
-  # can't trigger the push event above), and usable by hand to re-run a release
-  # for an existing tag. Use --ref v1.2.3 for tag-local tooling, or
-  # --ref main -f release_tag=v1.2.3 for current tooling and immutable tag source.
-  #
-  # The release channels (docs/decisions/0178): nightly-release.yml dispatches
-  # this at each night's tag with channel=nightly, which publishes a signed
-  # GitHub prerelease (the nightly channel's update feed) and nothing on npm.
-  # promote-stable.yml promotes daily without rebuilding. On Mondays it
-  # dispatches this with npm_only=true at the stable tag.
+  # The fork publishes its tested gfx1031 installer and runtimes from the local release build.
   workflow_dispatch:
     inputs:
       release_tag:

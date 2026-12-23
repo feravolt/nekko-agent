@@ -37,4 +37,4 @@ export interface UpdateInfo {
   edition: 'desktop' | 'web';
 }
 
-export const RELEASE_NOTES_URL = 'https://github.com/nekko-labs/nekko-agent/releases/latest';
+export const RELEASE_NOTES_URL = 'https://github.com/feravolt/nekko-agent/releases/latest';

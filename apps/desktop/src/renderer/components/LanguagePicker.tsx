@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { CheckIcon, GlobeIcon } from '../icons.js';
 import { LANGUAGES, languagePatch, supportedLanguage, useT, type Language } from '../i18n.js';
 import { useStore } from '../store.js';
+import { resolveLang } from '../locale.js';
 import { saveSettings } from '../settingsIndex.js';
 
 /** Always looks like a language control, even in an unfamiliar locale. */
@@ -20,6 +21,10 @@ export function LanguagePicker({ id, describedBy }: { id: string; describedBy?: 
     panel.current?.hidePopover();
     trigger.current?.focus();
     if (code === (selected?.code ?? '')) return;
+    const wasRussian = resolveLang(setting) === 'ru';
+    if (wasRussian !== (resolveLang(code) === 'ru') && !window.confirm(wasRussian
+      ? 'Окно перезагрузится. Сохраните изменения перед переключением языка. Продолжить?'
+      : 'The window will reload to change languages. Save any changes first. Continue?')) return;
     saving.current = true;
     try { await saveSettings(languagePatch(code)); }
     finally { saving.current = false; }

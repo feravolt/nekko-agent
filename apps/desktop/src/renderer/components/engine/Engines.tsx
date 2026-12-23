@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EngineBuild, EngineInstallPreview, EngineStatus } from '@nekko-agent/shared';
+import type { EngineBuild, EngineInstallPreview, EngineSettings, EngineStatus } from '@nekko-agent/shared';
 import { useStore } from '../../store.js';
 import { useVisibleInterval } from '../../visibleInterval.js';
 import { ChevronIcon } from '../../icons.js';
 import { GfDownloadIcon } from '../../gentleface-icons.js';
 import { StatusDot } from '../primitives/index.js';
 import { formatBytes } from '../runtimes/verdict.js';
+import { engineText } from '../../russian.js';
 import { EngineUpdateStatus } from './EngineUpdateStatus.js';
 import { EngineInstallDialog } from './EngineInstallDialog.js';
 import { useDownloadAction } from './useDownloadAction.js';
@@ -44,12 +45,59 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
         Engines
         <ChevronIcon className="fold-panel-chevron" aria-hidden="true" />
       </span>
-      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{using.name} in use</span>}
+      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name} in use</span>}
     </summary>
     <div className="fold-panel-body">
       <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
+      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
     </div>
   </details>;
+}
+
+function AtomicSettings({ settings, changed }: { settings: EngineSettings; changed: () => void }) {
+  const [saving, pending] = useState(false);
+  const [info, notify] = useState('');
+  async function save(update: Partial<EngineSettings>) {
+    pending(true);
+    try {
+      await window.nekko.engineSettingsSave(update);
+      changed();
+      notify('Чтобы применить изменения, выгрузите и снова загрузите модель.');
+    } catch (error) { notify(String(error)); }
+    finally { pending(false); }
+  }
+  async function check() {
+    pending(true);
+    try {
+      const result = await window.nekko.checkForUpdates();
+      notify(result.state === 'error' ? result.message ?? 'Ошибка проверки обновлений' :
+        result.version ? 'Версия в канале FeraVolt · ' + result.version :
+        result.state === 'none' ? 'Установлена последняя версия.' : 'Идёт проверка обновлений…');
+    } catch (error) { notify(String(error)); }
+    finally { pending(false); }
+  }
+  return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
+    <legend>Swift-Qwen4 · Atomic Engine</legend>
+    <label>Спекулятивная генерация
+      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'mtp'}
+        onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
+        <option value="mtp">MTP · 3</option><option value="hybrid">HybridSpec</option>
+        <option value="dflash2">DFlash 2</option><option value="none">Выкл.</option>
+      </select>
+    </label>
+    <label>Кэш KV
+      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'q8_0'}
+        onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
+        <option value="q8_0">Q8_0</option><option value="tq4">TurboQuant MSE · 4 бит (эксперимент)</option>
+        <option value="iq4_nl">IQ4_NL</option>
+      </select>
+    </label>
+    <label><input type="checkbox" checked={settings.atomicLoop ?? true}
+      onChange={e => void save({ atomicLoop:e.target.checked })}/> Loop T2 · два прохода</label>
+    <p>Atomic и stable-diffusion.cpp обновляются вместе с Неко из feravolt/nekko-agent.</p>
+    <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>
+    <output aria-live="polite">{info}</output>
+  </fieldset>;
 }
 
 /** The block's body, apart from its fold and its data, so a fixture or a test can render any machine's rows. */
@@ -84,7 +132,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
       {row.labels.map((label) => <span key={label} className="ml-2 whitespace-nowrap text-xs font-normal text-info-text">{label}</span>)}
       {row.inUse && <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />In use</span>}
     </span>
-    <span className="mt-(--q-tight) block text-xs text-ink-faint">{row.detail}</span>
+    <span className="mt-(--q-tight) block text-xs text-ink-faint">{engineText(row.detail)}</span>
   </>;
   // A row that cannot be picked takes no hover wash (`aria-disabled`) and has no actions to reveal.
   return <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row aria-disabled={row.disabled || undefined}

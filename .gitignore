@@ -69,3 +69,7 @@ apps/website/brand/nekko-agent-banner-1280x640.png
 # Designs and reports are private: they live in nekko-labs/nekko-brain (AGENTS.md).
 /nekko-designs/
 /reports/
+
+# Pinned upstream working copies materialized by the Windows build.
+/vendor/atomic-engine/
+/vendor/stable-diffusion.cpp/

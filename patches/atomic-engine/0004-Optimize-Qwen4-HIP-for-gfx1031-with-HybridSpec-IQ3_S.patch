@@ -1,0 +1,1499 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: FeraVolt <2546305+feravolt@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 00:04:04 +0600
+Subject: [PATCH] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S cache
+ and AVX2 experts
+
+
+diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
+index ee2bc4d70..471664ac9 100644
+--- a/docs/models/qwen4.md
++++ b/docs/models/qwen4.md
+@@ -33,6 +33,45 @@ Wait for `READY` and send `QUIT` on its own line to exit. The optional `--kv iq4
+ quantizes both keys and values. It requires resident KV, a single sequence and no drafting.
+ Attention also keeps expanded signed codes and scales in VRAM. Omit the flag for the usual FP16 cache.
+ 
++For the local Swift Heretic GSQ-RCO-IQ3_S build on Windows, the following settings
++enable overlapping expert transfers during prefill and the HIP host/device work queue
++during MTP verification. They keep the target routing and the Q8_0 KV format. The
++Haswell IQ3_S kernel checks BMI2 at runtime and falls back to regular AVX2. The
++`--check` command runs `quant_selftest` with the new dispatch both off and on.
++
++In a fresh PowerShell process, point `GGUF` at the first shard, `VOCAB` at the
++curated draft vocabulary and `TITUS` at the unpacked default_t2 adapter directory.
++
++```powershell
++$env:HIP_VISIBLE_DEVICES = "0"
++$env:STRATA_PLE_THREADS = "8"
++$env:STRATA_IQ3S_BMI2 = "1"
++$env:STRATA_EXPERIMENT_IQ3S_ROWS = "1"
++$env:STRATA_HIP_IQ3S_CACHE = "1"
++$env:STRATA_QWEN4_BELL = "1"
++$env:STRATA_POLY_BELL_MULTI = "1"
++& .\build\hip-gfx1031\bin\strata-poly.exe --serve --model $env:GGUF --max-context 131072 `
++    --threads 8 --kv q8_0 --vram-reserve-mib 660 --qwen4-mtp --window 3 --lookup 0 `
++    --draft-vocab-file $env:VOCAB --loop-adapter $env:TITUS --loop-passes 2 `
++    --prompt-batch 2048 --stage-ring 1 --stage-next 1
++```
++
++On this 64 GiB Haswell machine the CPU cache stores 25 complete IQ3_S layers in
++10,050 MiB of RAM. It expands each grid value to its exact magnitude index and
++sign, keeping the half scale and four scale bytes for each 256 weights. The GPU
++continues to use the original GGUF. This Windows x64 HIP path uses AVX2 and
++requires T2, native MTP, Q8_0 KV and the 2048 × 512 × 256 MoE shape. The cache
++stops growing when the next layer would bring available physical or commit
++headroom below 16 GiB at load time. Later allocations can consume more RAM.
++Omit `STRATA_HIP_IQ3S_CACHE` to run without the extra RAM allocation.
++`STRATA_EXPERIMENT_IQ3S_ROWS` enables sharing of unpacked weights across
++speculative tokens for ordinary, uncached IQ3_S projections.
++
++To reproduce the original scheduling, omit the five environment variables after
++`STRATA_PLE_THREADS` and the final line of flags. A larger prompt batch consumes
++more scratch space and leaves less VRAM for cached experts. The 660 MiB reserve
++is a sizing request. Windows can adjust the process budget while it runs.
++
+ ## Additional strata-poly downloads
+ 
+ The AtomicChat catalog keeps its existing names. For the other Qwen4 files use the matching family.
+diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
+index 46157acd4..af187766a 100644
+--- a/engine/cmake/strata_poly.cmake
++++ b/engine/cmake/strata_poly.cmake
+@@ -564,6 +564,9 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+                                                           ${_strata_gpu_include_directories})
+   target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
+   if(STRATA_ENABLE_HIP)
++    add_executable(hybridspec_test tests/core/hybridspec_test.cpp)
++    target_include_directories(hybridspec_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
++    add_test(NAME hybridspec_test COMMAND hybridspec_test)
+     add_executable(poly_hip_iq4_nl_kv_test src/poly/hip_iq4_nl_kv_test.cu)
+     target_include_directories(poly_hip_iq4_nl_kv_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+     target_link_libraries(poly_hip_iq4_nl_kv_test PRIVATE ${_strata_gpu_runtime_target})
+diff --git a/engine/include/strata/quant/iq3s_cache.hpp b/engine/include/strata/quant/iq3s_cache.hpp
+new file mode 100644
+index 000000000..728a5647c
+--- /dev/null
++++ b/engine/include/strata/quant/iq3s_cache.hpp
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: MIT
++#pragma once
++
++#include <cstddef>
++#include <cstdint>
++
++namespace strata::quant::avx2 {
++// Private CPU layout. Each block keeps the original half scale and four
++// scale bytes. Two groups of 32 magnitudes + signs share one 32-byte row.
++constexpr size_t iq3s_cache_bytes(size_t n) { return n / 256 * 134; }
++void pack_iq3s(size_t n, uint8_t* dst, const void* src);
++void iq3s_cached_dot(int n, float* s, const void* w, const void* a);
++void iq3s_cached_rows(int n, int rows, float* s, const void* w, const void* const* a);
++}  // namespace strata::quant::avx2
+diff --git a/engine/include/strata/spec/hybridspec.hpp b/engine/include/strata/spec/hybridspec.hpp
+new file mode 100644
+index 000000000..98bab77c6
+--- /dev/null
++++ b/engine/include/strata/spec/hybridspec.hpp
+@@ -0,0 +1,237 @@
++#pragma once
++// include/strata/spec/hybridspec.hpp
++//
++// Opt-in throughput-aware dynamic verify-window controller for hybrid GDN-MoE
++// speculative decoding with DFlash2 (inspired by HybridSpec, arXiv:2611.04055:
++// renewal-reward / Dinkelbach optimization).
++//
++// Instead of a static cumulative-probability cutoff (--draft-conf) or hardcoded
++// per-card lookup tables, this controller:
++//   1. Tracks the non-linear per-width round latency curve T(W) (W = 1..cap),
++//      seeded from post-capture startup warm-up runs and refined via an
++//      outlier-clamped EMA. Measured widths are preserved verbatim (so genuine
++//      non-monotone tensor-core crossovers where a wider tile is faster are not
++//      erased), while unmeasured widths use a smooth monotone fallback estimate.
++//   2. Online-calibrates DFlash2's raw selector probabilities into empirical
++//      conditional acceptance probabilities p_hat(dprob) via 10 smoothed bins.
++//   3. Tracks live workload throughput R = ema_tok / ema_ms and chooses:
++//         W* = argmax_{W in 1..cap} ( E_cal[tokens(W)] - R * T(W) )
++//      (Dinkelbach's theorem for maximizing long-run renewal-reward throughput).
++//
++// Draft policy only: target verification and sampling are untouched, so greedy
++// outputs stay bit-identical to stock Strata.
++
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++
++namespace strata::spec {
++
++class HybridSpecController {
++public:
++    static constexpr int kMaxW = 16;
++    static constexpr int kBins = 10;
++
++    HybridSpecController() { reset(); }
++
++    void reset() {
++        for (int w = 0; w <= kMaxW; ++w) {
++            t_ms_[w] = 0.0;
++            t_n_[w] = 0;
++        }
++        // Gentle Beta prior slightly below diagonal (typical DFlash2 calibration),
++        // weight = 10 so real workload rounds dominate within ~20-40 steps.
++        static constexpr double kPriorP[kBins] = {
++            0.03, 0.08, 0.18, 0.27, 0.37, 0.48, 0.57, 0.67, 0.78, 0.94
++        };
++        static constexpr double kPriorW = 10.0;
++        for (int b = 0; b < kBins; ++b) {
++            bin_acc_[b] = kPriorP[b] * kPriorW;
++            bin_tot_[b] = kPriorW;
++        }
++        ema_tok_ = 2.30;
++        ema_ms_ = 10.70;
++        total_rounds_ = 0;
++        w_hist_.fill(0);
++    }
++
++    /// Seed T(w) from a steady-state post-capture warm-up run of width w.
++    /// Repeated seeds for the same width keep the minimum to reject cold stalls.
++    void seed_width(int w, double ms) {
++        if (w < 1 || w > kMaxW || !std::isfinite(ms) || ms <= 0.1 || ms > 500.0) return;
++        if (t_n_[w] == 0) {
++            t_ms_[w] = ms;
++            t_n_[w] = 1;
++        } else {
++            t_ms_[w] = std::min(t_ms_[w], ms);
++        }
++        if (w == 1 && total_rounds_ == 0) {
++            ema_ms_ = std::max(1.0, t_ms_[1] * 1.25);
++        }
++    }
++
++    /// Effective latency T(w) in ms: returns exact measured/EMA value when observed,
++    /// or a smooth fallback estimate for unmeasured widths without altering measured entries.
++    double t_ms(int w) const {
++        if (w < 1 || w > kMaxW) return 0.0;
++        if (t_n_[w] > 0) return t_ms_[w];
++
++        int lo = 0;
++        for (int i = w - 1; i >= 1; --i) {
++            if (t_n_[i] > 0) { lo = i; break; }
++        }
++        int hi = 0;
++        for (int i = w + 1; i <= kMaxW; ++i) {
++            if (t_n_[i] > 0) { hi = i; break; }
++        }
++        if (lo > 0 && hi > 0) {
++            const double frac = (double) (w - lo) / (double) (hi - lo);
++            return t_ms_[lo] + frac * (t_ms_[hi] - t_ms_[lo]);
++        }
++        if (lo > 0) {
++            return t_ms_[lo] + 1.15 * (double) (w - lo);
++        }
++        if (hi > 0) {
++            return std::max(0.5, t_ms_[hi] - 1.15 * (double) (hi - w));
++        }
++        return 8.0 + 1.15 * (double) (w - 1);
++    }
++
++    /// Interpolated empirical conditional acceptance probability for raw dprob in [0, 1].
++    double calibrated_prob(double raw_p) const {
++        const double p = std::clamp(std::isfinite(raw_p) ? raw_p : 0.0, 0.0, 0.9999);
++        const double x = p * (double) kBins - 0.5;
++        const int i0 = std::clamp((int) std::floor(x), 0, kBins - 2);
++        const double frac = std::clamp(x - (double) i0, 0.0, 1.0);
++        const double p0 = bin_acc_[i0] / std::max(1.0, bin_tot_[i0]);
++        const double p1 = bin_acc_[i0 + 1] / std::max(1.0, bin_tot_[i0 + 1]);
++        return std::clamp(p0 * (1.0 - frac) + p1 * frac, 0.005, 0.995);
++    }
++
++    /// Choose verify width W* in [1, min(cap, kMaxW, dprob_n + 1)] maximizing E_cal[tokens(W)] - R * T(W).
++    int choose(const float* dprob, int dprob_n, int cap) const {
++        if (dprob == nullptr || dprob_n <= 0 || cap <= 1) return 1;
++        const int max_w = std::min({cap, kMaxW, dprob_n + 1});
++        // Running throughput R in tokens / ms (clamped to avoid startup oscillation).
++        const double R = std::clamp(ema_tok_ / std::max(1.0, ema_ms_), 0.02, 2.0);
++
++        int best_w = 1;
++        double best_score = 1.0 - R * t_ms(1);
++        double e_tok = 1.0;
++        double chain = 1.0;
++
++        for (int w = 2; w <= max_w; ++w) {
++            const double pk = calibrated_prob((double) dprob[w - 2]);
++            chain *= pk;
++            e_tok += chain;
++            const double score = e_tok - R * t_ms(w);
++            if (score > best_score) {
++                best_score = score;
++                best_w = w;
++            }
++        }
++        return best_w;
++    }
++
++    /// Update per-width latency T(W) for executed width w, live R, and empirical probability
++    /// calibration over the available prefix dprob[0..min(w - 1, dprob_n) - 1].
++    void observe(int w, int accepted, const float* dprob, int dprob_n, double round_ms) {
++        if (w < 1 || w > kMaxW) return;
++        const int acc = std::clamp(accepted, 0, w - 1);
++        ++total_rounds_;
++        ++w_hist_[w];
++
++        // 1. Update T(w) with outlier clamping so one OS/cache stall cannot poison T(w).
++        if (std::isfinite(round_ms) && round_ms > 0.2 && round_ms < 250.0) {
++            if (t_n_[w] == 0) {
++                t_ms_[w] = round_ms;
++                t_n_[w] = 1;
++            } else if (round_ms <= 2.2 * t_ms_[w] && round_ms >= 0.45 * t_ms_[w]) {
++                const double alpha = t_n_[w] < 16 ? 0.15 : 0.06;
++                t_ms_[w] = (1.0 - alpha) * t_ms_[w] + alpha * round_ms;
++                ++t_n_[w];
++            }
++
++            // 2. Update live workload throughput R = ema_tok / ema_ms.
++            const double r_alpha = 0.04;
++            ema_tok_ = (1.0 - r_alpha) * ema_tok_ + r_alpha * (double) (acc + 1);
++            ema_ms_ = (1.0 - r_alpha) * ema_ms_ + r_alpha * std::min(round_ms, 2.2 * t_ms(w));
++        }
++
++        // 3. Update conditional acceptance calibration for every draft position reached and available.
++        const int n_drafts = std::min(w - 1, std::max(0, dprob_n));
++        if (dprob != nullptr && n_drafts > 0) {
++            const int reached = std::min(acc + 1, n_drafts);
++            for (int j = 0; j < reached; ++j) {
++                const double raw = std::isfinite((double) dprob[j]) ? (double) dprob[j] : 0.0;
++                const int b = std::clamp((int) (std::clamp(raw, 0.0, 0.9999) * kBins), 0, kBins - 1);
++                constexpr double kMaxWeight = 400.0;
++                if (bin_tot_[b] >= kMaxWeight) {
++                    bin_acc_[b] *= 0.98;
++                    bin_tot_[b] *= 0.98;
++                }
++                bin_tot_[b] += 1.0;
++                if (j < acc) bin_acc_[b] += 1.0;
++            }
++        }
++    }
++
++    double rate_tps() const { return 1000.0 * ema_tok_ / std::max(1.0, ema_ms_); }
++    int64_t rounds() const { return total_rounds_; }
++    int64_t width_count(int w) const { return (w >= 1 && w <= kMaxW) ? w_hist_[w] : 0; }
++
++    void log_summary(int cap) const {
++        const int max_w = std::min(cap, kMaxW);
++        std::fprintf(stderr, "strata hybridspec: rounds=%lld R=%.1f tok/s T_ms=[",
++                     (long long) total_rounds_, rate_tps());
++        for (int w = 1; w <= max_w; ++w)
++            std::fprintf(stderr, "%s%d:%.2f", w == 1 ? "" : " ", w, t_ms(w));
++        std::fprintf(stderr, "] hist=[");
++        bool first = true;
++        for (int w = 1; w <= max_w; ++w) {
++            if (w_hist_[w] > 0) {
++                std::fprintf(stderr, "%s%d:%lld", first ? "" : " ", w, (long long) w_hist_[w]);
++                first = false;
++            }
++        }
++        std::fprintf(stderr, "]\n");
++    }
++
++private:
++    std::array<double, kMaxW + 1> t_ms_{};
++    std::array<int, kMaxW + 1> t_n_{};
++    std::array<double, kBins> bin_acc_{};
++    std::array<double, kBins> bin_tot_{};
++    std::array<int64_t, kMaxW + 1> w_hist_{};
++    double ema_tok_ = 2.3;
++    double ema_ms_ = 10.7;
++    int64_t total_rounds_ = 0;
++};
++
++#ifdef _MSC_VER
++#pragma warning(push)
++#pragma warning(disable : 4996)
++#endif
++inline bool hybridspec_env_on() {
++    static const bool on = [] {
++        const char* v = std::getenv("STRATA_HYBRIDSPEC");
++        return v != nullptr && v[0] != '\0' && v[0] != '0';
++    }();
++    return on;
++}
++
++inline bool hybridspec_log_on() {
++    static const bool on = [] {
++        const char* v = std::getenv("STRATA_HYBRIDSPEC_LOG");
++        return v != nullptr && v[0] != '\0' && v[0] != '0';
++    }();
++    return on;
++}
++#ifdef _MSC_VER
++#pragma warning(pop)
++#endif
++
++}  // namespace strata::spec
+diff --git a/engine/src/poly/cpu_experts.cpp b/engine/src/poly/cpu_experts.cpp
+index 670ff0e88..9fdac15d7 100644
+--- a/engine/src/poly/cpu_experts.cpp
++++ b/engine/src/poly/cpu_experts.cpp
+@@ -13,6 +13,7 @@
+ #include "strata/quant/dot.hpp"
+ #include "strata/quant/fp16.hpp"
+ #include "strata/quant/isa.hpp"
++#include "strata/quant/iq3s_cache.hpp"
+ #include "strata/quant/types.hpp"
+ 
+ #include <algorithm>
+@@ -621,10 +622,23 @@ void cpu_experts(Workers& workers, const CpuExpert* experts, int n, int rows, in
+                  int n_embd, int n_ff, const float* x, float limit, bool gelu, float* out,
+                  const std::function<void()>* meanwhile, const uint8_t* late, const std::function<void(int)>* wait,
+                  float situ_beta, float situ_lb, bool per_job) {
+-    const Rows tg = expert_rows(gu_type), tu = expert_rows(u_type), td = expert_rows(d_type);
+-    const size_t gu_row = Q::row_bytes(gu_type, n_embd);
+-    const size_t u_row = Q::row_bytes(u_type, n_embd);
+-    const size_t d_row = Q::row_bytes(d_type, n_ff);
++    Rows tg = expert_rows(gu_type), tu = expert_rows(u_type), td = expert_rows(d_type);
++    size_t gu_row = Q::row_bytes(gu_type, n_embd);
++    size_t u_row = Q::row_bytes(u_type, n_embd);
++    size_t d_row = Q::row_bytes(d_type, n_ff);
++#if defined(_WIN32) && defined(STRATA_USE_HIP) && (defined(_M_X64) || defined(__x86_64__))
++    // One Bell job contains only experts of one layer.
++    if (n && experts[0].cached_iq3s) {
++        for (auto* t : {&tg, &tu, &td}) {
++            t->dot = Q::avx2::iq3s_cached_dot;
++            t->dots = Q::avx2::iq3s_cached_rows;
++            t->x4 = nullptr;
++            t->act_type = -1; // keep Q8_K, bypass the IQ8 path for raw GGUF weights
++        }
++        gu_row = u_row = Q::avx2::iq3s_cache_bytes(n_embd);
++        d_row = Q::avx2::iq3s_cache_bytes(n_ff);
++    }
++#endif
+     const size_t a_bytes = tg.row(n_embd);
+     const size_t au_bytes = tu.row(n_embd);
+     const size_t h_bytes = td.row(n_ff);
+diff --git a/engine/src/poly/cpu_experts.hpp b/engine/src/poly/cpu_experts.hpp
+index dab3f356a..f5f579ae3 100644
+--- a/engine/src/poly/cpu_experts.hpp
++++ b/engine/src/poly/cpu_experts.hpp
+@@ -121,6 +121,7 @@ struct CpuExpert {
+     strata::quant::TmacFormat tmac_gu_fmt{};
+     strata::quant::TmacFormat tmac_u_fmt{};
+     strata::quant::TmacFormat tmac_d_fmt{};
++    bool cached_iq3s = false;
+ };
+ 
+ /// Checks that ggml-cpu has a dot product for both types.  Call once per layer format at load.
+diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
+index 7df9c3348..3c74042fb 100644
+--- a/engine/src/poly/engine.cpp
++++ b/engine/src/poly/engine.cpp
+@@ -2,6 +2,11 @@
+ // routed experts (the cache, the CPU, a prompt batch), the sequence's state, and the calls that feed tokens.
+ #include "engine.hpp"
+ #include "bell_limits.hpp"
++#if defined(_WIN32) && defined(STRATA_USE_HIP) && (defined(_M_X64) || defined(__x86_64__))
++#include "strata/quant/iq3s_cache.hpp"
++#include "strata/quant/isa.hpp"
++#include "strata/quant/types.hpp"
++#endif
+ #include "spec_auto.hpp"
+ #include "cold_lut_cache.hpp"
+ #include "basinkv.hpp"
+@@ -4791,8 +4796,8 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+     if (o.kv_format == KvFmt::kIq4Nl) {
+ #ifdef STRATA_USE_HIP
+         if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv || o.auto_kv ||
+-            o.draft || !o.draft_model.empty() || o.spec_auto || !o.layer_split.empty())
+-            throw std::runtime_error("--kv iq4_nl requires Qwen4, --no-draft, one HIP device, one sequence and resident KV");
++            (!o.draft_model.empty() && !Engine::external_drafter(o.draft_model)) || !o.dmtp_dir.empty() || o.spec_auto || !o.layer_split.empty())
++            throw std::runtime_error("--kv iq4_nl requires Qwen4, MTP, DFlash2 or --no-draft, one HIP device, one sequence and resident KV");
+ #else
+         throw std::runtime_error("--kv iq4_nl requires HIP");
+ #endif
+@@ -9533,6 +9538,26 @@ void Engine::load(const Options& o) {
+                 if (!prior_.empty()) {
+                     auto_profile_loaded_ = true;
+                     std::fprintf(stderr, "strata-poly: auto-loaded built-in expert profile %s\n", found.c_str());
++#ifdef STRATA_USE_HIP
++                    // The bundled profile counts a single pass. Like the Titus loop branch,
++                    // rank each repeated layer by expected visits per generated token.
++                    // Never reweight a user's recorded profile or the live usage counters.
++                    if (!opt_.loop_adapter.empty() && opt_.kv_format == KvFmt::kIq4Nl) {
++                        const auto cfg = load_qwen4_loop_config(opt_.loop_adapter);
++                        const int passes = opt_.loop_passes > 0 ? opt_.loop_passes : cfg.num_passes;
++                        const char* factor = std::getenv("STRATA_Q4_LOOP_EXPERT_WEIGHT");
++                        if (passes > 1 && !(factor && std::strcmp(factor, "1") == 0)) {
++                            for (int il = cfg.core_start; il < cfg.core_end; ++il) {
++                                for (int e = 0; e < n_expert_; ++e) {
++                                    auto& score = prior_[(size_t) il * n_expert_ + e];
++                                    score = std::min<int64_t>(score, INT64_MAX / (2 * (int64_t) passes)) * passes;
++                                }
++                            }
++                            std::fprintf(stderr, "strata-poly: loop expert placement L%d..L%d x%d\n",
++                                         cfg.core_start, cfg.core_end - 1, passes);
++                        }
++                    }
++#endif
+                 }
+             }
+         }
+@@ -9986,6 +10011,47 @@ void Engine::load(const Options& o) {
+     start_swaps();
+     reset();
+     if (opt_.lock_experts) pin_cold_buffers();
++#if defined(_WIN32) && defined(STRATA_USE_HIP) && (defined(_M_X64) || defined(__x86_64__))
++    // Decode only. Keep the GGUF and all HIP staging, prompt and swap inputs
++    // untouched. Cache complete IQ3_S layers, or use their normal weights.
++    iq3s_cache_.clear();
++    const char* cache_iq3 = std::getenv("STRATA_HIP_IQ3S_CACHE");
++    if (cache_iq3 && std::strcmp(cache_iq3, "1") == 0 && !pool_ && !cold_lut_active() &&
++        !direct_file_bytes() && !split_ && !next_ && !pass_ && !ecard_ && !all_cached() &&
++        n_embd_ == 2048 && n_ff_exp_ == 512 && n_expert_ == 256 && !opt_.loop_adapter.empty() &&
++        opt_.loop_passes == 2 && draft_ && !block_guess_ && opt_.kv_format == KvFmt::kQ8_0 &&
++        quant::default_arith() == quant::Arith::Avx2 && quant::isa_ok(quant::Isa::Avx2)) {
++        const size_t count = (size_t) n_embd_ * n_ff_exp_;
++        const size_t stride = quant::avx2::iq3s_cache_bytes(count);
++        const size_t layer_bytes = 3 * stride * n_expert_;
++        constexpr int iq3 = static_cast<int>(quant::Type::IQ3_S);
++        const auto started = Clock::now();
++        size_t made = 0;
++        iq3s_cache_.resize(layers_.size());
++        for (size_t il = 0; il < layers_.size(); ++il) {
++            const Layer& L = layers_[il];
++            if (!L.moe || L.gu_type != iq3 || L.u_type != iq3 || L.d_type != iq3 ||
++                !L.exp_gate || !L.exp_up || !L.exp_down) continue;
++            // Leave ample RAM for the mapped PLE, checkpoints and other applications.
++            MEMORYSTATUSEX ms{};
++            ms.dwLength = sizeof(ms);
++            if (!GlobalMemoryStatusEx(&ms) || std::min(ms.ullAvailPhys, ms.ullAvailPageFile) < (16ull << 30) + layer_bytes)
++                break;
++            auto& buf = iq3s_cache_[il];
++            buf.reset(new (std::nothrow) uint8_t[layer_bytes]);
++            if (!buf) break;
++            workers_->run(n_expert_, [&](int e) {
++                uint8_t* dst = buf.get() + 3 * stride * e;
++                quant::avx2::pack_iq3s(count, dst, L.exp_gate + e * L.gu_stride);
++                quant::avx2::pack_iq3s(count, dst + stride, L.exp_up + e * L.u_stride);
++                quant::avx2::pack_iq3s(count, dst + 2 * stride, L.exp_down + e * L.d_bytes);
++            });
++            ++made;
++        }
++        std::fprintf(stderr, "strata-poly: AVX2 IQ3_S cache: %zu layers, %zu MiB in %.0f ms\n",
++                     made, (made * layer_bytes) >> 20, ms_since(started));
++    }
++#endif
+     build_mirror();
+ #if defined(_WIN32) && !defined(STRATA_USE_HIP) && !defined(STRATA_GPU_SYCL) && !defined(STRATA_GPU_METAL)
+     // Reserve the checkpoint and the follower's required upload buffers before any optional pinned bytes.
+@@ -15260,6 +15326,17 @@ bool Engine::bell_job_one(ExpertBell* bell, uint32_t seq, const float* hx, float
+         else
+             host[n_host++] = {L.exp_gate + e * L.gu_stride, L.exp_up + e * L.u_stride, L.exp_down + e * L.d_bytes, w,
+                               row, gs, us};
++#if defined(_WIN32) && defined(STRATA_USE_HIP) && (defined(_M_X64) || defined(__x86_64__))
++        if (!pool_ && (size_t) il < iq3s_cache_.size() && iq3s_cache_[il]) {
++            const size_t stride = quant::avx2::iq3s_cache_bytes((size_t) n_embd_ * n_ff_exp_);
++            const uint8_t* p = iq3s_cache_[il].get() + 3 * stride * e;
++            CpuExpert& job = host[n_host - 1];
++            job.gate = p;
++            job.up = p + stride;
++            job.down = p + 2 * stride;
++            job.cached_iq3s = true;
++        }
++#endif
+         if (cold_lut_active() && attach_cold_lut(il, (int) e, host[n_host - 1])) ++stats_.tmac_cpu_experts;
+         clear_host_dropped(il, e);
+     }
+diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
+index 5554ef6ab..9a70bf5b8 100644
+--- a/engine/src/poly/engine.hpp
++++ b/engine/src/poly/engine.hpp
+@@ -1765,6 +1765,9 @@ protected:
+     // The pinned mirror (build_mirror()): the routed experts the card does not hold, in pinned host memory in a
+     // card slot's layout.
+     void build_mirror();
++#if defined(_WIN32) && defined(STRATA_USE_HIP) && (defined(_M_X64) || defined(__x86_64__))
++    std::vector<std::unique_ptr<uint8_t[]>> iq3s_cache_;
++#endif
+     const uint8_t* mirror(int il, int e) const {
+         return mirror_of_.empty() ? nullptr : mirror_of_[(size_t) il * (size_t) n_expert_ + (size_t) e];
+     }
+diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
+index e1b58e3f9..edcd62e15 100644
+--- a/engine/src/poly/main.cpp
++++ b/engine/src/poly/main.cpp
+@@ -8,6 +8,7 @@
+ #include "conversations.hpp"
+ #include "qwen4.hpp"
+ #include "df2_auto.hpp"
++#include "strata/spec/hybridspec.hpp"
+ #include "spec_auto.hpp"
+ #include "basinkv.hpp"
+ #include "batch_df2_buckets.hpp"
+@@ -1029,6 +1030,8 @@ struct Session {
+     strata::poly::ContextSuffixAutomaton sam;
+     strata::spec::DraftPolicy policy;
+     Guesses shared_guesses;               // whether the block is asked in a round, and for how many (guesses.hpp)
++    // PR Niko1221/Strata#10246, adapted to Poly's linear, single-sequence DFlash2 verifier.
++    std::unique_ptr<strata::spec::HybridSpecController> hybrid;
+     // --partial-window: the window tokens the block's guesses may fill, from 2 up while they are right (wide_cap.hpp).
+     // One for the Session, so for every request and room of --serve: each answer starts at 2, and what it learned of
+     // the machine (the hold, the means) stays.  The batch slots' step() rounds do not go through it.
+@@ -1658,7 +1661,7 @@ struct Session {
+             const char* v = std::getenv("STRATA_POLY_OMNI_TREE");
+             return !(v != nullptr && v[0] == '0');
+         }();
+-        const bool omni_tree_on = !calibration && omni_tree_enabled;
++        const bool omni_tree_on = !hybrid && !calibration && omni_tree_enabled;
+         if (look) {
+             const size_t prev_n = repeats_synced.size();
+             const bool prefix_ok =
+@@ -1767,7 +1770,7 @@ struct Session {
+             strata::poly::PolyTreeSpec omni_tree{};
+             const int block_window = engine.guesses_at_once() ? most : mtp_window;
+             const bool use_leviathan = leviathan && s.temperature > 0.f && !follow;
+-            const bool use_dcut = engine.guesses_at_once() && !engine.is_dmtp_active() && !use_leviathan &&
++            const bool use_dcut = !hybrid && engine.guesses_at_once() && !engine.is_dmtp_active() && !use_leviathan &&
+                                   Guesses::dcut_enabled();
+             static const bool chain_cascade_on = [] {
+                 const char* v = std::getenv("STRATA_POLY_CHAIN_CASCADE");
+@@ -2137,19 +2140,19 @@ struct Session {
+                 // block guesses, each guess from the one before, while a guess more pays (Guesses).
+                 const bool blocks = engine.drafts() && room && !(k == widest - 1 && policy.lookup_rate(match) >= 0.9) &&
+                                     (!offload_window || max_new - r.produced > 1);
+-                const bool ask = guesses.begin(blocks, policy, engine.guesses_at_once());
++                const bool ask = guesses.begin(blocks, policy, engine.guesses_at_once()) || (hybrid && blocks);
+                 // the round's time, as the policy counts it: a window of `in` tokens wrote n of them
+                 const auto count = [&](int in, int n, bool fused = false) {
+                     return guesses.end(in, n, ms_since(round), engine.took_record(), fused);
+                 };
+                 const bool have_prefetched = ask && prefetched_draft && prefetched_anchor == t &&
+                                              prefetched_pos == draft_pos && engine.fused_draft_ready();
+-                const bool use_prefetched = have_prefetched && guesses.has_ask_ms();
++                const bool use_prefetched = have_prefetched && (hybrid || guesses.has_ask_ms());
+                 prefetched_draft = false;
+                 if (!use_prefetched && engine.fused_draft_ready()) engine.clear_fused_draft();
+                 strata::spec::DraftPolicy::Pick use = policy.choose(1, k, match);
+                 const strata::poly::PolyTreeSpec* active_tree = nullptr;
+-                int dcut_sent = 0, text_available = 0;
++                int dcut_sent = 0, text_available = 0, hybrid_available = 0;
+                 const int64_t cold0 = wide.active() ? engine.stats().cpu_experts : 0;   // --partial-window only
+                 int drafts_called = 0;
+                 if (ask) {
+@@ -2193,7 +2196,7 @@ struct Session {
+                         }
+                         n_d = avail;
+                         (void) asked_at;
+-                    } else if (use_dcut && max_d > 0) {
++                    } else if ((hybrid || use_dcut) && max_d > 0) {
+                         double ask_ms = 0.0;
+                         int avail = 0;
+                         if (use_prefetched) {
+@@ -2221,9 +2224,27 @@ struct Session {
+                             usable = (int) std::min<int64_t>(avail, std::max<int64_t>(0, max_new - r.produced - 1));
+                         if (pricing.confidence && !curve.confidence(priced)) pricing.confidence = 0.;
+                         if (price_text && learn && !engine.block_tree()) text_available = usable;
+-                        n_d = guesses.choose_block(dp, usable, ask_ms, verify_base, extend_p,
+-                                                   local_window ? &pricing : nullptr,
+-                                                   text_available ? &text_calibration : nullptr);
++                        if (hybrid) {
++                            if (engine.block_tree())
++                                throw std::runtime_error("HybridSpec requires linear DFlash2 proposals");
++                            hybrid_available = int(std::min<int64_t>(usable, std::max<int64_t>(0, max_new - r.produced - 1)));
++                            n_d = hybrid->choose(dp, hybrid_available, max_d + 1) - 1;
++                            // Poly has no separate post-capture timing sweep. Collect two real
++                            // rounds per width, once per session, before trusting the cost curve.
++                            // A cold graph launch alone can otherwise lock the controller at W=2.
++                            if (hybrid_available == max_d && !grammar && max_d < hybrid->kMaxW) {
++                                for (int w0 = 1; w0 <= max_d + 1; ++w0) {
++                                    if (hybrid->width_count(w0) < 2) {
++                                        n_d = w0 - 1;
++                                        break;
++                                    }
++                                }
++                            }
++                        } else {
++                            n_d = guesses.choose_block(dp, usable, ask_ms, verify_base, extend_p,
++                                                       local_window ? &pricing : nullptr,
++                                                       text_available ? &text_calibration : nullptr);
++                        }
+                         if (trace_tail && draft_trace.size() < 256) {
+                             DraftTrace row{r.produced - 1, avail, n_d, {}, {}};
+                             double joint = 1.0;
+@@ -2269,6 +2290,10 @@ struct Session {
+                         }
+                     }
+                     use = policy.choose(1 + n_d, k, match);
++                    if (hybrid) {
++                        use.t = n_d + 1;
++                        use.lookup = false;
++                    }
+                     if (!use_leviathan && s.temperature <= 0.0f && engine.guesses_at_once() &&
+                         !(grammar && grammar->active())) {
+                         const strata::poly::PolyTreeSpec* bt = engine.block_tree();
+@@ -2455,6 +2480,11 @@ struct Session {
+                     if (text_available && !use.lookup)
+                         text_calibration.observe(dp, text_available, 0, 0, t == d[0]);
+                     const double cost = count(1, 1);
++                    if (hybrid_available && cost > 0.) {
++                        const double elapsed_ms = ms_since(round);
++                        if (hybrid->width_count(1) < 3) hybrid->seed_width(1, elapsed_ms);
++                        hybrid->observe(1, 0, dp, hybrid_available, elapsed_ms);
++                    }
+                     policy.observe(false, 1, 0, 0, cost);
+                     if (fit_windows && cost > 0. && learn && bound > 1) {
+                         const double ms = ms_since(round);
+@@ -2473,7 +2503,7 @@ struct Session {
+                 // When Block 1 produced a full confident block (use.t == most == 8, greedy T=0, linear),
+                 // extend up to M=15 and verify in ONE zero-replay RO burst_window() (captured CUDA Graph on full-VRAM,
+                 // 1-pass bit-plane LM head + cold-expert amortization on 8 GB offload). 100% lossless T=0!
+-                if (!fit_windows && chain_cascade_on && ask && !use.lookup && active_tree == nullptr && !use_leviathan &&
++                if (!hybrid && !fit_windows && chain_cascade_on && ask && !use.lookup && active_tree == nullptr && !use_leviathan &&
+                     s.temperature <= 0.0f && card_picks && use.t == most && most >= 8 && engine.can_burst_window() &&
+                     engine.max_burst_window() >= 15) {
+                     const int64_t ctx_room = engine.max_context() - draft_pos;
+@@ -2765,6 +2795,10 @@ struct Session {
+                     elapsed.at(use.t) += win_round_ms;
+                 }
+                 const bool win_recorded = engine.took_record();
++                if (hybrid_available && more && !win_recorded) {
++                    if (hybrid->width_count(use.t) < 3) hybrid->seed_width(use.t, win_round_ms);
++                    hybrid->observe(use.t, right, dp, hybrid_available, win_round_ms);
++                }
+                 if (fit_windows && learn && more && !win_recorded && !use.lookup && !active_tree) {
+                     curve.add(use.t, right+1, win_round_ms);
+                     if (choice.mode == SpecAuto::Mtp) mtp_widths.serial.add(use.t, right+1, win_round_ms);
+@@ -2811,6 +2845,7 @@ struct Session {
+                     prefetched_pos = engine.pos();
+                 }
+             }
++            if (hybrid && strata::spec::hybridspec_log_on()) hybrid->log_summary(most);
+             if (price_text)
+                 std::fprintf(stderr, "strata-poly: auto-text checked=%u matched=%u extra=%u extra_hits=%u wider=%u shorter=%u\n",
+                              text_calibration.checked,text_calibration.matched,text_calibration.extra,
+@@ -3024,10 +3059,13 @@ bool parse_gen(const std::string& line, long long& max_new, Sampling& s, int32_t
+         return !ids.empty();
+     }
+     if (geni) {
+-        const char* end = std::strchr(p, ' ');
+-        if (!end || end == p || pad < 0) return false;
++        // A Windows temporary directory can contain spaces. Keep legacy bare paths valid.
++        const bool quoted = *p == '"';
++        if (quoted) ++p;
++        const char* end = std::strchr(p, quoted ? '"' : ' ');
++        if (!end || end == p || pad < 0 || (quoted && end[1] != ' ')) return false;
+         pictures.assign(p, (size_t) (end - p));
+-        p = const_cast<char*>(end);
++        p = const_cast<char*>(end + (quoted ? 1 : 0));
+     }
+     return parse_ids(p, ids);
+ }
+@@ -6967,6 +7005,7 @@ void usage() {
+         "  --kv hybrid            prefer live FP16 to BasinKV conversion with the same memory guards\n"
+         "  --spec-auto-dir DIR    calibration cache directory (default user cache, - for memory only)\n"
+         "  --dflash2-auto         solo Qwen4: choose DFlash2 or native per prompt, keeping weights loaded\n"
++        "  --hybridspec           adaptive linear DFlash2 verification for a single Qwen4 sequence\n"
+         "  --dflash2-max-context N  inclusive input token cap for --dflash2-auto (default 32768)\n"
+         "  --dflash2-min-free-mib N  start with N MiB free (default 6144, +2048 above 16K inputs)\n"
+         "                         below 4096 MiB during decode, pause until the next prompt\n"
+@@ -7032,7 +7071,7 @@ void usage() {
+                  "                         (default 0 = off)\n"
+                  "  --no-draft             do not run the block that guesses ahead\n"
+ #if defined(STRATA_USE_HIP)
+-                 "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, requires --no-draft\n"
++                 "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, MTP, DFlash2 or --no-draft\n"
+ #endif
+                  "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
+                  "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
+@@ -8003,6 +8042,7 @@ int main(int argc, char** argv) {
+     bool want_serve = false;
+     bool explicit_kv = false;
+     bool df2_auto = false, df2_limits = false, df2_cap_set = false, df2_floor_set = false, explicit_basin = false;
++    bool hybridspec = strata::spec::hybridspec_env_on();
+     std::string spec_dir;
+     strata::poly::DFlash2Auto df2_policy;
+     bool want_grammar = true;
+@@ -8331,6 +8371,7 @@ int main(int argc, char** argv) {
+         else if (a == "--spec-auto") o.spec_auto = true;
+         else if (a == "--spec-auto-dir") spec_dir = val();
+         else if (a == "--dflash2-auto") df2_auto = true;
++        else if (a == "--hybridspec") hybridspec = true;
+         else if (a == "--dflash2-max-context" || a == "--dflash2-min-free-mib") {
+             const char* text = val();
+             const char* end = text + std::strlen(text);
+@@ -8760,6 +8801,15 @@ int main(int argc, char** argv) {
+         if (!df2_cap_set) df2_policy.max_context = INT_MAX;
+         lookup = 0;
+     }
++    if (hybridspec) {
++        if (o.draft_model.empty() || !o.draft || !o.dmtp_dir.empty() || o.window == 1 || o.batch ||
++            o.spec_auto || df2_auto || want_leviathan || o.tree_window || env_flag_truthy("STRATA_POLY_TREE") ||
++            (lookup_set && lookup) || probe) {
++            std::fprintf(stderr, "strata-poly: --hybridspec requires solo linear Qwen4 DFlash2, window > 1, lookup 0 and no Auto or Leviathan\n");
++            return 2;
++        }
++        lookup = 0;
++    }
+     if (df2_limits && !df2_auto && !o.spec_auto) {
+         std::fprintf(stderr, "strata-poly: DFlash2 limits require --dflash2-auto or --spec-auto\n");
+         return 2;
+@@ -9084,6 +9134,13 @@ int main(int argc, char** argv) {
+                                      "(--conversation-cache-mib N asks for one anyway)\n");
+         }
+         Session ss(engine, eos, cache, lookup);
++        if (hybridspec) {
++            auto* target = dynamic_cast<strata::poly::Qwen4*>(&engine);
++            if (!target || !target->has_dflash2() || !engine.guesses_at_once() || ss.most <= 1)
++                throw std::invalid_argument("--hybridspec requires an active Qwen4 DFlash2 drafter");
++            ss.hybrid = std::make_unique<strata::spec::HybridSpecController>();
++            std::fprintf(stderr, "strata-poly: HybridSpec active for DFlash2, window cap %d\n", ss.most);
++        }
+         if (df2_auto) {
+             ss.auto_target = dynamic_cast<strata::poly::Qwen4*>(&engine);
+             if (!ss.auto_target || !ss.auto_target->has_dflash2() || ss.most <= 1)
+diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
+index 1b790c4dc..91c237277 100644
+--- a/engine/src/poly/qwen4.cpp
++++ b/engine/src/poly/qwen4.cpp
+@@ -6358,7 +6358,7 @@ void Qwen4::attn_rows(Block& B, CacheSlot& S, int, int n, bool store_only) {
+     const int slot_idx = (int) (&S - slots_.data());
+     const long long* at = at_;
+     const bool q8 = opt_.kv_format == KvFmt::kQ8_0;
+-    const bool q4 = opt_.kv_format == KvFmt::kQ4_0;
++    const bool q4 = packed4_kv();
+     const bool nv4 = nvfp4_kv();
+     const bool codes = q8 || q4;
+     const int ring = kv_ring();
+@@ -6750,10 +6750,19 @@ void Qwen4::attn_rows(Block& B, CacheSlot& S, int, int n, bool store_only) {
+             vq = {(int8_t*) seq_buf(r.seq, S.v_codes), (uint16_t*) seq_buf(r.seq, S.v_scales), 0};
+             block_q4_0* kb = (block_q4_0*) seq_buf(r.seq, S.k_q4);
+             block_q4_0* vb = (block_q4_0*) seq_buf(r.seq, S.v_q4);
+-            store_q4_at(k_ + (size_t) i * kv, kb, (int) kv, ai, m, 0, st_);
+-            store_q4_at(v_ + (size_t) i * kv, vb, (int) kv, ai, m, 0, st_);
+-            dequant_q4_to_q8(kb, (int8_t*) kq.codes, (uint16_t*) kq.scales, (int) kv, m, st_, ai);
+-            dequant_q4_to_q8(vb, (int8_t*) vq.codes, (uint16_t*) vq.scales, (int) kv, m, st_, ai);
++#ifdef STRATA_USE_HIP
++            // A verified MTP span can have non-contiguous destination rows.
++            if (opt_.kv_format == KvFmt::kIq4Nl) {
++                hip_iq4_nl_kv(k_ + (size_t) i * kv, kb, (int8_t*) kq.codes, (uint16_t*) kq.scales, (int) kv, m, 0, ai, st_);
++                hip_iq4_nl_kv(v_ + (size_t) i * kv, vb, (int8_t*) vq.codes, (uint16_t*) vq.scales, (int) kv, m, 0, ai, st_);
++            } else
++#endif
++            {
++                store_q4_at(k_ + (size_t) i * kv, kb, (int) kv, ai, m, 0, st_);
++                store_q4_at(v_ + (size_t) i * kv, vb, (int) kv, ai, m, 0, st_);
++                dequant_q4_to_q8(kb, (int8_t*) kq.codes, (uint16_t*) kq.scales, (int) kv, m, st_, ai);
++                dequant_q4_to_q8(vb, (int8_t*) vq.codes, (uint16_t*) vq.scales, (int) kv, m, st_, ai);
++            }
+         } else if (q8) {
+             kq = {(int8_t*) seq_buf(r.seq, S.k_codes), (uint16_t*) seq_buf(r.seq, S.k_scales), kv_rs_};
+             vq = {(int8_t*) seq_buf(r.seq, S.v_codes), (uint16_t*) seq_buf(r.seq, S.v_scales), kv_rs_};
+@@ -8354,7 +8363,7 @@ void Qwen4::alloc_ro_verify() {
+             if (nvfp4_kv()) {
+                 kl.k_primary = S.k_nvfp4;
+                 kl.v_primary = S.v_nvfp4;
+-            } else if (opt_.kv_format == KvFmt::kQ4_0) {
++            } else if (packed4_kv()) {
+                 kl.k_primary = S.k_codes;
+                 kl.v_primary = S.v_codes;
+                 kl.k_aux = S.k_scales;
+@@ -8662,7 +8671,7 @@ void Qwen4::commit_ro_verify_tree(int n, const PolyCommitPath& path) {
+     }
+     if (need_compact) {
+         if (d_kv_compact_ && kv_compact_count_ > 0) {
+-            const int kv_mode = nvfp4_kv() ? 2 : (opt_.kv_format == KvFmt::kQ4_0 ? 3 : (opt_.kv_format == KvFmt::kQ8_0 ? 1 : 0));
++            const int kv_mode = nvfp4_kv() ? 2 : (packed4_kv() ? 3 : (opt_.kv_format == KvFmt::kQ8_0 ? 1 : 0));
+             q4_kv_compact_all_layers(d_kv_compact_, kv_compact_count_, kv_mode, n_kv_, head_dim_, kv_rs_, pos_, n,
+                                      path, st_);
+         }
+diff --git a/engine/src/quant/x86/dot_avx2.cpp b/engine/src/quant/x86/dot_avx2.cpp
+index 88c0858c2..b1cf030b3 100644
+--- a/engine/src/quant/x86/dot_avx2.cpp
++++ b/engine/src/quant/x86/dot_avx2.cpp
+@@ -8,6 +8,7 @@
+ // (dot_q2_0_q8_0 below gives them in AVX2).
+ // (PolyStrata) dot_iq3_s_q8_K_words: ggml's IQ3_S bits with its grid words fetched in fewer instructions (below).
+ #include "tier_common.hpp"
++#include "strata/quant/iq3s_cache.hpp"
+ 
+ #include "../generic.hpp"
+ #include "../registry.hpp"
+@@ -188,60 +189,44 @@ static inline uint64_t hi64(__m128i v) {
+ #endif
+ }
+ 
+-void dot_iq3_s_q8_K_words(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* STRATA_RESTRICT vy) {
+-    assert(n % QK_K == 0);
+-    const block_iq3_s* STRATA_RESTRICT x = (const block_iq3_s*) vx;
+-    const block_q8_K* STRATA_RESTRICT y = (const block_q8_K*) vy;
+-    const int nb = n / QK_K;
+-    const __m256i mask1 = _mm256_setr_epi8(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
+-                                           2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3);
+-    const __m256i mask2 = _mm256_set1_epi64x((long long) 0x8040201008040201ull);
+-    __m256 accumf = _mm256_setzero_ps();
+-    for (int i = 0; i < nb; ++i) {
+-        const float d = h2f(x[i].d) * y[i].d;
+-        const uint8_t* STRATA_RESTRICT qs = x[i].qs;
+-        const uint8_t* STRATA_RESTRICT qh = x[i].qh;
+-        const uint8_t* STRATA_RESTRICT sg = x[i].signs;
+-        const int8_t* STRATA_RESTRICT q8 = y[i].qs;
+-        __m256i sumi1 = _mm256_setzero_si256(), sumi2 = _mm256_setzero_si256();
+-        for (int ib32 = 0; ib32 < QK_K / 32; ib32 += 2) {
+-            const __m256i q8_1 = _mm256_loadu_si256((const __m256i*) q8);
+-            const __m256i q8_2 = _mm256_loadu_si256((const __m256i*) (q8 + 32));
+-            q8 += 64;
+-            const __m256i lo = _mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i*) qs));
+-            qs += 16;
+-            const __m256i hi = _mm256_inserti128_si256(_mm256_castsi128_si256(_mm_load_si128((const __m128i*) kIq3sHigh.v[qh[ib32]])),
+-                                                       _mm_load_si128((const __m128i*) kIq3sHigh.v[qh[ib32 + 1]]), 1);
+-            const __m256i idx = _mm256_or_si256(lo, hi);
+-            const __m128i il = _mm256_castsi256_si128(idx), ih = _mm256_extracti128_si256(idx, 1);
+-            const __m256i q2_1 = _mm256_inserti128_si256(_mm256_castsi128_si256(iq3s_words4(lo64(il))),
+-                                                         iq3s_words4(hi64(il)), 1);
+-            const __m256i q2_2 = _mm256_inserti128_si256(_mm256_castsi128_si256(iq3s_words4(lo64(ih))),
+-                                                         iq3s_words4(hi64(ih)), 1);
+-            uint32_t s1, s2;
+-            memcpy(&s1, sg, 4);
+-            memcpy(&s2, sg + 4, 4);
+-            sg += 8;
+-            const __m256i a1 = _mm256_and_si256(_mm256_shuffle_epi8(_mm256_set1_epi32((int) s1), mask1), mask2);
+-            const __m256i sm1 = _mm256_cmpeq_epi8(a1, mask2);
+-            const __m256i q8s_1 = _mm256_sub_epi8(_mm256_xor_si256(sm1, q8_1), sm1);
+-            const __m256i a2 = _mm256_and_si256(_mm256_shuffle_epi8(_mm256_set1_epi32((int) s2), mask1), mask2);
+-            const __m256i sm2 = _mm256_cmpeq_epi8(a2, mask2);
+-            const __m256i q8s_2 = _mm256_sub_epi8(_mm256_xor_si256(sm2, q8_2), sm2);
+-            const __m256i dot1 = _mm256_maddubs_epi16(q2_1, q8s_1);
+-            const __m256i dot2 = _mm256_maddubs_epi16(q2_2, q8s_2);
+-            const uint16_t ls1 = x[i].scales[ib32 / 2] & 0xf, ls2 = x[i].scales[ib32 / 2] >> 4;
+-            sumi1 = _mm256_add_epi32(sumi1, _mm256_madd_epi16(dot1, _mm256_set1_epi16((short) (2 * ls1 + 1))));
+-            sumi2 = _mm256_add_epi32(sumi2, _mm256_madd_epi16(dot2, _mm256_set1_epi16((short) (2 * ls2 + 1))));
+-        }
+-        accumf = _mm256_fmadd_ps(_mm256_set1_ps(d), _mm256_cvtepi32_ps(_mm256_add_epi32(sumi1, sumi2)), accumf);
++// IQ3_S on Haswell: build four 9-bit grid indices in a general register. PDEP inserts
++// the low bytes, then the same high-bit table supplies bit 8. This avoids the SIMD
++// extraction round trip. Keep the generic AVX2 implementation for CPUs without BMI2.
++struct Iq3sScale {
++    alignas(32) int16_t v[16][16];
++    constexpr Iq3sScale() : v{} {
++        for (int i = 0; i < 16; ++i)
++            for (int k = 0; k < 16; ++k) v[i][k] = (int16_t) (2 * i + 1);
+     }
+-    *s = hsum_float_8(accumf);
++};
++constexpr Iq3sScale kIq3sScale{};
++
++#if defined(__x86_64__) && (defined(__clang__) || defined(__GNUC__))
++#define STRATA_IQ3S_PDEP
++__attribute__((target("bmi2")))
++static inline __m128i iq3s_pdep4(const uint8_t* grid, const uint16_t* high) {
++    uint32_t low;
++    uint64_t top;
++    std::memcpy(&low, grid, sizeof(low));
++    std::memcpy(&top, high, sizeof(top));
++    return iq3s_words4(_pdep_u64(low, 0x00ff00ff00ff00ffULL) | top);
+ }
++#endif
+ 
+-// Experimental shared IQ3_S weights for several activations; preserve the one-row arithmetic.
+-template <int R>
+-void rows_iq3_s_q8_K_words(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* const* vy) {
++template <bool Pdep>
++static inline __m256i iq3s_scale(int index) {
++    if constexpr (Pdep) return _mm256_load_si256((const __m256i*) kIq3sScale.v[index]);
++    return _mm256_set1_epi16((short) (2 * index + 1));
++}
++
++// Share the grid and sign expansion across up to four speculative tokens.
++// VPSIGNB uses +1 or -1 per byte, including the same wraparound at -128.
++// The regrouped additions are all int32. The order of floating-point FMAs stays fixed.
++template <int R, bool Pdep>
++#if defined(STRATA_IQ3S_PDEP)
++__attribute__((always_inline))
++#endif
++static inline void iq3s_rows_impl(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* const* vy) {
+     assert(n % QK_K == 0);
+     const block_iq3_s* STRATA_RESTRICT x = (const block_iq3_s*) vx;
+     const block_q8_K* y[R];
+@@ -257,49 +242,90 @@ void rows_iq3_s_q8_K_words(int n, float* STRATA_RESTRICT s, const void* STRATA_R
+         const uint8_t* STRATA_RESTRICT qs = x[i].qs;
+         const uint8_t* STRATA_RESTRICT qh = x[i].qh;
+         const uint8_t* STRATA_RESTRICT sg = x[i].signs;
+-        __m256i sumi1[R], sumi2[R];
+-        for (int r = 0; r < R; ++r) sumi1[r] = sumi2[r] = _mm256_setzero_si256();
++        __m256i sumi[R];
++        for (int r = 0; r < R; ++r) sumi[r] = _mm256_setzero_si256();
+         for (int ib32 = 0; ib32 < QK_K / 32; ib32 += 2) {
+-            const __m256i lo = _mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i*) qs));
++            __m256i q2_1, q2_2;
++#ifdef STRATA_IQ3S_PDEP
++            if constexpr (Pdep) {
++                const auto* h0 = kIq3sHigh.v[qh[ib32]];
++                const auto* h1 = kIq3sHigh.v[qh[ib32 + 1]];
++                q2_1 = _mm256_setr_m128i(iq3s_pdep4(qs, h0), iq3s_pdep4(qs + 4, h0 + 4));
++                q2_2 = _mm256_setr_m128i(iq3s_pdep4(qs + 8, h1), iq3s_pdep4(qs + 12, h1 + 4));
++            } else
++#endif
++            {
++                const __m256i lo = _mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i*) qs));
++                const __m256i hi = _mm256_inserti128_si256(_mm256_castsi128_si256(_mm_load_si128((const __m128i*) kIq3sHigh.v[qh[ib32]])),
++                                                           _mm_load_si128((const __m128i*) kIq3sHigh.v[qh[ib32 + 1]]), 1);
++                const __m256i idx = _mm256_or_si256(lo, hi);
++                const __m128i il = _mm256_castsi256_si128(idx), ih = _mm256_extracti128_si256(idx, 1);
++                q2_1 = _mm256_inserti128_si256(_mm256_castsi128_si256(iq3s_words4(lo64(il))),
++                                               iq3s_words4(hi64(il)), 1);
++                q2_2 = _mm256_inserti128_si256(_mm256_castsi128_si256(iq3s_words4(lo64(ih))),
++                                               iq3s_words4(hi64(ih)), 1);
++            }
+             qs += 16;
+-            const __m256i hi = _mm256_inserti128_si256(_mm256_castsi128_si256(_mm_load_si128((const __m128i*) kIq3sHigh.v[qh[ib32]])),
+-                                                       _mm_load_si128((const __m128i*) kIq3sHigh.v[qh[ib32 + 1]]), 1);
+-            const __m256i idx = _mm256_or_si256(lo, hi);
+-            const __m128i il = _mm256_castsi256_si128(idx), ih = _mm256_extracti128_si256(idx, 1);
+-            const __m256i q2_1 = _mm256_inserti128_si256(_mm256_castsi128_si256(iq3s_words4(lo64(il))),
+-                                                         iq3s_words4(hi64(il)), 1);
+-            const __m256i q2_2 = _mm256_inserti128_si256(_mm256_castsi128_si256(iq3s_words4(lo64(ih))),
+-                                                         iq3s_words4(hi64(ih)), 1);
+             uint32_t s1, s2;
+             memcpy(&s1, sg, 4);
+             memcpy(&s2, sg + 4, 4);
+             sg += 8;
+             const __m256i a1 = _mm256_and_si256(_mm256_shuffle_epi8(_mm256_set1_epi32((int) s1), mask1), mask2);
+-            const __m256i sm1 = _mm256_cmpeq_epi8(a1, mask2);
++            const __m256i sign1 = _mm256_or_si256(_mm256_cmpeq_epi8(a1, mask2), _mm256_set1_epi8(1));
+             const __m256i a2 = _mm256_and_si256(_mm256_shuffle_epi8(_mm256_set1_epi32((int) s2), mask1), mask2);
+-            const __m256i sm2 = _mm256_cmpeq_epi8(a2, mask2);
++            const __m256i sign2 = _mm256_or_si256(_mm256_cmpeq_epi8(a2, mask2), _mm256_set1_epi8(1));
+             const uint16_t ls1 = x[i].scales[ib32 / 2] & 0xf, ls2 = x[i].scales[ib32 / 2] >> 4;
+-            const __m256i sc1 = _mm256_set1_epi16((short) (2 * ls1 + 1)), sc2 = _mm256_set1_epi16((short) (2 * ls2 + 1));
++            const __m256i sc1 = iq3s_scale<Pdep>(ls1), sc2 = iq3s_scale<Pdep>(ls2);
+             for (int r = 0; r < R; ++r) {
+                 const int8_t* q8 = y[r][i].qs + ib32 * 32;
+                 const __m256i q8_1 = _mm256_loadu_si256((const __m256i*) q8);
+                 const __m256i q8_2 = _mm256_loadu_si256((const __m256i*) (q8 + 32));
+-                const __m256i q8s_1 = _mm256_sub_epi8(_mm256_xor_si256(sm1, q8_1), sm1);
+-                const __m256i q8s_2 = _mm256_sub_epi8(_mm256_xor_si256(sm2, q8_2), sm2);
++                const __m256i q8s_1 = _mm256_sign_epi8(q8_1, sign1);
++                const __m256i q8s_2 = _mm256_sign_epi8(q8_2, sign2);
+                 const __m256i dot1 = _mm256_maddubs_epi16(q2_1, q8s_1);
+                 const __m256i dot2 = _mm256_maddubs_epi16(q2_2, q8s_2);
+-                sumi1[r] = _mm256_add_epi32(sumi1[r], _mm256_madd_epi16(dot1, sc1));
+-                sumi2[r] = _mm256_add_epi32(sumi2[r], _mm256_madd_epi16(dot2, sc2));
++                const __m256i pair = _mm256_add_epi32(_mm256_madd_epi16(dot1, sc1), _mm256_madd_epi16(dot2, sc2));
++                sumi[r] = _mm256_add_epi32(sumi[r], pair);
+             }
+         }
+         for (int r = 0; r < R; ++r) {
+             const float d = dw * y[r][i].d;
+-            accumf[r] = _mm256_fmadd_ps(_mm256_set1_ps(d), _mm256_cvtepi32_ps(_mm256_add_epi32(sumi1[r], sumi2[r])), accumf[r]);
++            accumf[r] = _mm256_fmadd_ps(_mm256_set1_ps(d), _mm256_cvtepi32_ps(sumi[r]), accumf[r]);
+         }
+     }
+     for (int r = 0; r < R; ++r) s[r] = hsum_float_8(accumf[r]);
+ }
+ 
++#ifdef STRATA_IQ3S_PDEP
++static bool iq3s_use_pdep() {
++    static const bool use_pdep = [] {
++        const char* v = std::getenv("STRATA_IQ3S_BMI2");
++        return caps().bmi2 && v && std::strcmp(v, "1") == 0;
++    }();
++    return use_pdep;
++}
++
++template <int R>
++__attribute__((target("bmi2")))
++static void iq3s_rows_pdep(int n, float* s, const void* vx, const void* const* vy) {
++    iq3s_rows_impl<R, true>(n, s, vx, vy);
++}
++#endif
++
++template <int R>
++void rows_iq3_s_q8_K_words(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* const* vy) {
++#ifdef STRATA_IQ3S_PDEP
++    if (iq3s_use_pdep()) return iq3s_rows_pdep<R>(n, s, vx, vy);
++#endif
++    iq3s_rows_impl<R, false>(n, s, vx, vy);
++}
++#undef STRATA_IQ3S_PDEP
++
++void dot_iq3_s_q8_K_words(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* STRATA_RESTRICT vy) {
++    const void* a[] = {vy};
++    rows_iq3_s_q8_K_words<1>(n, s, vx, a);
++}
++
+ // dot_iq3_xxs_q8_K for R activation rows at once.  A block's grid values, signs and scales are looked up once for
+ // all of them, and each row's terms, integer sums and float sums are the one-row function's in the same order, so
+ // s[r] is its bits.  The lookups were most of that function's time: 226 ns a row of 2,048 on lab-pro6000's cores.
+@@ -557,6 +583,83 @@ void rows_by_four(int n, int rows, float* s, const void* w, const void* const* a
+     }
+ }
+ 
++// IQ3_S's grid contains only odd magnitudes 1..15. A nibble holds
++// (magnitude >> 1) and the original sign bit. Never requantize a value.
++void pack_iq3s(size_t n, uint8_t* dst, const void* src) {
++    assert(n % QK_K == 0);
++    const auto* x = static_cast<const block_iq3_s*>(src);
++    const __m256i bits = _mm256_set1_epi64x((long long) 0x8040201008040201ull);
++    const __m256i rep = _mm256_setr_epi8(0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,
++                                         2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3);
++    for (size_t i = 0; i < n / QK_K; ++i, dst += iq3s_cache_bytes(QK_K)) {
++        std::memcpy(dst, &x[i].d, 2);
++        std::memcpy(dst + 2, x[i].scales, 4);
++        for (int j = 0; j < 4; ++j) {
++            __m256i group[2];
++            for (int k = 0; k < 2; ++k) {
++                const int g = 2 * j + k;
++                const __m128i lo = _mm_cvtepu8_epi16(_mm_loadl_epi64((const __m128i*) (x[i].qs + 8 * g)));
++                const __m128i idx = _mm_or_si128(lo, _mm_load_si128((const __m128i*) kIq3sHigh.v[x[i].qh[g]]));
++                const __m256i mag = _mm256_setr_m128i(iq3s_words4(lo64(idx)), iq3s_words4(hi64(idx)));
++                uint32_t signs;
++                std::memcpy(&signs, x[i].signs + 4 * g, 4);
++                const __m256i sign_bits = _mm256_shuffle_epi8(_mm256_set1_epi32((int) signs), rep);
++                const __m256i neg = _mm256_cmpeq_epi8(_mm256_and_si256(sign_bits, bits), bits);
++                group[k] = _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(mag, 1), _mm256_set1_epi8(7)),
++                                           _mm256_and_si256(neg, _mm256_set1_epi8(8)));
++            }
++            _mm256_storeu_si256((__m256i*) (dst + 6 + 32 * j),
++                                 _mm256_or_si256(group[0], _mm256_slli_epi16(group[1], 4)));
++        }
++    }
++}
++
++template <int R>
++static void cached_iq3s(int n, float* s, const void* w, const void* const* a) {
++    const uint8_t* block = static_cast<const uint8_t*>(w);
++    const __m256i lut = _mm256_broadcastsi128_si256(_mm_setr_epi8(1,3,5,7,9,11,13,15,1,3,5,7,9,11,13,15));
++    const __m256i mask = _mm256_set1_epi8(15);
++    __m256 acc[R];
++    for (auto& x : acc) x = _mm256_setzero_ps();
++    for (int i = 0; i < n / QK_K; ++i, block += iq3s_cache_bytes(QK_K)) {
++        uint16_t scale;
++        std::memcpy(&scale, block, sizeof(scale));
++        __m256i sum[R];
++        for (auto& x : sum) x = _mm256_setzero_si256();
++        for (int j = 0; j < 4; ++j) {
++            const __m256i packed = _mm256_loadu_si256((const __m256i*) (block + 6 + 32 * j));
++            const __m256i lo = _mm256_and_si256(packed, mask);
++            const __m256i hi = _mm256_and_si256(_mm256_srli_epi16(packed, 4), mask);
++            const __m256i m0 = _mm256_shuffle_epi8(lut, lo), m1 = _mm256_shuffle_epi8(lut, hi);
++            // VPSIGNB uses the high bit for negation. Set bit 0 to avoid zero.
++            const __m256i s0 = _mm256_or_si256(_mm256_slli_epi16(packed, 4), _mm256_set1_epi8(1));
++            const __m256i s1 = _mm256_or_si256(packed, _mm256_set1_epi8(1));
++            const __m256i sc0 = iq3s_scale<true>(block[2+j] & 15), sc1 = iq3s_scale<true>(block[2+j] >> 4);
++            for (int r = 0; r < R; ++r) {
++                const auto* v = (const __m256i*) (static_cast<const block_q8_K*>(a[r])[i].qs + 64 * j);
++                const __m256i q0 = _mm256_sign_epi8(_mm256_loadu_si256(v), s0);
++                const __m256i q1 = _mm256_sign_epi8(_mm256_loadu_si256(v + 1), s1);
++                const __m256i d0 = _mm256_madd_epi16(_mm256_maddubs_epi16(m0, q0), sc0);
++                const __m256i d1 = _mm256_madd_epi16(_mm256_maddubs_epi16(m1, q1), sc1);
++                sum[r] = _mm256_add_epi32(sum[r], _mm256_add_epi32(d0, d1));
++            }
++        }
++        for (int r = 0; r < R; ++r) {
++            const float d = h2f(scale) * static_cast<const block_q8_K*>(a[r])[i].d;
++            acc[r] = _mm256_fmadd_ps(_mm256_set1_ps(d), _mm256_cvtepi32_ps(sum[r]), acc[r]);
++        }
++    }
++    for (int r = 0; r < R; ++r) s[r] = hsum_float_8(acc[r]);
++}
++
++void iq3s_cached_dot(int n, float* s, const void* w, const void* a) {
++    cached_iq3s<1>(n, s, w, &a);
++}
++
++void iq3s_cached_rows(int n, int rows, float* s, const void* w, const void* const* a) {
++    rows_by_four<cached_iq3s<2>, cached_iq3s<3>, cached_iq3s<4>, iq3s_cached_dot>(n, rows, s, w, a);
++}
++
+ // ---- Bit-exact optimized AVX2 cold-expert dots (0 EVEX/ZMM instructions, 0 ULP diff vs x86_dots.inc) ----
+ 
+ void dot_q8_0_q8_0_opt(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRICT vx, const void* STRATA_RESTRICT vy) {
+@@ -1013,6 +1116,25 @@ void dot_q4_K_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w_ba
+     }
+ }
+ 
++// Cover all cache lines of a 136-byte block, including unaligned starts.
++// Callers check the row bound before forming the next block's address.
++static inline void prefetch_iq4xs(const block_iq4_xs* block) {
++    const char* p = reinterpret_cast<const char*>(block);
++    _mm_prefetch(p, _MM_HINT_T0);
++    _mm_prefetch(p + 64, _MM_HINT_T0);
++    _mm_prefetch(p + 128, _MM_HINT_T0);
++    if ((reinterpret_cast<uintptr_t>(p) & 63) > 56)
++        _mm_prefetch(p + sizeof(*block) - 1, _MM_HINT_T0);
++}
++
++static bool iq4xs_prefetch_on() {
++    static const bool on = [] {
++        const char* v = std::getenv("STRATA_IQ4XS_PREFETCH");
++        return v && v[0] == '1';
++    }();
++    return on;
++}
++
+ // (PolyStrata, opt-in: STRATA_QUANT_IQ4XS_X4_V2=1) dot_iq4_xs_q8_K_x4_avx2's sums with fewer instructions.  A pair of
+ // sub-blocks' 32 bytes of nibbles in one 256-bit load (A: their low nibbles, B: their high ones), the 8 scales of a block
+ // decoded together and spread by one shuffle a pair, the activations rearranged to match once a block for the 4 rows,
+@@ -1040,7 +1162,11 @@ static void dot_iq4_xs_q8_K_x4_v2(int n, float out[4], const void* STRATA_RESTRI
+         _mm256_setr_epi8(12, 13, 12, 13, 12, 13, 12, 13, 12, 13, 12, 13, 12, 13, 12, 13, 14, 15, 14, 15, 14, 15, 14, 15, 14, 15, 14, 15, 14, 15, 14, 15),
+     };
+     __m256 accum[4] = {_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps()};
++    const bool prefetch = iq4xs_prefetch_on();
+     for (int ibl = 0; ibl < nb; ++ibl) {
++        if (prefetch && ibl + 2 < nb)
++            for (int r = 0; r < 4; ++r)
++                prefetch_iq4xs(reinterpret_cast<const block_iq4_xs*>(wb + r * row_bytes) + ibl + 2);
+         const float yd = y[ibl].d;
+         __m256i ya[4], yb[4];
+         for (int p = 0; p < 4; ++p) {
+@@ -1095,9 +1221,13 @@ void dot_iq4_xs_q8_K_x4_avx2(int n, float out[4], const void* STRATA_RESTRICT w_
+     const __m256i bit3 = _mm256_set1_epi8(0x08);
+ 
+     __m256 accum[4] = {_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps()};
++    const bool prefetch = iq4xs_prefetch_on();
+     for (int ibl = 0; ibl < nb; ++ibl) {
+         if (ibl + 2 < nb) {
+-            for (int r = 0; r < 4; ++r) _mm_prefetch((const char*) &rows[r][ibl + 2], _MM_HINT_T0);
++            for (int r = 0; r < 4; ++r) {
++                if (prefetch) prefetch_iq4xs(&rows[r][ibl + 2]);
++                else _mm_prefetch((const char*) &rows[r][ibl + 2], _MM_HINT_T0);
++            }
+         }
+         const float yd = y[ibl].d;
+         const __m256i q8v[8] = {
+@@ -1189,8 +1319,12 @@ void rows_iq4_xs_q8_K(int n, float* STRATA_RESTRICT s, const void* STRATA_RESTRI
+     const __m256i bit3 = _mm256_set1_epi8(0x08);
+     __m256 accum[R];
+     for (int r = 0; r < R; ++r) accum[r] = _mm256_setzero_ps();
++    const bool prefetch = iq4xs_prefetch_on();
+     for (int ibl = 0; ibl < nb; ++ibl) {
+-        if (ibl + 2 < nb) _mm_prefetch((const char*) &x[ibl + 2], _MM_HINT_T0);
++        if (ibl + 2 < nb) {
++            if (prefetch) prefetch_iq4xs(&x[ibl + 2]);
++            else _mm_prefetch((const char*) &x[ibl + 2], _MM_HINT_T0);
++        }
+         const uint8_t* STRATA_RESTRICT qs = x[ibl].qs;
+         uint16_t sh = x[ibl].scales_h;
+         __m256i sumi1[R], sumi2[R];
+diff --git a/engine/tests/core/hybridspec_test.cpp b/engine/tests/core/hybridspec_test.cpp
+new file mode 100644
+index 000000000..f85a8d1a4
+--- /dev/null
++++ b/engine/tests/core/hybridspec_test.cpp
+@@ -0,0 +1,135 @@
++// Unit tests for strata::spec::HybridSpecController (CPU-only, no GPU needed).
++#include "strata/spec/hybridspec.hpp"
++
++#include <cmath>
++#include <cstdio>
++#include <limits>
++
++namespace {
++
++int g_fail = 0;
++#define CHECK(cond, msg) do { \
++    if (!(cond)) { \
++        std::fprintf(stderr, "FAIL (%s:%d): %s\n", __FILE__, __LINE__, (msg)); \
++        ++g_fail; \
++    } \
++} while (0)
++
++void test_bounds_and_invalid_inputs() {
++    strata::spec::HybridSpecController c;
++    const float p[8] = {0.95f, 0.95f, 0.95f, 0.95f, 0.95f, 0.95f, 0.95f, 0.95f};
++    CHECK(c.choose(nullptr, 8, 8) == 1, "null dprob must return 1");
++    CHECK(c.choose(p, 0, 8) == 1, "dprob_n=0 must return 1");
++    CHECK(c.choose(p, 8, 1) == 1, "cap=1 must return 1");
++    CHECK(c.choose(p, 8, 0) == 1, "cap=0 must return 1");
++
++    const double t4_before = c.t_ms(4);
++    c.seed_width(0, 5.0);
++    c.seed_width(99, 5.0);
++    c.seed_width(4, -1.0);
++    c.seed_width(4, std::numeric_limits<double>::quiet_NaN());
++    CHECK(std::fabs(c.t_ms(4) - t4_before) < 1e-9, "invalid seed_width calls must be ignored");
++
++    // Non-finite draft probabilities must not produce NaN or out-of-bounds width.
++    const float bad_p[4] = {std::numeric_limits<float>::quiet_NaN(), -0.5f, 2.0f, 0.5f};
++    const int w = c.choose(bad_p, 4, 5);
++    CHECK(w >= 1 && w <= 5, "non-finite dprob must stay in [1, cap]");
++}
++
++void test_non_monotone_width_crossover() {
++    // Regression test: a faster larger width (e.g. tensor-core crossover or transient slow W=2)
++    // must keep its measured latency verbatim and be selected over slower narrower widths.
++    strata::spec::HybridSpecController c;
++    c.seed_width(1, 5.0);
++    c.seed_width(2, 25.0);
++    c.seed_width(3, 6.0);
++    CHECK(std::fabs(c.t_ms(1) - 5.0) < 1e-9, "measured W=1 must stay 5.0 ms");
++    CHECK(std::fabs(c.t_ms(2) - 25.0) < 1e-9, "measured W=2 must stay 25.0 ms");
++    CHECK(std::fabs(c.t_ms(3) - 6.0) < 1e-9, "measured W=3 must stay 6.0 ms (not clamped to 25 ms)");
++
++    const float p[2] = {0.99f, 0.99f};
++    CHECK(c.choose(p, 2, 3) == 3, "faster wider width W=3 must beat W=1 and W=2 at p=0.99");
++
++    // Repeated warm-up seeds keep the minimum (filtering cold stalls at W=1).
++    c.seed_width(1, 12.0);
++    CHECK(std::fabs(c.t_ms(1) - 5.0) < 1e-9, "re-seeding slower spike must keep min");
++    c.seed_width(1, 4.0);
++    CHECK(std::fabs(c.t_ms(1) - 4.0) < 1e-9, "re-seeding faster steady measurement updates min");
++
++    // Unmeasured width W=4 extrapolates smoothly from W=3 without mutating W=1..3.
++    CHECK(c.t_ms(4) > 6.0 && c.t_ms(4) < 10.0, "unmeasured W=4 should extrapolate gently above W=3");
++}
++
++void test_outlier_clamping_and_bounded_dprob() {
++    strata::spec::HybridSpecController c;
++    const double curve[8] = {8.35, 9.62, 10.54, 11.39, 12.37, 13.76, 15.93, 17.47};
++    for (int w = 1; w <= 8; ++w) c.seed_width(w, curve[w - 1]);
++
++    // A single 120 ms OS/capture stall must be rejected by the 2.2x outlier clamp.
++    const float p[7] = {0.9f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.4f};
++    const double t4_before = c.t_ms(4);
++    c.observe(4, 2, p, 7, 120.0);
++    CHECK(std::fabs(c.t_ms(4) - t4_before) < 1e-9, "120 ms outlier must not poison T(4)");
++
++    // Normal observation smoothly moves T(4).
++    c.observe(4, 3, p, 7, 12.0);
++    CHECK(c.t_ms(4) > t4_before && c.t_ms(4) < 12.0, "valid observation should EMA-update T(4)");
++
++    // Executed width w=12 with only 4 probabilities available must update T(12) safely without OOB read.
++    const float small_p[4] = {0.95f, 0.92f, 0.90f, 0.88f};
++    c.observe(12, 8, small_p, 4, 21.5);
++    CHECK(std::fabs(c.t_ms(12) - 21.5) < 1e-9, "latency for w=12 must still be recorded when dprob_n < w-1");
++    CHECK(c.choose(small_p, 4, 12) <= 5, "choose must stay within dprob_n + 1");
++}
++
++void test_cliff_avoidance_two_gpu_shapes() {
++    // Profile A: RTX 5060 Ti-like sharp +2.17 ms cliff at W=6 -> W=7.
++    strata::spec::HybridSpecController c5060;
++    const double t5060[8] = {8.35, 9.62, 10.54, 11.39, 12.37, 13.76, 15.93, 17.47};
++    for (int w = 1; w <= 8; ++w) c5060.seed_width(w, t5060[w - 1]);
++
++    const float p_cliff67[7] = {0.96f, 0.95f, 0.92f, 0.88f, 0.84f, 0.55f, 0.50f};
++    const int w5060 = c5060.choose(p_cliff67, 7, 8);
++    CHECK(w5060 <= 6 && w5060 >= 4, "5060 Ti profile should stop before W=7 cliff");
++
++    // Profile B: RTX 5090-like even-width sweet spots (W=4, W=6) + sharp +1.79 ms cliff at W=7 -> W=8.
++    strata::spec::HybridSpecController c5090;
++    const double t5090[8] = {4.15, 4.61, 5.27, 5.41, 6.20, 6.33, 7.12, 8.91};
++    for (int w = 1; w <= 8; ++w) c5090.seed_width(w, t5090[w - 1]);
++    CHECK(c5090.rate_tps() > 350.0, "seed_width(1) should scale initial R to fast 5090 latency");
++
++    const float p_cliff78[7] = {0.98f, 0.97f, 0.96f, 0.95f, 0.94f, 0.92f, 0.65f};
++    const int w5090 = c5090.choose(p_cliff78, 7, 8);
++    CHECK(w5090 <= 7 && w5090 >= 4, "5090 profile should skip +1.79 ms W=8 cliff");
++
++    // Low-confidence first draft should collapse straight to W=1 on both cards.
++    const float p_low[7] = {0.10f, 0.10f, 0.10f, 0.10f, 0.10f, 0.10f, 0.10f};
++    CHECK(c5060.choose(p_low, 7, 8) == 1, "low-confidence drafts should pick W=1 on 5060 Ti");
++    CHECK(c5090.choose(p_low, 7, 8) == 1, "low-confidence drafts should pick W=1 on 5090");
++}
++
++void test_online_probability_calibration() {
++    strata::spec::HybridSpecController c;
++    const double before = c.calibrated_prob(0.75);
++    const float p[4] = {0.75f, 0.75f, 0.75f, 0.75f};
++    for (int i = 0; i < 80; ++i) c.observe(2, 0, p, 4, 10.0);
++    const double after = c.calibrated_prob(0.75);
++    CHECK(after < before * 0.5, "online calibration must pull overconfident bucket down");
++    CHECK(c.rounds() == 80 && c.width_count(2) == 80, "round and width histograms must track observations");
++}
++
++}  // namespace
++
++int main() {
++    test_bounds_and_invalid_inputs();
++    test_non_monotone_width_crossover();
++    test_outlier_clamping_and_bounded_dprob();
++    test_cliff_avoidance_two_gpu_shapes();
++    test_online_probability_calibration();
++    if (g_fail != 0) {
++        std::fprintf(stderr, "hybridspec_test: %d failure(s)\n", g_fail);
++        return 1;
++    }
++    std::printf("hybridspec_test: ok\n");
++    return 0;
++}
+diff --git a/engine/tests/quant/quant_selftest.cpp b/engine/tests/quant/quant_selftest.cpp
+index eda663422..08319f485 100644
+--- a/engine/tests/quant/quant_selftest.cpp
++++ b/engine/tests/quant/quant_selftest.cpp
+@@ -8,6 +8,7 @@
+ 
+ #include "strata/quant/act.hpp"
+ #include "strata/quant/dot.hpp"
++#include "strata/quant/iq3s_cache.hpp"
+ #include "strata/quant/fp16.hpp"
+ #include "strata/quant/isa.hpp"
+ #include "strata/quant/selfcheck.hpp"
+@@ -182,6 +183,15 @@ static long long dot_rows_bits() {
+                     const uint8_t* wp = w.data() + (size_t) wr * rb;
+                     float got[kMaxR] = {}, ref[kMaxR] = {};
+                     rows_fn(n, m, got, wp, act_ptrs);
++#if defined(_M_X64) || defined(__x86_64__)
++                    if (ti->type == sq::Type::IQ3_S && sq::default_arith() == sq::Arith::Avx2) {
++                        std::vector<uint8_t> packed(sq::avx2::iq3s_cache_bytes(n));
++                        sq::avx2::pack_iq3s(n, packed.data(), wp);
++                        float cached[kMaxR] = {};
++                        sq::avx2::iq3s_cached_rows(n, m, cached, packed.data(), act_ptrs);
++                        CHECK(std::memcmp(cached, got, m * sizeof(float)) == 0, "cached IQ3_S mismatch n=%d m=%d", n, m);
++                    }
++#endif
+                     for (int r = 0; r < m; ++r, ++here) {
+                         k1->fn(n, &ref[r], wp, act_ptrs[r]);
+                         differ += std::memcmp(&got[r], &ref[r], sizeof(float)) != 0;
+diff --git a/terminal/data/settings-register.json b/terminal/data/settings-register.json
+index 6347e3e7d..e29d80f16 100644
+--- a/terminal/data/settings-register.json
++++ b/terminal/data/settings-register.json
+@@ -17350,6 +17350,62 @@
+    "retire_after": "",
+    "retired_in": ""
+   },
++  {
++   "name": "STRATA_HYBRIDSPEC",
++   "backends": [
++    "cuda-hip"
++   ],
++   "reads": [
++    {
++     "file": "engine/include/strata/spec/hybridspec.hpp",
++     "line": 192,
++     "backend": "cuda-hip",
++     "fn": "getenv"
++    }
++   ],
++   "parse": "flag",
++   "default_state": null,
++   "code_default": null,
++   "engine_sets": [],
++   "engine_defaults": [],
++   "launch_files": [],
++   "launch_sets": [],
++   "launch_reads": [],
++   "doc_mentions": [],
++   "status": "opt-in",
++   "owner": "spec",
++   "note": "opt-in HybridSpec Dinkelbach throughput-aware DFlash2 window controller (equivalent to --hybridspec); learns per-width round latency T(W) and calibrated acceptance probabilities online",
++   "retire_after": "",
++   "retired_in": ""
++  },
++  {
++   "name": "STRATA_HYBRIDSPEC_LOG",
++   "backends": [
++    "cuda-hip"
++   ],
++   "reads": [
++    {
++     "file": "engine/include/strata/spec/hybridspec.hpp",
++     "line": 200,
++     "backend": "cuda-hip",
++     "fn": "getenv"
++    }
++   ],
++   "parse": "flag",
++   "default_state": null,
++   "code_default": null,
++   "engine_sets": [],
++   "engine_defaults": [],
++   "launch_files": [],
++   "launch_sets": [],
++   "launch_reads": [],
++   "doc_mentions": [],
++   "status": "opt-in",
++   "owner": "spec",
++   "note": "log HybridSpec per-width T(W) curve, live throughput R, and selected width histogram to stderr after each request / CLI run",
++   "retire_after": "",
++   "retired_in": ""
++  },
+   {
+    "name": "STRATA_I8_BISECT",
+    "backends": [
+diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
+index d62911799..007767f0c 100644
+--- a/terminal/tools/hip/gfx1031.py
++++ b/terminal/tools/hip/gfx1031.py
+@@ -15,7 +15,7 @@ from dll_closure import dll_closure, pe_imports
+ ROOT = Path(__file__).resolve().parents[3]
+ BUILD = ROOT / "build" / "hip-gfx1031"
+ BIN = BUILD / "bin"
+-TESTS = ("hip_intrinsics", "hip_gemm_f16_io_parity", "iq_avx2_parity", "poly_hip_iq4_nl_kv_test")
++TESTS = ("hip_intrinsics", "hip_gemm_f16_io_parity", "iq_avx2_parity", "poly_hip_iq4_nl_kv_test", "hybridspec_test")
+ 
+ 
+ def local_toolchain(tools: Path) -> Path:
+@@ -33,7 +33,22 @@ def local_toolchain(tools: Path) -> Path:
+         [scripts / "python.exe", "-m", "rocm_sdk", "path", "--root"], text=True).strip())
+ 
+ 
++def build_vision(rocm: Path, jobs: int) -> None:
++    # Leave the full GPU budget to the long context and routed experts.
++    out = BUILD / "vision"
++    llvm = rocm.as_posix() + "/lib/llvm"
++    subprocess.run([
++        "cmake", "-S", ROOT / "terminal/tools/vision", "-B", out, "-G", "Ninja",
++        "-DCMAKE_BUILD_TYPE=Release", "-DSTRATA_PORTABLE=ON",
++        f"-DCMAKE_C_COMPILER={llvm}/bin/clang.exe", f"-DCMAKE_CXX_COMPILER={llvm}/bin/clang++.exe",
++    ], check=True)
++    subprocess.run(["cmake", "--build", out, "-j", str(jobs), "--target", "strata-vision"], check=True)
++    BIN.mkdir(exist_ok=True)
++    shutil.copy2(out / "bin/strata-vision.exe", BIN)
++
++
+ def build(rocm: Path, jobs: int) -> None:
++    build_vision(rocm, jobs)
+     root = rocm.as_posix()
+     llvm = f"{root}/lib/llvm"
+     subprocess.run([
+@@ -48,11 +63,11 @@ def build(rocm: Path, jobs: int) -> None:
+         f'-DCMAKE_HIP_FLAGS=--rocm-path="{root}" --rocm-device-lib-path="{llvm}/amdgcn/bitcode"',
+     ], check=True)
+     subprocess.run(["cmake", "--build", BUILD, "-j", str(jobs), "--target",
+-                    "strata-device", *TESTS, "strata-poly"], check=True)
++                    "strata-device", *TESTS, "quant_selftest", "strata-poly"], check=True)
+     # Windows searches System32 before PATH. Stage the matching runtime
+     # beside the worker. rocBLAS looks for device code in ../.kpack.
+     imports = ["amd_comgr.dll"]
+-    for target in ("strata-device", *TESTS, "strata-poly"):
++    for target in ("strata-device", *TESTS, "quant_selftest", "strata-poly"):
+         imports.extend(pe_imports(BIN / f"{target}.exe"))
+     for name in dll_closure(rocm / "bin", imports):
+         shutil.copy2(rocm / "bin" / name, BIN / name)
+@@ -69,6 +84,7 @@ def build(rocm: Path, jobs: int) -> None:
+ 
+ 
+ def check() -> None:
++    subprocess.run([BIN / "strata-vision.exe", "--version"], check=True, timeout=20)
+     device = BIN / "strata-device.exe"
+     subprocess.run([device, "--list-devices"], check=True, timeout=60)
+     result = subprocess.run([device, "--selftest"], stdout=subprocess.PIPE, timeout=60)
+@@ -78,6 +94,10 @@ def check() -> None:
+         raise SystemExit("Expected the HIP device self-test to pass on gfx1031.")
+     for test in TESTS:
+         subprocess.run([BIN / f"{test}.exe"], check=True, timeout=120)
++    # Exercise both the original IQ3_S path and the BMI2 dispatch against the reference.
++    for enabled in ("0", "1"):
++        env = dict(os.environ, STRATA_IQ3S_BMI2=enabled, STRATA_CPU_IQ3S="1", STRATA_EXPERIMENT_IQ3S_ROWS="1")
++        subprocess.run([BIN / "quant_selftest.exe"], env=env, check=True, timeout=120)
+     # The worker returns usage status 2 for --help.
+     help_text = subprocess.run([BIN / "strata-poly.exe", "--help"], capture_output=True, timeout=60)
+     usage = help_text.stderr + help_text.stdout
+diff --git a/terminal/tools/vision/own/image_prep.cpp b/terminal/tools/vision/own/image_prep.cpp
+index 0a8f9f488..e0fdb0879 100644
+--- a/terminal/tools/vision/own/image_prep.cpp
++++ b/terminal/tools/vision/own/image_prep.cpp
+@@ -21,6 +21,12 @@ namespace strata_vit {
+ bool image_decode(const uint8_t* data, size_t n, ImageU8& out, std::string& err) {
+     int nx = 0, ny = 0, nc = 0;
+     if (n == 0 || n > 0x7FFFFFFFu) { err = "the picture is empty or too large"; return false; }
++    // Cap the uncompressed input before allocating decoder and resize buffers.
++    if (!stbi_info_from_memory(data, (int) n, &nx, &ny, &nc) || nx <= 0 || ny <= 0 ||
++        (int64_t) nx * ny > 64000000 || nx > 32768 || ny > 32768) {
++        err = "invalid picture or dimensions over 64 megapixels / 32768 pixels per side";
++        return false;
++    }
+     unsigned char* px = stbi_load_from_memory(data, (int) n, &nx, &ny, &nc, 3);
+     if (!px) { err = std::string("cannot decode the picture: ") + stbi_failure_reason(); return false; }
+     out.w = nx;

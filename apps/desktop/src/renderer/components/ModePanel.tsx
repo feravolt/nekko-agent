@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { allowModeChange } from './YoloWarning.js';
 import { createPortal } from 'react-dom';
@@ -593,7 +594,7 @@ export function ModePanel({
 
       <div className="mode-main">
         <div className="mode-head">
-          <h2>{active?.name ?? 'Custom'}{active && active.id === defaultId && <span className="mode-badge is-accent">Default</span>}</h2>
+          <h2>{active?.name ?? (russian ? 'Свой режим' : 'Custom')}{active && active.id === defaultId && <span className="mode-badge is-accent">Default</span>}</h2>
           {saving ? (
             <form className="mode-save" onSubmit={(e) => { e.preventDefault(); void actions.saveMode(saving.name, saving.makeDefault); setSaving(null); }}>
               <input className="input" autoFocus placeholder="Name this configuration" maxLength={32} value={saving.name} aria-label="Configuration name" onChange={(e) => setSaving({ ...saving, name: e.target.value })} />
@@ -750,7 +751,7 @@ export function modeButtonLabel(session: Session, settings: Parameters<typeof ch
   const summary = parts.map((p) => p.label).join(' · ');
   // A chat changed since it was put in a mode keeps that mode's name, marked edited, until the user updates or reverts it.
   const named = active ?? edited;
-  return { name: active ? active.name : edited ? `${edited.name} (edited)` : 'Custom', icon: named ? SAVED_MODE_GLYPH[named.icon] : SparkleIcon, summary, parts };
+  return { name: active ? active.name : edited ? `${edited.name} (edited)` : russian ? 'Свой режим' : 'Custom', icon: named ? SAVED_MODE_GLYPH[named.icon] : SparkleIcon, summary, parts };
 }
 
 type Glyph = (p: { className?: string }) => React.ReactElement;

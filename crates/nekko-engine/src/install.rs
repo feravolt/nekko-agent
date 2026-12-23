@@ -281,6 +281,10 @@ struct Asset {
     digest: Option<Value>,
 }
 
+fn bundled_notice() -> Value {
+    json!({"ok": false, "message": "This runtime updates with Nekko Agent from feravolt/nekko-agent."})
+}
+
 fn version_of(out: &str) -> Option<String> {
     static B: OnceLock<Regex> = OnceLock::new();
     static V: OnceLock<Regex> = OnceLock::new();
@@ -482,7 +486,30 @@ impl Installer {
         found
     }
 
+    // Local Windows editions ship both servers alongside nekkod. Keep the
+    // existing runtime ids for saved providers, the library and IPC clients.
+    fn bundled(&self) -> Option<Value> {
+        if !cfg!(windows) || self.platform != "win32" { return None; }
+        let root = std::env::current_exe().ok()?.parent()?.to_path_buf();
+        let (folder, file, name) = match self.runtime {
+            "llama" => ("atomic", "python/python.exe", "Atomic Engine"),
+            "diffusion" => ("diffusion", "sd-server.exe", "stable-diffusion.cpp"),
+            _ => return None,
+        };
+        let dir = root.join(folder);
+        let bin = dir.join(file);
+        let version = std::fs::read_to_string(dir.join("version.txt")).ok()?;
+        if !bin.is_file() || (folder == "atomic" && !dir.join("bin/strata-poly.exe").is_file()) {
+            return None;
+        }
+        let build = json!({"id": format!("{folder}-gfx1031"), "backend":"hip", "requires":"AMD gfx1031"});
+        Some(json!({"binPath":bin, "source":"managed", "backend":"hip",
+            "version":format!("{name} {}", version.trim()), "bundled":true,
+            "available":[build], "recommended":build}))
+    }
+
     async fn detect_install(&self) -> Value {
+        if let Some(info) = self.bundled() { return info; }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -709,6 +736,7 @@ impl Installer {
 
     /// The download one build would be (`preview`).
     pub async fn preview(&self, build_id: Option<&str>) -> Value {
+        if self.bundled().is_some() { return bundled_notice(); }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -749,6 +777,7 @@ impl Installer {
         group_label: Option<&str>,
         role: Option<&str>,
     ) -> Value {
+        if self.bundled().is_some() { return bundled_notice(); }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -847,6 +876,7 @@ impl Installer {
         group_label: Option<&str>,
         role: Option<&str>,
     ) -> Value {
+        if self.bundled().is_some() { return bundled_notice(); }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -1039,6 +1069,7 @@ impl Installer {
 
     /// Remove a managed install; an external binary is never touched (`uninstall`).
     pub fn uninstall(&self) -> Value {
+        if self.bundled().is_some() { return bundled_notice(); }
         let Some(record) = self.read_record() else {
             return json!({ "ok": false, "message": "No managed engine is installed." });
         };
@@ -1060,6 +1091,7 @@ impl Installer {
 
     /// The binary `detect` would use, found without the GPU probe (`installedBin`).
     pub async fn installed_bin(&self) -> Option<String> {
+        if let Some(info) = self.bundled() { return info["binPath"].as_str().map(str::to_owned); }
         if let Some(external) = (self.external)().filter(|e| !e.is_empty() && is_file(e)) {
             return Some(external);
         }
