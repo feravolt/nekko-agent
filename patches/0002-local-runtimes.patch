@@ -279,7 +279,7 @@ index 8ac0d664237e78461828df3bd0fee0486ab2bf99..45ab2636f583f20b3bdae2b5836f9e8c
                          if let Some(v) = install.get(k).filter(|v| nekko_js::truthy(Some(v))) {
                              o.insert(k.into(), v.clone());
 diff --git a/crates/nekko-engine/src/install.rs b/crates/nekko-engine/src/install.rs
-index 8f843484dbf6d52744c032db0858e04dc25c55f2..a1426ad90c771d3500a2147c131291e21aed59ff 100644
+index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1bd579895 100644
 --- a/crates/nekko-engine/src/install.rs
 +++ b/crates/nekko-engine/src/install.rs
 @@ -281,6 +281,10 @@ struct Asset {
@@ -293,14 +293,16 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..a1426ad90c771d3500a2147c131291e2
  fn version_of(out: &str) -> Option<String> {
      static B: OnceLock<Regex> = OnceLock::new();
      static V: OnceLock<Regex> = OnceLock::new();
-@@ -482,7 +486,30 @@ impl Installer {
+@@ -482,7 +486,34 @@ impl Installer {
          found
      }
  
 +    // Local Windows editions ship both servers alongside nekkod. Keep the
 +    // existing runtime ids for saved providers, the library and IPC clients.
 +    fn bundled(&self) -> Option<Value> {
-+        if !cfg!(windows) || self.platform != "win32" { return None; }
++        if !cfg!(windows) || self.platform != "win32" {
++            return None;
++        }
 +        let root = std::env::current_exe().ok()?.parent()?.to_path_buf();
 +        let (folder, file, name) = match self.runtime {
 +            "llama" => ("atomic", "python/python.exe", "Atomic Engine"),
@@ -320,64 +322,83 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..a1426ad90c771d3500a2147c131291e2
 +    }
 +
      async fn detect_install(&self) -> Value {
-+        if let Some(info) = self.bundled() { return info; }
++        if let Some(info) = self.bundled() {
++            return info;
++        }
          let gpu = (self.gpu)().await;
          let adapters = (self.adapters)().await;
          let cuda = self.cuda_support(gpu.as_ref()).await;
-@@ -709,6 +736,7 @@ impl Installer {
+@@ -709,6 +740,9 @@ impl Installer {
  
      /// The download one build would be (`preview`).
      pub async fn preview(&self, build_id: Option<&str>) -> Value {
-+        if self.bundled().is_some() { return bundled_notice(); }
++        if self.bundled().is_some() {
++            return bundled_notice();
++        }
          let gpu = (self.gpu)().await;
          let adapters = (self.adapters)().await;
          let cuda = self.cuda_support(gpu.as_ref()).await;
-@@ -749,6 +777,7 @@ impl Installer {
+@@ -749,6 +783,9 @@ impl Installer {
          group_label: Option<&str>,
          role: Option<&str>,
      ) -> Value {
-+        if self.bundled().is_some() { return bundled_notice(); }
++        if self.bundled().is_some() {
++            return bundled_notice();
++        }
          let gpu = (self.gpu)().await;
          let adapters = (self.adapters)().await;
          let cuda = self.cuda_support(gpu.as_ref()).await;
-@@ -847,6 +876,7 @@ impl Installer {
+@@ -847,6 +884,9 @@ impl Installer {
          group_label: Option<&str>,
          role: Option<&str>,
      ) -> Value {
-+        if self.bundled().is_some() { return bundled_notice(); }
++        if self.bundled().is_some() {
++            return bundled_notice();
++        }
          let gpu = (self.gpu)().await;
          let adapters = (self.adapters)().await;
          let cuda = self.cuda_support(gpu.as_ref()).await;
-@@ -1039,6 +1069,7 @@ impl Installer {
+@@ -1039,6 +1079,9 @@ impl Installer {
  
      /// Remove a managed install; an external binary is never touched (`uninstall`).
      pub fn uninstall(&self) -> Value {
-+        if self.bundled().is_some() { return bundled_notice(); }
++        if self.bundled().is_some() {
++            return bundled_notice();
++        }
          let Some(record) = self.read_record() else {
              return json!({ "ok": false, "message": "No managed engine is installed." });
          };
-@@ -1060,6 +1091,7 @@ impl Installer {
+@@ -1060,6 +1103,9 @@ impl Installer {
  
      /// The binary `detect` would use, found without the GPU probe (`installedBin`).
      pub async fn installed_bin(&self) -> Option<String> {
-+        if let Some(info) = self.bundled() { return info["binPath"].as_str().map(str::to_owned); }
++        if let Some(info) = self.bundled() {
++            return info["binPath"].as_str().map(str::to_owned);
++        }
          if let Some(external) = (self.external)().filter(|e| !e.is_empty() && is_file(e)) {
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..838975ffb6cab2b6700892a3e05873269d6a088b 100644
+index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..2deade623b15dd4798caac0bec6e319541e32b3b 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
-@@ -49,6 +49,30 @@ fn truthy(m: &Value, k: &str) -> bool {
+@@ -49,6 +49,57 @@ fn truthy(m: &Value, k: &str) -> bool {
      nekko_js::truthy(m.get(k))
  }
  
 +/// Start Atomic's loopback bridge in the packaged isolated interpreter. No
 +/// model metadata, prompt or setting is interpreted as a shell command.
-+pub fn atomic_args(bin: &str, port: &str, model: &Value, params: &Value, settings: &Value) -> Result<Vec<String>, String> {
++pub fn atomic_args(
++    bin: &str,
++    port: &str,
++    model: &Value,
++    params: &Value,
++    settings: &Value,
++) -> Result<Vec<String>, String> {
 +    let root = std::path::Path::new(bin).parent().and_then(|d| d.parent()).ok_or("Missing Atomic runtime")?;
 +    let file = model["path"].as_str().ok_or("Atomic requires a local GGUF")?;
-+    let swift = file.to_ascii_lowercase().ends_with("swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf");
++    let swift =
++        file.to_ascii_lowercase().ends_with("swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.gguf");
 +    let draft = match settings["atomicDraft"].as_str() {
 +        _ if !swift || params["speculative"] == false => "none",
 +        Some(v @ ("dflash2" | "hybrid" | "none")) => v,
@@ -387,19 +408,39 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..838975ffb6cab2b6700892a3e0587326
 +        Some(v @ ("iq4_nl" | "tq4")) if swift => v,
 +        _ => "q8_0",
 +    };
-+    let context = params["contextTokens"].as_f64().filter(|n| *n > 0.0)
-+        .unwrap_or(if swift { 131072.0 } else { 8192.0 }).clamp(512.0, 131072.0) as u64;
-+    let mut args: Vec<String> = vec!["-I".into(), "-B".into(), "-u".into(), root.join("launch.py").to_string_lossy().into_owned(),
-+        "--port".into(), port.into(), "--model".into(), file.into(), "--name".into(), "nekko-atomic".into(),
-+        "--context".into(), context.to_string(), "--draft".into(), draft.into(), "--kv".into(), kv.into()];
-+    if !swift || settings["atomicLoop"] == false { args.push("--no-loop".into()); }
++    let context = params["contextTokens"]
++        .as_f64()
++        .filter(|n| *n > 0.0)
++        .unwrap_or(if swift { 131072.0 } else { 8192.0 })
++        .clamp(512.0, 131072.0) as u64;
++    let mut args: Vec<String> = vec![
++        "-I".into(),
++        "-B".into(),
++        "-u".into(),
++        root.join("launch.py").to_string_lossy().into_owned(),
++        "--port".into(),
++        port.into(),
++        "--model".into(),
++        file.into(),
++        "--name".into(),
++        "nekko-atomic".into(),
++        "--context".into(),
++        context.to_string(),
++        "--draft".into(),
++        draft.into(),
++        "--kv".into(),
++        kv.into(),
++    ];
++    if !swift || settings["atomicLoop"] == false {
++        args.push("--no-loop".into());
++    }
 +    Ok(args)
 +}
 +
  /* ------------------------------------------------------------- llama.cpp */
  
  /// Files a model needs beside its weights (`ModelCompanions`).
-@@ -738,6 +762,22 @@ pub fn diffusion_args(
+@@ -738,6 +789,34 @@ pub fn diffusion_args(
              ));
          }
      }
@@ -410,36 +451,46 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..838975ffb6cab2b6700892a3e0587326
 +        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
 +        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
 +        let mut tokenizer = file.with_file_name("tokenizer.json");
-+        if !tokenizer.is_file() && let Some(local) = std::env::var_os("LOCALAPPDATA") {
++        if !tokenizer.is_file()
++            && let Some(local) = std::env::var_os("LOCALAPPDATA")
++        {
 +            tokenizer = std::path::PathBuf::from(local).join("Nekko Agent/diffusion/moss/tokenizer.json");
 +        }
 +        if !tokenizer.is_file() {
 +            return Err("MOSS-Image requires the official Qwen3.5 tokenizer.json beside the model.".into());
 +        }
-+        args.extend(["--tokenizer".into(), tokenizer.to_string_lossy().into_owned(), "--backend".into(),
-+            "clip=cpu".into(), "-t".into(), "8".into(), "--steps".into(), "8".into(), "--cfg-scale".into(), "1".into()]);
++        args.extend([
++            "--tokenizer".into(),
++            tokenizer.to_string_lossy().into_owned(),
++            "--backend".into(),
++            "clip=cpu".into(),
++            "-t".into(),
++            "8".into(),
++            "--steps".into(),
++            "8".into(),
++            "--cfg-scale".into(),
++            "1".into(),
++        ]);
 +    }
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
 diff --git a/crates/nekko-engine/src/library.rs b/crates/nekko-engine/src/library.rs
-index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..3ad6cdf7f24f2d529f3ffb192e2d616b00ce4bd5 100644
+index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..a5d4204cc24985ac5d85c63a7e0f6fb5cea2f1d7 100644
 --- a/crates/nekko-engine/src/library.rs
 +++ b/crates/nekko-engine/src/library.rs
-@@ -58,6 +58,11 @@ pub fn model_modality(
+@@ -58,6 +58,9 @@ pub fn model_modality(
      readable: Option<&Value>,
  ) -> &'static str {
      let arch = architecture.unwrap_or("");
-+    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch)
-+        || test(regex!(r"^moss[-_](image|qizhen)"), name.unwrap_or(""))
-+    {
++    if test(regex!(r"^moss[-_]?(image|qizhen)"), arch) || test(regex!(r"^moss[-_](image|qizhen)"), name.unwrap_or("")) {
 +        return "image";
 +    }
      let unreadable = readable == Some(&Value::Bool(false));
      if !arch.is_empty() {
          if test(
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index df26dac9c657e56892d6910ead2fe84897d24963..62e229e615d297ea8c254ea5418d9a30fcf5fc26 100644
+index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284bee967e8 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
 @@ -1126,6 +1126,10 @@ impl ModelServer {
@@ -517,31 +568,37 @@ index df26dac9c657e56892d6910ead2fe84897d24963..62e229e615d297ea8c254ea5418d9a30
          } else if dflash2.is_some() {
              // mlx-vlm reports HTTP 200 during background preload and will
              // report model_ready even if it fell back to target-only decoding.
-@@ -2080,6 +2091,11 @@ pub fn drafter_of(
+@@ -2080,6 +2091,13 @@ pub fn drafter_of(
      let has = |flag: &str| args.iter().any(|a| a == flag);
      let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
      match runtime {
-+        "llama" if has("--draft") => match args.iter().skip_while(|s| s.as_str() != "--draft").nth(1).map(String::as_str) {
-+            Some("mtp") => "mtp",
-+            Some("dflash2" | "hybrid") => "dflash2",
-+            _ => "none",
-+        },
++        "llama" if has("--draft") => {
++            match args.iter().skip_while(|s| s.as_str() != "--draft").nth(1).map(String::as_str) {
++                Some("mtp") => "mtp",
++                Some("dflash2" | "hybrid") => "dflash2",
++                _ => "none",
++            }
++        }
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index f506facf0d38a521d15432e12858196856addf26..f4c0b20e186d435805e22471db005652736f4c0e 100644
+index f506facf0d38a521d15432e12858196856addf26..6ba937c34542fe8579019d643b4deec466f7c758 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
-@@ -722,15 +722,70 @@ impl SettingsStore {
+@@ -722,15 +722,85 @@ impl SettingsStore {
          s
      }
  
 +    // The Windows edition seeds once per profile. This never overwrites
 +    // a saved provider or model, and the marker preserves removals.
 +    fn bundled_defaults(&self, mut settings: Map<String, Value>) -> Map<String, Value> {
-+        if !cfg!(windows) || settings.get("atomicDefaultsV1") == Some(&Value::Bool(true))
-+            || !std::env::current_exe().ok().and_then(|p| p.parent().map(|p| p.join("atomic/launch.py").is_file())).unwrap_or(false)
++        if !cfg!(windows)
++            || settings.get("atomicDefaultsV1") == Some(&Value::Bool(true))
++            || !std::env::current_exe()
++                .ok()
++                .and_then(|p| p.parent().map(|p| p.join("atomic/launch.py").is_file()))
++                .unwrap_or(false)
 +        {
 +            return settings;
 +        }
@@ -556,7 +613,9 @@ index f506facf0d38a521d15432e12858196856addf26..f4c0b20e186d435805e22471db005652
 +        }
 +        let dir = std::path::Path::new(r"C:\AI\MODELS\text\Swift-Qwen4");
 +        let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
-+        if dir.join(format!("{swift}.gguf")).is_file() && dir.join(format!("{swift}.gguf").replace("00001-", "00002-")).is_file() {
++        if dir.join(format!("{swift}.gguf")).is_file()
++            && dir.join(format!("{swift}.gguf").replace("00001-", "00002-")).is_file()
++        {
 +            let engine = settings.entry("engine").or_insert(json!({}));
 +            let mut prefix = String::from("swift");
 +            if let Some(engine) = engine.as_object_mut() {
@@ -564,15 +623,21 @@ index f506facf0d38a521d15432e12858196856addf26..f4c0b20e186d435805e22471db005652
 +                engine.insert("jitLoad".into(), json!(true));
 +                let folders = engine.entry("modelFolders").or_insert(json!([]));
 +                if let Some(rows) = folders.as_array_mut() {
-+                    if let Some(row) = rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir)) {
++                    if let Some(row) =
++                        rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
++                    {
 +                        prefix = row["id"].as_str().unwrap_or("swift").to_owned();
 +                    } else {
-+                        while rows.iter().any(|r| r["id"] == prefix) { prefix.push('1'); }
++                        while rows.iter().any(|r| r["id"] == prefix) {
++                            prefix.push('1');
++                        }
 +                        rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
 +                    }
 +                    let images = std::path::Path::new(r"C:\AI\MODELS\images");
 +                    if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
-+                        && !rows.iter().any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images))
++                        && !rows.iter().any(|r| {
++                            r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)
++                        })
 +                    {
 +                        rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
 +                    }
@@ -597,7 +662,10 @@ index f506facf0d38a521d15432e12858196856addf26..f4c0b20e186d435805e22471db005652
      fn current_with(&self, cache: &mut Cache, st: Option<&mut MachineState>) -> Arc<Value> {
          let (Some(machine), Some(st)) = (&self.machine, st) else {
 -            return cache.value.get_or_insert_with(|| Arc::new(Value::Object(self.load()))).clone();
-+            return cache.value.get_or_insert_with(|| Arc::new(Value::Object(self.bundled_defaults(self.load())))).clone();
++            return cache
++                .value
++                .get_or_insert_with(|| Arc::new(Value::Object(self.bundled_defaults(self.load()))))
++                .clone();
          };
          let part = machine.part(st);
          match &cache.value {
@@ -607,14 +675,16 @@ index f506facf0d38a521d15432e12858196856addf26..f4c0b20e186d435805e22471db005652
                  // The machine's keys as saved now, then this profile's own.
                  let mut view = (*part).clone();
 diff --git a/crates/nekkod/src/installs.rs b/crates/nekkod/src/installs.rs
-index 9263c01154b93e55e12a7b450fe851c44128f557..53f98ddb56df2c0163db31deee0fd0a63c180a0c 100644
+index 9263c01154b93e55e12a7b450fe851c44128f557..294af9127e2bfd4ca71bce0c015a51285198a610 100644
 --- a/crates/nekkod/src/installs.rs
 +++ b/crates/nekkod/src/installs.rs
-@@ -173,6 +173,7 @@ impl Installs {
+@@ -173,6 +173,9 @@ impl Installs {
      /// Install the best llama.cpp for this machine and wait until it is in
      /// place. Dropping the wait cancels the download.
      pub async fn install_llama(&self) -> Result<(), String> {
-+        if self.llama.detect().await["bundled"] == true { return Ok(()); }
++        if self.llama.detect().await["bundled"] == true {
++            return Ok(());
++        }
          struct Stop<'a>(&'a Downloads, String);
          impl Drop for Stop<'_> {
              fn drop(&mut self) {

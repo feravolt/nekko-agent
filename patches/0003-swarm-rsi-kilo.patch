@@ -979,10 +979,10 @@ index f9489182b0183459fd3992f1fcac1f4a491f0226..4a6f4a5781c1b515c530912f9e83d2e4
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index 9f698678198733d078a9a085b651d158434147e7..72c55a010cb3b2d8f26ed91d504005ddb03a34e8 100644
+index 9f698678198733d078a9a085b651d158434147e7..a6bbfdc77bc41315b4519c1753c915ddd91a0ce2 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
-@@ -303,6 +303,18 @@ impl OpenAiCompatProvider {
+@@ -303,6 +303,24 @@ impl OpenAiCompatProvider {
      }
  
      pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
@@ -993,10 +993,16 @@ index 9f698678198733d078a9a085b651d158434147e7..72c55a010cb3b2d8f26ed91d504005dd
 +                ("upstage/solar-mini-4-5-free", "№1 Solar Mini 4.5", 524288),
 +                ("reflection/beam-contributor", "№2 Beam 1.0", 1048576),
 +                ("nvidia/nemotron-3.5-super-vl:free", "№3 Nemotron 3.5 Super VL", 1000000),
-+            ].into_iter().map(|(id, name, context)| ModelInfo {
-+                id: id.into(), name: name.into(), provider_id: self.config.id.clone(),
-+                context_length: Some(context), ..Default::default()
-+            }).collect());
++            ]
++            .into_iter()
++            .map(|(id, name, context)| ModelInfo {
++                id: id.into(),
++                name: name.into(),
++                provider_id: self.config.id.clone(),
++                context_length: Some(context),
++                ..Default::default()
++            })
++            .collect());
 +        }
          let listed = self.list_models_live().await;
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's

@@ -2091,11 +2091,13 @@ pub fn drafter_of(
     let has = |flag: &str| args.iter().any(|a| a == flag);
     let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
     match runtime {
-        "llama" if has("--draft") => match args.iter().skip_while(|s| s.as_str() != "--draft").nth(1).map(String::as_str) {
-            Some("mtp") => "mtp",
-            Some("dflash2" | "hybrid") => "dflash2",
-            _ => "none",
-        },
+        "llama" if has("--draft") => {
+            match args.iter().skip_while(|s| s.as_str() != "--draft").nth(1).map(String::as_str) {
+                Some("mtp") => "mtp",
+                Some("dflash2" | "hybrid") => "dflash2",
+                _ => "none",
+            }
+        }
         "mlx-dflash2" => "dflash2",
         "mlx" if has("--draft-model") => "draft",
         "flyx" if off => "none",
