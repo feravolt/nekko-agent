@@ -77,8 +77,7 @@ Thank you to everyone who built and maintains these.
 | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
 | whisper.cpp and Whisper Tiny.en | Nekko Voice. Downloaded on first use, with its own notice beside it. | v1.9.2 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) |
 | OvisOCR3 | Reads the text in scans and photos. Downloaded only if you install it, with its own notice beside it, in the [GGUF conversion](https://huggingface.co/michalland/OvisOCR3-GGUF) by michalland. | 7be644a | Apache-2.0 | - | [ATH-MaaS/OvisOCR3](https://huggingface.co/ATH-MaaS/OvisOCR3) |
-| [ONNX Runtime DirectML](https://pypi.org/project/onnxruntime-directml/1.24.4/) | Local MOSS post-processing in the FeraVolt Windows build. DirectML comes from Windows. The package license and third-party notices ship under diffusion/onnxruntime. | 1.24.4 | [MIT, Microsoft](https://github.com/microsoft/onnxruntime/blob/v1.24.4/LICENSE) |
-| [1xGaterV3 Restore](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore) by Phhofm | Optional user-supplied restoration weights for the local MOSS preset. No weights bundled or modified. | V3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| ONNX Runtime DirectML | Local MOSS processing on Windows. DirectML comes from Windows. Microsoft’s license and third-party notices ship under diffusion/onnxruntime. | 1.24.4 | MIT | - | [Microsoft](https://pypi.org/project/onnxruntime-directml/1.24.4/) |
 | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
 | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
 | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
@@ -95,6 +94,10 @@ Thank you to everyone who built and maintains these.
 | Qwen3.8-27B-DFlash2 (GGUF, z-lab) | The DFlash2 speculative-decoding head for stock Qwen3.8-27B on CUDA; downloaded automatically when the base model is in the library. 1.14 GB. | Q4_K_M (SHA-256 1a25c56858e1ebe93f2718ac1d49d1151f9323325c1bbfd6209370f4db131ebd) | Apache-2.0 | - | [z-lab/Qwen3.8-27B-DFlash2-GGUF](https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2-GGUF) |
 | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
 | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
+
+## User-supplied image models
+
+The FeraVolt Windows preset can use [1xGaterV3 Restore](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore) by Phhofm, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nekko reads a local ONNX file supplied by the user. It does not download, distribute or modify the model weights.
 
 ## GitHub contributor profile avatars
 
