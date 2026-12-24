@@ -4280,6 +4280,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4329,6 +4330,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4366,6 +4368,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4401,6 +4404,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4430,6 +4434,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4473,6 +4478,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4504,6 +4510,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4533,6 +4540,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4566,6 +4574,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4604,6 +4613,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4635,6 +4645,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
@@ -4668,6 +4679,7 @@
     "remember",
     "generate_image",
     "edit_image",
+    "enhance_image",
     "media_models",
     "generate_video"
    ]
