@@ -15,3 +15,5 @@
 
 /patches/*.patch -text -whitespace
 /patches/**/*.patch -text -whitespace
+/patches/series text eol=lf
+/patches/**/series text eol=lf
