@@ -21,6 +21,18 @@ index 8a77b266b9fae689b8007e907bf75ca7cc85487a..c86c141e1f4c5a12ad8ee9d3b7cb9771
  ## GitHub contributor profile avatars
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
+diff --git a/apps/cli/src/bridge.ts b/apps/cli/src/bridge.ts
+index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f67ef5f04 100644
+--- a/apps/cli/src/bridge.ts
++++ b/apps/cli/src/bridge.ts
+@@ -76,6 +76,7 @@ export const GENERATE_IMAGE_TOOL = {
+     type: 'object',
+     properties: {
+       prompt: { type: 'string', description: 'What the picture shows, in detail.' },
++      upscale4x: { type: 'boolean', description: 'MOSS only. Apply ClearReality 4× after restoration if requested. Default false.' },
+       model: MODEL_FIELD,
+       size: SIZE_FIELD,
+       count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..30ffa62f62f45ed468008adb64bb28342e666f89
@@ -1432,7 +1444,7 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..a5d4204cc24985ac5d85c63a7e0f6fb5
      if !arch.is_empty() {
          if test(
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index df26dac9c657e56892d6910ead2fe84897d24963..d2467b87a2f2634663527fc7b5d207f53cb29421 100644
+index df26dac9c657e56892d6910ead2fe84897d24963..e536521f82c062904326526b149475780fd32c22 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
 @@ -212,6 +212,11 @@ fn kept_resident(c: &Child) -> bool {
@@ -1560,7 +1572,32 @@ index df26dac9c657e56892d6910ead2fe84897d24963..d2467b87a2f2634663527fc7b5d207f5
          } else if dflash2.is_some() {
              // mlx-vlm reports HTTP 200 during background preload and will
              // report model_ready even if it fell back to target-only decoding.
-@@ -2080,6 +2127,13 @@ pub fn drafter_of(
+@@ -1765,6 +1812,24 @@ impl ModelServer {
+         }
+     }
+ 
++    /// A failed MOSS frame can be retried once after clearing its cached state.
++    /// Do not disrupt an external request or a user's explicit resident pin.
++    pub async fn reset_failed_moss(&self, id: &str) {
++        if !crate::launch::is_moss_qizhen(id) {
++            return;
++        }
++        let _turn = self.load_chain.lock().await;
++        self.sync().await;
++        {
++            let mut s = self.state.lock().unwrap();
++            if !get(&s.children, id).is_some_and(|c| c.active_requests == 0.0 && !kept_resident(c)) {
++                return;
++            }
++            remove(&mut s.children, id);
++        }
++        self.daemon.kill(id.to_string()).await;
++    }
++
+     /// Stop one model's server (`unload`). A model kept resident goes only when asked.
+     pub async fn unload(&self, id: &str) -> Value {
+         if remove(&mut self.state.lock().unwrap().children, id).is_none() {
+@@ -2080,6 +2145,13 @@ pub fn drafter_of(
      let has = |flag: &str| args.iter().any(|a| a == flag);
      let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
      match runtime {
@@ -1574,7 +1611,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..d2467b87a2f2634663527fc7b5d207f5
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
-@@ -2153,6 +2207,16 @@ fn flyx_drafter(
+@@ -2153,6 +2225,16 @@ fn flyx_drafter(
  mod tests {
      use super::*;
  
@@ -1874,6 +1911,43 @@ index 818fc8a80a225b7b194525dfe2b53e0810a8c406..93b445a8fbed5a69b18731a842a333b1
      generated.insert("seed".into(), seed.clone());
      generated.insert("ms".into(), json!(ms));
      json!({
+diff --git a/crates/nekkod/src/chat_client.rs b/crates/nekkod/src/chat_client.rs
+index ad84719cf6461b313aba6fd1550e1e3071b91583..985fdb95f76280550ead24ec9fc8cbed5efe0b24 100644
+--- a/crates/nekkod/src/chat_client.rs
++++ b/crates/nekkod/src/chat_client.rs
+@@ -25,16 +25,17 @@ pub use yielding::{GateFuture, YieldGate, YieldingClient};
+ pub struct ProviderClient {
+     provider: AnyProvider,
+     on_headers: Option<HeadersHook>,
++    pub(crate) local_vision: bool,
+ }
+ 
+ impl ProviderClient {
+     pub fn new(provider: AnyProvider) -> Self {
+-        Self { provider, on_headers: None }
++        Self { provider, on_headers: None, local_vision: false }
+     }
+ 
+     /// Hand every response's headers to `hook` (an Anthropic subscription's rate limits).
+     pub fn with_headers(provider: AnyProvider, hook: HeadersHook) -> Self {
+-        Self { provider, on_headers: Some(hook) }
++        Self { provider, on_headers: Some(hook), local_vision: false }
+     }
+ }
+ 
+@@ -74,7 +75,11 @@ impl ModelClient for ProviderClient {
+     type Stream = ProviderStream;
+ 
+     async fn chat(&self, req: nekko_loop::ChatRequest, cancel: Cancel) -> Result<ProviderStream, String> {
+-        let mut messages: Vec<ChatMessage> = parse("a message the provider cannot read", req.messages)?;
++        let mut history = req.messages;
++        if self.local_vision {
++            crate::moss::attach_requested_frame(&mut history);
++        }
++        let mut messages: Vec<ChatMessage> = parse("a message the provider cannot read", history)?;
+         crate::heic::normalize_history(&mut messages).await?;
+         let tools: Vec<ToolSpec> = parse("a tool spec the provider cannot read", req.tools)?;
+         let effort = match req.effort {
 diff --git a/crates/nekkod/src/harness.rs b/crates/nekkod/src/harness.rs
 index b994a644956a8c43e9aba0f009cb2c85b560dd49..b3536f6e3dac7bc7aea82f87ee7b854d018dc213 100644
 --- a/crates/nekkod/src/harness.rs
@@ -2036,10 +2110,28 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index 7318383827af0014da653e309406a996918239b2..25d49f2e54628498596fb4a960db638fad7e73c5 100644
+index 7318383827af0014da653e309406a996918239b2..818f3cc065d1372cbc61862fc4f0dd0ff6626a03 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
-@@ -374,6 +374,16 @@ impl Server {
+@@ -367,13 +367,33 @@ impl Server {
+         let result = if video {
+             self.generate_video_with(request, on_stage).await
+         } else {
+-            self.generate_image_with(request, on_stage).await
++            let first = self.generate_image_with(request, on_stage).await;
++            if launch::is_moss_qizhen(&release.id) && first.as_ref().is_err_and(|e| crate::moss::blank_frame(e)) {
++                self.model.reset_failed_moss(&release.id).await;
++                let mut second = self.generate_image_with(request, on_stage).await;
++                if let Ok(image) = &mut second {
++                    image["moss"]["retried"] = json!(true);
++                }
++                second
++            } else {
++                first
++            }
+         };
+         release.finish().await;
+         drop(turn);
          result
      }
  
@@ -2056,7 +2148,7 @@ index 7318383827af0014da653e309406a996918239b2..25d49f2e54628498596fb4a960db638f
      /// Loading is the moment a user expects the engine up, so it starts it (`load`).
      pub async fn load(&self, id: &str, params: Value) -> Value {
          if !self.model.is_running() {
-@@ -465,8 +475,7 @@ impl Server {
+@@ -465,8 +485,7 @@ impl Server {
          let clock = std::time::Instant::now();
          let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
          let status = res.status();
@@ -2066,7 +2158,7 @@ index 7318383827af0014da653e309406a996918239b2..25d49f2e54628498596fb4a960db638f
          if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              return Err(result
                  .get("error")
-@@ -475,6 +484,10 @@ impl Server {
+@@ -475,6 +494,10 @@ impl Server {
                  .map(nekko_js::display)
                  .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
          }
@@ -2077,7 +2169,7 @@ index 7318383827af0014da653e309406a996918239b2..25d49f2e54628498596fb4a960db638f
          // An edit reads its pictures first and takes longer: only a picture from words is timed.
          if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              self.timed(&model, ms).await;
-@@ -516,7 +529,9 @@ impl Server {
+@@ -516,7 +539,9 @@ impl Server {
                      let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                      let status =
                          acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
@@ -2088,7 +2180,7 @@ index 7318383827af0014da653e309406a996918239b2..25d49f2e54628498596fb4a960db638f
                          (json!(["create"]), json!({}))
                      } else if status["ready"] == true {
                          (status["capabilities"].clone(), status["defaults"].clone())
-@@ -751,7 +766,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
+@@ -751,7 +776,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
  impl SwapBack {
      async fn finish(mut self) {
          self.armed = false;
@@ -2101,15 +2193,89 @@ index 7318383827af0014da653e309406a996918239b2..25d49f2e54628498596fb4a960db638f
      }
 diff --git a/crates/nekkod/src/moss.rs b/crates/nekkod/src/moss.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..084d9cb2601e709fc5bb54c66d6802c3e34ec16e
+index 0000000000000000000000000000000000000000..c00bd140bfea38d5ae8fa82c87df92f8a13ca350
 --- /dev/null
 +++ b/crates/nekkod/src/moss.rs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,184 @@
 +//! Isolated, local image finishing. The model server holds the media lock until
 +//! this child exits. No paths, scripts or command arguments come from prompts.
 +use serde_json::Value;
 +use std::process::Stdio;
 +use tokio::io::AsyncWriteExt;
++
++/// The bundled worker distinguishes uniform pixels from a broken model or missing file.
++/// Only SD sampling can retry this particular error. Enhancement always runs just once.
++pub fn blank_frame(error: &str) -> bool {
++    error.starts_with("Не удалось обработать кадр MOSS. Однотонное изображение.")
++}
++
++/// Only modify the transient local provider request, never the persisted user turn.
++/// An explicit attachment or a newer picture from another source takes precedence.
++pub fn attach_requested_frame(messages: &mut [Value]) {
++    let Some((question, history)) = messages.split_last_mut() else { return };
++    if question["role"] != "user" || question["images"].as_array().is_some_and(|v| !v.is_empty()) {
++        return;
++    }
++    let text = question["content"].as_str().unwrap_or_default().trim().to_lowercase();
++    let subject = [
++        "фото",
++        "картинк",
++        "снимк",
++        "снимок",
++        "кадр",
++        "изображени",
++        "рисунк",
++        "рисунок",
++        "photo",
++        "picture",
++        "image",
++        "frame",
++    ];
++    let intent = [
++        "что",
++        "кто",
++        "где",
++        "како",
++        "каки",
++        "кака",
++        "сколько",
++        "опиши",
++        "посмотри",
++        "прочитай",
++        "рассмотри",
++        "видишь",
++        "проанализируй",
++        "распознай",
++        "what",
++        "how many",
++        "which",
++        "who",
++        "describe",
++        "look at",
++        "read the",
++    ];
++    if !subject.iter().any(|w| text.contains(w)) || !intent.iter().any(|w| text.contains(w)) {
++        return;
++    }
++    let Some(last) = history.iter().rev().find(|m| {
++        [&m["images"], &m["toolResult"]["images"]].iter().any(|v| v.as_array().is_some_and(|a| !a.is_empty()))
++    }) else {
++        return;
++    };
++    let generated = last["role"] == "assistant" && last["generated"]["moss"].is_object();
++    let produced = last["role"] == "tool"
++        && matches!(last["toolResult"]["toolName"].as_str(), Some("generate_image" | "enhance_image"));
++    let images = if generated {
++        &last["images"]
++    } else if produced {
++        &last["toolResult"]["images"]
++    } else {
++        return;
++    };
++    if let Ok(uri) = photo(&Value::Null, Some(images)) {
++        question["images"] = serde_json::json!([uri]);
++    }
++}
 +
 +/// Use only images already in this chat. Never read a model-supplied path or URL.
 +pub fn photo<'a>(session: &'a Value, attached: Option<&'a Value>) -> Result<&'a str, String> {
@@ -2181,6 +2347,40 @@ index 0000000000000000000000000000000000000000..084d9cb2601e709fc5bb54c66d6802c3
 +    result["moss"] = data["stats"].take();
 +    Ok(())
 +}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    #[test]
++    fn a_local_follow_up_uses_the_latest_picture_but_not_a_path_or_an_older_frame() {
++        let uri = "data:image/png;base64,iVBORw0KGgo=";
++        let picture = json!({"role":"assistant","generated":{"moss":{}},"images":[uri]});
++        let question = json!({"role":"user","content":"Что изображено на последней фотографии?"});
++        let mut pair = [picture.clone(), question.clone()];
++        attach_requested_frame(&mut pair);
++        assert_eq!(pair[1]["images"], json!([uri]));
++        let mut unrelated = [picture.clone(), json!({"role":"user","content":"Сколько будет 2 + 2?"})];
++        attach_requested_frame(&mut unrelated);
++        assert!(unrelated[1]["images"].is_null());
++        let mut own = [picture.clone(), json!({"role":"user","content":"Опиши фото","images":["new"]})];
++        attach_requested_frame(&mut own);
++        assert_eq!(own[1]["images"], json!(["new"]));
++        let mut newer =
++            [picture, json!({"role":"assistant","generated":{"moss":{}},"images":["file:///photo"]}), question];
++        attach_requested_frame(&mut newer);
++        assert!(newer[2]["images"].is_null());
++    }
++
++    #[test]
++    fn only_blank_generation_is_retryable() {
++        assert!(blank_frame(
++            "Не удалось обработать кадр MOSS. Однотонное изображение. Проверьте исходное фото или параметры генерации."
++        ));
++        assert!(!blank_frame("Не удалось обработать кадр MOSS. Нет файлов моделей."));
++    }
++}
 diff --git a/crates/nekkod/src/native.rs b/crates/nekkod/src/native.rs
 index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81236d03c6 100644
 --- a/crates/nekkod/src/native.rs
@@ -2222,6 +2422,18 @@ index cb0cbfd79fdef25ac8e32378f3c78415e940f7bf..9dde0dfc732a63678f7f1efcb8bad61e
    port: number;
    /** `local` binds 127.0.0.1; `lan` binds 0.0.0.0 and is a deliberate act. */
    bind: 'local' | 'lan';
+diff --git a/packages/shared/src/tool-categories.ts b/packages/shared/src/tool-categories.ts
+index 990ef506e1f6382ba356341b2370a14a8444e815..a0cc353ba240135ae3bc418adabf14e6a75c1220 100644
+--- a/packages/shared/src/tool-categories.ts
++++ b/packages/shared/src/tool-categories.ts
+@@ -53,6 +53,7 @@ export const TOOL_CATEGORY_OF: Readonly<Record<string, ToolCategory>> = {
+   // Local image models only, so they stay offline (cloud media models will be classified apart).
+   generate_image: 'media',
+   edit_image: 'media',
++  enhance_image: 'media',
+   media_models: 'media',
+   generate_video: 'media',
+ };
 diff --git a/packages/shared/src/update.ts b/packages/shared/src/update.ts
 index 39661e3ed090098c69696f0100bb8169e35a703a..da1add36aa3dca7a80079d4a2a301efa4a3bf7e9 100644
 --- a/packages/shared/src/update.ts

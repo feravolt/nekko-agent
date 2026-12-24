@@ -1196,7 +1196,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f7683ec3a4d12e6db44851de457e29c
              }
          };
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 7a2fe95557b5a0a1daec1ebbcb2c17289fb7cf89..d36fb1fac80f7a766a7579a3d1f1650254318140 100644
+index 7a2fe95557b5a0a1daec1ebbcb2c17289fb7cf89..3d192279b1bca08cdc8859da4da1c23d8148df99 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
 @@ -1936,8 +1936,17 @@ impl Turns {
@@ -1246,7 +1246,29 @@ index 7a2fe95557b5a0a1daec1ebbcb2c17289fb7cf89..d36fb1fac80f7a766a7579a3d1f16502
          let role_context = dynamic_role.and_then(|data| {
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
-@@ -4928,7 +4958,9 @@ impl TurnTools {
+@@ -2295,9 +2325,12 @@ impl Turns {
+         let thinking = config.kind != ProviderKind::Llamacpp
+             || config.managed_cache_prompt != Some(true)
+             || facts.get("thinking") != Some(&json!(false));
++        let local_vision = local_pictures
++            && turn_model.is_some_and(|model| model.starts_with("swift/"))
++            && reqwest::Url::parse(&config.base_url).is_ok_and(|url| url.host_str() == Some("127.0.0.1"));
+         let provider = create_provider(config);
+         // An Anthropic API key's own rate limits, read off each response.
+-        let client = if let Some(key) = str_at(facts, "apiLimitsKey").map(str::to_string) {
++        let mut client = if let Some(key) = str_at(facts, "apiLimitsKey").map(str::to_string) {
+             let accounts = shared.stores.accounts.clone();
+             ProviderClient::with_headers(
+                 provider,
+@@ -2308,6 +2341,7 @@ impl Turns {
+         } else {
+             ProviderClient::new(provider)
+         };
++        client.local_vision = local_vision;
+         let client = ShieldedClient::new(client, shield.clone());
+         let assignment_offered = role_guard.is_some() && !worker;
+         let role_guard = role_guard.map(|(worker, projected_children)| orchestrate_state::LiveRole {
+@@ -4928,7 +4962,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
