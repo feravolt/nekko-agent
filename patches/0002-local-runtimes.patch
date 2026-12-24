@@ -1,16 +1,26 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 8a77b266b9fae689b8007e907bf75ca7cc85487a..9750182a9fc8b88c7a167fa83a4db2c73d4ef759 100644
+index 8a77b266b9fae689b8007e907bf75ca7cc85487a..c86c141e1f4c5a12ad8ee9d3b7cb97712d217385 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
-@@ -77,6 +77,8 @@ Thank you to everyone who built and maintains these.
+@@ -77,6 +77,7 @@ Thank you to everyone who built and maintains these.
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
  | whisper.cpp and Whisper Tiny.en | Nekko Voice. Downloaded on first use, with its own notice beside it. | v1.9.2 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) |
  | OvisOCR3 | Reads the text in scans and photos. Downloaded only if you install it, with its own notice beside it, in the [GGUF conversion](https://huggingface.co/michalland/OvisOCR3-GGUF) by michalland. | 7be644a | Apache-2.0 | - | [ATH-MaaS/OvisOCR3](https://huggingface.co/ATH-MaaS/OvisOCR3) |
-+| [ONNX Runtime DirectML](https://pypi.org/project/onnxruntime-directml/1.24.4/) | Local MOSS post-processing in the FeraVolt Windows build. DirectML comes from Windows. The package license and third-party notices ship under diffusion/onnxruntime. | 1.24.4 | [MIT, Microsoft](https://github.com/microsoft/onnxruntime/blob/v1.24.4/LICENSE) |
-+| [1xGaterV3 Restore](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore) by Phhofm | Optional user-supplied restoration weights for the local MOSS preset. No weights bundled or modified. | V3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
++| ONNX Runtime DirectML | Local MOSS processing on Windows. DirectML comes from Windows. Microsoft’s license and third-party notices ship under diffusion/onnxruntime. | 1.24.4 | MIT | - | [Microsoft](https://pypi.org/project/onnxruntime-directml/1.24.4/) |
  | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
  | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
  | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
+@@ -94,6 +95,10 @@ Thank you to everyone who built and maintains these.
+ | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
+ | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
+ 
++## User-supplied image models
++
++The FeraVolt Windows preset can use [1xGaterV3 Restore](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore) by Phhofm, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nekko reads a local ONNX file supplied by the user. It does not download, distribute or modify the model weights.
++
+ ## GitHub contributor profile avatars
+ 
+ The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..8853d2aea697cc5629dec8be60a5d19dfc10bf89
@@ -1622,17 +1632,17 @@ index 9263c01154b93e55e12a7b450fe851c44128f557..294af9127e2bfd4ca71bce0c015a5128
          impl Drop for Stop<'_> {
              fn drop(&mut self) {
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index c40ed4d872b161bc5cc7f1a204549fb2b5b4c88d..868ccc4bcc9837623f6d3418eeddee8031f6d1f3 100644
+index c40ed4d872b161bc5cc7f1a204549fb2b5b4c88d..da826658ffec1dd62103fc218df20d6bd7983408 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -79,6 +79,7 @@ mod media_tools;
- mod messaging;
+@@ -80,6 +80,7 @@ mod messaging;
  mod model_feed;
  mod model_server;
-+mod moss;
  mod model_tunnel;
++mod moss;
  mod native;
  mod nekko_app_offers;
+ mod notebook;
 diff --git a/crates/nekkod/src/media_tools.rs b/crates/nekkod/src/media_tools.rs
 index e124bbc54612516f0f25822cc445219cca148829..8ec3deaf73d317be5a4f80157524543f411253ba 100644
 --- a/crates/nekkod/src/media_tools.rs
