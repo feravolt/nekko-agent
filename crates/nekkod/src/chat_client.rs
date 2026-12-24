@@ -25,16 +25,17 @@ pub use yielding::{GateFuture, YieldGate, YieldingClient};
 pub struct ProviderClient {
     provider: AnyProvider,
     on_headers: Option<HeadersHook>,
+    pub(crate) local_vision: bool,
 }
 
 impl ProviderClient {
     pub fn new(provider: AnyProvider) -> Self {
-        Self { provider, on_headers: None }
+        Self { provider, on_headers: None, local_vision: false }
     }
 
     /// Hand every response's headers to `hook` (an Anthropic subscription's rate limits).
     pub fn with_headers(provider: AnyProvider, hook: HeadersHook) -> Self {
-        Self { provider, on_headers: Some(hook) }
+        Self { provider, on_headers: Some(hook), local_vision: false }
     }
 }
 
@@ -74,7 +75,11 @@ impl ModelClient for ProviderClient {
     type Stream = ProviderStream;
 
     async fn chat(&self, req: nekko_loop::ChatRequest, cancel: Cancel) -> Result<ProviderStream, String> {
-        let mut messages: Vec<ChatMessage> = parse("a message the provider cannot read", req.messages)?;
+        let mut history = req.messages;
+        if self.local_vision {
+            crate::moss::attach_requested_frame(&mut history);
+        }
+        let mut messages: Vec<ChatMessage> = parse("a message the provider cannot read", history)?;
         crate::heic::normalize_history(&mut messages).await?;
         let tools: Vec<ToolSpec> = parse("a tool spec the provider cannot read", req.tools)?;
         let effort = match req.effort {

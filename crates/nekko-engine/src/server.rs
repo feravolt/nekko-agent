@@ -1812,6 +1812,24 @@ impl ModelServer {
         }
     }
 
+    /// A failed MOSS frame can be retried once after clearing its cached state.
+    /// Do not disrupt an external request or a user's explicit resident pin.
+    pub async fn reset_failed_moss(&self, id: &str) {
+        if !crate::launch::is_moss_qizhen(id) {
+            return;
+        }
+        let _turn = self.load_chain.lock().await;
+        self.sync().await;
+        {
+            let mut s = self.state.lock().unwrap();
+            if !get(&s.children, id).is_some_and(|c| c.active_requests == 0.0 && !kept_resident(c)) {
+                return;
+            }
+            remove(&mut s.children, id);
+        }
+        self.daemon.kill(id.to_string()).await;
+    }
+
     /// Stop one model's server (`unload`). A model kept resident goes only when asked.
     pub async fn unload(&self, id: &str) -> Value {
         if remove(&mut self.state.lock().unwrap().children, id).is_none() {

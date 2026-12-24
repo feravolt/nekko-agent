@@ -53,6 +53,7 @@ export const TOOL_CATEGORY_OF: Readonly<Record<string, ToolCategory>> = {
   // Local image models only, so they stay offline (cloud media models will be classified apart).
   generate_image: 'media',
   edit_image: 'media',
+  enhance_image: 'media',
   media_models: 'media',
   generate_video: 'media',
 };

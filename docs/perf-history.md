@@ -55,6 +55,12 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1017 · MOSS reuse and recovery (2026-12-24)
+
+On Windows with an RX 6700 XT, 0.12.1016 generated a yellow car in 42.8 s and an orange cat in 36.1 s using the same SD process. A subsequent local question automatically loaded Swift in place of MOSS and received an answer in 31.3 s. A second, arithmetic question took 1.6 s with the same Swift process. These are different prompts and include model work. They do not isolate load time or establish a speedup.
+
+With the prompt order reversed the first request took 43.0 s, the second produced a uniform frame in 31.1 s and an immediate repeat succeeded in 33.9 s. Each request used seed 5421, 736 × 1104 HR, 8 Euler steps and 1× restoration. A uniform frame can justify retrying once at the expense of longer latency. The precise cause of the bad frame remains unknown.
+
 ### FeraVolt Windows 0.12.1016 · Swift CPU image encoding (2026-12-24)
 
 Windows x64, Haswell, Atomic Engine 8c8cc0af7, Qwen4 Q8_0 projector on CPU, 300-token cap. Six launches with 8, 14, 14, 8, 14 and 8 threads. Each process encoded one warm-up image and then alternated a screenshot and a generated photograph for four timed calls. A release build was running in the background.
