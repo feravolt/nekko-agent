@@ -1,8 +1,8 @@
 diff --git a/.gitattributes b/.gitattributes
-index 8af8680620f603f111002b9c83524d5863acd211..47f64ce3f8e881e4546310eac9f6ff7f0545fa0e 100644
+index 8af8680620f603f111002b9c83524d5863acd211..76bfc169aa1444c5c06ab38e94b6224cf9776b2b 100644
 --- a/.gitattributes
 +++ b/.gitattributes
-@@ -12,3 +12,8 @@
+@@ -12,3 +12,16 @@
  # Official plugin folders are hashed byte for byte (plugins/index.json content hashes, crates/nekko-plugins/tests/official_catalog.rs):
  # a Windows checkout must not turn their LF into CRLF.
  /plugins/** -text
@@ -11,6 +11,14 @@ index 8af8680620f603f111002b9c83524d5863acd211..47f64ce3f8e881e4546310eac9f6ff7f
 +/patches/**/*.patch -text -whitespace
 +/patches/series text eol=lf
 +/patches/**/series text eol=lf
++# The generated icon and builder hook checks compare LF text on every platform.
++/apps/desktop/build/icon.svg text eol=lf
++/apps/desktop/src/renderer/public/icon.svg text eol=lf
++/apps/website/favicon.svg text eol=lf
++/apps/website/logo.svg text eol=lf
++/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon.svg text eol=lf
++/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon-dark.svg text eol=lf
++/apps/desktop/electron-builder.yml text eol=lf
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
 index 63418f917e25267dc3e6ea8221fce6ce8da46b5f..b05035be8f1777a1f32b525de0ba01f7624b897b 100644
 --- a/.github/workflows/release.yml
@@ -61,7 +69,7 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..e745a78c59bcc455888e6c8ab4bc8c14
 +/vendor/atomic-engine/
 +/vendor/stable-diffusion.cpp/
 diff --git a/AGENTS.md b/AGENTS.md
-index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..0b0c4330f839574364577f6d618c0094ee60ccff 100644
+index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..05c226f1a5cd08a3c8acfb13e62b111d97de7b9c 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -1,3 +1,10 @@
@@ -70,14 +78,14 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..0b0c4330f839574364577f6d618c0094
 +- Рабочий репозиторий и канал обновлений обоих движков — feravolt/nekko-agent. В upstream ничего не отправлять. Для сборки сверить все три ветки, разобрать изменения, перенести патчи и обновить закреплённые ревизии. Выпущенную версию воспроизводить с `-Pinned`.
 +- Собирать весь продукт в Release под Haswell и RX 6700 XT. Использовать O3, AVX2, полную LTO для Rust, HIP/ROCm gfx1031. Не включать флаги, меняющие вычисления, без проверки качества, устойчивости и скорости.
 +- Инструкции и ограничения в [docs/feravolt.md](docs/feravolt.md). Все серии и базовые ревизии в `patches/`. Держать рабочие копии движков в `vendor/`. Не включать в Git и релизы профили, журналы, ключи, модели, адаптеры и пользовательские файлы.
-+- Проверки — `python -B patches/export.py --check`, `node --test apps/desktop/scripts/russian-copy.test.mjs` и тесты из инструкции. Сборка — `pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version <версия>`. Проверить приложение в отдельном профиле и сверить контрольные суммы релиза.
++- Проверки — `python -B patches/export.py --check`, `node --test apps/desktop/scripts/russian-copy.node-test.mjs` и тесты из инструкции. Сборка — `pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version <версия>`. Проверить приложение в отдельном профиле и сверить контрольные суммы релиза.
 +
  # Agent workflow
  
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..64dddd11c2040db84b9285f4ca359e862c57f89b
+index 0000000000000000000000000000000000000000..a0acd04ca18721cf215369fc2be06228ca71ae67
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,50 @@
@@ -115,7 +123,7 @@ index 0000000000000000000000000000000000000000..64dddd11c2040db84b9285f4ca359e86
 +pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1014 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
-+node --test apps/desktop/scripts/russian-copy.test.mjs
++node --test apps/desktop/scripts/russian-copy.node-test.mjs
 +npm.cmd exec -w @nekko-agent/desktop -- vitest run src/renderer/texts.test.ts src/renderer/components/russian.test.tsx src/renderer/components/ChatMetrics.test.tsx src/renderer/components/ComposerEffortPicker.test.tsx src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
 +$model = (Get-ChildItem C:\AI\MODELS\text\Swift-Qwen4\*-00001-of-00002.gguf).FullName
 +python -B scripts/test-atomic.py $model

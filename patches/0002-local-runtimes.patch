@@ -119,6 +119,19 @@ index 782f66963e4cc6653800dcd1ade9998a91efa058..615aaaeb2678032b5d8c6daf3f06d707
    repo: nekko-agent
  win:
    target:
+diff --git a/apps/desktop/package.json b/apps/desktop/package.json
+index db6247045836178fc084882eeacd82eb09af7d63..8704302cb6a97291572bd7c3fab4bdadd167f205 100644
+--- a/apps/desktop/package.json
++++ b/apps/desktop/package.json
+@@ -16,7 +16,7 @@
+     "build": "electron-vite build",
+     "typecheck": "tsc -p tsconfig.json --noEmit",
+     "test": "npm run test:node && vitest run",
+-    "test:node": "node --test scripts/evidence-runtime.node-test.cjs scripts/icon-art.node-test.cjs scripts/layout-evidence-fixture.node-test.cjs scripts/tooltips-sandbox.node-test.cjs scripts/wall-composers-sandbox.node-test.cjs scripts/empty-agent-wave-sandbox.node-test.cjs scripts/wall-view-navigation.node-test.cjs scripts/check-sandbox-syntax.node-test.cjs scripts/lifecycle-renderer-source.node-test.cjs scripts/notification-integration-safety.node-test.cjs scripts/notification-native-ci.node-test.cjs scripts/notification-native-ci-setup.node-test.cjs scripts/notification-native-local.node-test.cjs scripts/sign-mac.node-test.cjs scripts/dev-signing.node-test.cjs scripts/check-provisioning-profile.node-test.cjs",
++    "test:node": "node --test scripts/russian-copy.node-test.mjs scripts/evidence-runtime.node-test.cjs scripts/icon-art.node-test.cjs scripts/layout-evidence-fixture.node-test.cjs scripts/tooltips-sandbox.node-test.cjs scripts/wall-composers-sandbox.node-test.cjs scripts/empty-agent-wave-sandbox.node-test.cjs scripts/wall-view-navigation.node-test.cjs scripts/check-sandbox-syntax.node-test.cjs scripts/lifecycle-renderer-source.node-test.cjs scripts/notification-integration-safety.node-test.cjs scripts/notification-native-ci.node-test.cjs scripts/notification-native-ci-setup.node-test.cjs scripts/notification-native-local.node-test.cjs scripts/sign-mac.node-test.cjs scripts/dev-signing.node-test.cjs scripts/check-provisioning-profile.node-test.cjs",
+     "test:subagents": "node scripts/subagent-integration.cjs",
+     "test:wall-controls": "node scripts/wall-controls-integration.cjs",
+     "test:grid-bugs": "node scripts/wall-controls-integration.cjs --grid-bugs",
 diff --git a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx b/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
 index 3398392b8cc67ef294222d854038485b476a30c6..ad24ea4686a90802ff5448c688356a0541335e55 100644
 --- a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
