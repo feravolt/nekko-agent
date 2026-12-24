@@ -1,3 +1,16 @@
+diff --git a/ASSETS.md b/ASSETS.md
+index 8a77b266b9fae689b8007e907bf75ca7cc85487a..9750182a9fc8b88c7a167fa83a4db2c73d4ef759 100644
+--- a/ASSETS.md
++++ b/ASSETS.md
+@@ -77,6 +77,8 @@ Thank you to everyone who built and maintains these.
+ | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
+ | whisper.cpp and Whisper Tiny.en | Nekko Voice. Downloaded on first use, with its own notice beside it. | v1.9.2 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) |
+ | OvisOCR3 | Reads the text in scans and photos. Downloaded only if you install it, with its own notice beside it, in the [GGUF conversion](https://huggingface.co/michalland/OvisOCR3-GGUF) by michalland. | 7be644a | Apache-2.0 | - | [ATH-MaaS/OvisOCR3](https://huggingface.co/ATH-MaaS/OvisOCR3) |
++| [ONNX Runtime DirectML](https://pypi.org/project/onnxruntime-directml/1.24.4/) | Local MOSS post-processing in the FeraVolt Windows build. DirectML comes from Windows. The package license and third-party notices ship under diffusion/onnxruntime. | 1.24.4 | [MIT, Microsoft](https://github.com/microsoft/onnxruntime/blob/v1.24.4/LICENSE) |
++| [1xGaterV3 Restore](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore) by Phhofm | Optional user-supplied restoration weights for the local MOSS preset. No weights bundled or modified. | V3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+ | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
+ | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
+ | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..8853d2aea697cc5629dec8be60a5d19dfc10bf89
@@ -106,6 +119,231 @@ index 0000000000000000000000000000000000000000..8853d2aea697cc5629dec8be60a5d19d
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
+diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7eaf452378be4bfdf8a24526ce2717ae6f6e14ad
+--- /dev/null
++++ b/apps/desktop/diffusion/moss.py
+@@ -0,0 +1,219 @@
++"""One local MOSS frame in, one finished frame out. No model downloads."""
++import base64
++import io
++import json
++import math
++import sys
++from pathlib import Path
++from time import perf_counter
++
++HERE = Path(__file__).resolve().parent
++sys.path[:0] = [str(HERE), str(HERE.parent / 'atomic/packages')]
++import numpy as np
++import onnxruntime as ort
++from PIL import Image, ImageDraw, ImageFilter
++
++ort.set_default_logger_severity(3)
++ROOT = Path('C:/AI/MODELS')
++FACES = ROOT / 'detailers/faces'
++YUNET = FACES / 'face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx'
++GPEN = FACES / 'gpen_bfr_512-FP32-original-2026-11-17.onnx'
++SFACE = FACES / 'face_recognition_sface_2021dec-FP32-original-2026-11-17.onnx'
++GATER = ROOT / 'detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx'
++CLEAR = ROOT / 'upscalers/ClearRealityV1-FP32-original-2026-11-17.onnx'
++DETECTION, NMS, SIMILARITY = .82, .30, .97
++VISIBILITY, FIDELITY, STRENGTH = .20, 1., 1.
++FFHQ = [(192.98138, 239.94708), (318.90277, 240.19360), (256.63416, 314.01935),
++        (201.26117, 371.41043), (313.08905, 371.15118)]
++ARCFACE = [(38.2946, 51.6963), (73.5318, 51.5014), (56.0252, 71.7366),
++           (41.5493, 92.3655), (70.7299, 92.2041)]
++
++
++class Network:
++    def __init__(self, path, stats):
++        if not path.is_file():
++            raise FileNotFoundError(f'Не найдена модель {path.name} в {path.parent}')
++        self.path, self.stats = path, stats
++        self.device = 'DmlExecutionProvider' in ort.get_available_providers()
++        self.session = None
++
++    def __call__(self, pixels):
++        tensor = np.ascontiguousarray(pixels.transpose(2, 0, 1)[None], dtype=np.float32)
++        while True:
++            try:
++                if self.session is None:
++                    options = ort.SessionOptions()
++                    options.intra_op_num_threads = 8
++                    options.enable_mem_pattern = False
++                    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
++                    providers = ['CPUExecutionProvider']
++                    if self.device:
++                        providers.insert(0, 'DmlExecutionProvider')
++                    self.session = ort.InferenceSession(str(self.path), options, providers=providers)
++                    self.stats['providers'][self.path.stem.split('-')[0]] = self.session.get_providers()[0]
++                outputs = self.session.run(None, {self.session.get_inputs()[0].name: tensor})
++                if not all(np.isfinite(t).all() for t in outputs):
++                    raise ArithmeticError('Некорректные значения на выходе модели')
++                return outputs
++            except Exception:
++                if not self.device:
++                    raise
++                self.session = None
++                self.device = False
++
++
++def select_faces(candidates, size):
++    """Global NMS across overlapping crops. Size is the longer side of the box."""
++    scale = math.sqrt(math.prod(size) / (640 * 864))
++    selected = []
++    for score, box, points in sorted(candidates, key=lambda f: -f[0]):
++        x, y, w, h = box
++        if score < DETECTION or not 32 * scale <= max(w, h) <= 128 * scale:
++            continue
++        for _, (a, b, u, v), _ in selected:
++            area = max(0, min(x+w, a+u)-max(x, a)) * max(0, min(y+h, b+v)-max(y, b))
++            if area > NMS * (w*h + u*v - area):
++                break
++        else:
++            selected.append((score, box, points))
++            if len(selected) == 2:
++                break
++    return selected
++
++
++def detect(image, stats):
++    model = Network(YUNET, stats)
++    ratio = 960 / max(image.size)
++    resized = image.resize(tuple(round(n * ratio) for n in image.size), Image.Resampling.LANCZOS)
++    candidates = []
++    for top in sorted({0, max(0, resized.height - 640)}):
++        for left in sorted({0, max(0, resized.width - 640)}):
++            rgb = np.asarray(resized.crop((left, top, left + 640, top + 640)))
++            outputs = model(rgb[:, :, ::-1])
++            data = {out.name: value[0] for out, value in zip(model.session.get_outputs(), outputs)}
++            for s in (8, 16, 32):
++                scores = np.sqrt(data[f'cls_{s}'].clip(0, 1) * data[f'obj_{s}'].clip(0, 1)).ravel()
++                for i in np.flatnonzero(scores >= DETECTION):
++                    grid = np.array([i % (640 // s), i // (640 // s)])
++                    rect = data[f'bbox_{s}'][i]
++                    center = ((grid + rect[:2]) * s + (left, top)) / ratio
++                    if np.any(center < 0) or np.any(center >= image.size):
++                        continue
++                    wh = np.exp(rect[2:]) * s / ratio
++                    marks = data[f'kps_{s}'][i].reshape(5, 2)
++                    points = ((marks + grid) * s + (left, top)) / ratio
++                    box = tuple(center - wh / 2) + tuple(wh)
++                    candidates.append((float(scores[i]), box, points))
++    return select_faces(candidates, image.size)
++
++
++def alignment(template, points):
++    # PIL maps output coordinates to the input. Fit rotation, uniform scale and translation.
++    matrix = []
++    for x, y in template:
++        matrix.extend(((x, -y, 1, 0), (y, x, 0, 1)))
++    a, b, x, y = np.linalg.lstsq(matrix, np.ravel(points), rcond=None)[0]
++    return np.array([[a, -b, x], [b, a, y], [0., 0., 1.]])
++
++
++def warp(image, size, matrix):
++    return image.transform(size, Image.Transform.AFFINE, matrix[:2].ravel(), Image.Resampling.BICUBIC)
++
++
++def similarity(model, before, after, points):
++    matrix = alignment(ARCFACE, points)
++
++    def feature(frame):
++        vector = model(np.asarray(warp(frame, (112, 112), matrix)))[0].ravel().astype(np.float64)
++        return vector / max(1e-12, np.linalg.norm(vector))
++
++    return float(feature(before) @ feature(after))
++
++
++def as_image(rgb):
++    return Image.fromarray(np.rint(rgb.clip(0, 255)).astype(np.uint8))
++
++
++def restore_faces(image, stats):
++    faces = detect(image, stats)
++    stats['selected'] = len(faces)
++    stats['accepted'] = 0
++    stats['similarities'] = []
++    if not faces:
++        return image
++    gpen, sface = Network(GPEN, stats), Network(SFACE, stats)
++    mask = Image.new('L', (512, 512))
++    ImageDraw.Draw(mask).ellipse((65, 44, 447, 472), fill=255)
++    mask = mask.filter(ImageFilter.GaussianBlur(19))
++    for _, _, points in faces:
++        matrix = alignment(FFHQ, points)
++        crop = warp(image, (512, 512), matrix)
++        tensor = np.asarray(crop, dtype=np.float32) / 127.5 - 1
++        output = gpen(tensor)[0][0].transpose(1, 2, 0)
++        # GPEN BFR has only an image input. Fidelity 1 uses its full prediction.
++        restored = Image.blend(crop, as_image((output + 1) * 127.5), FIDELITY)
++        inverse = np.linalg.inv(matrix)
++        overlay = warp(restored, image.size, inverse)
++        blended = Image.blend(image, overlay, VISIBILITY)
++        trial = Image.composite(blended, image, warp(mask, image.size, inverse))
++        score = similarity(sface, image, trial, points)
++        stats['similarities'].append(round(score, 6))
++        if score >= SIMILARITY:
++            stats['accepted'] += 1
++            image = trial
++    return image
++
++
++def tiled(image, model, scale, core=192, pad=32):
++    """Fixed input shape for DirectML. Discard the contextual border of each tile."""
++    w, h = image.size
++    margins = [(pad, pad + (-n) % core) for n in (h, w)]
++    source = np.pad(np.asarray(image), [*margins, (0, 0)], mode='reflect')
++    dest = Image.new('RGB', (w * scale, h * scale))
++    side = core + pad * 2
++    border = pad * scale
++    for y in range(0, h, core):
++        for x in range(0, w, core):
++            tile = source[y:y+side, x:x+side].astype(np.float32) / 255
++            out = model(tile)[0]
++            if out.shape != (1, 3, side * scale, side * scale):
++                raise ValueError('Неверный размер фрагмента после обработки')
++            rgb = out[0, :, border:-border, border:-border].transpose(1, 2, 0)
++            dest.paste(as_image(rgb * 255), (x * scale, y * scale))
++    return dest
++
++
++def finish(image, upscale):
++    stats = {'providers': {}, 'ms': {}, 'upscale4x': upscale}
++    start = perf_counter()
++    image = restore_faces(image, stats)
++    stats['ms']['faces'] = round(1000 * (perf_counter() - start))
++    start = perf_counter()
++    image = Image.blend(image, tiled(image, Network(GATER, stats), 1), STRENGTH)
++    stats['ms']['gater'] = round(1000 * (perf_counter() - start))
++    if upscale:
++        start = perf_counter()
++        image = tiled(image, Network(CLEAR, stats), 4)
++        stats['ms']['clearReality'] = round(1000 * (perf_counter() - start))
++    stats['width'], stats['height'] = image.size
++    return image, stats
++
++
++def main():
++    png = base64.b64decode(sys.stdin.buffer.read(), validate=True)
++    with Image.open(io.BytesIO(png), formats=['PNG']) as frame:
++        frame.load()
++        if all(lo == hi for lo, hi in frame.convert('RGB').getextrema()):
++            raise ValueError('SD вернул однотонное изображение. Проверьте доступную видеопамять и режим HR.')
++        image, stats = finish(frame.convert('RGB'), '--upscale4x' in sys.argv)
++    buf = io.BytesIO()
++    image.save(buf, 'PNG', compress_level=2)
++    return {'b64_json': base64.b64encode(buf.getvalue()).decode('ascii'), 'stats': stats}
++
++
++if __name__ == '__main__':
++    try:
++        print(json.dumps(main(), separators=(',', ':')))
++    except Exception as exc:
++        print(json.dumps({'error': f'Не удалось обработать кадр MOSS. {str(exc)[:360]}'}))
++        sys.exit(1)
 diff --git a/apps/desktop/electron-builder.yml b/apps/desktop/electron-builder.yml
 index 782f66963e4cc6653800dcd1ade9998a91efa058..615aaaeb2678032b5d8c6daf3f06d70768721f7d 100644
 --- a/apps/desktop/electron-builder.yml
@@ -132,6 +370,295 @@ index db6247045836178fc084882eeacd82eb09af7d63..8704302cb6a97291572bd7c3fab4bdad
      "test:subagents": "node scripts/subagent-integration.cjs",
      "test:wall-controls": "node scripts/wall-controls-integration.cjs",
      "test:grid-bugs": "node scripts/wall-controls-integration.cjs --grid-bugs",
+diff --git a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
+index 00591636609c85b3f4e38d198dc8cf60bfd3bc1f..4ef6e4992d5feeae79239dcdf163831e9d8b32c2 100644
+--- a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
++++ b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
+@@ -1,5 +1,6 @@
+ import React, { useEffect, useState } from 'react';
+ import { Modal } from './primitives/Modal.js';
++import { russian } from '../russian.js';
+ import './MediaAgentIntro.css';
+ 
+ export type MediaAgentKind = 'image' | 'video';
+@@ -40,7 +41,16 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
+ }
+ 
+ export function MediaAgentIntro({ kind, onClose }: { kind: MediaAgentKind; onClose: () => void }) {
+-  const copy = MEDIA_INTROS[kind];
++  const copy = russian && kind === 'image' ? {
++    name: 'Фото', title: 'Изображения по описанию', subtitle: 'Начните с идеи или фотографии.',
++    benefits: [
++      ['Опишите сцену', 'Укажите, кто в кадре, где происходит действие и как падает свет.'],
++      ['Выберите формат', 'Для обоев телефона подойдёт вертикальный кадр, а для обложки видео — горизонтальный.'],
++      ['Настройте обработку', 'Для MOSS доступны детализация HR и увеличение в четыре раза.'],
++    ],
++    cta: 'Создать изображение',
++    limit: 'Локальная модель работает на этом компьютере. Для редактирования выберите модель с поддержкой фото.',
++  } : MEDIA_INTROS[kind];
+   return <Modal title={`Welcome to ${copy.name}`} onClose={onClose} className="media-intro" overlayClassName="media-intro-overlay">
+     <button className="media-intro-close" aria-label={`Close ${copy.name} introduction`} onClick={onClose}>×</button>
+     <div className="media-intro-visual"><MediaArtwork kind={kind} /><p className="media-eyebrow">NEKKO / {copy.name.toUpperCase()}</p><h2>{copy.title}</h2><p className="media-subtitle">{copy.subtitle}</p></div>
+@@ -61,7 +71,10 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
+     setOpen(false);
+   };
+   return <>
+-    <div className="media-agent-label"><strong>{MEDIA_INTROS[kind].name}</strong><button type="button" onClick={() => setOpen(true)}>About {MEDIA_INTROS[kind].name}</button></div>
++    <div className="media-agent-label">
++      <strong>{russian && kind === 'image' ? 'Фото' : MEDIA_INTROS[kind].name}</strong>
++      <button type="button" onClick={() => setOpen(true)}>{russian && kind === 'image' ? 'Как это работает' : `About ${MEDIA_INTROS[kind].name}`}</button>
++    </div>
+     {open && <MediaAgentIntro kind={kind} onClose={close} />}
+   </>;
+ }
+diff --git a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx b/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
+index 5f6f25f3a5beb2980e45ce5fcd4b6e317ef09a3c..7b1f1e05a44721ffe64fbcb8b86495fa6fd1a607 100644
+--- a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
+@@ -1,5 +1,6 @@
+ import { useEffect, useState } from 'react';
+ import { DEFAULT_IMAGE_CHAT_PARAMS, type ImageCompanionStatus, type LocalModel, type Session } from '@nekko-agent/shared';
++import { selectPictureModel } from './mossProfile.js';
+ import { useStore } from '../../store.js';
+ import { PhotoModelSetup } from './PhotoModelSetup.js';
+ import { ensureRecommendedOffload } from './imageOffload.js';
+@@ -51,7 +52,7 @@ export function EditModelOffer({ session, onReady, onDismiss }: { session: Sessi
+         const r = await window.nekko.engineDownloadImageCompanions(model.id);
+         pushToast(r.ok ? 'info' : 'error', r.message);
+       }
+-      const params = { ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams, modelId: model.id, steps: status.defaults.steps, cfgScale: status.defaults.cfgScale };
++      const params = selectPictureModel({ ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams }, model.id, status.defaults);
+       const next = await window.nekko.setSessionOptions(session.id, { imageParams: params });
+       if (next) onReady(next);
+     } catch (e) {
+diff --git a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
+index 749d34bc61d5291f990d2843c3e2bd3db46879e4..faae61e54f3b0f52925753c09e9677e712bc321d 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
+@@ -2,9 +2,18 @@ import React from 'react';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { describe, expect, it } from 'vitest';
+ import { ImageModeControls, PHOTO_SHAPES } from './ImageModeControls.js';
+-import type { Session } from '@nekko-agent/shared';
++import { DEFAULT_IMAGE_CHAT_PARAMS, type Session } from '@nekko-agent/shared';
++import { MOSS_ID, selectPictureModel } from './mossProfile.js';
+ 
+ describe('simple photo controls', () => {
++  it('keeps the MOSS grid, HR and opt-in 4x local to this model', () => {
++    const params = selectPictureModel(DEFAULT_IMAGE_CHAT_PARAMS, MOSS_ID, { steps: 28, cfgScale: 4.5 });
++    expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: false });
++    const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: { ...params, upscale4x: true } } as Session} onChange={() => {}} busy={false} />);
++    expect(html).toContain('data-moss-options');
++    expect(html).toContain('2944 × 4416');
++    expect(selectPictureModel(params, 'another')).toEqual({ ...DEFAULT_IMAGE_CHAT_PARAMS, modelId: 'another' });
++  });
+   it('holds the model as the panel\'s first row, then the shape, with no chip of its own', () => {
+     const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: {} } as Session} onChange={() => {}} busy={false} />);
+     expect(html).toContain('data-configurations-panel="photo"');
+diff --git a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx
+index cf44c642313fcda6c14f434cce52fb89d5b8db42..192950d865f31bae42c3f5f2f1845342d129eaa4 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.tsx
+@@ -15,6 +15,8 @@ import { SavedConfigurations } from './SavedConfigurations.js';
+ import { formatBytes } from '../runtimes/verdict.js';
+ import { ensureRecommendedOffload } from './imageOffload.js';
+ import { pickerPlacement } from './pickerPlacement.js';
++import { russian } from '../../russian.js';
++import { isMoss, MOSS_DEFAULTS, selectPictureModel } from './mossProfile.js';
+ import './photoStart.css';
+ 
+ export const IMAGE_SIZES = ['512x512', '768x768', '1024x1024', '576x1024', '768x1024', '1024x768', '1024x576', '1344x768', '768x1344'];
+@@ -144,7 +146,7 @@ export function usePictureModelName(modelId: string | undefined): string | undef
+     window.nekko.engineModels().then((ms) => { if (live) setName(ms.find((m) => m.id === modelId)?.name); }).catch(() => {});
+     return () => { live = false; };
+   }, [modelId, catalog]);
+-  return name;
++  return isMoss(modelId) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : name;
+ }
+ 
+ const TASKS = {
+@@ -154,10 +156,10 @@ const TASKS = {
+ 
+ const capabilityLine = (kind: 'photo' | 'video', c: ImageCompanionStatus | null) => {
+   const can = c?.capabilities ?? [];
+-  if (kind === 'video') return 'Makes clips from words or a photo';
+-  if (can.includes('create') && can.includes('edit')) return 'Makes and edits pictures';
+-  if (can.includes('edit')) return 'Edits photos';
+-  return 'Makes pictures';
++  if (kind === 'video') return russian ? 'Создаёт видео по описанию или фото' : 'Makes clips from words or a photo';
++  if (can.includes('create') && can.includes('edit')) return russian ? 'Создаёт и редактирует изображения' : 'Makes and edits pictures';
++  if (can.includes('edit')) return russian ? 'Редактирует фото' : 'Edits photos';
++  return russian ? 'Создаёт изображения' : 'Makes pictures';
+ };
+ 
+ /**
+@@ -190,7 +192,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+     if (model) await ensureRecommendedOffload(model).catch(() => false);
+     const c = await window.nekko.engineImageCompanions(modelId).catch(() => null);
+     setCompanions(c);
+-    await save({ modelId, ...(c ? { steps: c.defaults.steps, cfgScale: c.defaults.cfgScale } : {}) });
++    await save({ enable_hr: undefined, upscale4x: undefined, ...selectPictureModel(params, modelId, c?.defaults) });
+   };
+ 
+   // Read again when a download lands or a model is deleted, so an open chat lists a new model.
+@@ -212,7 +214,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+   }, [catalog, kind]);
+   // A new chat starts on the first model rather than on nothing.
+   useEffect(() => {
+-    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose(models[0].id);
++    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose((models.find((m) => isMoss(m.id)) ?? models[0]).id);
+   }, [models]);
+   useEffect(() => {
+     setFetching(false);
+@@ -253,7 +255,9 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+     );
+   }
+   const size = `${params.width}x${params.height}`;
+-  const shape = PHOTO_SHAPES.find((s) => s.size === size);
++  const moss = kind === 'photo' && isMoss(params.modelId);
++  const shapes = moss ? [{ size: '736x1104', label: 'MOSS', uses: '736 × 1104' }, ...PHOTO_SHAPES] : PHOTO_SHAPES;
++  const shape = shapes.find((s) => s.size === size);
+   const current = models?.find((m) => m.id === params.modelId);
+   const fetchCompanions = async () => {
+     if (!params.modelId) return;
+@@ -264,7 +268,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+   const num = (label: string, value: number, patch: (n: number) => Partial<ImageChatParams>, opts: { min: number; max: number; step?: number; width: string }) => (
+     <NumField label={label} value={value} disabled={busy} {...opts} onCommit={(n) => void save(patch(n))} />
+   );
+-  const modelName = current?.name ?? (models ? 'Choose a model' : 'Loading…');
++  const modelName = moss ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : current?.name ?? (models ? 'Choose a model' : 'Loading…');
+ 
+   return (
+     <ConfigPanelFrame kind={kind} busy={busy} tasks={tasks} onFold={onFold} saved={<SavedConfigurations mode={kind} session={session} onChange={onChange} busy={busy} />}>
+@@ -288,7 +292,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+           {(models ?? []).map((m) => (
+             <OptionRow key={m.id} selected={m.id === params.modelId} onPick={() => { close(); if (m.id !== params.modelId) void choose(m.id); }} data-photo-model-option={m.id}>
+               <span className="flex min-w-0 flex-col items-start">
+-                <span className="truncate text-xs font-medium">{m.name}</span>
++                <span className="truncate text-xs font-medium">{isMoss(m.id) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : m.name}</span>
+                 <span className="text-2xs text-ink-faint">{[formatBytes(m.sizeBytes), m.quantization && !m.name.includes(m.quantization) ? m.quantization : ''].filter(Boolean).join(' · ')}</span>
+               </span>
+             </OptionRow>
+@@ -304,7 +308,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+               <ShapeGlyph size={size} />Custom · {size.replace('x', '×')}
+             </button>
+           )}
+-          {PHOTO_SHAPES.map((s) => (
++          {shapes.map((s) => (
+             <button key={s.size} type="button" role="radio" aria-checked={s.size === size} disabled={busy} className="config-shape" data-photo-shape-option={s.size} title={`${s.label}: ${s.uses}`}
+               onClick={() => { const [width, height] = s.size.split('x').map(Number); if (s.size !== size) void save({ width, height }); }}>
+               <ShapeGlyph size={s.size} />{ratioOf(s.size)}
+@@ -312,6 +316,22 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+           ))}
+         </div>
+       </div>
++      {moss && (
++        <div className="config-row" data-moss-options>
++          <span>{russian ? 'Обработка' : 'Finishing'}</span>
++          <div className="flex flex-wrap gap-2">
++            <button type="button" className="ctl-toggle" aria-pressed={params.enable_hr !== false} disabled={busy}
++              onClick={() => void save({ enable_hr: params.enable_hr === false })}>
++              {params.enable_hr !== false && '✓ '}{russian ? 'Детализация HR' : 'HR refinement'}
++            </button>
++            <button type="button" className="ctl-toggle" aria-pressed={!!params.upscale4x} disabled={busy}
++              onClick={() => void save({ upscale4x: !params.upscale4x })}>
++              {params.upscale4x && '✓ '}ClearReality 4×
++            </button>
++          </div>
++        </div>
++      )}
++      {moss && <p className="config-note">{russian ? 'До двух лиц · GaterV3 · итог' : 'Up to two faces · GaterV3 · output'} {params.width * (params.upscale4x ? 4 : 1)} × {params.height * (params.upscale4x ? 4 : 1)}</p>}
+       {kind === 'photo' && hasPhoto && <p className="config-note">The edit follows the photo's shape unless you change it.</p>}
+       {kind === 'photo' && (
+         <div data-photo-advanced>
+@@ -329,7 +349,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
+             </div>
+             <div className="flex flex-wrap gap-2 empty:hidden">
+               {params.seed >= 0 && <button className="ctl-toggle" disabled={busy} onClick={() => void save({ seed: -1 })}>New variation each time</button>}
+-              {companions && <button className="ctl-toggle" disabled={busy} onClick={() => void save({ ...companions.defaults, seed: -1 })}>Restore model defaults</button>}
++              {(moss || companions) && <button className="ctl-toggle" disabled={busy} onClick={() => void save(moss ? MOSS_DEFAULTS : { ...companions?.defaults, seed: -1 })}>Restore model defaults</button>}
+             </div>
+           </div>}
+         </div>
+diff --git a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx b/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
+index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a2946cfbb 100644
+--- a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
+@@ -11,6 +11,7 @@ import {
+   type Recommendations,
+   type Session,
+ } from '@nekko-agent/shared';
++import { selectPictureModel } from './mossProfile.js';
+ import { useStore } from '../../store.js';
+ import { CheckIcon, WarningIcon } from '../../icons.js';
+ import { formatBytes } from '../runtimes/verdict.js';
+@@ -205,7 +206,7 @@ export function PhotoModelSetup({
+       try {
+         await ensureRecommendedOffload(model, recs);
+         const defaults = companions?.defaults;
+-        const params = { ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams, modelId: model.id, ...(defaults ? { steps: defaults.steps, cfgScale: defaults.cfgScale } : {}) };
++        const params = selectPictureModel({ ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams }, model.id, defaults ?? undefined);
+         const next = await window.nekko.setSessionOptions(session.id, { imageParams: params });
+         if (next) onReady(next);
+       } catch (e) {
+diff --git a/apps/desktop/src/renderer/components/agent-console/mossProfile.ts b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed14e86ac2f6cdbbb92cb8654badacbb5db01463
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
+@@ -0,0 +1,19 @@
++import { DEFAULT_IMAGE_CHAT_PARAMS, type ImageChatParams } from '@nekko-agent/shared';
++
++export const MOSS_ID = 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL';
++export const MOSS_DEFAULTS = { width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: false };
++
++export function isMoss(id?: string) {
++  return id?.toLowerCase() === MOSS_ID.toLowerCase();
++}
++
++export function selectPictureModel(
++  current: ImageChatParams, modelId: string, defaults?: Pick<ImageChatParams, 'steps' | 'cfgScale'>,
++): ImageChatParams {
++  if (isMoss(modelId)) return { modelId, ...MOSS_DEFAULTS };
++  const next = { ...(isMoss(current.modelId) ? DEFAULT_IMAGE_CHAT_PARAMS : current), modelId };
++  delete next.enable_hr;
++  delete next.upscale4x;
++  if (defaults) Object.assign(next, { steps: defaults.steps, cfgScale: defaults.cfgScale });
++  return next;
++}
+diff --git a/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx b/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
+index 7ed2f27b9c49319e9ea19bd01a856445c94bdccb..2badc12827ea32b5a8996d44f6238d2f731d8c0d 100644
+--- a/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
++++ b/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
+@@ -76,13 +76,6 @@ describe('Settings > Nekko Cloud > Sync: what syncs (#3089)', () => {
+     vi.unstubAllGlobals();
+   });
+ 
+-  it('says a computer without saved prompts, modes and skills can catch up again', () => {
+-    const on = html(status({ kinds: { chats: true, library: true, reusable: true } }));
+-    expect(on).toContain('data-sync-kind="reusable"');
+-    expect(on.match(/aria-checked="true"/g)).toHaveLength(3);
+-    expect(html(status({ kinds: { chats: true, library: true, reusable: false } }))).toContain('These stay on this computer. Turn this back on to catch up.');
+-  });
+-
+   it("lists Your look when the engine syncs it (#4335), and says a joining computer keeps its own", () => {
+     expect(html(status())).not.toContain('data-sync-kind="prefs"');
+     const on = html(status({ kinds: { chats: true, library: true, prefs: true } }));
+diff --git a/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx b/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
+index ab7a9db3d20642616c2e52d59ae3e2de3c43f467..1c928adaad79ffa1589d49290b382fe8ca541276 100644
+--- a/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
++++ b/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
+@@ -231,8 +231,8 @@ export function SyncKinds({ status, busy, act }: { status: CloudStatus; busy: bo
+         'Files Library lists here, and read-only copies of your other computers’ files.',
+         'Library files stay on this computer. Turn this back on to catch up.')}
+       {typeof kinds.reusable === 'boolean' && row('reusable', 'Saved prompts, modes and skills',
+-        'With your Next up to-dos and notes. Installed and workspace skills stay here.',
+-        'These stay on this computer. Turn this back on to catch up.')}
++        'Syncs saved prompts, saved modes and skills you created in Nekko. Installed and workspace skills stay here.',
++        'Stays on this computer. Turn this on on each computer where you want these items.')}
+       {typeof kinds.prefs === 'boolean' && row('prefs', 'Your look',
+         'What shows, the theme, the side bar and where you moved things. A computer that joins keeps what it already set its own way.',
+         'Your look stays on this computer. Turn this back on to follow your other computers again.')}
 diff --git a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx b/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
 index 3398392b8cc67ef294222d854038485b476a30c6..ad24ea4686a90802ff5448c688356a0541335e55 100644
 --- a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
@@ -276,6 +803,221 @@ index 4d9554e92dbb6365629046fde3ed89bbca51feab..d52f37637ca2b4edb57eba98589e7d23
    }];
  }
  
+diff --git a/crates/nekko-cloud/src/compression_tests.rs b/crates/nekko-cloud/src/compression_tests.rs
+index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c78a2acec 100644
+--- a/crates/nekko-cloud/src/compression_tests.rs
++++ b/crates/nekko-cloud/src/compression_tests.rs
+@@ -90,7 +90,7 @@ fn computer(
+     std::fs::create_dir_all(&cloud_dir).unwrap();
+     let state = json!({
+         "account": { "id": "u1", "email": "a@b.c", "plan": "pro", "canSync": true },
+-        "enabled": true, "deviceId": "dev-1", "keyId": 1, "cursor": cursor, "zReady": z_ready, "allKindsOnOnce": true,
++        "enabled": true, "deviceId": "dev-1", "keyId": 1, "cursor": cursor, "zReady": z_ready,
+         "accountRecord": String::from_utf8(record.to_bytes()).unwrap(),
+     });
+     std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
+diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
+index dd626f23e41c382bf4e1f855463f2cda7f82ddc3..8d3a30423b4cef70584395f29c67aa6ebad298c4 100644
+--- a/crates/nekko-cloud/src/lib.rs
++++ b/crates/nekko-cloud/src/lib.rs
+@@ -952,7 +952,7 @@ impl Cloud {
+         // What syncs on this computer, kind by kind (#3089).
+         let mut kinds = json!({ "chats": s.kind_on("chats"), "library": s.kind_on("library") });
+         if self.reusable.get().is_some() {
+-            kinds["reusable"] = json!(s.kind_on(reusable::COLLECTION));
++            kinds["reusable"] = json!(s.reusable_on);
+         }
+         if self.has_prefs() {
+             kinds["prefs"] = json!(s.kind_on(prefs::COLLECTION));
+diff --git a/crates/nekko-cloud/src/reusable.rs b/crates/nekko-cloud/src/reusable.rs
+index 201dba765ad93c3c926344afec0827c84bc10aef..bd37d5c433bfc4051af788b8aa7fc9a218ba8868 100644
+--- a/crates/nekko-cloud/src/reusable.rs
++++ b/crates/nekko-cloud/src/reusable.rs
+@@ -1,4 +1,4 @@
+-//! Sync for what the composer can save for reuse (prompts, personal skills, saved modes and which mode
++//! Opt-in sync for what the composer can save for reuse (prompts, personal skills, saved modes and which mode
+ //! is starred for new chats) and Next up's own to-dos and notes. No paths,
+ //! installation metadata, or unrelated settings are accepted from the wire.
+ 
+diff --git a/crates/nekko-cloud/src/state.rs b/crates/nekko-cloud/src/state.rs
+index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272cad85f96fa 100644
+--- a/crates/nekko-cloud/src/state.rs
++++ b/crates/nekko-cloud/src/state.rs
+@@ -234,6 +234,7 @@ pub struct State {
+     pub reach: Option<crate::reach::ReachSynced>,
+     /// Per chat id.
+     pub chats: BTreeMap<String, Synced>,
++    pub reusable_on: bool,
+     pub reusable: BTreeMap<String, crate::reusable::Synced>,
+     /// The person's look (#4335), per field: what was last taken or sent.
+     #[serde(default)]
+@@ -281,9 +282,6 @@ pub struct State {
+     /// of it are passed over without being applied or remembered; turning it back
+     /// on moves the cursor back to where it was turned off, so they are pulled again.
+     pub kinds_off: BTreeMap<String, u64>,
+-    /// Every kind was turned on here once (2026-12-24), when saved prompts, modes and skills
+-    /// stopped being opt-in. A file from before that reads as false; see `turn_all_kinds_on_once`.
+-    pub all_kinds_on_once: bool,
+     /// Counts the times a kind came back on (and moved the cursor back), so a
+     /// pull under way doesn't move the cursor past what it passed over. Not saved.
+     #[serde(skip)]
+@@ -300,23 +298,7 @@ impl State {
+     }
+ 
+     pub fn load(dir: &Path) -> State {
+-        let mut state: State =
+-            std::fs::read(Self::path(dir)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+-        state.turn_all_kinds_on_once();
+-        state
+-    }
+-
+-    /// Everything syncs by default. A computer from before that turns every kind on, once, and
+-    /// pulls from the start so records it passed over arrive. What is turned off later stays off.
+-    /// Pausing this computer (`enabled`) and a chat's own Sync switch are separate and untouched.
+-    fn turn_all_kinds_on_once(&mut self) {
+-        if self.all_kinds_on_once {
+-            return;
+-        }
+-        self.all_kinds_on_once = true;
+-        self.kinds_off.clear();
+-        self.cursor = 0;
+-        self.rewinds += 1;
++        std::fs::read(Self::path(dir)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+     }
+ 
+     pub fn save(&self, dir: &Path) -> Result<(), String> {
+@@ -336,7 +318,6 @@ impl State {
+             account: keep.0,
+             device_label: keep.1,
+             kinds_off,
+-            all_kinds_on_once: self.all_kinds_on_once,
+             chat_groups,
+             rewinds: self.rewinds + 1,
+             project_icons_version: self.project_icons_version + 1,
+@@ -346,7 +327,7 @@ impl State {
+ 
+     /// This kind of record syncs (see `kinds_off`).
+     pub fn kind_on(&self, kind: &str) -> bool {
+-        !self.kinds_off.contains_key(kind)
++        if kind == crate::reusable::COLLECTION { self.reusable_on } else { !self.kinds_off.contains_key(kind) }
+     }
+ 
+     /// Turn one kind of record on or off. Off remembers the cursor; back on moves
+@@ -356,6 +337,15 @@ impl State {
+         if !KINDS.contains(&kind) {
+             return false;
+         }
++        if kind == crate::reusable::COLLECTION {
++            if on && !self.reusable_on {
++                // A previously unaware client could have passed over these records.
++                self.cursor = 0;
++                self.rewinds += 1;
++            }
++            self.reusable_on = on;
++            return true;
++        }
+         if on {
+             if let Some(at) = self.kinds_off.remove(kind) {
+                 self.cursor = self.cursor.min(at);
+@@ -376,9 +366,7 @@ impl State {
+             crate::library::LIBRARY => !self.kind_on("library"),
+             crate::prefs::COLLECTION => !self.kind_on(crate::prefs::COLLECTION),
+             crate::reusable::COLLECTION => {
+-                !self.enabled
+-                    || !self.kind_on(crate::reusable::COLLECTION)
+-                    || !self.account.as_ref().is_some_and(|a| a.can_sync)
++                !self.enabled || !self.reusable_on || !self.account.as_ref().is_some_and(|a| a.can_sync)
+             }
+             _ => false,
+         }
+@@ -418,30 +406,11 @@ mod tests {
+         let old = br#"{"enabled":true,"keyId":2,"cursor":9}"#;
+         let s: State = serde_json::from_slice(old).unwrap();
+         assert!(s.kind_on("chats") && s.kind_on("library"));
+-        assert!(s.kind_on(crate::reusable::COLLECTION) && s.kind_on(crate::prefs::COLLECTION));
++        assert!(!s.kind_on(crate::reusable::COLLECTION));
++        assert!(s.skips_collection(crate::reusable::COLLECTION));
+         assert!(!s.skips_collection(crate::records::CHAT) && !s.skips_collection(crate::library::LIBRARY));
+     }
+ 
+-    #[test]
+-    fn an_older_computer_turns_every_kind_on_once_and_a_later_choice_stays() {
+-        let dir = std::env::temp_dir().join(format!("nekko-kinds-once-{}", std::process::id()));
+-        std::fs::create_dir_all(&dir).unwrap();
+-        let old = br#"{"enabled":false,"keyId":2,"cursor":9,"reusableOn":false,"kindsOff":{"library":4}}"#;
+-        std::fs::write(State::path(&dir), old).unwrap();
+-        let mut s = State::load(&dir);
+-        assert!(KINDS.iter().all(|k| s.kind_on(k)));
+-        // Pulled from the start, and a paused computer stays paused.
+-        assert!(s.cursor == 0 && !s.enabled);
+-        // Off from now on is the person's choice: it survives a reload and a reset.
+-        s.cursor = 12;
+-        s.set_kind(crate::reusable::COLLECTION, false);
+-        s.reset_sync();
+-        s.save(&dir).unwrap();
+-        let back = State::load(&dir);
+-        assert!(!back.kind_on(crate::reusable::COLLECTION) && back.kind_on("library"));
+-        std::fs::remove_dir_all(&dir).unwrap();
+-    }
+-
+     #[test]
+     fn a_kind_turned_off_passes_its_records_over_and_back_on_pulls_them_again() {
+         let mut s = State { cursor: 40, ..State::default() };
+diff --git a/crates/nekko-cloud/tests/sync_kinds_live.rs b/crates/nekko-cloud/tests/sync_kinds_live.rs
+index 3a0b79cc489432034afe8b458885a11e5127d001..a7d4da044d807ccf6c37985caf895e05c0672124 100644
+--- a/crates/nekko-cloud/tests/sync_kinds_live.rs
++++ b/crates/nekko-cloud/tests/sync_kinds_live.rs
+@@ -73,7 +73,7 @@ impl Store for Reusable {
+ }
+ 
+ #[tokio::test]
+-async fn saved_prompts_and_personal_skills_sync_by_default_and_can_be_turned_off() {
++async fn two_computers_opt_in_to_saved_prompts_and_personal_skills() {
+     let Ok(url) = std::env::var("NEKKO_CLOUD_ITEST_URL") else { return };
+     let email = format!("reusable-itest-{}@example.com", std::process::id());
+     let (a, b) = (device(&url, "Desk"), device(&url, "Laptop"));
+@@ -82,7 +82,7 @@ async fn saved_prompts_and_personal_skills_sync_by_default_and_can_be_turned_off
+     b.cloud.attach_reusable(laptop.clone());
+     let prompt = |id: &str, body: &str| Item::Prompt { id: id.into(), name: "Prompt".into(), body: body.into() };
+     let p = prompt("p1", "private prompt text");
+-    let existing = prompt("p2", "saved on laptop before it joined");
++    let existing = prompt("p2", "saved on laptop before opting in");
+     let skill = Item::Skill { name: "my-skill".into(), template: "private skill text".into() };
+     desk.compare_set(&p.key(), None, Some(&p)).unwrap();
+     desk.compare_set(&skill.key(), None, Some(&skill)).unwrap();
+@@ -91,10 +91,16 @@ async fn saved_prompts_and_personal_skills_sync_by_default_and_can_be_turned_off
+     let recovery = call(&a, "sync:turnOn", json!([])).await.unwrap()["recoveryKey"].as_str().unwrap().to_owned();
+     sign_in(&b, &email).await;
+     call(&b, "sync:restore", json!([recovery])).await.unwrap();
+-    assert_eq!(a.cloud.status()["sync"]["kinds"]["reusable"], true);
+-    for d in [&a, &b, &a, &b] {
+-        call(d, "sync:now", json!([])).await.unwrap();
+-    }
++    assert_eq!(a.cloud.status()["sync"]["kinds"]["reusable"], false);
++    call(&a, "sync:now", json!([])).await.unwrap();
++    call(&b, "sync:setKind", json!(["reusable", true])).await.unwrap();
++    call(&b, "sync:now", json!([])).await.unwrap();
++    assert_eq!(laptop.snapshot().unwrap().len(), 1);
++    call(&a, "sync:now", json!([])).await.unwrap();
++    assert!(!desk.snapshot().unwrap().contains_key(&existing.key()));
++    call(&a, "sync:setKind", json!(["reusable", true])).await.unwrap();
++    call(&a, "sync:now", json!([])).await.unwrap();
++    call(&b, "sync:now", json!([])).await.unwrap();
+     assert_eq!(laptop.snapshot().unwrap(), desk.snapshot().unwrap());
+     assert_eq!(laptop.snapshot().unwrap().len(), 3);
+     assert!(b.cloud.status()["sync"]["reusableVersion"].as_u64().unwrap() >= 2);
+@@ -138,9 +144,11 @@ async fn configurations_converge_without_losing_offline_edits() {
+     let mut first = chat("s_1_cfg", "first", 10.0);
+     first["effort"] = json!("high");
+     a.store.put_synced(&first).unwrap();
++    call(&a, "sync:setKind", json!(["reusable", true])).await.unwrap();
+     call(&a, "sync:now", json!([])).await.unwrap();
+     sign_in(&b, &email).await;
+     call(&b, "sync:restore", json!([recovery])).await.unwrap();
++    call(&b, "sync:setKind", json!(["reusable", true])).await.unwrap();
+     for d in [&b, &a, &b, &a] {
+         call(d, "sync:now", json!([])).await.unwrap();
+     }
 diff --git a/crates/nekko-engine/src/engines.rs b/crates/nekko-engine/src/engines.rs
 index 8ac0d664237e78461828df3bd0fee0486ab2bf99..45ab2636f583f20b3bdae2b5836f9e8c5779a6b2 100644
 --- a/crates/nekko-engine/src/engines.rs
@@ -392,7 +1134,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..2deade623b15dd4798caac0bec6e319541e32b3b 100644
+index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..26ef298837b996c3e24ec7804c57d6f7f7313a69 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
 @@ -49,6 +49,57 @@ fn truthy(m: &Value, k: &str) -> bool {
@@ -488,6 +1230,91 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..2deade623b15dd4798caac0bec6e3195
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
+@@ -913,8 +992,29 @@ pub const MAX_REF_IMAGES: usize = 4;
+ const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
+ const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or WebP image, 20 MB in all.";
+ 
++pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
++
++pub fn is_moss_qizhen(id: &str) -> bool {
++    id.eq_ignore_ascii_case(MOSS_QIZHEN)
++}
++
+ pub fn image_generation_body(request: &Value) -> Result<String, String> {
++    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_moss_qizhen);
++    let mut profiled;
++    let request = if moss {
++        profiled = request.clone();
++        let obj = profiled.as_object_mut().ok_or("Invalid MOSS request")?;
++        for (k, value) in [("width", 736), ("height", 1104), ("steps", 8), ("cfgScale", 1)] {
++            obj.entry(k).or_insert(json!(value));
++        }
++        &profiled
++    } else {
++        request
++    };
+     let problem = || {
++        if moss {
++            return "Для MOSS нужны размеры от 256 до 2048 с шагом 16, от 1 до 100 шагов и CFG от 0 до 30.".into();
++        }
+         "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
+     };
+     // A destructuring default applies to `undefined` only.
+@@ -924,7 +1024,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+     let prompt = request.get("prompt").and_then(Value::as_str);
+     let dims_ok = ["width", "height"].iter().all(|k| {
+         request.get(*k).is_some_and(|v| {
+-            int(v) && (256.0..=2048.0).contains(&v.as_f64().unwrap()) && v.as_f64().unwrap() % 64.0 == 0.0
++            int(v)
++                && (256.0..=2048.0).contains(&v.as_f64().unwrap())
++                && v.as_f64().unwrap() % (if moss { 16.0 } else { 64.0 }) == 0.0
+         })
+     });
+     let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
+@@ -951,6 +1053,34 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+     }
+     let mut native =
+         json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
++    let mut size = format!("{}x{}", text(request.get("width")), text(request.get("height")));
++    if moss {
++        if prompt.unwrap_or_default().contains("<sd_cpp_extra_args>") {
++            return Err("Тег настроек SD зарезервирован для профиля MOSS.".into());
++        }
++        let sample = &mut native["sample_params"];
++        sample["sample_method"] = json!("euler");
++        sample["scheduler"] = json!("simple");
++        sample["eta"] = json!(0);
++        sample["flow_shift"] = json!(5);
++        native["clip_skip"] = json!(-1);
++        native["cache_mode"] = json!("cache-dit");
++        native["cache_option"] = json!("threshold=0.08,warmup=4,Fn=16,Bn=2");
++        if request["enable_hr"] != false {
++            // The requested size is the final SD frame, before the optional 4x pass.
++            let base = |key: &str| {
++                let pixels = request[key].as_f64().unwrap_or_default() as u32;
++                (pixels * 3).div_ceil(64).max(16) * 16
++            };
++            size = format!("{}x{}", base("width"), base("height"));
++            native["hires"] = json!({
++                "enabled": true, "upscaler": "latent", "denoising_strength": 0.38,
++                "target_width": request["width"], "target_height": request["height"]
++            });
++        } else {
++            native["hires"] = json!({"enabled": false});
++        }
++    }
+     if !refs.is_empty() {
+         native["ref_images"] = Value::Array(refs);
+     }
+@@ -961,7 +1091,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+     }
+     let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
+     body.insert("prompt".into(), json!(prompt));
+-    body.insert("size".into(), json!(format!("{}x{}", text(request.get("width")), text(request.get("height")))));
++    body.insert("size".into(), json!(size));
+     body.insert("n".into(), json!(1));
+     body.insert("output_format".into(), json!("png"));
+     Ok(nekko_js::stringify(&Value::Object(body)))
 diff --git a/crates/nekko-engine/src/library.rs b/crates/nekko-engine/src/library.rs
 index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..a5d4204cc24985ac5d85c63a7e0f6fb5cea2f1d7 100644
 --- a/crates/nekko-engine/src/library.rs
@@ -595,6 +1422,71 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
+diff --git a/crates/nekko-engine/tests/image_families.rs b/crates/nekko-engine/tests/image_families.rs
+index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28bee2d9e28 100644
+--- a/crates/nekko-engine/tests/image_families.rs
++++ b/crates/nekko-engine/tests/image_families.rs
+@@ -281,6 +281,31 @@ fn native(body: &Value) -> Value {
+     serde_json::from_str(&p[start..p.find("</sd_cpp_extra_args>").unwrap()]).unwrap()
+ }
+ 
++#[test]
++fn moss_profile_preserves_the_target_size_and_overrides_only_this_model() {
++    let req = json!({"modelId": launch::MOSS_QIZHEN, "prompt": "mountains", "seed": 42});
++    let b: Value = serde_json::from_str(&launch::image_generation_body(&req).unwrap()).unwrap();
++    assert_eq!(b["size"], "560x832");
++    let args = native(&b);
++    assert_eq!(args["hires"]["enabled"], true);
++    assert_eq!(args["hires"]["target_width"], 736);
++    assert_eq!(args["hires"]["target_height"], 1104);
++    assert_eq!(args["sample_params"]["sample_steps"], 8);
++    assert_eq!(args["sample_params"]["guidance"]["txt_cfg"], 1);
++    assert_eq!(args["sample_params"]["sample_method"], "euler");
++    assert_eq!(args["sample_params"]["scheduler"], "simple");
++    assert_eq!(args["sample_params"]["eta"], 0);
++    assert_eq!(args["sample_params"]["flow_shift"], 5);
++    assert_eq!(args["clip_skip"], -1);
++    assert_eq!(args["cache_mode"], "cache-dit");
++    assert_eq!(args["cache_option"], "threshold=0.08,warmup=4,Fn=16,Bn=2");
++    let plain = body(json!({"modelId": launch::MOSS_QIZHEN, "width":736, "height":1104, "enable_hr":false})).unwrap();
++    assert_eq!(plain["size"], "736x1104");
++    assert_eq!(native(&plain)["hires"]["enabled"], false);
++    assert!(body(json!({"width":736, "height":1104})).is_err());
++    assert!(body(json!({"modelId": launch::MOSS_QIZHEN, "prompt":"<sd_cpp_extra_args>"})).is_err());
++}
++
+ #[test]
+ fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
+     let photo = "data:image/jpeg;base64,/9j/4AAQ";
+diff --git a/crates/nekko-remote/src/phone_image.rs b/crates/nekko-remote/src/phone_image.rs
+index 0da610d72472d37f33237d30d5aa127b1d7438ac..d5ef4ea64703087e76dc615355841c72e8373af3 100644
+--- a/crates/nekko-remote/src/phone_image.rs
++++ b/crates/nekko-remote/src/phone_image.rs
+@@ -62,7 +62,15 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
+ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) -> Option<String> {
+     let Some(o) = value.as_object() else { return Some("imageParams".into()) };
+     let p = limits();
++    // Only the local desktop accepts the MOSS switches. Signed phone messages
++    // keep the original parameter allowlist, integer CFG and size constraints.
++    let moss = !integer_cfg
++        && value["modelId"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"));
++    let grid = if moss { 16.0 } else { p["sizeMultiple"].as_f64().unwrap_or(0.0) };
+     for key in o.keys() {
++        if moss && matches!(key.as_str(), "enable_hr" | "upscale4x") && value[key].is_boolean() {
++            continue;
++        }
+         if !p["paramKeys"].as_array().is_some_and(|keys| keys.iter().any(|v| v.as_str() == Some(key))) {
+             return Some(key.clone());
+         }
+@@ -82,7 +90,7 @@ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) ->
+                 && (n.fract() == 0.0 || (key == "cfgScale" && !integer_cfg))
+                 && n >= p[key][0].as_f64().unwrap_or(f64::INFINITY)
+                 && n <= p[key][1].as_f64().unwrap_or(f64::NEG_INFINITY)
+-                && (!matches!(key, "width" | "height") || n % p["sizeMultiple"].as_f64().unwrap_or(0.0) == 0.0)
++                && (!matches!(key, "width" | "height") || n % grid == 0.0)
+         });
+         if !ok {
+             return Some(key.into());
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
 index f506facf0d38a521d15432e12858196856addf26..6ba937c34542fe8579019d643b4deec466f7c758 100644
 --- a/crates/nekko-settings/src/lib.rs
@@ -687,6 +1579,34 @@ index f506facf0d38a521d15432e12858196856addf26..6ba937c34542fe8579019d643b4deec4
              Some(old) if cache.machine_version != st.version => {
                  // The machine's keys as saved now, then this profile's own.
                  let mut view = (*part).clone();
+diff --git a/crates/nekko-turn/src/variants.rs b/crates/nekko-turn/src/variants.rs
+index 818fc8a80a225b7b194525dfe2b53e0810a8c406..93b445a8fbed5a69b18731a842a333b1ce6b953b 100644
+--- a/crates/nekko-turn/src/variants.rs
++++ b/crates/nekko-turn/src/variants.rs
+@@ -472,7 +472,7 @@ pub fn start_image_turn(session: &mut Value, opts: &Value, now: u64, seed: u64)
+         request.insert("modelId".into(), id.clone());
+     }
+     request.insert("prompt".into(), json!(text));
+-    for k in ["width", "height", "steps", "cfgScale"] {
++    for k in ["width", "height", "steps", "cfgScale", "enable_hr", "upscale4x"] {
+         if let Some(v) = params.get(k).filter(|v| !v.is_null()) {
+             request.insert(k.into(), v.clone());
+         }
+@@ -507,6 +507,14 @@ pub fn image_reply(result: &Value, params: &Value, seed: &Value, ms: u64, now: u
+             generated.insert(k.into(), v.clone());
+         }
+     }
++    if let Some(info) = result.get("moss") {
++        generated.insert("moss".into(), info.clone());
++        for key in ["width", "height"] {
++            if let Some(n) = info[key].as_u64() {
++                generated.insert(key.into(), json!(n));
++            }
++        }
++    }
+     generated.insert("seed".into(), seed.clone());
+     generated.insert("ms".into(), json!(ms));
+     json!({
 diff --git a/crates/nekkod/src/installs.rs b/crates/nekkod/src/installs.rs
 index 9263c01154b93e55e12a7b450fe851c44128f557..294af9127e2bfd4ca71bce0c015a51285198a610 100644
 --- a/crates/nekkod/src/installs.rs
@@ -701,6 +1621,149 @@ index 9263c01154b93e55e12a7b450fe851c44128f557..294af9127e2bfd4ca71bce0c015a5128
          struct Stop<'a>(&'a Downloads, String);
          impl Drop for Stop<'_> {
              fn drop(&mut self) {
+diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
+index c40ed4d872b161bc5cc7f1a204549fb2b5b4c88d..868ccc4bcc9837623f6d3418eeddee8031f6d1f3 100644
+--- a/crates/nekkod/src/main.rs
++++ b/crates/nekkod/src/main.rs
+@@ -79,6 +79,7 @@ mod media_tools;
+ mod messaging;
+ mod model_feed;
+ mod model_server;
++mod moss;
+ mod model_tunnel;
+ mod native;
+ mod nekko_app_offers;
+diff --git a/crates/nekkod/src/media_tools.rs b/crates/nekkod/src/media_tools.rs
+index e124bbc54612516f0f25822cc445219cca148829..8ec3deaf73d317be5a4f80157524543f411253ba 100644
+--- a/crates/nekkod/src/media_tools.rs
++++ b/crates/nekkod/src/media_tools.rs
+@@ -669,7 +669,17 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
+     if prompt.is_empty() {
+         return Err("Describe the picture first (prompt).".into());
+     }
+-    let (width, height) = size(r.input, r.session)?;
++    let moss = model["source"] != "cloud" && model["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen);
++    let own = &r.session["imageParams"];
++    let (width, height) = if moss
++        && (r.input["size"].as_str().is_some_and(|s| s.trim() == "736x1104")
++            || r.input["size"].as_str().is_none_or(|s| s.trim().is_empty())
++                && (own["modelId"] != model["id"] || own["width"] == 736 || own["width"].is_null()))
++    {
++        (736, 1104)
++    } else {
++        size(r.input, r.session)?
++    };
+     let count = if edit { 1 } else { r.input.get("count").and_then(Value::as_f64).map_or(1, |n| n as u64) };
+     if !(1..=MAX_COUNT).contains(&count) {
+         return Err(format!("count is 1 to {MAX_COUNT}."));
+@@ -706,6 +716,13 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
+         "cfgScale": pick("cfgScale", 4.5),
+         "seed": -1,
+     });
++    if moss && let Some(params) = params {
++        for key in ["enable_hr", "upscale4x"] {
++            if let Some(v) = params[key].as_bool() {
++                request[key] = json!(v);
++            }
++        }
++    }
+     if !refs.is_empty() {
+         request["refImages"] = json!(refs);
+     }
+diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
+index 7318383827af0014da653e309406a996918239b2..689aea7a6b1308dbdfdad866512bca8bbe8839ec 100644
+--- a/crates/nekkod/src/model_server.rs
++++ b/crates/nekkod/src/model_server.rs
+@@ -465,8 +465,7 @@ impl Server {
+         let clock = std::time::Instant::now();
+         let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
+         let status = res.status();
+-        let result: Value = res.json().await.map_err(|e| e.to_string())?;
+-        let ms = clock.elapsed().as_secs_f64() * 1000.0;
++        let mut result: Value = res.json().await.map_err(|e| e.to_string())?;
+         if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
+             return Err(result
+                 .get("error")
+@@ -475,6 +474,10 @@ impl Server {
+                 .map(nekko_js::display)
+                 .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
+         }
++        if launch::is_moss_qizhen(&id) {
++            crate::moss::finish(&mut result, request["upscale4x"] == true).await?;
++        }
++        let ms = clock.elapsed().as_secs_f64() * 1000.0;
+         // An edit reads its pictures first and takes longer: only a picture from words is timed.
+         if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
+             self.timed(&model, ms).await;
+@@ -516,7 +519,9 @@ impl Server {
+                     let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
+                     let status =
+                         acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
+-                    let (capabilities, defaults) = if status.is_null() {
++                    let (capabilities, defaults) = if launch::is_moss_qizhen(&id) {
++                        (json!(["create"]), json!({"width":736,"height":1104,"steps":8,"cfgScale":1}))
++                    } else if status.is_null() {
+                         (json!(["create"]), json!({}))
+                     } else if status["ready"] == true {
+                         (status["capabilities"].clone(), status["defaults"].clone())
+diff --git a/crates/nekkod/src/moss.rs b/crates/nekkod/src/moss.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f1dcb58859f8772b2da5e6c1cc859b427cd977d
+--- /dev/null
++++ b/crates/nekkod/src/moss.rs
+@@ -0,0 +1,52 @@
++//! Isolated, local image finishing. The model server holds the media lock until
++//! this child exits. No paths, scripts or command arguments come from prompts.
++use serde_json::Value;
++use std::process::Stdio;
++use tokio::io::AsyncWriteExt;
++
++pub async fn finish(result: &mut Value, upscale: bool) -> Result<(), String> {
++    let app = std::env::current_exe().map_err(|e| e.to_string())?;
++    let root = app.parent().ok_or("Нет каталога движков Неко")?;
++    let python = root.join("atomic/python/python.exe");
++    let script = root.join("diffusion/moss.py");
++    if !python.is_file() || !script.is_file() {
++        return Err("Для обработки MOSS нужны оба комплектных движка Неко.".into());
++    }
++    let png = result["data"][0]["b64_json"].take();
++    let input = png.as_str().ok_or("SD не вернул изображение MOSS")?;
++    let mut cmd = tokio::process::Command::new(python);
++    cmd.args(["-I", "-B", "-X", "utf8"]).arg(script);
++    if upscale {
++        cmd.arg("--upscale4x");
++    }
++    #[cfg(windows)]
++    cmd.creation_flags(0x0800_0000);
++    let mut worker = cmd
++        .current_dir(root)
++        .stdin(Stdio::piped())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::null())
++        .kill_on_drop(true)
++        .spawn()
++        .map_err(|e| format!("Не удалось запустить обработку MOSS. {e}"))?;
++    let output = tokio::time::timeout(std::time::Duration::from_secs(600), async move {
++        let mut pipe = worker.stdin.take().ok_or("Нет входного канала MOSS")?;
++        let sent = pipe.write_all(input.as_bytes()).await;
++        drop(pipe);
++        let out = worker.wait_with_output().await.map_err(|e| e.to_string())?;
++        if out.status.success() {
++            sent.map_err(|e| e.to_string())?;
++        }
++        Ok::<_, String>(out)
++    })
++    .await
++    .map_err(|_| "Превышено время обработки MOSS")??;
++    let mut data: Value = serde_json::from_slice(&output.stdout)
++        .map_err(|_| "Обработка MOSS прервана. Проверьте файлы моделей и свободную память.")?;
++    if !output.status.success() || !data["b64_json"].is_string() {
++        return Err(data["error"].as_str().unwrap_or("Ошибка обработки MOSS").into());
++    }
++    result["data"][0]["b64_json"] = data["b64_json"].take();
++    result["moss"] = data["stats"].take();
++    Ok(())
++}
 diff --git a/crates/nekkod/src/native.rs b/crates/nekkod/src/native.rs
 index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81236d03c6 100644
 --- a/crates/nekkod/src/native.rs
