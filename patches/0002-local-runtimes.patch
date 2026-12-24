@@ -23,10 +23,10 @@ index 8a77b266b9fae689b8007e907bf75ca7cc85487a..c86c141e1f4c5a12ad8ee9d3b7cb9771
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..8853d2aea697cc5629dec8be60a5d19dfc10bf89
+index 0000000000000000000000000000000000000000..30ffa62f62f45ed468008adb64bb28342e666f89
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,104 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import json
@@ -78,8 +78,10 @@ index 0000000000000000000000000000000000000000..8853d2aea697cc5629dec8be60a5d19d
 +                  tokenizer=str(work / "tokenizer"), model_name=name, env=env)
 +    mmproj = model.with_name("mmproj-Qwen4-35B-A3B-Q8_0.gguf")
 +    if swift and mmproj.is_file():
++        # Keep the CPU projector warm for Swift's lifetime. The model supervisor
++        # frees both processes together before MOSS takes the GPU.
 +        config["vision"] = dict(exe=str(worker.with_name("strata-vision.exe")), model=str(model),
-+                                mmproj=str(mmproj), gpu=False, elastic=True, threads=8)
++                                mmproj=str(mmproj), gpu=False, elastic=False, threads=14)
 +    return config
 +
 +
@@ -131,10 +133,10 @@ index 0000000000000000000000000000000000000000..8853d2aea697cc5629dec8be60a5d19d
 +    sys.exit(main())
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..7eaf452378be4bfdf8a24526ce2717ae6f6e14ad
+index 0000000000000000000000000000000000000000..333538683f32d5b7948a0adca2d9e2e9530e016d
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,225 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
@@ -148,7 +150,7 @@ index 0000000000000000000000000000000000000000..7eaf452378be4bfdf8a24526ce2717ae
 +sys.path[:0] = [str(HERE), str(HERE.parent / 'atomic/packages')]
 +import numpy as np
 +import onnxruntime as ort
-+from PIL import Image, ImageDraw, ImageFilter
++from PIL import Image, ImageDraw, ImageFilter, ImageOps
 +
 +ort.set_default_logger_severity(3)
 +ROOT = Path('C:/AI/MODELS')
@@ -338,11 +340,17 @@ index 0000000000000000000000000000000000000000..7eaf452378be4bfdf8a24526ce2717ae
 +
 +def main():
 +    png = base64.b64decode(sys.stdin.buffer.read(), validate=True)
-+    with Image.open(io.BytesIO(png), formats=['PNG']) as frame:
-+        frame.load()
-+        if all(lo == hi for lo, hi in frame.convert('RGB').getextrema()):
-+            raise ValueError('SD вернул однотонное изображение. Проверьте доступную видеопамять и режим HR.')
-+        image, stats = finish(frame.convert('RGB'), '--upscale4x' in sys.argv)
++    upscale = '--upscale4x' in sys.argv
++    with Image.open(io.BytesIO(png), formats=['PNG', 'JPEG', 'WEBP']) as frame:
++        if getattr(frame, 'is_animated', False):
++            raise ValueError('Выберите один неподвижный кадр.')
++        if frame.width * frame.height > (16_777_216 if upscale else 48_000_000) or max(frame.size) > 16384:
++            raise ValueError('Для увеличения 4× нужен кадр до 16 Мп, для восстановления 1× — до 48 Мп.')
++        rgb = ImageOps.exif_transpose(frame).convert('RGB')
++        if all(lo == hi for lo, hi in rgb.getextrema()):
++            raise ValueError('Однотонное изображение. Проверьте исходное фото или параметры генерации.')
++        image, stats = finish(rgb, upscale)
++        image.info.clear()
 +    buf = io.BytesIO()
 +    image.save(buf, 'PNG', compress_level=2)
 +    return {'b64_json': base64.b64encode(buf.getvalue()).decode('ascii'), 'stats': stats}
@@ -590,6 +598,23 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..192950d865f31bae42c3f5f2f1845342
              </div>
            </div>}
          </div>
+diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
+index 6411783f227216c7cc435caae427276a34033e20..579680f790fe8860fc08932ac9a03c5a6f8d123c 100644
+--- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
+@@ -541,7 +541,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
+           Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
+         </button>
+       ))}
+-      {g && (
++      {g?.moss ? (
++        <p className="text-2xs text-ink-faint" data-moss-result>
++          {g.moss.enhanced ? 'GaterV3' : 'MOSS-Qizhen V4 · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
++        </p>
++      ) : g && (
+         <p className="text-2xs text-ink-faint">
+           {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
+         </p>
 diff --git a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx b/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
 index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a2946cfbb 100644
 --- a/apps/desktop/src/renderer/components/agent-console/PhotoModelSetup.tsx
@@ -611,6 +636,61 @@ index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a
          const next = await window.nekko.setSessionOptions(session.id, { imageParams: params });
          if (next) onReady(next);
        } catch (e) {
+diff --git a/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts b/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b476532656227e377e1df2d8a4808fa8c1807372
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts
+@@ -0,0 +1,25 @@
++import { describe, expect, it } from 'vitest';
++import { localPicture } from './localPicture.js';
++
++describe('local pictures from the composer', () => {
++  it('makes an ordinary chat request local without changing the chat', () => {
++    expect(localPicture('Нарисуй фото кошки', false, false)).toMatchObject({
++      localAction: 'generate', params: { width: 736, height: 1104, enable_hr: true, upscale4x: false },
++    });
++    expect(localPicture('Сгенерируй фото лисы в 4 раза больше', false, false)?.params.upscale4x).toBe(true);
++    expect(localPicture('Нарисуй ёжика', false, true)).toBeNull();
++  });
++  it('restores an attachment or the last image and respects the scale', () => {
++    for (const prompt of ['Улучши качество фото', 'Улучши фото и увеличь в 4 раза', 'Сделай апскейл', 'Enhance photo 4x']) {
++      expect(localPicture(prompt, true, true)).toMatchObject({ localAction: 'enhance', params: { upscale4x: true } });
++    }
++    for (const prompt of ['Улучши фото без увеличения', 'Улучши качество фото 1x', 'Enhance photo at original size']) {
++      expect(localPicture(prompt, false, false)).toMatchObject({ localAction: 'enhance', params: { upscale4x: false } });
++    }
++  });
++  it('leaves normal discussion, coding and semantic edits to the chat', () => {
++    for (const text of ['Как улучшить фото?', 'Нарисуй график', 'Улучши качество кода', 'Что на фотографии?', 'Подправь фон на снимке']) {
++      expect(localPicture(text, false, false)).toBeNull();
++    }
++  });
++});
+diff --git a/apps/desktop/src/renderer/components/agent-console/localPicture.ts b/apps/desktop/src/renderer/components/agent-console/localPicture.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..19dc6ce950a9081bb4420623bcccdfa13f34a718
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/agent-console/localPicture.ts
+@@ -0,0 +1,18 @@
++import { MOSS_DEFAULTS, MOSS_ID } from './mossProfile.js';
++
++const enhance = /^(?:(?:улучши(?:те)?|повысь(?:те)?|подними(?:те)?|восстанови(?:те)?)\s+(?:качество|чёткость|четкость|детали|разрешение|фото|снимок|фотографию|изображение|картинку|это фото|этот снимок)|(?:сделай\s+)?(?:апскейл|апскейль|увеличь(?:те)?\s+(?:фото|снимок|изображение|картинку|в\s*4))|(?:enhance|restore|upscale)\s+(?:(?:this|the|my)\s+)?(?:image|photo|picture))(?=$|[\s.,!?:])/iu;
++const create = /^(?:нарисуй(?:те)?|изобрази(?:те)?|(?:создай(?:те)?|сделай(?:те)?|сгенерируй(?:те)?)\s+(?:мне\s+)?(?:(?:фотореалистичн|реалистичн)(?:ое|ую)\s+)?(?:фото(?:графию)?|изображение|картинку|портрет|иллюстрацию|рисунок)|(?:generate|create|draw|make)\s+(?:(?:an?|the)\s+)?(?:picture|photo|image|portrait))(?=$|[\s.,!?:])/iu;
++const noEnlarge = /(?:без\s+(?:увеличения|апскейла)|(?:исходн|оригинальн)(?:ый|ом)\s+размер|не\s+увеличивай|без изменения размера|[1][xх×]|[xх×]1|original size|no upscale)/iu;
++const enlarge = /(?:апскейл|upscale|4\s*[xх×]|[xх×]\s*4|в\s*4\s*раза)/iu;
++
++/** Explicit image requests skip the language provider, code mode, swarm and Fusion. */
++export function localPicture(text: string, attached: boolean, photoMode: boolean, selected4x = false) {
++  const prompt = text.trim().replace(/^(?:пожалуйста|please)[, ]+\s*/iu, '');
++  if (/^(?:улучши(?:те)?|повысь(?:те)?)\s+качество\s+(?:кода|текста|перевода|звука|аудио|видео|связи|ответа|работы)/iu.test(prompt)) return null;
++  const restore = enhance.test(prompt) || (attached && /^(?:улучши(?:те)?|увеличь(?:те)?|enhance|upscale|[xх×]4|4[xх×])[\s.!]*$/iu.test(prompt));
++  if (!restore && (photoMode || attached || !create.test(prompt))) return null;
++  if (!restore && /^(?:нарисуй|изобрази)\s+(?:график|диаграмму|схему|таблицу|в\s+коде|в\s+svg)(?:\s|$)/iu.test(prompt)) return null;
++  const upscale4x = !noEnlarge.test(prompt) && (restore || selected4x || enlarge.test(prompt));
++  const localAction = restore ? 'enhance' as const : 'generate' as const;
++  return { localAction, params: { modelId: MOSS_ID, ...MOSS_DEFAULTS, upscale4x } };
++}
 diff --git a/apps/desktop/src/renderer/components/agent-console/mossProfile.ts b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..ed14e86ac2f6cdbbb92cb8654badacbb5db01463
@@ -813,6 +893,18 @@ index 4d9554e92dbb6365629046fde3ed89bbca51feab..d52f37637ca2b4edb57eba98589e7d23
    }];
  }
  
+diff --git a/apps/desktop/src/renderer/components/toolPresentation.ts b/apps/desktop/src/renderer/components/toolPresentation.ts
+index b80f5dd70478a52787a25539bdcd2efa14120dc3..3b516fb51df8abae64e6a7eb39f81f14e4a88cce 100644
+--- a/apps/desktop/src/renderer/components/toolPresentation.ts
++++ b/apps/desktop/src/renderer/components/toolPresentation.ts
+@@ -15,6 +15,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
+   capture: 'Capture the screen',
+   generate_image: 'Make a picture',
+   edit_image: 'Edit a picture',
++  enhance_image: 'Enhance a photo',
+   media_models: 'List picture models',
+   generate_video: 'Make a clip',
+   delegation_targets: 'Find available agent models',
 diff --git a/crates/nekko-cloud/src/compression_tests.rs b/crates/nekko-cloud/src/compression_tests.rs
 index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c78a2acec 100644
 --- a/crates/nekko-cloud/src/compression_tests.rs
@@ -1340,10 +1432,22 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..a5d4204cc24985ac5d85c63a7e0f6fb5
      if !arch.is_empty() {
          if test(
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284bee967e8 100644
+index df26dac9c657e56892d6910ead2fe84897d24963..d2467b87a2f2634663527fc7b5d207f53cb29421 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
-@@ -1126,6 +1126,10 @@ impl ModelServer {
+@@ -212,6 +212,11 @@ fn kept_resident(c: &Child) -> bool {
+     c.params.get("ttlSeconds").is_some_and(|t| !t.is_null() && nekko_js::to_number(Some(t)) == 0.0)
+ }
+ 
++fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
++    (atomic && crate::launch::is_moss_qizhen(other))
++        || (crate::launch::is_moss_qizhen(target) && other.starts_with("swift/"))
++}
++
+ #[derive(Clone, Debug)]
+ struct Child {
+     params: Value,
+@@ -1126,6 +1131,10 @@ impl ModelServer {
              self.set_error(id, &message);
              return reply(false, message);
          };
@@ -1354,7 +1458,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
          if !image && let Some(reason) = unsupported_load_reason(&model) {
              self.set_error(id, &reason);
              return reply(false, reason);
-@@ -1136,6 +1140,7 @@ impl ModelServer {
+@@ -1136,6 +1145,7 @@ impl ModelServer {
              && !mlx
              && !basalt
              && !prefer_bloomery
@@ -1362,7 +1466,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
              && let Some(check) = load_check(&model, &in_use)
          {
              if check.level == Level::Blocked {
-@@ -1155,7 +1160,7 @@ impl ModelServer {
+@@ -1155,7 +1165,7 @@ impl ModelServer {
          if existing.is_some() {
              self.unload(id).await;
          }
@@ -1371,7 +1475,45 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
              let copied = self.env.vc_runtime(&path::dirname(&bin));
              if !copied.is_empty() {
                  self.say(format!("Added the Visual C++ runtime beside the engine ({}).", copied.join(", ")));
-@@ -1171,7 +1176,7 @@ impl ModelServer {
+@@ -1164,6 +1174,37 @@ impl ModelServer {
+ 
+         let gpu_capable = self.env.gpu_capable().await.unwrap_or(true);
+         self.sync().await;
++        // On the single gfx1031 card the Atomic cache consumes the remaining VRAM.
++        // Windows may report enough shared memory even when both models would page.
++        // Never evict a running request or override a deliberate resident pin.
++        if atomic || crate::launch::is_moss_qizhen(id) {
++            let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
++            loop {
++                let victim = {
++                    let s = self.state.lock().unwrap();
++                    s.children
++                        .iter()
++                        .find(|(other, _)| conflicts_on_radeon(id, atomic, other))
++                        .map(|(key, child)| (key.clone(), kept_resident(child), child.active_requests))
++                };
++                let Some((other, pinned, active)) = victim else { break };
++                if pinned {
++                    return reply(
++                        false,
++                        format!("Модель {other} закреплена в памяти. Отключите закрепление перед сменой движка."),
++                    );
++                }
++                if active == 0.0 {
++                    self.unload(&other).await;
++                    continue;
++                }
++                if tokio::time::Instant::now() >= deadline {
++                    return reply(false, "Видеокарта занята другим запросом. Повторите после его завершения.");
++                }
++                tokio::time::sleep(Duration::from_millis(250)).await;
++                self.sync().await;
++            }
++        }
+         // Make room before spending minutes on a load that would push something
+         // out anyway: under the resident limit, and (a llama.cpp model whose
+         // size the planner knows, with a GPU probe that reads free memory)
+@@ -1171,7 +1212,7 @@ impl ModelServer {
          // or video model counts its companion files and sd.cpp's working
          // allowance. Idle models go first, least recently used first; a model
          // kept resident (its own TTL of 0) never goes.
@@ -1380,7 +1522,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
              None
          } else if image {
              image_needed_bytes(&model, &params)
-@@ -1244,6 +1249,7 @@ impl ModelServer {
+@@ -1244,6 +1285,7 @@ impl ModelServer {
              && !basalt
              && !prefer_flyx
              && !prefer_bloomery
@@ -1388,7 +1530,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
              && adapter_path.is_none()
              && draft_id.is_none()
          {
-@@ -1266,7 +1272,7 @@ impl ModelServer {
+@@ -1266,7 +1308,7 @@ impl ModelServer {
          }
  
          // Bloomery finds a vision projector or MTP draft beside the model by itself.
@@ -1397,7 +1539,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
              Companions::default()
          } else {
              match resolve_companions(&model, self.env.work_dir().as_deref(), self.env.companions_dir(id).as_deref()) {
-@@ -1348,7 +1354,9 @@ impl ModelServer {
+@@ -1348,7 +1390,9 @@ impl ModelServer {
          let mut capped_context: Option<f64> = None;
          let mut llama_placed = false;
          let mut launch_note: Option<String> = None;
@@ -1408,7 +1550,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
              Ok(crate::launch::airllm_args(&model, DAEMON_PORT, &params, script, layers))
          } else if image {
              let mut m = model.clone();
-@@ -1515,6 +1523,9 @@ impl ModelServer {
+@@ -1515,6 +1559,9 @@ impl ModelServer {
                  let cur_path = std::env::var("PATH").unwrap_or_default();
                  spec.insert("env".into(), json!({ "PATH": format!("{cudart_dir}{path_sep}{cur_path}") }));
              }
@@ -1418,7 +1560,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
          } else if dflash2.is_some() {
              // mlx-vlm reports HTTP 200 during background preload and will
              // report model_ready even if it fell back to target-only decoding.
-@@ -2080,6 +2091,13 @@ pub fn drafter_of(
+@@ -2080,6 +2127,13 @@ pub fn drafter_of(
      let has = |flag: &str| args.iter().any(|a| a == flag);
      let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
      match runtime {
@@ -1432,6 +1574,23 @@ index df26dac9c657e56892d6910ead2fe84897d24963..cb9504e1c2439315d5f64e19f77c6284
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
+@@ -2153,6 +2207,16 @@ fn flyx_drafter(
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn local_radeon_switches_only_between_competing_models() {
++        let moss = crate::launch::MOSS_QIZHEN;
++        assert!(conflicts_on_radeon(moss, false, "swift/model"));
++        assert!(conflicts_on_radeon("swift/model", true, moss));
++        assert!(!conflicts_on_radeon("swift/model", true, "swift/model"));
++        assert!(!conflicts_on_radeon(moss, false, moss));
++        assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
++    }
++
+     #[test]
+     fn lan_bind_needs_a_key() {
+         for settings in [
 diff --git a/crates/nekko-engine/tests/image_families.rs b/crates/nekko-engine/tests/image_families.rs
 index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28bee2d9e28 100644
 --- a/crates/nekko-engine/tests/image_families.rs
@@ -1469,7 +1628,7 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28b
  fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
      let photo = "data:image/jpeg;base64,/9j/4AAQ";
 diff --git a/crates/nekko-remote/src/phone_image.rs b/crates/nekko-remote/src/phone_image.rs
-index 0da610d72472d37f33237d30d5aa127b1d7438ac..d5ef4ea64703087e76dc615355841c72e8373af3 100644
+index 0da610d72472d37f33237d30d5aa127b1d7438ac..8049eb6b7c70c8f140ade8423bf218705aed142c 100644
 --- a/crates/nekko-remote/src/phone_image.rs
 +++ b/crates/nekko-remote/src/phone_image.rs
 @@ -62,7 +62,15 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
@@ -1497,6 +1656,22 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..d5ef4ea64703087e76dc615355841c72
          });
          if !ok {
              return Some(key.into());
+@@ -107,6 +115,15 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
+ fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
+     let Some(o) = value.as_object() else { return Some("image request".into()) };
+     for key in o.keys() {
++        if !phone
++            && key == "localAction"
++            && matches!(value[key].as_str(), Some("generate" | "enhance"))
++            && value["params"]["modelId"]
++                .as_str()
++                .is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"))
++        {
++            continue;
++        }
+         if !limits()["requestKeys"].as_array().is_some_and(|keys| keys.iter().any(|v| v.as_str() == Some(key))) {
+             return Some(key.clone());
+         }
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
 index f506facf0d38a521d15432e12858196856addf26..6ba937c34542fe8579019d643b4deec466f7c758 100644
 --- a/crates/nekko-settings/src/lib.rs
@@ -1589,6 +1764,88 @@ index f506facf0d38a521d15432e12858196856addf26..6ba937c34542fe8579019d643b4deec4
              Some(old) if cache.machine_version != st.version => {
                  // The machine's keys as saved now, then this profile's own.
                  let mut view = (*part).clone();
+diff --git a/crates/nekko-turn/src/catalog.json b/crates/nekko-turn/src/catalog.json
+index 92505ab75304ae8d2b5aa61968e3c9502e7ed14d..e184f43ff9848e36196511b6227915e00071a578 100644
+--- a/crates/nekko-turn/src/catalog.json
++++ b/crates/nekko-turn/src/catalog.json
+@@ -885,7 +885,7 @@
+   "media": [
+    {
+     "name": "generate_image",
+-    "description": "Make a picture with a local image model on this computer, from a written description. Nothing leaves the computer and it costs nothing, but it can take from seconds to minutes and only one picture or clip runs at a time on this computer. The picture shows in the chat. Describe the subject, style, composition and any text exactly. Use it for illustrations, icons, mock-ups and placeholder art the user asked for; do not use it for diagrams or charts you can write as code. For logos, icons, badges and flat illustrations that must scale or be edited as code, ask for format \"svg\": a cloud vector model (Recraft, on the user's OpenRouter, asked with its price) returns a real SVG; without one, a local picture is traced to SVG for free (cruder). Either way it is made safe and its code is in the result for you to place in a page or change. Do not use svg for photos or realistic scenes; for a simple icon or diagram you can also write the SVG yourself.",
++    "description": "Generate a new picture and show it inline. MOSS automatically restores up to two faces and applies GaterV3. For an existing photo use enhance_image. Make a picture with a local image model on this computer, from a written description. Nothing leaves the computer and it costs nothing, but it can take from seconds to minutes and only one picture or clip runs at a time on this computer. The picture shows in the chat. Describe the subject, style, composition and any text exactly. Use it for illustrations, icons, mock-ups and placeholder art the user asked for; do not use it for diagrams or charts you can write as code. For logos, icons, badges and flat illustrations that must scale or be edited as code, ask for format \"svg\": a cloud vector model (Recraft, on the user's OpenRouter, asked with its price) returns a real SVG; without one, a local picture is traced to SVG for free (cruder). Either way it is made safe and its code is in the result for you to place in a page or change. Do not use svg for photos or realistic scenes; for a simple icon or diagram you can also write the SVG yourself.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+@@ -893,13 +893,17 @@
+        "type": "string",
+        "description": "What the picture shows, in detail."
+       },
++      "upscale4x": {
++       "type": "boolean",
++       "description": "MOSS only. Apply ClearReality 4x after restoration if requested. Default false."
++      },
+       "model": {
+        "type": "string",
+        "description": "A model id from media_models. Default: this chat's picture model, else the best installed one for the task."
+       },
+       "size": {
+        "type": "string",
+-       "description": "WIDTHxHEIGHT, each 256 to 2048 in multiples of 64 (e.g. 1024x1024 or 1344x768). Default: the chat's last size, else 1024x1024."
++       "description": "Omit unless the user requested a size. MOSS defaults to 736x1104 with HR. Other sizes must be multiples of 64 between 256 and 2048."
+       },
+       "format": {
+        "type": "string",
+@@ -950,7 +954,7 @@
+       },
+       "size": {
+        "type": "string",
+-       "description": "WIDTHxHEIGHT, each 256 to 2048 in multiples of 64 (e.g. 1024x1024 or 1344x768). Default: the chat's last size, else 1024x1024."
++       "description": "Omit unless the user requested a size. MOSS defaults to 736x1104 with HR. Other sizes must be multiples of 64 between 256 and 2048."
+       },
+       "path": {
+        "type": "string",
+@@ -967,6 +971,19 @@
+      ]
+     }
+    },
++   {
++    "name": "enhance_image",
++    "description": "Improve the latest attached or generated photo locally without generating a new picture. YuNet selects faces, GPEN restores up to two with SFace verification, then GaterV3 restores the frame. ClearReality 4x is on for enhancement unless the user wants the original dimensions. The result is shown in this chat. Do not call generate_image or edit_image to improve quality.",
++    "parameters": {
++     "type": "object",
++     "properties": {
++      "upscale4x": {
++       "type": "boolean",
++       "description": "Use false to restore at 1x and true for ClearReality 4x."
++      }
++     }
++    }
++   },
+    {
+     "name": "media_models",
+     "description": "List the picture models this chat can use on this computer: id, name and what each can do (create, edit). Call it before choosing a model, or to tell the user what is available.",
+@@ -1080,6 +1097,7 @@
+   "remember": "agent",
+   "generate_image": "media",
+   "edit_image": "media",
++  "enhance_image": "media",
+   "media_models": "media",
+   "generate_video": "media"
+  },
+diff --git a/crates/nekko-turn/src/plan.rs b/crates/nekko-turn/src/plan.rs
+index c142799220ee92d4d8582d641ecabe6f15c0a5d2..23953d083afda10b1d052077c9a54936f9649702 100644
+--- a/crates/nekko-turn/src/plan.rs
++++ b/crates/nekko-turn/src/plan.rs
+@@ -180,7 +180,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
+ 
+ /// Tools that come and go with this computer's state (a decision model or a
+ /// picture model loaded), the same for every chat at that moment.
+-const MACHINE_TOOLS: &[&str] = &["decide", "generate_image", "edit_image", "media_models"];
++const MACHINE_TOOLS: &[&str] = &["decide", "generate_image", "edit_image", "enhance_image", "media_models"];
+ 
+ /// How likely a tool is to differ between two chats' requests: 0 never (the
+ /// built-in tools and the chat tools every chat gets), 1 with the MCP servers
 diff --git a/crates/nekko-turn/src/variants.rs b/crates/nekko-turn/src/variants.rs
 index 818fc8a80a225b7b194525dfe2b53e0810a8c406..93b445a8fbed5a69b18731a842a333b1ce6b953b 100644
 --- a/crates/nekko-turn/src/variants.rs
@@ -1617,6 +1874,19 @@ index 818fc8a80a225b7b194525dfe2b53e0810a8c406..93b445a8fbed5a69b18731a842a333b1
      generated.insert("seed".into(), seed.clone());
      generated.insert("ms".into(), json!(ms));
      json!({
+diff --git a/crates/nekkod/src/harness.rs b/crates/nekkod/src/harness.rs
+index b994a644956a8c43e9aba0f009cb2c85b560dd49..b3536f6e3dac7bc7aea82f87ee7b854d018dc213 100644
+--- a/crates/nekkod/src/harness.rs
++++ b/crates/nekkod/src/harness.rs
+@@ -165,7 +165,7 @@ pub const BRIDGE_TITLE: &str = "set_chat_title";
+ pub const BRIDGE_WATCH_TOOL: &str = "mcp__nekko_bridge__agent_watch";
+ /// The picture tools (media_tools.rs), offered with `nekko_tools` when this
+ /// computer has a picture model ready.
+-pub const BRIDGE_MEDIA: [&str; 3] = crate::media_tools::TOOLS;
++pub const BRIDGE_MEDIA: [&str; 3] = ["generate_image", "edit_image", "media_models"];
+ /// The names Claude Code calls them by.
+ /// `generate_video` as Claude Code calls it: offered with `nekko_tools` and
+ /// `unattended_runs` (the clip wakes the chat later), when a video model is ready.
 diff --git a/crates/nekkod/src/installs.rs b/crates/nekkod/src/installs.rs
 index 9263c01154b93e55e12a7b450fe851c44128f557..294af9127e2bfd4ca71bce0c015a51285198a610 100644
 --- a/crates/nekkod/src/installs.rs
@@ -1644,10 +1914,52 @@ index c40ed4d872b161bc5cc7f1a204549fb2b5b4c88d..da826658ffec1dd62103fc218df20d6b
  mod nekko_app_offers;
  mod notebook;
 diff --git a/crates/nekkod/src/media_tools.rs b/crates/nekkod/src/media_tools.rs
-index e124bbc54612516f0f25822cc445219cca148829..8ec3deaf73d317be5a4f80157524543f411253ba 100644
+index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e3ea6587e 100644
 --- a/crates/nekkod/src/media_tools.rs
 +++ b/crates/nekkod/src/media_tools.rs
-@@ -669,7 +669,17 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
+@@ -19,7 +19,7 @@ use serde_json::{Value, json};
+ use std::sync::Arc;
+ 
+ /// The tools, as the catalog names them.
+-pub const TOOLS: [&str; 3] = ["generate_image", "edit_image", "media_models"];
++pub const TOOLS: [&str; 4] = ["generate_image", "edit_image", "enhance_image", "media_models"];
+ 
+ /// Variations a local model makes per call (decision 3: paid models make one).
+ const MAX_COUNT: u64 = 4;
+@@ -69,6 +69,32 @@ pub async fn run(server: &Server, c: Call<'_>) -> Value {
+     let id = c.call.get("id").and_then(Value::as_str).unwrap_or_default();
+     let name = c.call.get("name").and_then(Value::as_str).unwrap_or_default();
+     let input = c.call.get("input").cloned().unwrap_or(json!({}));
++    if name == "enhance_image" {
++        let photo = match crate::moss::photo(&c.session, None) {
++            Ok(source) => source,
++            Err(e) => return err(id, e),
++        };
++        let upscale = input.get("upscale4x").and_then(Value::as_bool).unwrap_or(true);
++        let result = tokio::select! {
++            r = server.enhance_image(photo, upscale) => r,
++            _ = c.ctx.cancel.cancelled() => return err(id, "Stopped before the picture finished."),
++        };
++        return match result {
++            Ok(frame) => {
++                let png = frame["data"][0]["b64_json"].as_str().unwrap_or_default();
++                let mut reply = ok(
++                    id,
++                    format!(
++                        "Photo restored locally. {} × {}. The result is already shown in this chat.",
++                        frame["moss"]["width"], frame["moss"]["height"]
++                    ),
++                );
++                reply["images"] = json!([format!("data:image/png;base64,{png}")]);
++                reply
++            }
++            Err(e) => err(id, e),
++        };
++    }
+     let mut models = server.ready_media_models().await;
+     if let Some(cloud) = c.cloud {
+         models.extend(cloud.models().await);
+@@ -669,7 +695,17 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
      if prompt.is_empty() {
          return Err("Describe the picture first (prompt).".into());
      }
@@ -1666,13 +1978,13 @@ index e124bbc54612516f0f25822cc445219cca148829..8ec3deaf73d317be5a4f80157524543f
      let count = if edit { 1 } else { r.input.get("count").and_then(Value::as_f64).map_or(1, |n| n as u64) };
      if !(1..=MAX_COUNT).contains(&count) {
          return Err(format!("count is 1 to {MAX_COUNT}."));
-@@ -706,6 +716,13 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
+@@ -706,9 +742,17 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
          "cfgScale": pick("cfgScale", 4.5),
          "seed": -1,
      });
-+    if moss && let Some(params) = params {
++    if moss {
 +        for key in ["enable_hr", "upscale4x"] {
-+            if let Some(v) = params[key].as_bool() {
++            if let Some(v) = r.input[key].as_bool().or_else(|| params.and_then(|p| p[key].as_bool())) {
 +                request[key] = json!(v);
 +            }
 +        }
@@ -1680,11 +1992,71 @@ index e124bbc54612516f0f25822cc445219cca148829..8ec3deaf73d317be5a4f80157524543f
      if !refs.is_empty() {
          request["refImages"] = json!(refs);
      }
++    let mut actual = (width, height);
+     let mut images = Vec::new();
+     for _ in 0..count {
+         let mut quiet = |_: &str| {};
+@@ -716,6 +760,9 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
+             .media_job(&request, false, &mut quiet)
+             .await
+             .map_err(|e| format!("The picture could not be made: {e}"))?;
++        if let (Some(w), Some(h)) = (result["moss"]["width"].as_u64(), result["moss"]["height"].as_u64()) {
++            actual = (w as _, h as _);
++        }
+         images.extend(
+             result
+                 .get("data")
+@@ -740,6 +787,7 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
+     } else {
+         "Made the picture"
+     };
++    let (width, height) = actual;
+     Ok(Made { images, output: format!("{what} with {label} ({width}x{height}) on this computer."), svg: None })
+ }
+ 
+@@ -934,6 +982,9 @@ fn list(models: &[Value]) -> String {
+         .iter()
+         .map(|m| {
+             let can: Vec<&str> = m["capabilities"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
++            if m["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen) {
++                return format!("- {}: local MOSS, 736x1104, HR on. Omit size by default. Faces and GaterV3 are automatic. Set upscale4x=true only to enlarge. For an existing photo use enhance_image.", m["id"].as_str().unwrap_or_default());
++            }
+             let place = match m["priceUsd"].as_f64() {
+                 Some(p) if m["source"] == "cloud" => {
+                     let about = if m["priceExact"] == true { "" } else { "about " };
+@@ -1119,7 +1170,9 @@ fn last_picture(session: &Value) -> Option<String> {
+     let ours: Vec<&str> = messages
+         .iter()
+         .flat_map(|m| m.get("toolCalls").and_then(Value::as_array).into_iter().flatten())
+-        .filter(|c| matches!(c.get("name").and_then(Value::as_str), Some("generate_image" | "edit_image")))
++        .filter(|c| {
++            matches!(c.get("name").and_then(Value::as_str), Some("generate_image" | "edit_image" | "enhance_image"))
++        })
+         .filter_map(|c| c.get("id").and_then(Value::as_str))
+         .collect();
+     messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index 7318383827af0014da653e309406a996918239b2..689aea7a6b1308dbdfdad866512bca8bbe8839ec 100644
+index 7318383827af0014da653e309406a996918239b2..25d49f2e54628498596fb4a960db638fad7e73c5 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
-@@ -465,8 +465,7 @@ impl Server {
+@@ -374,6 +374,16 @@ impl Server {
+         result
+     }
+ 
++    /// Local restoration takes the same queue as SD, without invoking a sampler.
++    pub async fn enhance_image(&self, photo: &str, upscale: bool) -> Result<Value, String> {
++        let _turn = self.media.lock().await;
++        let (_, data) = photo.split_once(',').ok_or("Нет данных изображения")?;
++        let mut result = json!({"data":[{"b64_json":data}]});
++        crate::moss::finish(&mut result, upscale).await?;
++        result["moss"]["enhanced"] = json!(true);
++        Ok(result)
++    }
++
+     /// Loading is the moment a user expects the engine up, so it starts it (`load`).
+     pub async fn load(&self, id: &str, params: Value) -> Value {
+         if !self.model.is_running() {
+@@ -465,8 +475,7 @@ impl Server {
          let clock = std::time::Instant::now();
          let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
          let status = res.status();
@@ -1694,7 +2066,7 @@ index 7318383827af0014da653e309406a996918239b2..689aea7a6b1308dbdfdad866512bca8b
          if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              return Err(result
                  .get("error")
-@@ -475,6 +474,10 @@ impl Server {
+@@ -475,6 +484,10 @@ impl Server {
                  .map(nekko_js::display)
                  .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
          }
@@ -1705,7 +2077,7 @@ index 7318383827af0014da653e309406a996918239b2..689aea7a6b1308dbdfdad866512bca8b
          // An edit reads its pictures first and takes longer: only a picture from words is timed.
          if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              self.timed(&model, ms).await;
-@@ -516,7 +519,9 @@ impl Server {
+@@ -516,7 +529,9 @@ impl Server {
                      let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                      let status =
                          acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
@@ -1716,17 +2088,52 @@ index 7318383827af0014da653e309406a996918239b2..689aea7a6b1308dbdfdad866512bca8b
                          (json!(["create"]), json!({}))
                      } else if status["ready"] == true {
                          (status["capabilities"].clone(), status["defaults"].clone())
+@@ -751,7 +766,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
+ impl SwapBack {
+     async fn finish(mut self) {
+         self.armed = false;
+-        if displaced(&self.before, &self.id, &self.model.loaded_ids()) {
++        // Keep a successful MOSS session warm for the next picture. Atomic
++        // releases it at the next text load, or the ordinary idle timer does.
++        if !launch::is_moss_qizhen(&self.id) && displaced(&self.before, &self.id, &self.model.loaded_ids()) {
+             self.model.unload(&self.id).await;
+         }
+     }
 diff --git a/crates/nekkod/src/moss.rs b/crates/nekkod/src/moss.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..2f1dcb58859f8772b2da5e6c1cc859b427cd977d
+index 0000000000000000000000000000000000000000..084d9cb2601e709fc5bb54c66d6802c3e34ec16e
 --- /dev/null
 +++ b/crates/nekkod/src/moss.rs
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,76 @@
 +//! Isolated, local image finishing. The model server holds the media lock until
 +//! this child exits. No paths, scripts or command arguments come from prompts.
 +use serde_json::Value;
 +use std::process::Stdio;
 +use tokio::io::AsyncWriteExt;
++
++/// Use only images already in this chat. Never read a model-supplied path or URL.
++pub fn photo<'a>(session: &'a Value, attached: Option<&'a Value>) -> Result<&'a str, String> {
++    let pictures = attached.or_else(|| {
++        session.get("messages")?.as_array()?.iter().rev().find_map(|m| {
++            let images = match m.get("role")?.as_str()? {
++                "user" | "assistant" => m.get("images"),
++                "tool" => m.pointer("/toolResult/images"),
++                _ => None,
++            }?;
++            images.as_array().filter(|a| !a.is_empty()).map(|_| images)
++        })
++    });
++    let list =
++        pictures.and_then(Value::as_array).ok_or("Прикрепите фото или сначала создайте изображение в этом чате.")?;
++    if list.len() != 1 {
++        return Err("Для улучшения прикрепите одно фото.".into());
++    }
++    let url = list[0].as_str().unwrap_or_default();
++    if url.len() > 64 * 1024 * 1024 || !nekko_remote::phone_image::edit_photo(&list[0]) {
++        return Err("Нужно фото PNG, JPEG или WebP размером до 48 МБ.".into());
++    }
++    Ok(url)
++}
 +
 +pub async fn finish(result: &mut Value, upscale: bool) -> Result<(), String> {
 +    let app = std::env::current_exe().map_err(|e| e.to_string())?;

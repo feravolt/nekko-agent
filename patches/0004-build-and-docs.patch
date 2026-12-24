@@ -95,10 +95,10 @@ index e398b8c8ed5f0229f3e3928dfffaafdf31744048..2547aa1abe8d3f06160d6e0148e5f875
 +On each computer sign into the same account, join encrypted sync and enable **Saved prompts, modes and skills** under Sync. Enable **Chats** for the host's current chat settings as well. The workflow and its retry, fitting and history options travel with reusable settings. Prompt caching is still a separate provider setting. A conflicting saved configuration appears with “(conflict)” in its name; compare the two before removing either. In Configurations, hover or focus a saved name to delete it. Folder access and plugin installation are separate decisions on each computer.
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f36c567596c366620e5c608220dde5794276722c
+index 0000000000000000000000000000000000000000..393a29b78066d56e9e354f30533ec36f50daafce
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,82 @@
 +# Nekko Agent для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -114,6 +114,15 @@ index 0000000000000000000000000000000000000000..f36c567596c366620e5c608220dde579
 +Профиль использует контекст до 131072, MTP с окном 3, Loop T2, Q8_0 KV, пакет 2048, 8 потоков и резерв 660 МиБ. Для HybridSpec и DFlash 2 нужны совместимые файлы драфтера. Экспериментальный tq4 реализует блочное квантизование MSE с вращением Адамара для HIP Qwen4. При восстановлении данные распаковываются. Это не означает расхода четыре бита на каждый элемент рабочего кэша GPU или поддержки всех методов TurboQuant.
 +
 +Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
++
++### Изображения в обычном чате
++
++- Напишите «Нарисуй фото рыжего кота в зелёном шарфе». Ответ с изображением появится в том же чате. Добавьте «4×» для увеличения.
++- Прикрепите одну фотографию. Кнопки «Улучшить 1×» и «Улучшить 4×» подставляют команду в поле ввода. Проверьте её и отправьте. Без вложения команда «Улучши качество фото» берёт последний снимок из этого чата и включает 4×. Команда «Улучши фото без увеличения» сохраняет размер.
++- Для улучшения используются только этапы от YuNet до GaterV3 и, при запросе 4×, ClearReality. Подходят неподвижные PNG, JPEG и WebP до 16 Мп при увеличении и 48 Мп при обработке 1×. Кадр поворачивается по EXIF. Результат сохраняется как новая картинка PNG без исходных метаданных.
++- Явные команды обрабатывает локальный движок без обращения к языковой модели и рою. Для свободной формулировки у Swift есть инструменты `generate_image` и `enhance_image`. Для работы только на этом ПК оставьте Swift основным провайдером, отключите облачных участников и синхронизацию чатов. При выборе облачного провайдера другие сообщения могут передавать ему историю с картинками.
++
++Swift подключает `mmproj-Qwen4-35B-A3B-Q8_0.gguf` из папки модели. Проектор работает на ЦП в 14 потоков и остаётся готовым к следующему снимку, пока загружена Swift. На RX 6700 XT при переходе к генерации MOSS освобождает память Swift и проектора. Следующий запрос к Swift выгружает MOSS. На завершение занятого запроса отводится до двух минут. Если модель закреплена, снимите закрепление в настройках. Для улучшения без генерации не требуется загружать ни одну из этих моделей.
 +
 +### Фото с MOSS
 +
@@ -145,12 +154,12 @@ index 0000000000000000000000000000000000000000..f36c567596c366620e5c608220dde579
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1015 взяты Nekko `c5a7e51df`, Atomic Engine `8c8cc0af7` с шестью патчами и stable-diffusion.cpp `d38b39e93` с патчем Cache-DiT для MOSS. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1016 взяты Nekko `c5a7e51df`, Atomic Engine `8c8cc0af7` с шестью патчами и stable-diffusion.cpp `d38b39e93` с патчем Cache-DiT для MOSS. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1015 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1016 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -173,14 +182,16 @@ index 0000000000000000000000000000000000000000..f36c567596c366620e5c608220dde579
 +
 +Два запуска каждого движка в порядке прежний, новый, новый, прежний. В каждом прогрев на 48 токенов и три русских запроса из docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json движка, до 96 токенов на ответ. MTP, Loop T2 и Q8_0 одинаковы, температура 0, seed 42. Суммарное число токенов после прогрева разделено на время генерации без обработки запроса. Прежний Atomic дал 55,58 токена/с, сборка форка 55,69. Последовательности токенов различались. На такой выборке устойчивый прирост не установлен.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fefdccaf7856e282ee4e0f2a9a7902f5f40b8495..a0522f37d5155e78ed403ce499121d22678d3dac 100644
+index fefdccaf7856e282ee4e0f2a9a7902f5f40b8495..c6adfe13bffaff4836946994d1917d7fc00eea2f 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
-@@ -34,6 +34,8 @@ This is a capability guide, not a promise that every provider, platform or insta
+@@ -34,6 +34,10 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
 +The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately.
++
++In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local MOSS reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
 +
  On iPhone and Android, open **Configurations** in an existing Voice, Photo or Video chat and choose **Save as configuration** to reuse that setup. In the saved list, tap a name to apply it, star it to start new chats of that mode with it, or delete it from the list. For a narration part or voice-over line, **Read again** can keep the original speed or use one of five speeds from 0.8x to 1.25x. Earlier takes are kept.
  
@@ -208,13 +219,23 @@ index f46ba56e129da95474d4fabe82d1fc0295faca30..d4baa0870dcd74364b3b03eef41539eb
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 2991a4390b6bd2add0eeffcf771054370b116866..dfdd44890622bd8a0eed0c4427eec3775993f533 100644
+index 2991a4390b6bd2add0eeffcf771054370b116866..f35bf4d6a810393bcb91bab2bebe8ce7b7978e87 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -55,6 +55,26 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -55,6 +55,36 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1016 · Swift CPU image encoding (2026-12-24)
++
++Windows x64, Haswell, Atomic Engine 8c8cc0af7, Qwen4 Q8_0 projector on CPU, 300-token cap. Six launches with 8, 14, 14, 8, 14 and 8 threads. Each process encoded one warm-up image and then alternated a screenshot and a generated photograph for four timed calls. A release build was running in the background.
++
++| Metric | 8 threads | 14 threads |
++| --- | ---: | ---: |
++| Median warm encode, 12 samples each | 2405.85 ms | 2351.15 ms |
++
++Both images produced the same respective SHA-256 prefixes across the trials. The Windows preset uses 14 threads and keeps the projector available while Swift is loaded. The samples measure only encoding. They exclude projector startup and language generation. The effect on total chat latency remains unmeasured.
++
 +### FeraVolt Windows 0.12.1015 · MOSS Cache-DiT block boundaries (2026-12-24)
 +
 +On Windows x64 with a Haswell CPU and RX 6700 XT, the SD execution log reported 37.70 s with upstream condition caching and 38.88 s with the MOSS split. One run per build, while compiling in the background. This measures the DGL execution only. There is no demonstrated speedup.
@@ -240,10 +261,10 @@ index 2991a4390b6bd2add0eeffcf771054370b116866..dfdd44890622bd8a0eed0c4427eec377
  Result: improvement
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..19965ba9470ba224378408970705c132d8b584cd
+index 0000000000000000000000000000000000000000..11418a5fad68e9f668377c6b7aeb1ee3b52cdfe1
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,69 @@
 +"""Export the patched source trees and the two model-free Windows runtimes."""
 +from pathlib import Path
 +import copy
@@ -257,7 +278,7 @@ index 0000000000000000000000000000000000000000..19965ba9470ba224378408970705c132
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "8c8cc0af7-r2", "stable-diffusion.cpp": "d38b39e93"}
++names = {"atomic-engine": "8c8cc0af7-r3", "stable-diffusion.cpp": "d38b39e93-r2"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -287,6 +308,8 @@ index 0000000000000000000000000000000000000000..19965ba9470ba224378408970705c132
 +                    f.compress_type = zipfile.ZIP_DEFLATED
 +                    with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
 +                        shutil.copyfileobj(stream, dest)
++        helper = "atomic/launch.py" if name == "atomic-engine" else "diffusion/moss.py"
++        dst.write(root / "apps/desktop" / helper, f"{name}/nekko/{helper}")
 +    print(path, path.stat().st_size, flush=True)
 +
 +def binaries(name, tag):
@@ -491,7 +514,7 @@ index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0
      assert.equal(calls.length, 2);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..89dd2ec92d4039234b50dda734596b346d5fb081
+index 0000000000000000000000000000000000000000..2d2f806e21f070007fc6772d6b911e866a7d8956
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,43 @@
@@ -537,10 +560,10 @@ index 0000000000000000000000000000000000000000..89dd2ec92d4039234b50dda734596b34
 +shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
 +shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 +shutil.copy2(src / "LICENSE", dest)
-+(dest / "version.txt").write_text("8c8cc0af7-gfx1031.2\n", encoding="ascii")
++(dest / "version.txt").write_text("8c8cc0af7-gfx1031.3\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e160defaccd64c6475c1481c875bda70dacac9b
+index 0000000000000000000000000000000000000000..c4ff3a7c3d06eef6093775ce29d102394eb0e4fa
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,56 @@
@@ -599,7 +622,7 @@ index 0000000000000000000000000000000000000000..5e160defaccd64c6475c1481c875bda7
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("d38b39e93-gfx1031.1\n", encoding="ascii")
++(output / "version.txt").write_text("d38b39e93-gfx1031.2\n", encoding="ascii")
 diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9ce9fd579
@@ -667,11 +690,13 @@ index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9
 +    proc.wait(timeout=20)
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..16f335f57e77538856d8b52d4e3b0b525670395b
+index 0000000000000000000000000000000000000000..8b3c37cb01d4250edf2da18c12e77b2d4132a6d4
 --- /dev/null
 +++ b/scripts/test-moss.py
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,76 @@
 +"""Run with the staged Atomic Python, without input photos or model weights."""
++import base64
++import io
 +import sys
 +from pathlib import Path
 +from unittest import TestCase, main, mock
@@ -682,6 +707,24 @@ index 0000000000000000000000000000000000000000..16f335f57e77538856d8b52d4e3b0b52
 +
 +
 +class MossTests(TestCase):
++    def test_phone_photo_orientation_and_private_metadata(self):
++        source = Image.new('RGB', (28, 16))
++        source.paste('white', (8, 2, 20, 6))
++        for fmt in ('JPEG', 'PNG', 'WEBP'):
++            with self.subTest(fmt=fmt):
++                buf = io.BytesIO()
++                exif = Image.Exif()
++                exif[274] = 6
++                exif[315] = 'metadata for this test'
++                source.save(buf, fmt, exif=exif)
++                with mock.patch.object(moss.sys, 'stdin', buffer=io.BytesIO(base64.b64encode(buf.getvalue()))), \
++                     mock.patch.object(moss, 'finish', side_effect=lambda image, _: (image, {})):
++                    result = moss.main()
++                with Image.open(io.BytesIO(base64.b64decode(result['b64_json']))) as restored:
++                    self.assertEqual(restored.size, (16, 28))
++                    self.assertEqual(restored.format, 'PNG')
++                    self.assertFalse(restored.getexif())
++
 +    def test_size_and_nms(self):
 +        boxes = [(.81, (5, 5, 70, 70), None), (.99, (0, 0, 31, 31), None),
 +                 (.94, (60, 60, 80, 80), None), (.98, (64, 64, 80, 80), None),
@@ -727,6 +770,27 @@ index 0000000000000000000000000000000000000000..16f335f57e77538856d8b52d4e3b0b52
 +
 +if __name__ == '__main__':
 +    main()
+diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
+index 2faad032b174e24ce9b8054dff279fecd6127594..8950630f899dabec99fef87b40c97928a4f0a354 100644
+--- a/spec/agents/media-tools-for-chat-agents.md
++++ b/spec/agents/media-tools-for-chat-agents.md
+@@ -5,6 +5,16 @@ area: agents
+ 
+ # Media tools for chat agents: pictures and clips from any chat
+ 
++## Local photos in the FeraVolt Windows build
++
++Implemented for Windows desktop in 0.12.1016. Users can create or restore pictures in a text chat and continue talking to the same model. Explicit creation and restoration prompts go directly to the local image handler. Attaching a single image offers a choice of 1× or 4× in a blank composer. Both buttons fill the draft and wait for Send. A successful turn adds an image to the chat without changing its mode or selected text model.
++
++The local agent receives the schemas for `generate_image` and `enhance_image` directly so picture results survive the tool call. MOSS generation defaults to HR at 736 × 1104. Restoration takes one attached image or the newest available picture in that conversation and skips diffusion. It rejects a filesystem path, multiple inputs, animation and oversize frames. It runs the same face checks and GaterV3 pass as generation. Set `upscale4x` to request ClearReality during generation or disable it during restoration. A local request must respect disabled tools and sandbox restrictions and must never fall back to a cloud image API. Ordinary chat provider and sync choices apply to later messages.
++
++For the single Radeon build, Swift and MOSS take turns. An incoming load waits for active requests and respects explicit residency. Repeated generations can reuse MOSS. Swift uses its companion Q8 projector on the CPU while loaded. The automatic desktop commands and enhancement controls have not been verified on phone clients.
++
++## Upstream media tools
++
+ `[proposed 2026-11-18; nothing below is implemented unless marked. Tracked in #2973.]`
+ 
+ **User intent.** A chat's agent should be able to make and edit pictures and short video clips with the same models Photo and Video use. Today only a Photo chat can. A coding or planning chat on Claude, GPT, Gemini or a local model should be able to produce an illustration, an icon, a mock-up or a clip as part of its work, show it in the chat, and use the file it made. Later, the same tools should reach cloud media models (OpenRouter images and video, Recraft vector output) on the user's own key, and Fusion should be able to choose the media model the way it chooses text models.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
 index a6cbf4da39629f8a03c6b499e5094e36102d0751..42b8842ae604912b8843acb58cd3c4b1f6aa531e 100644
 --- a/spec/brand/first-run-setup.md
