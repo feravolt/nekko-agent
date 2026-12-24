@@ -1911,6 +1911,106 @@ index 818fc8a80a225b7b194525dfe2b53e0810a8c406..93b445a8fbed5a69b18731a842a333b1
      generated.insert("seed".into(), seed.clone());
      generated.insert("ms".into(), json!(ms));
      json!({
+diff --git a/crates/nekko-turn/tests/golden/workflow-access.json b/crates/nekko-turn/tests/golden/workflow-access.json
+index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbebf94f4b52 100644
+--- a/crates/nekko-turn/tests/golden/workflow-access.json
++++ b/crates/nekko-turn/tests/golden/workflow-access.json
+@@ -4280,6 +4280,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4329,6 +4330,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4366,6 +4368,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4401,6 +4404,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4430,6 +4434,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4473,6 +4478,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4504,6 +4510,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4533,6 +4540,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4566,6 +4574,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4604,6 +4613,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4635,6 +4645,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
+@@ -4668,6 +4679,7 @@
+     "remember",
+     "generate_image",
+     "edit_image",
++    "enhance_image",
+     "media_models",
+     "generate_video"
+    ]
 diff --git a/crates/nekkod/src/chat_client.rs b/crates/nekkod/src/chat_client.rs
 index ad84719cf6461b313aba6fd1550e1e3071b91583..985fdb95f76280550ead24ec9fc8cbed5efe0b24 100644
 --- a/crates/nekkod/src/chat_client.rs
