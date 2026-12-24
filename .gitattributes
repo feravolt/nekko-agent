@@ -17,3 +17,11 @@
 /patches/**/*.patch -text -whitespace
 /patches/series text eol=lf
 /patches/**/series text eol=lf
+# The generated icon and builder hook checks compare LF text on every platform.
+/apps/desktop/build/icon.svg text eol=lf
+/apps/desktop/src/renderer/public/icon.svg text eol=lf
+/apps/website/favicon.svg text eol=lf
+/apps/website/logo.svg text eol=lf
+/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon.svg text eol=lf
+/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon-dark.svg text eol=lf
+/apps/desktop/electron-builder.yml text eol=lf
