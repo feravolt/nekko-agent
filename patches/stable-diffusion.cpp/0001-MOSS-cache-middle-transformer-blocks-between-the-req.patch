@@ -1,0 +1,286 @@
+From 06eae6a39c9dead4d940e30f84df1a309ce0f462 Mon Sep 17 00:00:00 2001
+From: FeraVolt <2546305+feravolt@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 19:40:55 +0600
+Subject: [PATCH] MOSS: cache middle transformer blocks between the requested
+ Fn and Bn boundaries
+
+---
+ examples/common/common.cpp         |  8 +++-
+ src/api/generation_program.cpp     |  2 -
+ src/api/options.cpp                |  2 -
+ src/dgl/bindings/registration.cpp  |  2 +
+ src/dgl/bindings/values.cpp        |  4 ++
+ src/dgl/models/dit.cpp             | 10 ++--
+ src/model/diffusion/model.hpp      |  4 ++
+ src/model/diffusion/moss_image.hpp | 74 ++++++++++++++++++++++++------
+ src/runtime/sample-cache.cpp       |  6 +++
+ 9 files changed, 90 insertions(+), 22 deletions(-)
+
+diff --git a/examples/common/common.cpp b/examples/common/common.cpp
+index dcfd69c..e2c0ddf 100644
+--- a/examples/common/common.cpp
++++ b/examples/common/common.cpp
+@@ -2432,7 +2432,13 @@ bool SDGenerationParams::initialize_cache_params() {
+                 } else if (key == "Fn" || key == "fn" || key == "Bn" || key == "bn") {
+                     if (std::stoi(val) < 0)
+                         throw std::out_of_range("block count must be nonnegative");
+-                    LOG_WARN("cache option '%s' is ignored: condition-level caching does not support front/back block counts", key.c_str());
++                    const int blocks = std::stoi(val);
++                    if (blocks < 0)
++                        return false;
++                    if (key == "Fn" || key == "fn")
++                        cache_params.Fn_compute_blocks = blocks;
++                    else
++                        cache_params.Bn_compute_blocks = blocks;
+                 } else if (key == "warmup") {
+                     if (cache_mode == "spectrum") {
+                         cache_params.spectrum_warmup_steps = std::stoi(val);
+diff --git a/src/api/generation_program.cpp b/src/api/generation_program.cpp
+index cd5cff7..2886cf5 100644
+--- a/src/api/generation_program.cpp
++++ b/src/api/generation_program.cpp
+@@ -111,8 +111,6 @@ namespace sd::api {
+             if (it.key().rfind("cache.", 0) != 0)
+                 continue;
+             const auto name = it.key().substr(6);
+-            if (name == "fn_compute_blocks" || name == "bn_compute_blocks")
+-                continue;
+             fields[name] = it.value();
+         }
+         const auto args = arguments(fields);
+diff --git a/src/api/options.cpp b/src/api/options.cpp
+index 74185d2..bea67a6 100644
+--- a/src/api/options.cpp
++++ b/src/api/options.cpp
+@@ -556,8 +556,6 @@ static sd_status_t store_value(sd_opt_t* params, const ParamSpec& spec, ParamVal
+     if (spec.valid && !spec.valid(value))
+         return sd::api::error(SD_STATUS_INVALID_ARGUMENT, spec.key, spec.invalid_reason);
+     params->values.insert_or_assign(spec.key, std::move(value));
+-    if (strcmp(spec.key, "cache.fn_compute_blocks") == 0 || strcmp(spec.key, "cache.bn_compute_blocks") == 0)
+-        LOG_WARN("parameter '%s' is ignored: condition-level caching does not support front/back block counts", spec.key);
+     return SD_STATUS_OK;
+ }
+ 
+diff --git a/src/dgl/bindings/registration.cpp b/src/dgl/bindings/registration.cpp
+index f586207..6956139 100644
+--- a/src/dgl/bindings/registration.cpp
++++ b/src/dgl/bindings/registration.cpp
+@@ -126,6 +126,8 @@ namespace sd::dgl {
+         cache_arg(optional("use_relative_threshold", Kind::Boolean));
+         cache_arg(optional("reset_error_on_compute", Kind::Boolean));
+         cache_arg(number("residual_diff_threshold", 0, 100000));
++        cache_arg(integer("fn_compute_blocks", 0, 100000));
++        cache_arg(integer("bn_compute_blocks", 0, 100000));
+         cache_arg(integer("max_warmup_steps", 0, 100000));
+         cache_arg(integer("max_cached_steps", INT32_MIN, INT32_MAX));
+         cache_arg(integer("max_continuous_cached_steps", INT32_MIN, INT32_MAX));
+diff --git a/src/dgl/bindings/values.cpp b/src/dgl/bindings/values.cpp
+index 542d235..a4828e1 100644
+--- a/src/dgl/bindings/values.cpp
++++ b/src/dgl/bindings/values.cpp
+@@ -51,6 +51,10 @@ namespace sd::dgl {
+                 params.reset_error_on_compute = value.get<bool>();
+             else if (key == "residual_diff_threshold")
+                 params.residual_diff_threshold = value.get<float>();
++            else if (key == "fn_compute_blocks")
++                params.Fn_compute_blocks = value.get<int>();
++            else if (key == "bn_compute_blocks")
++                params.Bn_compute_blocks = value.get<int>();
+             else if (key == "max_warmup_steps")
+                 params.max_warmup_steps = value.get<int>();
+             else if (key == "max_cached_steps")
+diff --git a/src/dgl/models/dit.cpp b/src/dgl/models/dit.cpp
+index 4787133..d33325c 100644
+--- a/src/dgl/models/dit.cpp
++++ b/src/dgl/models/dit.cpp
+@@ -377,7 +377,11 @@ namespace sd::dgl::models {
+         }
+         const auto& input = scaled.empty() ? x : scaled;
+         sd::Tensor<float> cached;
+-        if (step.cache && step.cache->before_condition(&condition, input, &cached)) {
++        const bool cache_middle = version() == VERSION_MOSS_IMAGE && step.cache &&
++                                  step.cache->runtime.cachedit_enabled() &&
++                                  step.cache->runtime.cachedit.config.Fn_compute_blocks > 0 &&
++                                  step.cache->runtime.cachedit.config.Bn_compute_blocks > 0;
++        if (!cache_middle && step.cache && step.cache->before_condition(&condition, input, &cached)) {
+             return {std::move(cached), scaling[0], scaling[1]};
+         }
+         auto timesteps      = sd::Tensor<float>::from_vector(std::move(times));
+@@ -406,7 +410,7 @@ namespace sd::dgl::models {
+             params.extra = UNetDiffusionExtra{-1, &unet_controls.residuals, unet_controls.strength,
+                                               nullptr, 1.f, step.attn2_processor, step.unet_block_processor};
+         } else if (sd_version_is_sd3(version()) || version() == VERSION_MOSS_IMAGE) {
+-            params.extra = SkipLayerDiffusionExtra{present(options.skip_layers)};
++            params.extra = SkipLayerDiffusionExtra{present(options.skip_layers), cache_middle ? step.cache : nullptr, &condition};
+         } else if (sd_version_is_flux(version()) || sd_version_is_flux2(version()) || sd_version_is_longcat(version()) || sd_version_is_sefi_image(version())) {
+             params.extra = FluxDiffusionExtra{&guidance, present(options.skip_layers), nullptr, 1.f, step.flux_image_processor};
+         } else if (version() == VERSION_FLUX3) {
+@@ -457,7 +461,7 @@ namespace sd::dgl::models {
+             throw std::runtime_error("diffusion output shape " + sd::tensor_shape_to_string(result.shape()) +
+                                      " does not match input " + sd::tensor_shape_to_string(shape));
+         }
+-        if (step.cache) {
++        if (step.cache && !cache_middle) {
+             step.cache->after_condition(&condition, input, result);
+         }
+         return {std::move(result), scaling[0], scaling[1]};
+diff --git a/src/model/diffusion/model.hpp b/src/model/diffusion/model.hpp
+index 79d22ed..67afd7c 100644
+--- a/src/model/diffusion/model.hpp
++++ b/src/model/diffusion/model.hpp
+@@ -31,8 +31,12 @@ struct UNetDiffusionExtra {
+     const UNetBlockProcessor* block_processor      = nullptr;
+ };
+ 
++namespace sd_sample { struct SampleStepCacheDispatcher; }
++
+ struct SkipLayerDiffusionExtra {
+     const std::vector<int>* skip_layers = nullptr;
++    sd_sample::SampleStepCacheDispatcher* middle_cache = nullptr;
++    const void* cache_condition = nullptr;
+ };
+ 
+ struct FluxImageBlockProcessor {
+diff --git a/src/model/diffusion/moss_image.hpp b/src/model/diffusion/moss_image.hpp
+index 213cf06..684f808 100644
+--- a/src/model/diffusion/moss_image.hpp
++++ b/src/model/diffusion/moss_image.hpp
+@@ -6,6 +6,7 @@
+ #include <stdexcept>
+ 
+ #include "core/pe_cache.h"
++#include "runtime/sample-cache.h"
+ 
+ #include "model/common/ggml_block.hpp"
+ #include "model/common/rope.hpp"
+@@ -178,24 +179,28 @@ namespace MOSSImage {
+             blocks["final_linear_video"] = std::make_shared<Linear>(config.dim, config.channels, false);
+         }
+ 
+-        ggml_tensor* forward(GGMLRunnerContext* ctx, ggml_tensor* image, ggml_tensor* time, ggml_tensor* text, ggml_tensor* pe, const std::vector<int>& skip, const std::vector<ggml_tensor*>& refs, ggml_tensor* modulation_rows) {
++        ggml_tensor* forward(GGMLRunnerContext* ctx, ggml_tensor* image, ggml_tensor* time, ggml_tensor* text, ggml_tensor* pe, const std::vector<int>& skip, const std::vector<ggml_tensor*>& refs, ggml_tensor* modulation_rows,
++                             ggml_tensor* hidden, int first, int last, bool final) {
+             auto c           = ctx->ggml_ctx;
+             auto linear      = [&](const char* name, ggml_tensor* h) { return std::dynamic_pointer_cast<Linear>(blocks[name])->forward(ctx, h); };
+             auto embed_image = [&](ggml_tensor* latent) {
+                 auto pixels = ggml_reshape_3d(c, latent, latent->ne[0] * latent->ne[1], latent->ne[2], latent->ne[3]);
+                 return linear("video_embedder", ggml_cont(c, ggml_transpose(c, pixels)));
+             };
+-            auto x                  = embed_image(image);
+-            const int64_t image_len = x->ne[1];
+-            text                    = linear("text_embedder.proj", text);
+-            auto text_pe            = ggml_ext_slice(ctx, pe, 3, image_len, image_len + text->ne[1], false);
+-            for (int i = 0; i < 2; ++i) {
+-                text = std::dynamic_pointer_cast<TextBlock>(blocks["text_embedder.blocks." + std::to_string(i)])->forward(ctx, text, text_pe);
+-            }
+-            x                       = ggml_concat(c, x, text, 1);
+-            const int64_t ref_start = x->ne[1];
+-            for (auto* ref : refs) {
+-                x = ggml_concat(c, x, embed_image(ref), 1);
++            auto x                  = hidden;
++            const int64_t image_len = image->ne[0] * image->ne[1];
++            const int64_t ref_start = image_len + text->ne[1];
++            if (!x) {
++                x = embed_image(image);
++                text                    = linear("text_embedder.proj", text);
++                auto text_pe            = ggml_ext_slice(ctx, pe, 3, image_len, image_len + text->ne[1], false);
++                for (int i = 0; i < 2; ++i) {
++                    text = std::dynamic_pointer_cast<TextBlock>(blocks["text_embedder.blocks." + std::to_string(i)])->forward(ctx, text, text_pe);
++                }
++                x                       = ggml_concat(c, x, text, 1);
++                for (auto* ref : refs) {
++                    x = ggml_concat(c, x, embed_image(ref), 1);
++                }
+             }
+ 
+             time       = linear("time_embedding.2", ggml_silu(c, linear("time_embedding.0", time)));
+@@ -210,12 +215,15 @@ namespace MOSSImage {
+                 }
+             }
+ 
+-            for (int64_t i = 0; i < config.depth; ++i) {
++            for (int64_t i = first; i < last; ++i) {
+                 if (std::find(skip.begin(), skip.end(), i) == skip.end()) {
+                     x = std::dynamic_pointer_cast<Block>(blocks["layers." + std::to_string(i)])->forward(ctx, x, pe, parts, ref_start);
+                     sd::ggml_graph_cut::mark_graph_cut(x, "moss_image.layers." + std::to_string(i), "x");
+                 }
+             }
++            if (!final) {
++                return ggml_cont(c, ggml_cast(c, x, GGML_TYPE_F32));
++            }
+             x          = ggml_ext_slice(ctx, x, 1, 0, image_len, false);
+             x          = std::dynamic_pointer_cast<RMSNorm>(blocks["final_norm_video"])->forward(ctx, x);
+             auto shift = ggml_ext_slice(ctx, head, 0, 0, config.dim, false);
+@@ -259,6 +267,9 @@ namespace MOSSImage {
+                 }
+             }
+             sd::Tensor<int32_t> modulation_rows;
++            int first = 0, last = int(config.depth);
++            bool final = true;
++            const sd::Tensor<float>* hidden = nullptr;
+             auto graph = [&]() {
+                 auto gf   = new_graph_custom(65536);
+                 auto x    = make_input(*inputs.x);
+@@ -323,9 +334,44 @@ namespace MOSSImage {
+                 auto time = ggml_new_tensor_2d(compute_ctx, GGML_TYPE_F32, config.freq_dim, time_count);
+                 set_backend_tensor_data(time, time_data.data());
+                 auto ctx = get_context(gf);
+-                ggml_build_forward_expand(gf, model.forward(&ctx, x, time, text, pe, skip, refs, rows));
++                auto state = hidden ? make_input(*hidden) : nullptr;
++                if (state && ggml_n_dims(state) == 2)
++                    state = ggml_reshape_3d(compute_ctx, state, state->ne[0], state->ne[1], 1);
++                ggml_build_forward_expand(gf, model.forward(&ctx, x, time, text, pe, skip, refs, rows, state, first, last, final));
+                 return gf;
+             };
++            auto* cache = extra ? extra->middle_cache : nullptr;
++            sd::Tensor<float> middle;
++            if (cache) {
++                const auto& cfg = cache->runtime.cachedit.config;
++                if (cfg.Fn_compute_blocks >= config.depth - cfg.Bn_compute_blocks)
++                    throw std::runtime_error("MOSS cache needs at least one middle block");
++                // The cache belongs to this request and condition. Always run
++                // the front layers, compare their activations, and run the
++                // final Bn layers on the predicted or newly evaluated middle.
++                final = false;
++                last = cfg.Fn_compute_blocks;
++                auto front = GGMLRunner::compute(graph, n_threads, false);
++                if (!front || front->empty())
++                    return {};
++                first = last;
++                last = int(config.depth) - cfg.Bn_compute_blocks;
++                const bool hit = cache->before_condition(extra->cache_condition, *front, &middle);
++                if (!hit) {
++                    hidden = &*front;
++                    auto computed = GGMLRunner::compute(graph, n_threads, false);
++                    if (!computed || computed->empty())
++                        return {};
++                    middle = std::move(*computed);
++                    cache->after_condition(extra->cache_condition, *front, middle);
++                }
++                LOG_DEBUG("MOSS Cache-DiT step=%d front=%d middle=%s back=%d", cache->step_index, first,
++                          hit ? "reuse" : "compute", cfg.Bn_compute_blocks);
++                hidden = &middle;
++                first = last;
++                last = int(config.depth);
++                final = true;
++            }
+             return restore_trailing_singleton_dims(GGMLRunner::compute(graph, n_threads, false), inputs.x->dim());
+         }
+     };
+diff --git a/src/runtime/sample-cache.cpp b/src/runtime/sample-cache.cpp
+index f4998b2..686a9cb 100644
+--- a/src/runtime/sample-cache.cpp
++++ b/src/runtime/sample-cache.cpp
+@@ -115,6 +115,12 @@ namespace sd_sample {
+         DBCacheConfig dbcfg;
+         dbcfg.enabled                     = (cache_params.mode == SD_CACHE_DBCACHE || cache_params.mode == SD_CACHE_CACHE_DIT);
+         dbcfg.residual_diff_threshold     = cache_params.residual_diff_threshold;
++        // A positive front and back split is implemented by the MOSS runner.
++        if (version == VERSION_MOSS_IMAGE) {
++            dbcfg.Fn_compute_blocks = cache_params.Fn_compute_blocks;
++            dbcfg.Bn_compute_blocks = cache_params.Bn_compute_blocks;
++            LOG_INFO("MOSS Cache-DiT front=%d back=%d", dbcfg.Fn_compute_blocks, dbcfg.Bn_compute_blocks);
++        }
+         dbcfg.max_warmup_steps            = cache_params.max_warmup_steps;
+         dbcfg.max_cached_steps            = cache_params.max_cached_steps;
+         dbcfg.max_continuous_cached_steps = cache_params.max_continuous_cached_steps;

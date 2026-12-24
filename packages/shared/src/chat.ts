@@ -684,6 +684,9 @@ export const DEFAULT_VOICE_CHAT_PARAMS: VoiceChatParams = {
 
 /** An image-generation chat's settings, kept per chat. */
 export interface ImageChatParams {
+  /** MOSS desktop pipeline only. */
+  enable_hr?: boolean;
+  upscale4x?: boolean;
   /** An engine library model with `modality: 'image'`. */
   modelId?: string;
   width: number;

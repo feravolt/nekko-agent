@@ -465,8 +465,7 @@ impl Server {
         let clock = std::time::Instant::now();
         let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
         let status = res.status();
-        let result: Value = res.json().await.map_err(|e| e.to_string())?;
-        let ms = clock.elapsed().as_secs_f64() * 1000.0;
+        let mut result: Value = res.json().await.map_err(|e| e.to_string())?;
         if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
             return Err(result
                 .get("error")
@@ -475,6 +474,10 @@ impl Server {
                 .map(nekko_js::display)
                 .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
         }
+        if launch::is_moss_qizhen(&id) {
+            crate::moss::finish(&mut result, request["upscale4x"] == true).await?;
+        }
+        let ms = clock.elapsed().as_secs_f64() * 1000.0;
         // An edit reads its pictures first and takes longer: only a picture from words is timed.
         if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
             self.timed(&model, ms).await;
@@ -516,7 +519,9 @@ impl Server {
                     let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                     let status =
                         acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
-                    let (capabilities, defaults) = if status.is_null() {
+                    let (capabilities, defaults) = if launch::is_moss_qizhen(&id) {
+                        (json!(["create"]), json!({"width":736,"height":1104,"steps":8,"cfgScale":1}))
+                    } else if status.is_null() {
                         (json!(["create"]), json!({}))
                     } else if status["ready"] == true {
                         (status["capabilities"].clone(), status["defaults"].clone())

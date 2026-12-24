@@ -79,6 +79,7 @@ mod media_tools;
 mod messaging;
 mod model_feed;
 mod model_server;
+mod moss;
 mod model_tunnel;
 mod native;
 mod nekko_app_offers;

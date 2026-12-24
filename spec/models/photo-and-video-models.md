@@ -5,6 +5,14 @@ area: models
 
 # Photo and Video models: guided from the chat to a model that works
 
+## FeraVolt Windows desktop, local MOSS preset
+
+Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers the exact Qizhen V4 8-step Q8_0 ACTCAL model if installed. Respect existing chat choices. Keep the 736 × 1104 target with HR on or off. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
+
+The [preset](../../docs/feravolt.md#фото-с-moss) runs SD, selects up to two eligible YuNet detections by confidence, blends GPEN faces subject to an SFace check, runs GaterV3 once, then optionally ClearReality 4×. Never run a separate denoiser or a second face pass. The reply records the final size. Processing is local, uses fixed model paths and never downloads missing weights. Do not persist face crops or embeddings. Only the finished PNG and processing metadata including similarity scores go back to the chat. The existing chat storage and sync settings still apply.
+
+## Upstream plan
+
 `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
 
 **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.

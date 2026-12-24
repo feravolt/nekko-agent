@@ -2,9 +2,18 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ImageModeControls, PHOTO_SHAPES } from './ImageModeControls.js';
-import type { Session } from '@nekko-agent/shared';
+import { DEFAULT_IMAGE_CHAT_PARAMS, type Session } from '@nekko-agent/shared';
+import { MOSS_ID, selectPictureModel } from './mossProfile.js';
 
 describe('simple photo controls', () => {
+  it('keeps the MOSS grid, HR and opt-in 4x local to this model', () => {
+    const params = selectPictureModel(DEFAULT_IMAGE_CHAT_PARAMS, MOSS_ID, { steps: 28, cfgScale: 4.5 });
+    expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: false });
+    const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: { ...params, upscale4x: true } } as Session} onChange={() => {}} busy={false} />);
+    expect(html).toContain('data-moss-options');
+    expect(html).toContain('2944 × 4416');
+    expect(selectPictureModel(params, 'another')).toEqual({ ...DEFAULT_IMAGE_CHAT_PARAMS, modelId: 'another' });
+  });
   it('holds the model as the panel\'s first row, then the shape, with no chip of its own', () => {
     const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: {} } as Session} onChange={() => {}} busy={false} />);
     expect(html).toContain('data-configurations-panel="photo"');

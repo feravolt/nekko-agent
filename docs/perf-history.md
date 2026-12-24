@@ -55,6 +55,12 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1015 · MOSS Cache-DiT block boundaries (2026-12-24)
+
+On Windows x64 with a Haswell CPU and RX 6700 XT, the SD execution log reported 37.70 s with upstream condition caching and 38.88 s with the MOSS split. One run per build, while compiling in the background. This measures the DGL execution only. There is no demonstrated speedup.
+
+Both runs used stable-diffusion.cpp d38b39e93, MOSS-Qizhen V4 ACTCAL Q8_0, seed 5421, a two-person portrait, 8 Euler steps, simple schedule, CFG 1, 560 × 832 refined to 736 × 1104 at 0.38. The upstream binding discarded Fn and Bn. The new binding runs 16 front and 2 back blocks around the middle cache. No middle prediction qualified at threshold 0.08 on this frame. A separate high-threshold functional test exercised reuse.
+
 ### FeraVolt Windows 0.12.1014 · Atomic Engine host ThinLTO (2026-12-24)
 Area: local inference
 Result: inconclusive. Aggregate decode throughput moved from 56.718 to 57.025 tokens/s in the repeat after the native builds finished.

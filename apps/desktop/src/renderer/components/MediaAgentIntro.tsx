@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from './primitives/Modal.js';
+import { russian } from '../russian.js';
 import './MediaAgentIntro.css';
 
 export type MediaAgentKind = 'image' | 'video';
@@ -40,7 +41,16 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
 }
 
 export function MediaAgentIntro({ kind, onClose }: { kind: MediaAgentKind; onClose: () => void }) {
-  const copy = MEDIA_INTROS[kind];
+  const copy = russian && kind === 'image' ? {
+    name: 'Фото', title: 'Изображения по описанию', subtitle: 'Начните с идеи или фотографии.',
+    benefits: [
+      ['Опишите сцену', 'Укажите, кто в кадре, где происходит действие и как падает свет.'],
+      ['Выберите формат', 'Для обоев телефона подойдёт вертикальный кадр, а для обложки видео — горизонтальный.'],
+      ['Настройте обработку', 'Для MOSS доступны детализация HR и увеличение в четыре раза.'],
+    ],
+    cta: 'Создать изображение',
+    limit: 'Локальная модель работает на этом компьютере. Для редактирования выберите модель с поддержкой фото.',
+  } : MEDIA_INTROS[kind];
   return <Modal title={`Welcome to ${copy.name}`} onClose={onClose} className="media-intro" overlayClassName="media-intro-overlay">
     <button className="media-intro-close" aria-label={`Close ${copy.name} introduction`} onClick={onClose}>×</button>
     <div className="media-intro-visual"><MediaArtwork kind={kind} /><p className="media-eyebrow">NEKKO / {copy.name.toUpperCase()}</p><h2>{copy.title}</h2><p className="media-subtitle">{copy.subtitle}</p></div>
@@ -61,7 +71,10 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
     setOpen(false);
   };
   return <>
-    <div className="media-agent-label"><strong>{MEDIA_INTROS[kind].name}</strong><button type="button" onClick={() => setOpen(true)}>About {MEDIA_INTROS[kind].name}</button></div>
+    <div className="media-agent-label">
+      <strong>{russian && kind === 'image' ? 'Фото' : MEDIA_INTROS[kind].name}</strong>
+      <button type="button" onClick={() => setOpen(true)}>{russian && kind === 'image' ? 'Как это работает' : `About ${MEDIA_INTROS[kind].name}`}</button>
+    </div>
     {open && <MediaAgentIntro kind={kind} onClose={close} />}
   </>;
 }

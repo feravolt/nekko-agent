@@ -669,7 +669,17 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
     if prompt.is_empty() {
         return Err("Describe the picture first (prompt).".into());
     }
-    let (width, height) = size(r.input, r.session)?;
+    let moss = model["source"] != "cloud" && model["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen);
+    let own = &r.session["imageParams"];
+    let (width, height) = if moss
+        && (r.input["size"].as_str().is_some_and(|s| s.trim() == "736x1104")
+            || r.input["size"].as_str().is_none_or(|s| s.trim().is_empty())
+                && (own["modelId"] != model["id"] || own["width"] == 736 || own["width"].is_null()))
+    {
+        (736, 1104)
+    } else {
+        size(r.input, r.session)?
+    };
     let count = if edit { 1 } else { r.input.get("count").and_then(Value::as_f64).map_or(1, |n| n as u64) };
     if !(1..=MAX_COUNT).contains(&count) {
         return Err(format!("count is 1 to {MAX_COUNT}."));
@@ -706,6 +716,13 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
         "cfgScale": pick("cfgScale", 4.5),
         "seed": -1,
     });
+    if moss && let Some(params) = params {
+        for key in ["enable_hr", "upscale4x"] {
+            if let Some(v) = params[key].as_bool() {
+                request[key] = json!(v);
+            }
+        }
+    }
     if !refs.is_empty() {
         request["refImages"] = json!(refs);
     }

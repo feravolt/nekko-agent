@@ -992,8 +992,29 @@ pub const MAX_REF_IMAGES: usize = 4;
 const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
 const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or WebP image, 20 MB in all.";
 
+pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
+
+pub fn is_moss_qizhen(id: &str) -> bool {
+    id.eq_ignore_ascii_case(MOSS_QIZHEN)
+}
+
 pub fn image_generation_body(request: &Value) -> Result<String, String> {
+    let moss = request.get("modelId").and_then(Value::as_str).is_some_and(is_moss_qizhen);
+    let mut profiled;
+    let request = if moss {
+        profiled = request.clone();
+        let obj = profiled.as_object_mut().ok_or("Invalid MOSS request")?;
+        for (k, value) in [("width", 736), ("height", 1104), ("steps", 8), ("cfgScale", 1)] {
+            obj.entry(k).or_insert(json!(value));
+        }
+        &profiled
+    } else {
+        request
+    };
     let problem = || {
+        if moss {
+            return "Для MOSS нужны размеры от 256 до 2048 с шагом 16, от 1 до 100 шагов и CFG от 0 до 30.".into();
+        }
         "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
     };
     // A destructuring default applies to `undefined` only.
@@ -1003,7 +1024,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
     let prompt = request.get("prompt").and_then(Value::as_str);
     let dims_ok = ["width", "height"].iter().all(|k| {
         request.get(*k).is_some_and(|v| {
-            int(v) && (256.0..=2048.0).contains(&v.as_f64().unwrap()) && v.as_f64().unwrap() % 64.0 == 0.0
+            int(v)
+                && (256.0..=2048.0).contains(&v.as_f64().unwrap())
+                && v.as_f64().unwrap() % (if moss { 16.0 } else { 64.0 }) == 0.0
         })
     });
     let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
@@ -1030,6 +1053,34 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
     }
     let mut native =
         json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
+    let mut size = format!("{}x{}", text(request.get("width")), text(request.get("height")));
+    if moss {
+        if prompt.unwrap_or_default().contains("<sd_cpp_extra_args>") {
+            return Err("Тег настроек SD зарезервирован для профиля MOSS.".into());
+        }
+        let sample = &mut native["sample_params"];
+        sample["sample_method"] = json!("euler");
+        sample["scheduler"] = json!("simple");
+        sample["eta"] = json!(0);
+        sample["flow_shift"] = json!(5);
+        native["clip_skip"] = json!(-1);
+        native["cache_mode"] = json!("cache-dit");
+        native["cache_option"] = json!("threshold=0.08,warmup=4,Fn=16,Bn=2");
+        if request["enable_hr"] != false {
+            // The requested size is the final SD frame, before the optional 4x pass.
+            let base = |key: &str| {
+                let pixels = request[key].as_f64().unwrap_or_default() as u32;
+                (pixels * 3).div_ceil(64).max(16) * 16
+            };
+            size = format!("{}x{}", base("width"), base("height"));
+            native["hires"] = json!({
+                "enabled": true, "upscaler": "latent", "denoising_strength": 0.38,
+                "target_width": request["width"], "target_height": request["height"]
+            });
+        } else {
+            native["hires"] = json!({"enabled": false});
+        }
+    }
     if !refs.is_empty() {
         native["ref_images"] = Value::Array(refs);
     }
@@ -1040,7 +1091,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
     }
     let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
     body.insert("prompt".into(), json!(prompt));
-    body.insert("size".into(), json!(format!("{}x{}", text(request.get("width")), text(request.get("height")))));
+    body.insert("size".into(), json!(size));
     body.insert("n".into(), json!(1));
     body.insert("output_format".into(), json!("png"));
     Ok(nekko_js::stringify(&Value::Object(body)))
