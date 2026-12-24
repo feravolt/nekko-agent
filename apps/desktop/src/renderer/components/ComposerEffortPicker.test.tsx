@@ -3,6 +3,9 @@ import '../tests/browserGlobals.js';
 import { liveStore } from '../tests/liveStore.js';
 import { chatSession, composerBox, renderChatPane, withProvider } from '../tests/renderChatPane.js';
 
+// These assertions describe the English composer even on a Russian desktop.
+vi.mock('../russian.js', async (original) => ({ ...(await original<object>()), russian: false }));
+
 // `expert` stands for every piece turned on in What shows; off is the defaults.
 const mode = vi.hoisted(() => ({ expert: false }));
 vi.mock('../store.js', (original) => liveStore(original as never));

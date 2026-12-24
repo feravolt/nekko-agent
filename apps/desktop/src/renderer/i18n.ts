@@ -396,7 +396,7 @@ const ru: Dict = {
   'nav.workflows': "Автоматизация",
   'nav.models': "Модели",
   'nav.modelserver': "Сервер моделей",
-  'nav.connectors': "Коннекторы",
+  'nav.connectors': "Подключения",
   'nav.plugins': "Плагины",
   'nav.git': "Git",
   'nav.memory': "Память",

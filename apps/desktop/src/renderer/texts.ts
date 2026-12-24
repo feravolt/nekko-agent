@@ -39,9 +39,37 @@ export async function loadTexts(lang: Language): Promise<void> {
   } catch { /* English stays. */ }
 }
 
+// The main catalog stores the many form. English plural keys also cover e.g. 21 and 22.
+const russianCounts: Record<string, [string, string]> = {
+  'Added {n} days ago': ['Добавлено {n} день назад', 'Добавлено {n} дня назад'],
+  'Added {n} weeks ago': ['Добавлено {n} неделю назад', 'Добавлено {n} недели назад'],
+  '{n} connectors': ['{n} подключение', '{n} подключения'],
+  '{n} days ago': ['{n} день назад', '{n} дня назад'],
+  '{n} images': ['{n} изображение', '{n} изображения'],
+  '{n} installs': ['{n} установка', '{n} установки'],
+  '{n} languages': ['{n} язык', '{n} языка'],
+  '{n} layouts': ['{n} раскладка', '{n} раскладки'],
+  '{n} new plugins': ['{n} новый плагин', '{n} новых плагина'],
+  '{n} plugins': ['{n} плагин', '{n} плагина'],
+  '{n} skills': ['{n} навык', '{n} навыка'],
+  '{n} skills from the Marketplace, in Skills': ['{n} навык из каталога в разделе «Навыки»', '{n} навыка из каталога в разделе «Навыки»'],
+  '{n} themes': ['{n} тема', '{n} темы'],
+  '{n} updates': ['{n} обновление', '{n} обновления'],
+  'Continuing sends approximately {n} input context tokens.': ['При продолжении будет отправлено примерно {n} токен контекста.', 'При продолжении будет отправлено примерно {n} токена контекста.'],
+  'Retry sends your message again, approximately {n} input context tokens.': ['При повторной отправке сообщения будет передано примерно {n} токен контекста.', 'При повторной отправке сообщения будет передано примерно {n} токена контекста.'],
+  'Retrying sends approximately {n} input context tokens.': ['При повторе будет отправлено примерно {n} токен контекста.', 'При повторе будет отправлено примерно {n} токена контекста.'],
+  'This chat is getting long. Starting fresh saves about {n} tokens.': ['Чат стал длинным. В новом чате можно сэкономить примерно {n} токен.', 'Чат стал длинным. В новом чате можно сэкономить примерно {n} токена.'],
+};
+const plural = new Intl.PluralRules('ru');
+
 /** One text in `lang`. */
 export function textIn(lang: Language, english: string, vars?: Vars): string {
-  const text = loaded.get(lang)?.[english] ?? english.replace(/\|[^|]*$/, '');
+  let text = loaded.get(lang)?.[english] ?? english.replace(/\|[^|]*$/, '');
+  if (lang === 'ru' && loaded.has(lang) && vars?.n != null && Object.hasOwn(russianCounts, english)) {
+    const count = Number(String(vars.n).replace(/[\s,]/g, ''));
+    const form = plural.select(count);
+    if (form === 'one' || form === 'few') text = russianCounts[english]![form === 'one' ? 0 : 1];
+  }
   return vars ? text.replace(/\{(\w+)\}/g, (blank, name: string) => (Object.hasOwn(vars, name) ? String(vars[name]) : blank)) : text;
 }
 

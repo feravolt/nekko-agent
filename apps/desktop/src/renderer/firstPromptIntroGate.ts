@@ -1,3 +1,4 @@
+import { russian } from './russian.js';
 import type { AppSettings, SessionSummary } from '@nekko-agent/shared';
 
 /*
@@ -45,7 +46,14 @@ export function shouldShowFirstPromptIntro(gate: Gate): boolean {
 export type StarterSet = 'code' | 'design' | 'write' | 'plan' | 'learn' | 'explore';
 
 /** Three prompts per set, typed into the box as they are. */
-export const STARTERS: Record<StarterSet, readonly [string, string, string]> = {
+export const STARTERS: Record<StarterSet, readonly [string, string, string]> = russian ? {
+  code: ['Исправь ошибку в тесте входа', 'Объясни, как устроен этот репозиторий', 'Проверь мой последний запрос на слияние'],
+  design: ['Сделай страницу по этому эскизу', 'Создай набор значков', 'Оцени мою посадочную страницу'],
+  write: ['Кратко перескажи этот PDF', 'Составь план статьи для блога', 'Подбери источники по теме'],
+  plan: ['Распланируй мою неделю', 'Оформи мои заметки как документ', 'Составь таблицу бюджета'],
+  learn: ['Объясни рекурсию простыми словами', 'Проверь мои знания по конспекту', 'Составь план занятий'],
+  explore: ['Что ты умеешь делать на моём компьютере?', 'Наведи порядок в папке «Загрузки»', 'Распланируй мою неделю'],
+} : {
   code: ['Fix the failing login test', 'Explain this repo to me', 'Review my last pull request'],
   design: ['Turn this sketch into a page', 'Make an icon set', 'Critique my landing page'],
   write: ['Summarize this PDF', 'Outline a blog post', 'Find sources on a topic'],
@@ -87,5 +95,6 @@ export function usesOf(settings: object | null | undefined): string[] | undefine
 /** The greeting on the first chat: by name when setup gave one. */
 export function firstChatGreeting(userName?: string | null): string {
   const name = userName?.trim();
+  if (russian) return name ? `Над чем поработаем, ${name}?` : 'Над чем поработаем?';
   return name ? `What should we work on, ${name}?` : 'What should we work on?';
 }

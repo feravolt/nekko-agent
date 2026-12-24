@@ -46,6 +46,18 @@ describe('the app\'s words in other languages (#3464)', () => {
       expect(tx('No such text here')).toBe('No such text here');
     });
 
+    it('inflects Russian counts without touching user text or switching other locales', async () => {
+      await loadTexts('ru');
+      state.settings.language = 'ru';
+      for (const [n, word] of [[2, 'плагина'], [11, 'плагинов'], [14, 'плагинов'], [21, 'плагин'], [24, 'плагина'], [100, 'плагинов']] as const) {
+        expect(tx('{n} plugins', { n })).toBe(`${n} ${word}`);
+      }
+      expect(tx('Added {n} days ago', { n: 22 })).toBe('Добавлено 22 дня назад');
+      expect(tx('{name} on', { name: 'Open $&' })).toBe('Включить Open $&');
+      state.settings.language = 'en';
+      expect(tx('{n} plugins', { n: 24 })).toBe('24 plugins');
+    });
+
     it('fills the blanks, leaves unknown ones, and drops the note after a bar', () => {
       expect(tx('Added {n} days ago', { n: 3 })).toBe('Added 3 days ago');
       expect(tx('{a} and {b}', { a: '$&' })).toBe('$& and {b}');

@@ -1,4 +1,5 @@
 import React from 'react';
+import { russian } from '../russian.js';
 import { createPortal } from 'react-dom';
 import type { ContextBundle, ContextItem, EffortLevel, ModelInfo, Session } from '@nekko-agent/shared';
 import { chatEffort, effectiveEffort, modelEffortLevels } from '@nekko-agent/shared';
@@ -100,7 +101,9 @@ export function ContextGauge({
       <span
         className="context-bar flex h-6 cursor-default flex-col items-stretch justify-center gap-1 rounded-md px-2 tabular-nums outline-hidden focus-visible:ring-2 focus-visible:ring-(--ring)"
         tabIndex={0}
-        aria-label={`Context window: ${num(used)}${windowTokens ? ` of ${num(windowTokens)}` : ''} tokens in use`}
+        aria-label={russian
+          ? `Контекст. Использовано токенов — ${num(used)}${windowTokens ? ` из ${num(windowTokens)}` : ''}`
+          : `Context window: ${num(used)}${windowTokens ? ` of ${num(windowTokens)}` : ''} tokens in use`}
         data-context-meter
       >
         <span className="leading-none text-ink-soft" style={pct >= 60 ? { color: fillTone(pct) } : undefined}>
@@ -161,7 +164,14 @@ export function ContextGauge({
   );
 }
 
-export const EFFORT_LABEL: Record<EffortLevel, string> = {
+export const EFFORT_LABEL: Record<EffortLevel, string> = russian ? {
+  low: 'Низкая',
+  medium: 'Средняя',
+  normal: 'Обычная',
+  high: 'Высокая',
+  xhigh: 'Очень высокая',
+  max: 'Максимальная',
+} : {
   low: 'Low',
   medium: 'Medium',
   normal: 'Normal',
@@ -177,7 +187,9 @@ export function effortRungs(saved: EffortLevel, modelId: string | undefined, met
   const options = modelEffortLevels(modelId, metadata);
   const effective = effectiveEffort(saved, modelId, metadata);
   const index = options.indexOf(effective);
-  return { options, index, shown: !options.length ? 'Unavailable' : index < 0 ? 'Provider default' : effortLabel(effective) };
+  const unavailable = russian ? 'Недоступно' : 'Unavailable';
+  const providerDefault = russian ? 'По умолчанию у провайдера' : 'Provider default';
+  return { options, index, shown: !options.length ? unavailable : index < 0 ? providerDefault : effortLabel(effective) };
 }
 
 type EffortProps = {

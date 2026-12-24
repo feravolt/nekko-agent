@@ -27,7 +27,7 @@ function visible(parent, field, path, text, main) {
   if (parent.type === 'CallExpression' || parent.type === 'NewExpression') {
     return field === 'arguments' && calls.has(parent.callee.name ?? parent.callee.property?.name);
   }
-  if (parent.type === 'VariableDeclarator' && /^(title|description|label|hint|placeholder|tooltip|subtitle|caption)$/i.test(parent.id?.name)) return true;
+  if (parent.type === 'VariableDeclarator' && /^(title|description|label|hint|detail|placeholder|tooltip|subtitle|caption)$/i.test(parent.id?.name)) return true;
   return false;
 }
 
@@ -73,6 +73,14 @@ export function russianCopy(root, main = false) {
   const base = resolve(root, 'src').replaceAll('\\', '/') + '/';
   const file = base + layer + '/ru.json';
   const catalog = JSON.parse(readFileSync(file, 'utf8'));
+  if (!main) {
+    // Reuse reviewed static copy on older screens. Named blanks and context keys
+    // belong to tx(), never to the positional template transformer.
+    const current = JSON.parse(readFileSync(base + 'renderer/locales/ru.json', 'utf8'));
+    for (const [key, value] of Object.entries(current)) {
+      if (!/[{|]/.test(key)) catalog[key] = value;
+    }
+  }
   return {
     name: 'nekko-russian-' + layer, enforce: 'post',
     transform(code, id) {

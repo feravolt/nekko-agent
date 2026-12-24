@@ -1,7 +1,19 @@
 import React from 'react';
+import { russian } from '../russian.js';
 import { GreetingNekko } from './GreetingNekko.js';
 
-export const GREETING_QUESTIONS = [
+export const GREETING_QUESTIONS = russian ? [
+  'Над чем поработаем?', 'Что Вы хотите создать?', 'В чём разберёмся вместе?',
+  'О чём Вы сейчас думаете?', 'На что взглянем свежим взглядом?', 'Что Вам интересно изучить?',
+  'Что можно упростить?', 'Какую идею воплотим?', 'С чего начнём?',
+  'С чем Вам помочь?', 'Что дальше?', 'Пора за дело.',
+  'Здравствуйте! Какие планы?', 'Давайте сделаем что-нибудь полезное.', 'Можем начинать.',
+  'Есть идея?', 'Попробуем что-нибудь новое?', 'Что придумаем сегодня?',
+  'Начнём с малого?', 'Приступим?', 'Поделитесь своей идеей.',
+  'В чём нужно разобраться?', 'С чего начнём воплощать идею?', 'Начнём с чистого листа?',
+  'Что сегодня хочется узнать?', 'Проверим Вашу гипотезу?', 'Давайте разберёмся вместе.',
+  'Что у Вас в планах?', 'С возвращением! Продолжим?', 'Чем могу помочь?',
+] as const : [
   'What should we work on?',
   'What would you like to make?',
   'What can we figure out together?',
@@ -35,7 +47,11 @@ export const GREETING_QUESTIONS = [
 ] as const;
 
 /** A new Photo chat's greetings: about the picture, never about tasks. */
-export const PHOTO_GREETINGS = [
+export const PHOTO_GREETINGS = russian ? [
+  'Что нарисуем?', 'Что Вы хотели бы увидеть?', 'Как Вы представляете себе эту картину?',
+  'Давайте создадим изображение.', 'Опишите будущую картину.', 'Что изобразим?',
+  'Что придумаем сегодня?', 'Опишите идею, и мы её нарисуем.',
+] as const : [
   'What should we draw?',
   'What would you like to see?',
   'What picture is in your head?',
@@ -57,9 +73,9 @@ export function greetingForChat(sessionId: string, createdAt?: number, kind: 'ag
   if (kind === 'photo') return pick(sessionId, PHOTO_GREETINGS);
   const hour = createdAt === undefined ? -1 : new Date(createdAt).getHours();
   const phrases: readonly string[] = hour >= 4 && hour < 10
-    ? [...GREETING_QUESTIONS, 'Morning, early bird.', 'Good morning. What’s first?']
+    ? [...GREETING_QUESTIONS, russian ? 'Доброе утро!' : 'Morning, early bird.', russian ? 'С чего начнём утро?' : 'Good morning. What’s first?']
     : hour >= 21 || (hour >= 0 && hour < 4)
-      ? [...GREETING_QUESTIONS, 'Hey there, night owl.', 'A quiet night for a bright idea.']
+      ? [...GREETING_QUESTIONS, russian ? 'Тоже не спите?' : 'Hey there, night owl.', russian ? 'Есть идея для ночного проекта?' : 'A quiet night for a bright idea.']
       : GREETING_QUESTIONS;
   return pick(sessionId, phrases);
 }
