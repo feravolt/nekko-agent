@@ -180,7 +180,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
 
 /// Tools that come and go with this computer's state (a decision model or a
 /// picture model loaded), the same for every chat at that moment.
-const MACHINE_TOOLS: &[&str] = &["decide", "generate_image", "edit_image", "media_models"];
+const MACHINE_TOOLS: &[&str] = &["decide", "generate_image", "edit_image", "enhance_image", "media_models"];
 
 /// How likely a tool is to differ between two chats' requests: 0 never (the
 /// built-in tools and the chat tools every chat gets), 1 with the MCP servers

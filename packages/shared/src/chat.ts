@@ -700,6 +700,8 @@ export interface ImageChatParams {
 export const DEFAULT_IMAGE_CHAT_PARAMS: ImageChatParams = { width: 1024, height: 1024, steps: 28, cfgScale: 4.5, seed: -1 };
 
 export interface GeneratedImageMeta {
+  /** Local face restoration summary, without embeddings or crops. */
+  moss?: { enhanced?: boolean; upscale4x: boolean; selected: number; accepted: number };
   modelId: string;
   width: number;
   height: number;
@@ -714,6 +716,8 @@ export interface GeneratedImageMeta {
 }
 
 export interface ImageTurnOptions {
+  /** Desktop only. Keep this conversation's text model, chat type and presets. */
+  localAction?: 'generate' | 'enhance';
   sessionId: string;
   prompt: string;
   params: ImageChatParams & { modelId: string };

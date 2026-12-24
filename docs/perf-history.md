@@ -55,6 +55,16 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1016 · Swift CPU image encoding (2026-12-24)
+
+Windows x64, Haswell, Atomic Engine 8c8cc0af7, Qwen4 Q8_0 projector on CPU, 300-token cap. Six launches with 8, 14, 14, 8, 14 and 8 threads. Each process encoded one warm-up image and then alternated a screenshot and a generated photograph for four timed calls. A release build was running in the background.
+
+| Metric | 8 threads | 14 threads |
+| --- | ---: | ---: |
+| Median warm encode, 12 samples each | 2405.85 ms | 2351.15 ms |
+
+Both images produced the same respective SHA-256 prefixes across the trials. The Windows preset uses 14 threads and keeps the projector available while Swift is loaded. The samples measure only encoding. They exclude projector startup and language generation. The effect on total chat latency remains unmeasured.
+
 ### FeraVolt Windows 0.12.1015 · MOSS Cache-DiT block boundaries (2026-12-24)
 
 On Windows x64 with a Haswell CPU and RX 6700 XT, the SD execution log reported 37.70 s with upstream condition caching and 38.88 s with the MOSS split. One run per build, while compiling in the background. This measures the DGL execution only. There is no demonstrated speedup.

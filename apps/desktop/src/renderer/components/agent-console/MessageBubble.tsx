@@ -541,7 +541,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu, 
           Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
         </button>
       ))}
-      {g && (
+      {g?.moss ? (
+        <p className="text-2xs text-ink-faint" data-moss-result>
+          {g.moss.enhanced ? 'GaterV3' : 'MOSS-Qizhen V4 · GaterV3'}{g.moss.upscale4x ? ' · ClearReality 4×' : ''} · {g.width}×{g.height} · {(g.ms / 1000).toFixed(1)} s
+        </p>
+      ) : g && (
         <p className="text-2xs text-ink-faint">
           {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
         </p>

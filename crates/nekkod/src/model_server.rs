@@ -374,6 +374,16 @@ impl Server {
         result
     }
 
+    /// Local restoration takes the same queue as SD, without invoking a sampler.
+    pub async fn enhance_image(&self, photo: &str, upscale: bool) -> Result<Value, String> {
+        let _turn = self.media.lock().await;
+        let (_, data) = photo.split_once(',').ok_or("Нет данных изображения")?;
+        let mut result = json!({"data":[{"b64_json":data}]});
+        crate::moss::finish(&mut result, upscale).await?;
+        result["moss"]["enhanced"] = json!(true);
+        Ok(result)
+    }
+
     /// Loading is the moment a user expects the engine up, so it starts it (`load`).
     pub async fn load(&self, id: &str, params: Value) -> Value {
         if !self.model.is_running() {
@@ -756,7 +766,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
 impl SwapBack {
     async fn finish(mut self) {
         self.armed = false;
-        if displaced(&self.before, &self.id, &self.model.loaded_ids()) {
+        // Keep a successful MOSS session warm for the next picture. Atomic
+        // releases it at the next text load, or the ordinary idle timer does.
+        if !launch::is_moss_qizhen(&self.id) && displaced(&self.before, &self.id, &self.model.loaded_ids()) {
             self.model.unload(&self.id).await;
         }
     }

@@ -4,6 +4,30 @@ use serde_json::Value;
 use std::process::Stdio;
 use tokio::io::AsyncWriteExt;
 
+/// Use only images already in this chat. Never read a model-supplied path or URL.
+pub fn photo<'a>(session: &'a Value, attached: Option<&'a Value>) -> Result<&'a str, String> {
+    let pictures = attached.or_else(|| {
+        session.get("messages")?.as_array()?.iter().rev().find_map(|m| {
+            let images = match m.get("role")?.as_str()? {
+                "user" | "assistant" => m.get("images"),
+                "tool" => m.pointer("/toolResult/images"),
+                _ => None,
+            }?;
+            images.as_array().filter(|a| !a.is_empty()).map(|_| images)
+        })
+    });
+    let list =
+        pictures.and_then(Value::as_array).ok_or("Прикрепите фото или сначала создайте изображение в этом чате.")?;
+    if list.len() != 1 {
+        return Err("Для улучшения прикрепите одно фото.".into());
+    }
+    let url = list[0].as_str().unwrap_or_default();
+    if url.len() > 64 * 1024 * 1024 || !nekko_remote::phone_image::edit_photo(&list[0]) {
+        return Err("Нужно фото PNG, JPEG или WebP размером до 48 МБ.".into());
+    }
+    Ok(url)
+}
+
 pub async fn finish(result: &mut Value, upscale: bool) -> Result<(), String> {
     let app = std::env::current_exe().map_err(|e| e.to_string())?;
     let root = app.parent().ok_or("Нет каталога движков Неко")?;

@@ -1,4 +1,6 @@
 """Run with the staged Atomic Python, without input photos or model weights."""
+import base64
+import io
 import sys
 from pathlib import Path
 from unittest import TestCase, main, mock
@@ -9,6 +11,24 @@ from moss import Image, np
 
 
 class MossTests(TestCase):
+    def test_phone_photo_orientation_and_private_metadata(self):
+        source = Image.new('RGB', (28, 16))
+        source.paste('white', (8, 2, 20, 6))
+        for fmt in ('JPEG', 'PNG', 'WEBP'):
+            with self.subTest(fmt=fmt):
+                buf = io.BytesIO()
+                exif = Image.Exif()
+                exif[274] = 6
+                exif[315] = 'metadata for this test'
+                source.save(buf, fmt, exif=exif)
+                with mock.patch.object(moss.sys, 'stdin', buffer=io.BytesIO(base64.b64encode(buf.getvalue()))), \
+                     mock.patch.object(moss, 'finish', side_effect=lambda image, _: (image, {})):
+                    result = moss.main()
+                with Image.open(io.BytesIO(base64.b64decode(result['b64_json']))) as restored:
+                    self.assertEqual(restored.size, (16, 28))
+                    self.assertEqual(restored.format, 'PNG')
+                    self.assertFalse(restored.getexif())
+
     def test_size_and_nms(self):
         boxes = [(.81, (5, 5, 70, 70), None), (.99, (0, 0, 31, 31), None),
                  (.94, (60, 60, 80, 80), None), (.98, (64, 64, 80, 80), None),

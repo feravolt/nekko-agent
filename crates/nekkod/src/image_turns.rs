@@ -95,12 +95,24 @@ impl ImageTurns {
             fail("That chat no longer exists.");
             return Ok(Value::Null);
         };
-        if session.get("chatType").and_then(Value::as_str) != Some("image") {
+        let inline = opts.get("localAction").and_then(Value::as_str);
+        let enhance = inline == Some("enhance");
+        let photo_chat = session.get("chatType").and_then(Value::as_str) == Some("image");
+        if inline.is_none() && !photo_chat {
             return Err("Choose an image chat before generating an image.".into());
         }
         let model_id = opts["params"]["modelId"].as_str().unwrap_or_default();
-        let model = ctx.library.find(model_id).await?;
-        if !model.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
+        if inline.is_some() {
+            let tool = if enhance { "enhance_image" } else { "generate_image" };
+            if session["disabledTools"].as_array().is_some_and(|tools| tools.iter().any(|t| t == tool)) {
+                return Err("Этот инструмент отключён в чате.".into());
+            }
+            if !enhance && opts.get("images").is_some() {
+                return Err("Для обработки вложения выберите улучшение фото.".into());
+            }
+        }
+        let source = if enhance { Some(crate::moss::photo(&session, opts.get("images"))?.to_owned()) } else { None };
+        if !enhance && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
             return Err("Choose an installed local image-generation model.".into());
         }
         // `assertHostExecution(sessionId, 'Image generation')`.
@@ -119,6 +131,7 @@ impl ImageTurns {
             c
         };
         let _running = Running(self, session_id.clone());
+        let saved_options = ["chatType", "modelId", "imageParams"].map(|k| (k, session.get(k).cloned()));
         let started = match v::start_image_turn(&mut session, opts, nekko_js::now_ms(), random_seed()) {
             Ok(s) => s,
             Err(e) => {
@@ -126,6 +139,20 @@ impl ImageTurns {
                 return Ok(Value::Null);
             }
         };
+        if inline.is_some()
+            && let Some(s) = session.as_object_mut()
+        {
+            for (key, value) in saved_options {
+                match value {
+                    Some(v) => {
+                        s.insert(key.into(), v);
+                    }
+                    None => {
+                        s.shift_remove(key);
+                    }
+                }
+            }
+        }
         let incognito = js::truthy(session.get("incognito"));
         // The chat's settings are the turn's now, which a merging save would undo.
         if !incognito {
@@ -147,11 +174,11 @@ impl ImageTurns {
         }
         // A video model makes a clip at its own size (the chat's shape at about 832x480).
         let model_id = started.request.get("modelId").map(nekko_js::display).unwrap_or_default();
-        let can = server.capabilities(&model_id).await;
+        let can = if enhance { vec![] } else { server.capabilities(&model_id).await };
         let video = can.iter().any(|c| c == "video");
         // Photos go only to a model that edits them or animates the first (decisions 0067
         // and 0069): the desktop asks first, but a phone reaches this turn directly.
-        if started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
+        if !enhance && started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
             let message = CANNOT_EDIT;
             if let Some(Value::Array(list)) = session.get_mut("messages") {
                 list.push(v::image_failure(false, message, nekko_js::now_ms()));
@@ -179,7 +206,7 @@ impl ImageTurns {
         let label =
             |stage: &str| if video { v::clip_stage_label(stage, &size) } else { v::image_stage_label(stage, &size) };
         say(
-            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": label("generating") }),
+            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": if enhance { "Улучшаю фото на этом компьютере".to_string() } else { label("generating") } }),
         );
         let clock = std::time::Instant::now();
         let generated = {
@@ -188,7 +215,13 @@ impl ImageTurns {
                 say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": label(stage) }));
             };
             tokio::select! {
-                r = server.media_job(&started.request, video, &mut on_stage) => Some(r),
+                r = async {
+                    if let Some(photo) = source {
+                        server.enhance_image(&photo, params["upscale4x"] == true).await
+                    } else {
+                        server.media_job(&started.request, video, &mut on_stage).await
+                    }
+                } => Some(r),
                 _ = cancel.cancelled() => None,
             }
         };

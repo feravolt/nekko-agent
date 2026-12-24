@@ -885,7 +885,7 @@
   "media": [
    {
     "name": "generate_image",
-    "description": "Make a picture with a local image model on this computer, from a written description. Nothing leaves the computer and it costs nothing, but it can take from seconds to minutes and only one picture or clip runs at a time on this computer. The picture shows in the chat. Describe the subject, style, composition and any text exactly. Use it for illustrations, icons, mock-ups and placeholder art the user asked for; do not use it for diagrams or charts you can write as code. For logos, icons, badges and flat illustrations that must scale or be edited as code, ask for format \"svg\": a cloud vector model (Recraft, on the user's OpenRouter, asked with its price) returns a real SVG; without one, a local picture is traced to SVG for free (cruder). Either way it is made safe and its code is in the result for you to place in a page or change. Do not use svg for photos or realistic scenes; for a simple icon or diagram you can also write the SVG yourself.",
+    "description": "Generate a new picture and show it inline. MOSS automatically restores up to two faces and applies GaterV3. For an existing photo use enhance_image. Make a picture with a local image model on this computer, from a written description. Nothing leaves the computer and it costs nothing, but it can take from seconds to minutes and only one picture or clip runs at a time on this computer. The picture shows in the chat. Describe the subject, style, composition and any text exactly. Use it for illustrations, icons, mock-ups and placeholder art the user asked for; do not use it for diagrams or charts you can write as code. For logos, icons, badges and flat illustrations that must scale or be edited as code, ask for format \"svg\": a cloud vector model (Recraft, on the user's OpenRouter, asked with its price) returns a real SVG; without one, a local picture is traced to SVG for free (cruder). Either way it is made safe and its code is in the result for you to place in a page or change. Do not use svg for photos or realistic scenes; for a simple icon or diagram you can also write the SVG yourself.",
     "parameters": {
      "type": "object",
      "properties": {
@@ -893,13 +893,17 @@
        "type": "string",
        "description": "What the picture shows, in detail."
       },
+      "upscale4x": {
+       "type": "boolean",
+       "description": "MOSS only. Apply ClearReality 4x after restoration if requested. Default false."
+      },
       "model": {
        "type": "string",
        "description": "A model id from media_models. Default: this chat's picture model, else the best installed one for the task."
       },
       "size": {
        "type": "string",
-       "description": "WIDTHxHEIGHT, each 256 to 2048 in multiples of 64 (e.g. 1024x1024 or 1344x768). Default: the chat's last size, else 1024x1024."
+       "description": "Omit unless the user requested a size. MOSS defaults to 736x1104 with HR. Other sizes must be multiples of 64 between 256 and 2048."
       },
       "format": {
        "type": "string",
@@ -950,7 +954,7 @@
       },
       "size": {
        "type": "string",
-       "description": "WIDTHxHEIGHT, each 256 to 2048 in multiples of 64 (e.g. 1024x1024 or 1344x768). Default: the chat's last size, else 1024x1024."
+       "description": "Omit unless the user requested a size. MOSS defaults to 736x1104 with HR. Other sizes must be multiples of 64 between 256 and 2048."
       },
       "path": {
        "type": "string",
@@ -965,6 +969,19 @@
       "prompt",
       "images"
      ]
+    }
+   },
+   {
+    "name": "enhance_image",
+    "description": "Improve the latest attached or generated photo locally without generating a new picture. YuNet selects faces, GPEN restores up to two with SFace verification, then GaterV3 restores the frame. ClearReality 4x is on for enhancement unless the user wants the original dimensions. The result is shown in this chat. Do not call generate_image or edit_image to improve quality.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "upscale4x": {
+       "type": "boolean",
+       "description": "Use false to restore at 1x and true for ClearReality 4x."
+      }
+     }
     }
    },
    {
@@ -1080,6 +1097,7 @@
   "remember": "agent",
   "generate_image": "media",
   "edit_image": "media",
+  "enhance_image": "media",
   "media_models": "media",
   "generate_video": "media"
  },

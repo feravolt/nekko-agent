@@ -165,7 +165,7 @@ pub const BRIDGE_TITLE: &str = "set_chat_title";
 pub const BRIDGE_WATCH_TOOL: &str = "mcp__nekko_bridge__agent_watch";
 /// The picture tools (media_tools.rs), offered with `nekko_tools` when this
 /// computer has a picture model ready.
-pub const BRIDGE_MEDIA: [&str; 3] = crate::media_tools::TOOLS;
+pub const BRIDGE_MEDIA: [&str; 3] = ["generate_image", "edit_image", "media_models"];
 /// The names Claude Code calls them by.
 /// `generate_video` as Claude Code calls it: offered with `nekko_tools` and
 /// `unattended_runs` (the clip wakes the chat later), when a video model is ready.

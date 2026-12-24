@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 
 /// The tools, as the catalog names them.
-pub const TOOLS: [&str; 3] = ["generate_image", "edit_image", "media_models"];
+pub const TOOLS: [&str; 4] = ["generate_image", "edit_image", "enhance_image", "media_models"];
 
 /// Variations a local model makes per call (decision 3: paid models make one).
 const MAX_COUNT: u64 = 4;
@@ -69,6 +69,32 @@ pub async fn run(server: &Server, c: Call<'_>) -> Value {
     let id = c.call.get("id").and_then(Value::as_str).unwrap_or_default();
     let name = c.call.get("name").and_then(Value::as_str).unwrap_or_default();
     let input = c.call.get("input").cloned().unwrap_or(json!({}));
+    if name == "enhance_image" {
+        let photo = match crate::moss::photo(&c.session, None) {
+            Ok(source) => source,
+            Err(e) => return err(id, e),
+        };
+        let upscale = input.get("upscale4x").and_then(Value::as_bool).unwrap_or(true);
+        let result = tokio::select! {
+            r = server.enhance_image(photo, upscale) => r,
+            _ = c.ctx.cancel.cancelled() => return err(id, "Stopped before the picture finished."),
+        };
+        return match result {
+            Ok(frame) => {
+                let png = frame["data"][0]["b64_json"].as_str().unwrap_or_default();
+                let mut reply = ok(
+                    id,
+                    format!(
+                        "Photo restored locally. {} × {}. The result is already shown in this chat.",
+                        frame["moss"]["width"], frame["moss"]["height"]
+                    ),
+                );
+                reply["images"] = json!([format!("data:image/png;base64,{png}")]);
+                reply
+            }
+            Err(e) => err(id, e),
+        };
+    }
     let mut models = server.ready_media_models().await;
     if let Some(cloud) = c.cloud {
         models.extend(cloud.models().await);
@@ -716,9 +742,9 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
         "cfgScale": pick("cfgScale", 4.5),
         "seed": -1,
     });
-    if moss && let Some(params) = params {
+    if moss {
         for key in ["enable_hr", "upscale4x"] {
-            if let Some(v) = params[key].as_bool() {
+            if let Some(v) = r.input[key].as_bool().or_else(|| params.and_then(|p| p[key].as_bool())) {
                 request[key] = json!(v);
             }
         }
@@ -726,6 +752,7 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
     if !refs.is_empty() {
         request["refImages"] = json!(refs);
     }
+    let mut actual = (width, height);
     let mut images = Vec::new();
     for _ in 0..count {
         let mut quiet = |_: &str| {};
@@ -733,6 +760,9 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
             .media_job(&request, false, &mut quiet)
             .await
             .map_err(|e| format!("The picture could not be made: {e}"))?;
+        if let (Some(w), Some(h)) = (result["moss"]["width"].as_u64(), result["moss"]["height"].as_u64()) {
+            actual = (w as _, h as _);
+        }
         images.extend(
             result
                 .get("data")
@@ -757,6 +787,7 @@ async fn make(server: &Server, models: &[Value], r: Request<'_>) -> Result<Made,
     } else {
         "Made the picture"
     };
+    let (width, height) = actual;
     Ok(Made { images, output: format!("{what} with {label} ({width}x{height}) on this computer."), svg: None })
 }
 
@@ -951,6 +982,9 @@ fn list(models: &[Value]) -> String {
         .iter()
         .map(|m| {
             let can: Vec<&str> = m["capabilities"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            if m["id"].as_str().is_some_and(nekko_engine::launch::is_moss_qizhen) {
+                return format!("- {}: local MOSS, 736x1104, HR on. Omit size by default. Faces and GaterV3 are automatic. Set upscale4x=true only to enlarge. For an existing photo use enhance_image.", m["id"].as_str().unwrap_or_default());
+            }
             let place = match m["priceUsd"].as_f64() {
                 Some(p) if m["source"] == "cloud" => {
                     let about = if m["priceExact"] == true { "" } else { "about " };
@@ -1136,7 +1170,9 @@ fn last_picture(session: &Value) -> Option<String> {
     let ours: Vec<&str> = messages
         .iter()
         .flat_map(|m| m.get("toolCalls").and_then(Value::as_array).into_iter().flatten())
-        .filter(|c| matches!(c.get("name").and_then(Value::as_str), Some("generate_image" | "edit_image")))
+        .filter(|c| {
+            matches!(c.get("name").and_then(Value::as_str), Some("generate_image" | "edit_image" | "enhance_image"))
+        })
         .filter_map(|c| c.get("id").and_then(Value::as_str))
         .collect();
     messages.iter().rev().find_map(|m| {
