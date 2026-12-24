@@ -725,8 +725,12 @@ impl SettingsStore {
     // The Windows edition seeds once per profile. This never overwrites
     // a saved provider or model, and the marker preserves removals.
     fn bundled_defaults(&self, mut settings: Map<String, Value>) -> Map<String, Value> {
-        if !cfg!(windows) || settings.get("atomicDefaultsV1") == Some(&Value::Bool(true))
-            || !std::env::current_exe().ok().and_then(|p| p.parent().map(|p| p.join("atomic/launch.py").is_file())).unwrap_or(false)
+        if !cfg!(windows)
+            || settings.get("atomicDefaultsV1") == Some(&Value::Bool(true))
+            || !std::env::current_exe()
+                .ok()
+                .and_then(|p| p.parent().map(|p| p.join("atomic/launch.py").is_file()))
+                .unwrap_or(false)
         {
             return settings;
         }
@@ -741,7 +745,9 @@ impl SettingsStore {
         }
         let dir = std::path::Path::new(r"C:\AI\MODELS\text\Swift-Qwen4");
         let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
-        if dir.join(format!("{swift}.gguf")).is_file() && dir.join(format!("{swift}.gguf").replace("00001-", "00002-")).is_file() {
+        if dir.join(format!("{swift}.gguf")).is_file()
+            && dir.join(format!("{swift}.gguf").replace("00001-", "00002-")).is_file()
+        {
             let engine = settings.entry("engine").or_insert(json!({}));
             let mut prefix = String::from("swift");
             if let Some(engine) = engine.as_object_mut() {
@@ -749,15 +755,21 @@ impl SettingsStore {
                 engine.insert("jitLoad".into(), json!(true));
                 let folders = engine.entry("modelFolders").or_insert(json!([]));
                 if let Some(rows) = folders.as_array_mut() {
-                    if let Some(row) = rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir)) {
+                    if let Some(row) =
+                        rows.iter().find(|r| r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == dir))
+                    {
                         prefix = row["id"].as_str().unwrap_or("swift").to_owned();
                     } else {
-                        while rows.iter().any(|r| r["id"] == prefix) { prefix.push('1'); }
+                        while rows.iter().any(|r| r["id"] == prefix) {
+                            prefix.push('1');
+                        }
                         rows.push(json!({"id":prefix,"path":dir,"enabled":true,"custom":true}));
                     }
                     let images = std::path::Path::new(r"C:\AI\MODELS\images");
                     if images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
-                        && !rows.iter().any(|r| r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images))
+                        && !rows.iter().any(|r| {
+                            r["id"] == "moss" || r["path"].as_str().is_some_and(|p| std::path::Path::new(p) == images)
+                        })
                     {
                         rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
                     }
@@ -781,7 +793,10 @@ impl SettingsStore {
     /// machine file's newest keys (with `st`, the machine's lock, held).
     fn current_with(&self, cache: &mut Cache, st: Option<&mut MachineState>) -> Arc<Value> {
         let (Some(machine), Some(st)) = (&self.machine, st) else {
-            return cache.value.get_or_insert_with(|| Arc::new(Value::Object(self.bundled_defaults(self.load())))).clone();
+            return cache
+                .value
+                .get_or_insert_with(|| Arc::new(Value::Object(self.bundled_defaults(self.load()))))
+                .clone();
         };
         let part = machine.part(st);
         match &cache.value {

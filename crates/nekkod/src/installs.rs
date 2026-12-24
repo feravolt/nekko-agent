@@ -173,7 +173,9 @@ impl Installs {
     /// Install the best llama.cpp for this machine and wait until it is in
     /// place. Dropping the wait cancels the download.
     pub async fn install_llama(&self) -> Result<(), String> {
-        if self.llama.detect().await["bundled"] == true { return Ok(()); }
+        if self.llama.detect().await["bundled"] == true {
+            return Ok(());
+        }
         struct Stop<'a>(&'a Downloads, String);
         impl Drop for Stop<'_> {
             fn drop(&mut self) {

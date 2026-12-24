@@ -489,7 +489,9 @@ impl Installer {
     // Local Windows editions ship both servers alongside nekkod. Keep the
     // existing runtime ids for saved providers, the library and IPC clients.
     fn bundled(&self) -> Option<Value> {
-        if !cfg!(windows) || self.platform != "win32" { return None; }
+        if !cfg!(windows) || self.platform != "win32" {
+            return None;
+        }
         let root = std::env::current_exe().ok()?.parent()?.to_path_buf();
         let (folder, file, name) = match self.runtime {
             "llama" => ("atomic", "python/python.exe", "Atomic Engine"),
@@ -509,7 +511,9 @@ impl Installer {
     }
 
     async fn detect_install(&self) -> Value {
-        if let Some(info) = self.bundled() { return info; }
+        if let Some(info) = self.bundled() {
+            return info;
+        }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -736,7 +740,9 @@ impl Installer {
 
     /// The download one build would be (`preview`).
     pub async fn preview(&self, build_id: Option<&str>) -> Value {
-        if self.bundled().is_some() { return bundled_notice(); }
+        if self.bundled().is_some() {
+            return bundled_notice();
+        }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -777,7 +783,9 @@ impl Installer {
         group_label: Option<&str>,
         role: Option<&str>,
     ) -> Value {
-        if self.bundled().is_some() { return bundled_notice(); }
+        if self.bundled().is_some() {
+            return bundled_notice();
+        }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -876,7 +884,9 @@ impl Installer {
         group_label: Option<&str>,
         role: Option<&str>,
     ) -> Value {
-        if self.bundled().is_some() { return bundled_notice(); }
+        if self.bundled().is_some() {
+            return bundled_notice();
+        }
         let gpu = (self.gpu)().await;
         let adapters = (self.adapters)().await;
         let cuda = self.cuda_support(gpu.as_ref()).await;
@@ -1069,7 +1079,9 @@ impl Installer {
 
     /// Remove a managed install; an external binary is never touched (`uninstall`).
     pub fn uninstall(&self) -> Value {
-        if self.bundled().is_some() { return bundled_notice(); }
+        if self.bundled().is_some() {
+            return bundled_notice();
+        }
         let Some(record) = self.read_record() else {
             return json!({ "ok": false, "message": "No managed engine is installed." });
         };
@@ -1091,7 +1103,9 @@ impl Installer {
 
     /// The binary `detect` would use, found without the GPU probe (`installedBin`).
     pub async fn installed_bin(&self) -> Option<String> {
-        if let Some(info) = self.bundled() { return info["binPath"].as_str().map(str::to_owned); }
+        if let Some(info) = self.bundled() {
+            return info["binPath"].as_str().map(str::to_owned);
+        }
         if let Some(external) = (self.external)().filter(|e| !e.is_empty() && is_file(e)) {
             return Some(external);
         }
