@@ -596,7 +596,7 @@ index 0000000000000000000000000000000000000000..80b687287aa38d925124e52d58958a44
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index b6e85e25821ff5025406e0fe7aba862381bf3412..16c95f974870e7c82a4ccec33e303f349eeca2d5 100644
+index 58336a2941c585c7b2c7186d847b9dfcc1ce326b..2a0a2664c5298dff3b0613e06f8a7dfc5480d2e4 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
 @@ -40,6 +40,7 @@ import { runCeremonyWindow } from './webauthnWindow.js';
@@ -607,7 +607,7 @@ index b6e85e25821ff5025406e0fe7aba862381bf3412..16c95f974870e7c82a4ccec33e303f34
  import { createScreenAccess } from './screenAccess.js';
  import { setScreenGate } from './windowCapture.js';
  import { SCREEN_ACCESS_NEEDED_EVENT, SCREEN_ACCESS_REQUEST_CHANNEL, SCREEN_ACCESS_SETTINGS_CHANNEL, SCREEN_ACCESS_SETTINGS_URL, SCREEN_ACCESS_STATE_CHANNEL } from '../screenAccess.js';
-@@ -522,6 +523,7 @@ function registerDisplayWindows(dataDir: string): void {
+@@ -530,6 +531,7 @@ function registerDisplayWindows(dataDir: string): void {
      settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
    });
    setScreenGate((sessionId) => screenAccess.need(sessionId));
@@ -616,10 +616,10 @@ index b6e85e25821ff5025406e0fe7aba862381bf3412..16c95f974870e7c82a4ccec33e303f34
    ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });
    ipcMain.handle(SCREEN_ACCESS_SETTINGS_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.openSettings(); });
 diff --git a/apps/desktop/src/preload/index.ts b/apps/desktop/src/preload/index.ts
-index 234d36c5d0c3c666f9edf0d932424f33a193f6bb..9cd1852fc24f30aaec63ce19103c6067038557ce 100644
+index 2d3a2905e0c0fe8cb3a0360497d1c307488847ee..a049ff2189e79eca707bcb942572c312be90d7f2 100644
 --- a/apps/desktop/src/preload/index.ts
 +++ b/apps/desktop/src/preload/index.ts
-@@ -453,6 +453,16 @@ const chrome: WindowChromeBridge = {
+@@ -454,6 +454,16 @@ const chrome: WindowChromeBridge = {
    postBillingNotice: (kind, id) => { if (process.isMainFrame) ipcRenderer.send(BILLING_NOTICE_CHANNEL, kind, id); },
    deepLinksReady: () => { if (process.isMainFrame) ipcRenderer.send(DEEP_LINKS_READY_CHANNEL); },
    platform: process.platform,
@@ -846,10 +846,10 @@ index 0000000000000000000000000000000000000000..60d043c167cab76e801b83a5014b8468
 +  return { control, activity, report, prepare, busy };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a73e80945 100644
+index 1a0efdba9a6eee02a805c7a317e960e6ea1b8aab..4f6fea7040fd7429640195a8c932e1556c68e577 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
-@@ -95,6 +95,7 @@ import {
+@@ -96,6 +96,7 @@ import {
  } from './agent-console/index.js';
  import type { PendingApproval } from './agent-console/index.js';
  import { subagentModelPatch } from './SubagentModelControl.js';
@@ -857,23 +857,23 @@ index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a
  import { FusionColumn, fusionStarterSettings, type FusionCatalog } from './agent-console/FusionColumn.js';
  import { replyIconState } from './agent-console/ReplyStatus.js';
  import { LiveTurn, producedTokens, useProducedTokens } from './agent-console/LiveTurn.js';
-@@ -810,6 +811,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
-   const voiceSent = useRef<() => void>(() => {});
+@@ -817,6 +818,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const [voice] = useState(() => voiceComposer({ get: () => voiceDraft.current, set: setVoiceDraft, send: (text, admitted) => voiceSend.current(text, admitted), sent: () => voiceSent.current(), lastSent: () => latestSessionRef.current?.messages.filter((m) => m.role === 'user').at(-1)?.content.trim() ?? '' }));
+   const [firstDraftSending, setFirstDraftSending] = useState<string | null>(null);
    const [streaming, setStreaming] = useState(false);
 +  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile);
    // Mirrors for the long-lived agent-event listener, so a token does not set
    // state that is already set.
    const streamingRef = useRef(false);
-@@ -2181,6 +2183,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2237,6 +2239,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try { return await sendNarration(override, admitted); }
        catch (e) { turnFailed(e); return false; }
      }
 +    if (atomic.busy) return false;
-     try { return await sendDraft(override, admitted, wrap); }
-     catch (e) { turnFailed(e); return false; }
-   };
-@@ -2311,6 +2314,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+     const firstDraft = override === undefined && session?.messages.length === 0 && !session.omittedMessages && !imageMode;
+     if (firstDraft) {
+       if (firstDraftAttempts.has(sessionId)) return false;
+@@ -2380,6 +2383,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // the reason is shown once per turn that actually moves providers.
        useStore.getState().pushToast('info', pick.reason);
      }
@@ -882,23 +882,23 @@ index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a
      captureSendOrigin();
      // What the composer held, for a send refused before its turn saved it (refusedDraft).
      const kept = override === undefined ? { text: input, images, videos, paths: freshPaths } : null;
-@@ -2338,6 +2343,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
-         providerId: brain.providerId,
-         modelId: brain.modelId,
-         text: applyWorkflow(text),
-+        ...(peers?.context ? {atomicContext: peers.context} : {}),
-         ...(images.length ? { images } : {}),
-         ...(videos.length ? { videos } : {}),
-         ...(skillRecord ? { skill: skillRecord } : {}),
-@@ -2349,6 +2355,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
-           reason: pick.reason,
-         } } : {}),
-       });
-+      if (peers) void peers.review();
-     } finally {
-       // The turn is over (or was refused): its prompt is saved or was never taken.
-       setSentPrompt((p) => (p === sent ? null : p));
-@@ -3574,7 +3581,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2388,6 +2393,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+       sessionId,
+       providerId: brain.providerId,
+       modelId: brain.modelId,
++      ...(peers?.context ? { atomicContext: peers.context } : {}),
+       text: applyWorkflow(text),
+       ...(images.length ? { images } : {}),
+       ...(videos.length ? { videos } : {}),
+@@ -2430,6 +2436,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+       }
+     }
+ 
++    if (peers) void peers.review();
+     const currentSettings = useStore.getState().settings;
+     if (session && !session.incognito && override === undefined && !skills.length && !images.length && !videos.length
+       && !sendablePaths.length && currentSettings && input.trim() && text === typed
+@@ -3685,7 +3692,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The nudge when a chat nears its window: what starting fresh would save.
    const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
@@ -908,7 +908,7 @@ index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a
    const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
  
    // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
-@@ -3595,8 +3603,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3706,8 +3714,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        bundle={ctx}
        skill={skillTokens}
        draft={draft}
@@ -919,7 +919,7 @@ index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a
        reported={reportedCtx}
        alignRight
      />
-@@ -3739,6 +3747,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3850,6 +3858,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const pickerModelId = primary?.modelId ?? modelId;
    const modelControls = (
      <div className="flex min-w-0 shrink items-center gap-2 rounded-lg">
@@ -927,7 +927,7 @@ index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a
      {(showModel || needsModel) && <ModelPicker
        providers={providers}
        filterProviders={modelProviderFilter}
-@@ -3792,7 +3801,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3903,7 +3912,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    </>}
                    {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
                    {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
@@ -935,8 +935,8 @@ index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a
 +                  {modelInRow ? modelControls : agentRow && atomic.control}
                    <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                      {promptSuggestions}
-                     {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title="Every message is translated into the other language. Click to stop." aria-label={`Translating ${interpretLabel(session.interpret)}. Stop`}
-@@ -3964,6 +3973,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                     {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title={tx('Every message is translated into the other language. Click to stop.')} aria-label={tx('Translating {languages}. Stop', { languages: interpretLabel(session.interpret) })}
+@@ -4075,6 +4084,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  {imageMode
                    ? <ImageLiveTurn sessionId={sessionId} streaming={streaming} />
                    : <LiveTurn sessionId={sessionId} held={held} prs={prs} priorPrUrls={priorPrUrls} onImageClick={setLightbox} pendingCallId={approval?.call.id} worker={workerName} />}
@@ -945,7 +945,7 @@ index 3a368f0154227725fb6faee231c3cf1fe241b8b0..910d2fa16c492e23e5718dac3c4a578a
                  <LiveReplyStatus
                    sessionId={sessionId}
                    backgroundTasks={claudeBackground}
-@@ -4111,7 +4122,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4227,7 +4238,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      sessionId={sessionId}
                      marks={marks}
                      baseUsed={ctxUsed}
@@ -967,10 +967,10 @@ index d869131a8f042d8ceb318a67642efb4e5024ab6a..0474fe2302cc7e1960431632642f412c
        deepLinksReady?: () => void;
        postBillingNotice?: (kind: string, id: string) => void;
 diff --git a/apps/desktop/src/windowChrome.ts b/apps/desktop/src/windowChrome.ts
-index a180a94a8cf561e8cc77730bbda56223cc9c7b1b..c22c33c0109efd92d61ed4915fc0a827ad57159c 100644
+index f9489182b0183459fd3992f1fcac1f4a491f0226..4a6f4a5781c1b515c530912f9e83d2e4cfffe7c8 100644
 --- a/apps/desktop/src/windowChrome.ts
 +++ b/apps/desktop/src/windowChrome.ts
-@@ -54,6 +54,7 @@ export interface TitleBarOverlayTheme {
+@@ -65,6 +65,7 @@ export interface TitleBarOverlayTheme {
  
  /** What the preload bridge exposes as `window.nekkoChrome`. */
  export interface WindowChromeBridge {
@@ -1002,10 +1002,10 @@ index 9f698678198733d078a9a085b651d158434147e7..72c55a010cb3b2d8f26ed91d504005dd
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 161a9c6b13a94332b9b2d90071feeada59bb8489..eacaa380b7ee4b792e2a91def99136bf588d34f3 100644
+index 7a2fe95557b5a0a1daec1ebbcb2c17289fb7cf89..a8d77905aebc5d1a4ea13a898e051dfcccab275a 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
-@@ -2070,6 +2070,27 @@ impl Turns {
+@@ -2114,6 +2114,27 @@ impl Turns {
          keep_turn_context(&mut session_value, messages_before, parts);
          // Attach fresh role data to this request's user message only. A spawn
          // resume has no new input; use its latest user message for this run.
@@ -1034,10 +1034,10 @@ index 161a9c6b13a94332b9b2d90071feeada59bb8489..eacaa380b7ee4b792e2a91def99136bf
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
-index ebca6c9bd56e10c8babc51dc95f23d2aa4d3c739..0edc9d78374afa4fd484c0b702a26462a2eaefa1 100644
+index 67ec3080ebdf0b209dc79ddfe0274e4ce8b8a22e..55b8537673dfd67e61376c9203413791117219cc 100644
 --- a/packages/shared/src/chat.ts
 +++ b/packages/shared/src/chat.ts
-@@ -1531,6 +1531,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
+@@ -1542,6 +1542,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
  }
  
  export interface SendOptions {

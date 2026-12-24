@@ -47,10 +47,10 @@ index 63418f917e25267dc3e6ea8221fce6ce8da46b5f..b05035be8f1777a1f32b525de0ba01f7
 \ No newline at end of file
 +          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 diff --git a/.gitignore b/.gitignore
-index 2a11be113c9e3c1673ed9fceef6b715721e58a15..ada8897ce52fce2a42f7773454b63cfde023ec30 100644
+index 21e6c780f47c10b16f6b916cff636d6ee6141065..e745a78c59bcc455888e6c8ab4bc8c1459643c17 100644
 --- a/.gitignore
 +++ b/.gitignore
-@@ -69,3 +69,7 @@ apps/website/brand/nekko-agent-banner-1280x640.png
+@@ -71,3 +71,7 @@ apps/website/brand/nekko-agent-banner-1280x640.png
  # Designs and reports are private: they live in nekko-labs/nekko-brain (AGENTS.md).
  /nekko-designs/
  /reports/
@@ -75,13 +75,17 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..0b0c4330f839574364577f6d618c0094
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..561604b4fdf7b9bef858698253f3ab851398fb47
+index 0000000000000000000000000000000000000000..64dddd11c2040db84b9285f4ca359e862c57f89b
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,50 @@
 +# Nekko Agent для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
++
++### Язык интерфейса
++
++В новом профиле выбран русский. Изменить язык можно в разделе «Настройки → Основные → Язык». Переведены приветствия, примеры запросов, подсказки, настройки и каталог плагинов. Счётчики учитывают склонение слов. Пример запроса можно отредактировать перед отправкой. Сообщения пользователя и ответы моделей остаются на исходном языке.
 +
 +## Локальный запуск
 +
@@ -101,13 +105,16 @@ index 0000000000000000000000000000000000000000..561604b4fdf7b9bef858698253f3ab85
 +
 +## Сборка и проверка
 +
++Для версии 0.12.1014 взяты Nekko `5cce8faf0`, Atomic Engine `8c8cc0af7` с шестью патчами и stable-diffusion.cpp `43c763e8e`. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1011 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1014 -Pinned
++git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.test.mjs
-+npm.cmd exec -w @nekko-agent/desktop -- vitest run src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
++npm.cmd exec -w @nekko-agent/desktop -- vitest run src/renderer/texts.test.ts src/renderer/components/russian.test.tsx src/renderer/components/ChatMetrics.test.tsx src/renderer/components/ComposerEffortPicker.test.tsx src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
 +$model = (Get-ChildItem C:\AI\MODELS\text\Swift-Qwen4\*-00001-of-00002.gguf).FullName
 +python -B scripts/test-atomic.py $model
 +python -B scripts/test-atomic.py $model --draft hybrid --kv tq4 --no-loop
@@ -117,10 +124,52 @@ index 0000000000000000000000000000000000000000..561604b4fdf7b9bef858698253f3ab85
 +
 +## Контроль скорости
 +
++В версии 0.12.1014 контрольная сборка 0.12.1011 показала 56,718 токена/с, новая — 57,025. Разброс измерений больше разницы между сборками. Подробности в [журнале замеров](perf-history.md).
++
++### Предыдущая серия замеров 0.12.1011
++
 +Два запуска каждого движка в порядке прежний, новый, новый, прежний. В каждом прогрев на 48 токенов и три русских запроса из docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json движка, до 96 токенов на ответ. MTP, Loop T2 и Q8_0 одинаковы, температура 0, seed 42. Суммарное число токенов после прогрева разделено на время генерации без обработки запроса. Прежний Atomic дал 55,58 токена/с, сборка форка 55,69. Последовательности токенов различались. На такой выборке устойчивый прирост не установлен.
+diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
+index 10b753fee1f795ff09108e5d1887915445b9ac28..143444a8ce1652e59574b195484453b270b61610 100644
+--- a/docs/hub/getting-started.md
++++ b/docs/hub/getting-started.md
+@@ -133,6 +133,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
+ 
+ ## Read this site in Japanese
+ 
++The FeraVolt Windows build opens a new profile in Russian. To change the app language, open Settings → General → Language (Настройки → Основные → Язык). The greeting, example prompts, and chat controls follow this choice. Your own messages and model replies keep their original language. Some older screens and service messages still use English.
++
+ The Nekko Agent website, including these docs, is available in English and Japanese. Open the menu and pick a language, or leave it on Automatic to follow your browser. More languages are planned; until then they show in English.
+ 
+ ## Run it from source
+diff --git a/docs/perf-history.md b/docs/perf-history.md
+index 2991a4390b6bd2add0eeffcf771054370b116866..80f8a65de7ea429189bd92cdc6fc22052cd4ffe5 100644
+--- a/docs/perf-history.md
++++ b/docs/perf-history.md
+@@ -55,6 +55,20 @@ single sequential runs or compare different machines as a time-series speedup.
+ Link durable reports where possible: CI artifacts can expire, so retain the key
+ numbers and conditions here even when raw traces are linked elsewhere.
+ 
++### FeraVolt Windows 0.12.1014 · Atomic Engine host ThinLTO (2026-12-24)
++Area: local inference
++Result: inconclusive. Aggregate decode throughput moved from 56.718 to 57.025 tokens/s in the repeat after the native builds finished.
++Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwen4 IQ3_S with Loop T2, MTP window 3, Q8_0 KV, Cyrillic draft vocabulary, 8 threads, 660 MiB reserve. Each load warmed up with 48 tokens then decoded 96 tokens each for stars, languages and novel. The order was old, new, new, old. Each column below sums to 576 tokens. Prefill and model loading are excluded.
++
++| Measured decode | [0.12.1011](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1011) | [0.12.1014](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1014) |
++|---|---|---|
++| First sample, tokens/s | 54.6479, 58.9065, 56.3215 | 55.8334, 59.8392, 51.2109 |
++| Second sample, tokens/s | 55.2932, 59.7758, 55.7362 | 58.2701, 60.4458, 57.5919 |
++| Total decode time, ms | 10155.5 | 10100.9 |
++| Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
++
++Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
++
+ ### #5704 Winter snow and aurora move on one shared tick (2026-12-24)
+ Area: renderer
+ Result: improvement
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0ae778ec9ea9a4511f5483b64d7bfe72ca954d57
+index 0000000000000000000000000000000000000000..a0f9dafba638516e5c1aa2fbb18baa2ce105672d
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,67 @@
@@ -137,7 +186,7 @@ index 0000000000000000000000000000000000000000..0ae778ec9ea9a4511f5483b64d7bfe72
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "8c8cc0af7", "stable-diffusion.cpp": "397255483"}
++names = {"atomic-engine": "8c8cc0af7-r2", "stable-diffusion.cpp": "43c763e8e"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -207,10 +256,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..571747709a43f9cee2e50f76baa56bf6e74b2162
+index 0000000000000000000000000000000000000000..5d87d10372351461a16eeeb942bc85280a293ad3
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,145 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -231,14 +280,17 @@ index 0000000000000000000000000000000000000000..571747709a43f9cee2e50f76baa56bf6
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
-+$sdPin='3972554839a853ee82f8284d35187b40afa460d6'
++$sdPin='43c763e8e1ea88b6fa50a0fa32d420c58ae027ff'
 +if (!$Pinned) {
 +    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
 +    $atomic=Get-SourceRevision $atomicURL refs/heads/main
 +    $sd=Get-SourceRevision $sdURL refs/heads/master
 +    Write-Host "Nekko $main | Atomic $atomic | sd.cpp $sd"
 +    if($atomic -ne $atomicPin -or $sd -ne $sdPin){throw 'Review engine changes and rebase patches before updating the source pins.'}
-+    git merge-base --is-ancestor $main HEAD
++    if($main -ne (Get-Content -Raw patches/base-commit).Trim()){throw 'Review Nekko changes and refresh the patch base.'}
++    # A squash merge preserves the tree but may drop upstream ancestry.
++    git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git $main
++    python -B patches/export.py --check
 +}
 +function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 +    $dest="vendor/$name"
@@ -260,7 +312,7 @@ index 0000000000000000000000000000000000000000..571747709a43f9cee2e50f76baa56bf6
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '5914df15c622fa39df104fbe3ebac9a62f882f27'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '18cd7615a7e67473814a1cb3dbd39cd42408f1d8'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse HEAD) -ne $sdPin){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -305,7 +357,11 @@ index 0000000000000000000000000000000000000000..571747709a43f9cee2e50f76baa56bf6
 +npm.cmd run typecheck -w @nekko-agent/desktop
 +npm.cmd run build -w @nekko-agent/desktop
 +node scripts/third-party.mjs notices
-+node scripts/build-agent-browser.mjs
++$oldStrip=$env:CARGO_PROFILE_RELEASE_STRIP
++try {
++    $env:CARGO_PROFILE_RELEASE_STRIP='debuginfo'
++    node scripts/build-agent-browser.mjs
++} finally { $env:CARGO_PROFILE_RELEASE_STRIP=$oldStrip }
 +node apps/desktop/scripts/stage-daemon.mjs
 +$env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 +$env:CXXFLAGS=$env:CFLAGS
@@ -327,7 +383,7 @@ index 0000000000000000000000000000000000000000..571747709a43f9cee2e50f76baa56bf6
 +$env:CXXFLAGS=$env:CFLAGS
 +$rp=$rocm.Replace('\','/')
 +
-+cmake -S $base -B $build -G Ninja -DSD_HIPBLAS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
++cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
 +cmake --build $build --target sd-server sd-cli -j 3
 +$env:PATH=$oldPath
 +$env:CFLAGS=$null
@@ -351,7 +407,7 @@ index 0000000000000000000000000000000000000000..571747709a43f9cee2e50f76baa56bf6
 +} finally {Pop-Location}
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..20d2abe16e76ed346eb74eefb997b8dc1b8c78f7
+index 0000000000000000000000000000000000000000..89dd2ec92d4039234b50dda734596b346d5fb081
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,43 @@
@@ -397,10 +453,10 @@ index 0000000000000000000000000000000000000000..20d2abe16e76ed346eb74eefb997b8dc
 +shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
 +shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 +shutil.copy2(src / "LICENSE", dest)
-+(dest / "version.txt").write_text("8c8cc0af7-gfx1031.1\n", encoding="ascii")
++(dest / "version.txt").write_text("8c8cc0af7-gfx1031.2\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..b49e608296af63b1ff6f5dc8f3ee64d129681db7
+index 0000000000000000000000000000000000000000..086089e0e5672a9a1979e6d1cee4c3310773c665
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,33 @@
@@ -436,7 +492,7 @@ index 0000000000000000000000000000000000000000..b49e608296af63b1ff6f5dc8f3ee64d1
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("397255483-gfx1031.1\n", encoding="ascii")
++(output / "version.txt").write_text("43c763e8e-gfx1031.1\n", encoding="ascii")
 diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9ce9fd579
@@ -502,3 +558,38 @@ index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9
 +finally:
 +    proc.terminate()
 +    proc.wait(timeout=20)
+diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
+index a6cbf4da39629f8a03c6b499e5094e36102d0751..42b8842ae604912b8843acb58cd3c4b1f6aa531e 100644
+--- a/spec/brand/first-run-setup.md
++++ b/spec/brand/first-run-setup.md
+@@ -64,7 +64,7 @@ Then:
+ 
+ 1. **Look** (was **Theme**). System-match, Light, Dark, and a set of elegant tech presets, each shown as its own small icon drawn in its palette's accent (see below) so the choice is visual, not a word list. Clicking previews live. Setup shows every palette, the seasonal one included, in a single row. A fresh install's setup opens in Dark (a replayed setup, or a theme already chosen, keeps its look). Below the palettes, **Nekko in your chats** switches the per-chat mascot (`mascotEnabled`).
+ 2. **Providers.** (Replaced 2026-12-18 by the models steps in [onboarding model steps](onboarding-model-steps.md).) Two groups: **online** (ChatGPT leads with one-click *subscription* sign-in so a Plus/Pro plan works without metered API fees; Claude takes an Anthropic API key, with the Claude Agent card joining it in the harness release; plus OpenRouter and a generic OpenAI-compatible endpoint) and **local** (auto-discovery surfaces running Ollama / LM Studio / vLLM servers for one-click add, and an **Nekko Agent** card offers the app's own managed local-model path).
+-3. **Your chats.** Bring chats in from a Grok, ChatGPT or Claude data export: the same flow as Settings › System › Import chats ([provider data import](../models/provider-data-import.md)). Shown whether a provider was connected or skipped; skippable. Its heading and lead are in the seven setup locales; the import flow inside it is English only, like the other shared panels (#3464). `[added 2026-11-30: #2259, Philip's answer 5]`
++3. **Your chats.** Bring chats in from a Grok, ChatGPT or Claude data export: the same flow as Settings › System › Import chats ([provider data import](../models/provider-data-import.md)). Shown whether a provider was connected or skipped; skippable. Its heading and lead are in the eight desktop setup locales; the import flow inside it is English only, like the other shared panels (#3464). `[added 2026-11-30: #2259, Philip's answer 5]`
+ 4. **Dictation.** Optional local voice setup. Use an installed speech engine or explicitly download one. Visiting or skipping the step does not start a download, open the microphone or change the selected engine. The same controls remain available in Settings.
+ 5. **Integrations.** Two groups: **use Nekko inside other tools**, which installs the app as an MCP subagent into detected agent CLIs (Claude Code, Codex, Cursor) with one click, and **connect your apps** (GitHub, Linear, Slack, Discord, Jira, Teams, Gmail, Drive) so workflows and context can reach them.
+ 6. **Work tracking.** Quick toggles for whether agent chats file an issue per change and link the PR to it (both on), and whether the user's prompt, screenshots or other chat context go into issues and PRs (all off until checked). See [issue per change](../code/issue-per-change.md).
+@@ -73,7 +73,7 @@ Then:
+ 
+ On first run, use the first supported language in the computer’s preferred language list (the browser preference list on web), or English if none match. Regional variants use their base language. A saved language choice takes priority on future launches. The globe-marked control in the top-right corner of every setup step (beside **Skip setup**, so the language can be changed before reading any step and at any point in the flow) and in Settings → General → Language and help uses native language names and script badges, not country flags. Selecting **System default** clears the override without affecting the name or other settings.
+ 
+-The setup navigation, early setup screens, and finish screen use the seven shipped locales: English, Spanish, French, German, Portuguese, Japanese, and Simplified Chinese. Shared setup panels, later-step controls and other desktop surfaces still need full localization ([#3464](https://github.com/nekko-labs/nekko-agent/issues/3464)).
++The setup navigation, early setup screens, and finish screen use eight desktop locales including English, Russian, Spanish, French, German, Portuguese, Japanese, and Simplified Chinese. In the FeraVolt desktop build, Russian is the initial choice for a fresh profile. Explicit language choices take precedence. Russian counts follow the number (including 11–14 and 21–24). Only interface copy is translated. Typed messages, tool inputs and model replies retain their original text. Shared setup panels, later-step controls and other desktop surfaces still need full localization ([#3464](https://github.com/nekko-labs/nekko-agent/issues/3464)).
+ 
+ ## Independent palette and mode (desktop and Local Web UI)
+ 
+diff --git a/spec/chat/first-prompt-intro.md b/spec/chat/first-prompt-intro.md
+index 399515eb9f42c5006287ed28ba1b96813ad22796..c38a43fa8906f47b6e0b5490fe73af7984425fbe 100644
+--- a/spec/chat/first-prompt-intro.md
++++ b/spec/chat/first-prompt-intro.md
+@@ -5,6 +5,8 @@ area: chat
+ 
+ # The first chat: greeting, starters and coach
+ 
++The FeraVolt desktop build localizes the greeting, six starter sets and coach in Russian. A starter inserts the displayed text as an editable draft. A name, an existing draft or a reply must never be translated. Verification includes Russian and English component tests and an isolated desktop run.
++
+ `[Desktop reworked 2026-12-07 for onboarding v8 (#4775, under #4737): the three-slide modal is replaced by the first chat's own greeting, starters and coach line; the gate and starter picking are unit-tested; checked in a hidden, off-screen Electron fixture of the full App; not yet tried in the packaged app or with a real first launch through the rewritten setup]`
+ 
+ Issue #1635 proposed never auto-playing the old modal; v8 settles it by teaching in the chat itself, with nothing opening over it. The design is `nekko-designs/onboarding-nekko-guide-design-v8.html` (frames "First chat" and "Sent"). The iPhone and Android sections below still describe their three-step sheets.
