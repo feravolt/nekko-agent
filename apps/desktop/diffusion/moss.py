@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'atomic/packages')]
 import numpy as np
 import onnxruntime as ort
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ort.set_default_logger_severity(3)
 ROOT = Path('C:/AI/MODELS')
@@ -201,11 +201,17 @@ def finish(image, upscale):
 
 def main():
     png = base64.b64decode(sys.stdin.buffer.read(), validate=True)
-    with Image.open(io.BytesIO(png), formats=['PNG']) as frame:
-        frame.load()
-        if all(lo == hi for lo, hi in frame.convert('RGB').getextrema()):
-            raise ValueError('SD вернул однотонное изображение. Проверьте доступную видеопамять и режим HR.')
-        image, stats = finish(frame.convert('RGB'), '--upscale4x' in sys.argv)
+    upscale = '--upscale4x' in sys.argv
+    with Image.open(io.BytesIO(png), formats=['PNG', 'JPEG', 'WEBP']) as frame:
+        if getattr(frame, 'is_animated', False):
+            raise ValueError('Выберите один неподвижный кадр.')
+        if frame.width * frame.height > (16_777_216 if upscale else 48_000_000) or max(frame.size) > 16384:
+            raise ValueError('Для увеличения 4× нужен кадр до 16 Мп, для восстановления 1× — до 48 Мп.')
+        rgb = ImageOps.exif_transpose(frame).convert('RGB')
+        if all(lo == hi for lo, hi in rgb.getextrema()):
+            raise ValueError('Однотонное изображение. Проверьте исходное фото или параметры генерации.')
+        image, stats = finish(rgb, upscale)
+        image.info.clear()
     buf = io.BytesIO()
     image.save(buf, 'PNG', compress_level=2)
     return {'b64_json': base64.b64encode(buf.getvalue()).decode('ascii'), 'stats': stats}

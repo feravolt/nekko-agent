@@ -115,6 +115,15 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
 fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
     let Some(o) = value.as_object() else { return Some("image request".into()) };
     for key in o.keys() {
+        if !phone
+            && key == "localAction"
+            && matches!(value[key].as_str(), Some("generate" | "enhance"))
+            && value["params"]["modelId"]
+                .as_str()
+                .is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"))
+        {
+            continue;
+        }
         if !limits()["requestKeys"].as_array().is_some_and(|keys| keys.iter().any(|v| v.as_str() == Some(key))) {
             return Some(key.clone());
         }

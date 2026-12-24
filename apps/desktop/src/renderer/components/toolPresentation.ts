@@ -15,6 +15,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   capture: 'Capture the screen',
   generate_image: 'Make a picture',
   edit_image: 'Edit a picture',
+  enhance_image: 'Enhance a photo',
   media_models: 'List picture models',
   generate_video: 'Make a clip',
   delegation_targets: 'Find available agent models',

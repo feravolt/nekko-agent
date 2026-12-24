@@ -49,8 +49,10 @@ def configure(model, name, context, draft, kv, loop, work):
                   tokenizer=str(work / "tokenizer"), model_name=name, env=env)
     mmproj = model.with_name("mmproj-Qwen4-35B-A3B-Q8_0.gguf")
     if swift and mmproj.is_file():
+        # Keep the CPU projector warm for Swift's lifetime. The model supervisor
+        # frees both processes together before MOSS takes the GPU.
         config["vision"] = dict(exe=str(worker.with_name("strata-vision.exe")), model=str(model),
-                                mmproj=str(mmproj), gpu=False, elastic=True, threads=8)
+                                mmproj=str(mmproj), gpu=False, elastic=False, threads=14)
     return config
 
 

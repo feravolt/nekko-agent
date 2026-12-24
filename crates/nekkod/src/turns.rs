@@ -1936,8 +1936,17 @@ impl Turns {
         // cache (#4764). Ordered before the split too: `run_code`'s index
         // follows the order of the tools it wraps.
         turn::plan::cache_order(&mut tools);
+        let local_pictures = str_at(opts, "providerId") == Some("nekko-engine");
+        if !local_pictures {
+            tools.retain(|t| turn::catalog::name(t) != "enhance_image");
+        }
         let code_mode = if !sandbox && !external && approach.code() {
-            let (direct, wrapped) = nekko_codemode::split(std::mem::take(&mut tools));
+            // run_code returns strings. Keep media calls direct so the chat receives the PNG too.
+            let (pictures, other): (Vec<_>, Vec<_>) = std::mem::take(&mut tools)
+                .into_iter()
+                .partition(|t| crate::media_tools::TOOLS.contains(&turn::catalog::name(t)));
+            let (mut direct, wrapped) = nekko_codemode::split(other);
+            direct.extend(pictures);
             tools = nekko_codemode::offer(direct, &wrapped);
             turn::plan::cache_order(&mut tools);
             (!wrapped.is_empty()).then(|| {
@@ -4949,7 +4958,9 @@ impl TurnTools {
                 .and_then(Value::as_str)
                 .map(str::to_string);
             // Paid cloud pictures: never in an offline or Local only chat.
-            let local_only = crate::connections::offline(&session) || str_at(&session, "models") == Some("local");
+            let local_only = crate::connections::offline(&session)
+                || str_at(&session, "models") == Some("local")
+                || str_at(&session, "providerId") == Some("nekko-engine");
             let side = ChatCloud { tools: self, call };
             let cloud = (!local_only && self.turns.dispatch_for(&self.shared.session_id).is_some())
                 .then_some(&side as &dyn crate::media_tools::CloudSide);

@@ -5,6 +5,16 @@ area: agents
 
 # Media tools for chat agents: pictures and clips from any chat
 
+## Local photos in the FeraVolt Windows build
+
+Implemented for Windows desktop in 0.12.1016. Users can create or restore pictures in a text chat and continue talking to the same model. Explicit creation and restoration prompts go directly to the local image handler. Attaching a single image offers a choice of 1× or 4× in a blank composer. Both buttons fill the draft and wait for Send. A successful turn adds an image to the chat without changing its mode or selected text model.
+
+The local agent receives the schemas for `generate_image` and `enhance_image` directly so picture results survive the tool call. MOSS generation defaults to HR at 736 × 1104. Restoration takes one attached image or the newest available picture in that conversation and skips diffusion. It rejects a filesystem path, multiple inputs, animation and oversize frames. It runs the same face checks and GaterV3 pass as generation. Set `upscale4x` to request ClearReality during generation or disable it during restoration. A local request must respect disabled tools and sandbox restrictions and must never fall back to a cloud image API. Ordinary chat provider and sync choices apply to later messages.
+
+For the single Radeon build, Swift and MOSS take turns. An incoming load waits for active requests and respects explicit residency. Repeated generations can reuse MOSS. Swift uses its companion Q8 projector on the CPU while loaded. The automatic desktop commands and enhancement controls have not been verified on phone clients.
+
+## Upstream media tools
+
 `[proposed 2026-11-18; nothing below is implemented unless marked. Tracked in #2973.]`
 
 **User intent.** A chat's agent should be able to make and edit pictures and short video clips with the same models Photo and Video use. Today only a Photo chat can. A coding or planning chat on Claude, GPT, Gemini or a local model should be able to produce an illustration, an icon, a mock-up or a clip as part of its work, show it in the chat, and use the file it made. Later, the same tools should reach cloud media models (OpenRouter images and video, Recraft vector output) on the user's own key, and Fusion should be able to choose the media model the way it chooses text models.

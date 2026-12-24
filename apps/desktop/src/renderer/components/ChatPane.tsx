@@ -54,6 +54,9 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
 import { voiceTalk } from '../voiceTalk.js';
 import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
 import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
+import { russian } from '../russian.js';
+import { localPicture } from './agent-console/localPicture.js';
+import { isMoss } from './agent-console/mossProfile.js';
 import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
 import type { AutoProviderPick, BootedSimulator, ProviderPool } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
@@ -2314,6 +2317,35 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
     }
     const input = override ?? draft;
+    const direct = override === undefined && session && !videoMode && !voiceMode
+      ? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
+      : null;
+    if (direct && session) {
+      if (streamingRef.current || await checkEngineRun() === true) {
+        useStore.getState().pushToast('info', 'Дождитесь завершения текущего ответа.');
+        return false;
+      }
+      if (freshPaths.length || pendingVideos.length || pendingImages.length > 1) {
+        useStore.getState().pushToast('info', 'Для обработки прикрепите одно фото в формате PNG, JPEG или WebP.');
+        return false;
+      }
+      const text = input.trim();
+      const images = pendingImages.length ? pendingImages : undefined;
+      const sent = { text: draft, images: pendingImages, videos: pendingVideos, paths: freshPaths };
+      captureSendOrigin();
+      beginTurn(true);
+      setSession((prev) => prev ? { ...prev, messages: [...prev.messages,
+        { id: 'tmp', role: 'user', content: text, createdAt: Date.now(), ...(images ? { images } : {}) }] } : prev);
+      try {
+        await window.nekko.generateImageTurn({ sessionId, prompt: text, ...direct, ...(images ? { images } : {}) });
+      } catch (error) {
+        setSession((prev) => prev ? { ...prev, messages: prev.messages.filter(m => m.id !== 'tmp') } : prev);
+        throw error;
+      }
+      clearSentDraft(sent, { ...sent, text: '', images: [] });
+      admitted?.();
+      return true;
+    }
     if (imageMode) return input.trim() ? sendImage(input.trim(), override === undefined, admitted) : false;
     // Run on > Fleet (#5130): a blank chat's first prompt goes to a computer that can handle it, as a new chat there, or waits in Fleet's queue.
     const onFleet = !!useFleet.getState().chosen[sessionId];
@@ -2771,7 +2803,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       try {
         const photo = typeof source !== 'string' && isHeicPhoto(source)
           ? await readComposerImage(source, readImage, window.nekko.normalizeHeic) : source;
-        read.push(await readPhoto(photo));
+        // Keep the original pixels when MOSS will restore an attached photo.
+        read.push(isMoss(session?.imageParams?.modelId)
+          ? (typeof photo === 'string' ? photo : await readImage(photo))
+          : await readPhoto(photo));
       }
       catch (e) { toast('error', (e as Error).message); }
     }
@@ -2781,7 +2816,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       if (next.length > MAX_EDIT_PHOTOS) toast('info', `A picture can be edited from up to ${MAX_EDIT_PHOTOS} photos; the first ${MAX_EDIT_PHOTOS} are kept.`);
       return next.slice(0, MAX_EDIT_PHOTOS);
     });
-  }, []);
+  }, [session?.imageParams?.modelId]);
   const editPicture = useCallback((src: string) => { void addPhotos([src]); }, [addPhotos]);
   // Redo per part: the daemon reads one part again (or switches its version), rejoins the recording and answers with the reply.
   const [redoing, setRedoing] = useState<string | null>(null);
@@ -4579,6 +4614,21 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                         </button>
                       </div>
                     ))}
+                    {pendingImages.length === 1 && !pendingVideos.length && !freshPaths.length && !draft.trim() && !voiceMode && !videoMode && !remoteBlock && (
+                      <div className="flex flex-wrap items-center gap-2" data-local-photo-actions>
+                        {[false, true].map((upscale) => (
+                          <button type="button" key={String(upscale)} className="ctl-toggle" disabled={streaming}
+                            title={russian ? 'Добавить запрос на локальную обработку в поле сообщения' : 'Fill in a local photo enhancement request'}
+                            onClick={() => {
+                              setDraft(upscale ? (russian ? 'Улучши фото и увеличь в 4 раза' : 'Enhance photo 4x')
+                                : (russian ? 'Улучши фото без увеличения' : 'Enhance photo at original size'));
+                              composerRef.current?.focus();
+                            }}>
+                            {russian ? 'Улучшить' : 'Enhance'} {upscale ? '4×' : '1×'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {/* Files attached to the chat, each saying what this model gets from it. */}
                     <AttachedFiles
                       paths={session?.attachedPaths ?? []}

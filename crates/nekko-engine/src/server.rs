@@ -212,6 +212,11 @@ fn kept_resident(c: &Child) -> bool {
     c.params.get("ttlSeconds").is_some_and(|t| !t.is_null() && nekko_js::to_number(Some(t)) == 0.0)
 }
 
+fn conflicts_on_radeon(target: &str, atomic: bool, other: &str) -> bool {
+    (atomic && crate::launch::is_moss_qizhen(other))
+        || (crate::launch::is_moss_qizhen(target) && other.starts_with("swift/"))
+}
+
 #[derive(Clone, Debug)]
 struct Child {
     params: Value,
@@ -1169,6 +1174,37 @@ impl ModelServer {
 
         let gpu_capable = self.env.gpu_capable().await.unwrap_or(true);
         self.sync().await;
+        // On the single gfx1031 card the Atomic cache consumes the remaining VRAM.
+        // Windows may report enough shared memory even when both models would page.
+        // Never evict a running request or override a deliberate resident pin.
+        if atomic || crate::launch::is_moss_qizhen(id) {
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
+            loop {
+                let victim = {
+                    let s = self.state.lock().unwrap();
+                    s.children
+                        .iter()
+                        .find(|(other, _)| conflicts_on_radeon(id, atomic, other))
+                        .map(|(key, child)| (key.clone(), kept_resident(child), child.active_requests))
+                };
+                let Some((other, pinned, active)) = victim else { break };
+                if pinned {
+                    return reply(
+                        false,
+                        format!("Модель {other} закреплена в памяти. Отключите закрепление перед сменой движка."),
+                    );
+                }
+                if active == 0.0 {
+                    self.unload(&other).await;
+                    continue;
+                }
+                if tokio::time::Instant::now() >= deadline {
+                    return reply(false, "Видеокарта занята другим запросом. Повторите после его завершения.");
+                }
+                tokio::time::sleep(Duration::from_millis(250)).await;
+                self.sync().await;
+            }
+        }
         // Make room before spending minutes on a load that would push something
         // out anyway: under the resident limit, and (a llama.cpp model whose
         // size the planner knows, with a GPU probe that reads free memory)
@@ -2170,6 +2206,16 @@ fn flyx_drafter(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_radeon_switches_only_between_competing_models() {
+        let moss = crate::launch::MOSS_QIZHEN;
+        assert!(conflicts_on_radeon(moss, false, "swift/model"));
+        assert!(conflicts_on_radeon("swift/model", true, moss));
+        assert!(!conflicts_on_radeon("swift/model", true, "swift/model"));
+        assert!(!conflicts_on_radeon(moss, false, moss));
+        assert!(!conflicts_on_radeon(moss, false, "embedding/model"));
+    }
 
     #[test]
     fn lan_bind_needs_a_key() {
