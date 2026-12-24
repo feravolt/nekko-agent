@@ -1,14 +1,16 @@
 diff --git a/.gitattributes b/.gitattributes
-index 8af8680620f603f111002b9c83524d5863acd211..d41db44a403446388709596cb65b985c414b8903 100644
+index 8af8680620f603f111002b9c83524d5863acd211..47f64ce3f8e881e4546310eac9f6ff7f0545fa0e 100644
 --- a/.gitattributes
 +++ b/.gitattributes
-@@ -12,3 +12,6 @@
+@@ -12,3 +12,8 @@
  # Official plugin folders are hashed byte for byte (plugins/index.json content hashes, crates/nekko-plugins/tests/official_catalog.rs):
  # a Windows checkout must not turn their LF into CRLF.
  /plugins/** -text
 +
 +/patches/*.patch -text -whitespace
 +/patches/**/*.patch -text -whitespace
++/patches/series text eol=lf
++/patches/**/series text eol=lf
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
 index 63418f917e25267dc3e6ea8221fce6ce8da46b5f..b05035be8f1777a1f32b525de0ba01f7624b897b 100644
 --- a/.github/workflows/release.yml
