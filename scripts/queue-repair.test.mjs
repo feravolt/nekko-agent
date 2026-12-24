@@ -277,7 +277,7 @@ test('newer main is merged with the exact expected head and App token, never a s
     assert.equal(result(), 'refresh');
     assert.match(calls[0].args[1], new RegExp(`/compare/${HEAD}\\.\\.\\.main$`));
     assert.deepEqual(calls[1], {
-      args: ['api', '--method', 'PUT', 'repos/nekko-labs/nekko-agent/pulls/2224/update-branch', '-f', `expected_head_sha=${HEAD}`],
+      args: ['api', '--method', 'PUT', `repos/${process.env.GITHUB_REPOSITORY || 'nekko-labs/nekko-agent'}/pulls/2224/update-branch`, '-f', `expected_head_sha=${HEAD}`],
       options: { token: 'synthetic-app-token' },
     });
     assert.equal(calls.length, 2);
