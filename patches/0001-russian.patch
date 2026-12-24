@@ -142,11 +142,11 @@ index 0000000000000000000000000000000000000000..d9cc8b8dab8225dc918d93a19f1a7b3d
 +    },
 +  };
 +}
-diff --git a/apps/desktop/scripts/russian-copy.test.mjs b/apps/desktop/scripts/russian-copy.test.mjs
+diff --git a/apps/desktop/scripts/russian-copy.node-test.mjs b/apps/desktop/scripts/russian-copy.node-test.mjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..b55ac24bb754a3ec30a6cfcb70fb7e8a97bf31e8
 --- /dev/null
-+++ b/apps/desktop/scripts/russian-copy.test.mjs
++++ b/apps/desktop/scripts/russian-copy.node-test.mjs
 @@ -0,0 +1,23 @@
 +import assert from 'node:assert/strict';
 +import test from 'node:test';
