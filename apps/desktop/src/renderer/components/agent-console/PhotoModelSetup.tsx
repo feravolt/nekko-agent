@@ -11,6 +11,7 @@ import {
   type Recommendations,
   type Session,
 } from '@nekko-agent/shared';
+import { selectPictureModel } from './mossProfile.js';
 import { useStore } from '../../store.js';
 import { CheckIcon, WarningIcon } from '../../icons.js';
 import { formatBytes } from '../runtimes/verdict.js';
@@ -205,7 +206,7 @@ export function PhotoModelSetup({
       try {
         await ensureRecommendedOffload(model, recs);
         const defaults = companions?.defaults;
-        const params = { ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams, modelId: model.id, ...(defaults ? { steps: defaults.steps, cfgScale: defaults.cfgScale } : {}) };
+        const params = selectPictureModel({ ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams }, model.id, defaults ?? undefined);
         const next = await window.nekko.setSessionOptions(session.id, { imageParams: params });
         if (next) onReady(next);
       } catch (e) {

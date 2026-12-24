@@ -15,6 +15,8 @@ import { SavedConfigurations } from './SavedConfigurations.js';
 import { formatBytes } from '../runtimes/verdict.js';
 import { ensureRecommendedOffload } from './imageOffload.js';
 import { pickerPlacement } from './pickerPlacement.js';
+import { russian } from '../../russian.js';
+import { isMoss, MOSS_DEFAULTS, selectPictureModel } from './mossProfile.js';
 import './photoStart.css';
 
 export const IMAGE_SIZES = ['512x512', '768x768', '1024x1024', '576x1024', '768x1024', '1024x768', '1024x576', '1344x768', '768x1344'];
@@ -144,7 +146,7 @@ export function usePictureModelName(modelId: string | undefined): string | undef
     window.nekko.engineModels().then((ms) => { if (live) setName(ms.find((m) => m.id === modelId)?.name); }).catch(() => {});
     return () => { live = false; };
   }, [modelId, catalog]);
-  return name;
+  return isMoss(modelId) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : name;
 }
 
 const TASKS = {
@@ -154,10 +156,10 @@ const TASKS = {
 
 const capabilityLine = (kind: 'photo' | 'video', c: ImageCompanionStatus | null) => {
   const can = c?.capabilities ?? [];
-  if (kind === 'video') return 'Makes clips from words or a photo';
-  if (can.includes('create') && can.includes('edit')) return 'Makes and edits pictures';
-  if (can.includes('edit')) return 'Edits photos';
-  return 'Makes pictures';
+  if (kind === 'video') return russian ? 'Создаёт видео по описанию или фото' : 'Makes clips from words or a photo';
+  if (can.includes('create') && can.includes('edit')) return russian ? 'Создаёт и редактирует изображения' : 'Makes and edits pictures';
+  if (can.includes('edit')) return russian ? 'Редактирует фото' : 'Edits photos';
+  return russian ? 'Создаёт изображения' : 'Makes pictures';
 };
 
 /**
@@ -190,7 +192,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
     if (model) await ensureRecommendedOffload(model).catch(() => false);
     const c = await window.nekko.engineImageCompanions(modelId).catch(() => null);
     setCompanions(c);
-    await save({ modelId, ...(c ? { steps: c.defaults.steps, cfgScale: c.defaults.cfgScale } : {}) });
+    await save({ enable_hr: undefined, upscale4x: undefined, ...selectPictureModel(params, modelId, c?.defaults) });
   };
 
   // Read again when a download lands or a model is deleted, so an open chat lists a new model.
@@ -212,7 +214,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
   }, [catalog, kind]);
   // A new chat starts on the first model rather than on nothing.
   useEffect(() => {
-    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose(models[0].id);
+    if (models?.length && (!params.modelId || !models.some((m) => m.id === params.modelId))) void choose((models.find((m) => isMoss(m.id)) ?? models[0]).id);
   }, [models]);
   useEffect(() => {
     setFetching(false);
@@ -253,7 +255,9 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
     );
   }
   const size = `${params.width}x${params.height}`;
-  const shape = PHOTO_SHAPES.find((s) => s.size === size);
+  const moss = kind === 'photo' && isMoss(params.modelId);
+  const shapes = moss ? [{ size: '736x1104', label: 'MOSS', uses: '736 × 1104' }, ...PHOTO_SHAPES] : PHOTO_SHAPES;
+  const shape = shapes.find((s) => s.size === size);
   const current = models?.find((m) => m.id === params.modelId);
   const fetchCompanions = async () => {
     if (!params.modelId) return;
@@ -264,7 +268,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
   const num = (label: string, value: number, patch: (n: number) => Partial<ImageChatParams>, opts: { min: number; max: number; step?: number; width: string }) => (
     <NumField label={label} value={value} disabled={busy} {...opts} onCommit={(n) => void save(patch(n))} />
   );
-  const modelName = current?.name ?? (models ? 'Choose a model' : 'Loading…');
+  const modelName = moss ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : current?.name ?? (models ? 'Choose a model' : 'Loading…');
 
   return (
     <ConfigPanelFrame kind={kind} busy={busy} tasks={tasks} onFold={onFold} saved={<SavedConfigurations mode={kind} session={session} onChange={onChange} busy={busy} />}>
@@ -288,7 +292,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
           {(models ?? []).map((m) => (
             <OptionRow key={m.id} selected={m.id === params.modelId} onPick={() => { close(); if (m.id !== params.modelId) void choose(m.id); }} data-photo-model-option={m.id}>
               <span className="flex min-w-0 flex-col items-start">
-                <span className="truncate text-xs font-medium">{m.name}</span>
+                <span className="truncate text-xs font-medium">{isMoss(m.id) ? 'MOSS-Qizhen V4 · Q8_0 ACTCAL' : m.name}</span>
                 <span className="text-2xs text-ink-faint">{[formatBytes(m.sizeBytes), m.quantization && !m.name.includes(m.quantization) ? m.quantization : ''].filter(Boolean).join(' · ')}</span>
               </span>
             </OptionRow>
@@ -304,7 +308,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
               <ShapeGlyph size={size} />Custom · {size.replace('x', '×')}
             </button>
           )}
-          {PHOTO_SHAPES.map((s) => (
+          {shapes.map((s) => (
             <button key={s.size} type="button" role="radio" aria-checked={s.size === size} disabled={busy} className="config-shape" data-photo-shape-option={s.size} title={`${s.label}: ${s.uses}`}
               onClick={() => { const [width, height] = s.size.split('x').map(Number); if (s.size !== size) void save({ width, height }); }}>
               <ShapeGlyph size={s.size} />{ratioOf(s.size)}
@@ -312,6 +316,22 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
           ))}
         </div>
       </div>
+      {moss && (
+        <div className="config-row" data-moss-options>
+          <span>{russian ? 'Обработка' : 'Finishing'}</span>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="ctl-toggle" aria-pressed={params.enable_hr !== false} disabled={busy}
+              onClick={() => void save({ enable_hr: params.enable_hr === false })}>
+              {params.enable_hr !== false && '✓ '}{russian ? 'Детализация HR' : 'HR refinement'}
+            </button>
+            <button type="button" className="ctl-toggle" aria-pressed={!!params.upscale4x} disabled={busy}
+              onClick={() => void save({ upscale4x: !params.upscale4x })}>
+              {params.upscale4x && '✓ '}ClearReality 4×
+            </button>
+          </div>
+        </div>
+      )}
+      {moss && <p className="config-note">{russian ? 'До двух лиц · GaterV3 · итог' : 'Up to two faces · GaterV3 · output'} {params.width * (params.upscale4x ? 4 : 1)} × {params.height * (params.upscale4x ? 4 : 1)}</p>}
       {kind === 'photo' && hasPhoto && <p className="config-note">The edit follows the photo's shape unless you change it.</p>}
       {kind === 'photo' && (
         <div data-photo-advanced>
@@ -329,7 +349,7 @@ export function ImageModeControls({ session, onChange, busy, kind = 'photo', has
             </div>
             <div className="flex flex-wrap gap-2 empty:hidden">
               {params.seed >= 0 && <button className="ctl-toggle" disabled={busy} onClick={() => void save({ seed: -1 })}>New variation each time</button>}
-              {companions && <button className="ctl-toggle" disabled={busy} onClick={() => void save({ ...companions.defaults, seed: -1 })}>Restore model defaults</button>}
+              {(moss || companions) && <button className="ctl-toggle" disabled={busy} onClick={() => void save(moss ? MOSS_DEFAULTS : { ...companions?.defaults, seed: -1 })}>Restore model defaults</button>}
             </div>
           </div>}
         </div>

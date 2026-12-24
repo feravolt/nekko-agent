@@ -62,7 +62,15 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
 fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) -> Option<String> {
     let Some(o) = value.as_object() else { return Some("imageParams".into()) };
     let p = limits();
+    // Only the local desktop accepts the MOSS switches. Signed phone messages
+    // keep the original parameter allowlist, integer CFG and size constraints.
+    let moss = !integer_cfg
+        && value["modelId"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"));
+    let grid = if moss { 16.0 } else { p["sizeMultiple"].as_f64().unwrap_or(0.0) };
     for key in o.keys() {
+        if moss && matches!(key.as_str(), "enable_hr" | "upscale4x") && value[key].is_boolean() {
+            continue;
+        }
         if !p["paramKeys"].as_array().is_some_and(|keys| keys.iter().any(|v| v.as_str() == Some(key))) {
             return Some(key.clone());
         }
@@ -82,7 +90,7 @@ fn params_problem_with(value: &Value, require_model: bool, integer_cfg: bool) ->
                 && (n.fract() == 0.0 || (key == "cfgScale" && !integer_cfg))
                 && n >= p[key][0].as_f64().unwrap_or(f64::INFINITY)
                 && n <= p[key][1].as_f64().unwrap_or(f64::NEG_INFINITY)
-                && (!matches!(key, "width" | "height") || n % p["sizeMultiple"].as_f64().unwrap_or(0.0) == 0.0)
+                && (!matches!(key, "width" | "height") || n % grid == 0.0)
         });
         if !ok {
             return Some(key.into());

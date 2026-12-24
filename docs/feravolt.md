@@ -14,6 +14,26 @@
 
 Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
 
+### Фото с MOSS
+
+В новом чате «Фото» выберите **MOSS-Qizhen V4 · Q8_0 ACTCAL**. Если файл уже найден, он выбирается автоматически. Сохранённые настройки существующих чатов остаются в силе. Чтобы вернуться к профилю, откройте «Дополнительно» и нажмите «Вернуть настройки модели».
+
+- Формат 2∶3, 736 × 1104, 8 шагов, CFG 1, Euler, simple, eta 0, flow shift 5 и clip skip −1. Для режима Cache-DiT заданы `threshold=0.08,warmup=4,Fn=16,Bn=2`. Первые 16 и последние 2 блока вычисляются на каждом шаге. После прогрева возможен повторный расчёт всех блоков, если изменения превышают порог.
+- **Детализация HR** включена. SD начинает с 560 × 832 и уточняет изображение в латентном пространстве до 736 × 1104 с силой 0,38. Без HR сразу создаётся кадр заданного размера.
+- YuNet выбирает не более двух лиц с наибольшей уверенностью от 0,82 после подавления пересечений по IoU 0,3. Длинная сторона рамки должна попасть в интервал 32–128 пикселей, умноженный на квадратный корень из отношения площади кадра к 640 × 864.
+- GPEN BFR 512 получает выровненное лицо. У этой ONNX-модели один вход. При fidelity 1 берётся полный результат GPEN и смешивается с исходником с весом 0,2. SFace проверяет косинусное сходство исходного лица с результатом смешивания. При значении ниже 0,97 правка этого лица отменяется.
+- GaterV3 Restore 1× обрабатывает весь кадр с силой 1 даже при отсутствии лиц. **ClearReality 4×** по умолчанию выключен. Включите его перед отправкой запроса, чтобы получить 2944 × 4416 после GaterV3. Отдельного шумоподавления и повторной обработки лиц после увеличения нет.
+
+Для обработки используются встроенный Python из Atomic, ONNX Runtime 1.24.4 и системный DirectML из Windows 11. При ошибке GPU для отдельной сети возможен переход на CPU. Понадобятся локальные файлы с суффиксом `-FP32-original-2026-11-17.onnx` внутри `C:\AI\MODELS`.
+
+| Папка | Имена до суффикса |
+| --- | --- |
+| `detailers\faces` | `face_detection_yunet_2023mar`, `gpen_bfr_512`, `face_recognition_sface_2021dec` |
+| `detailers\restoration` | `1xGaterV3Restore` |
+| `upscalers` | `ClearRealityV1` для увеличения 4× |
+
+Модели не скачиваются автоматически. Обработчик получает PNG через локальный канал. Он не сохраняет вырезанные лица и векторы SFace. В истории обычного чата остаются итоговая картинка и сведения об обработке, включая оценки сходства. Правила синхронизации самого чата задаются в настройках Неко.
+
 ## Рой и память
 
 В чате нажмите «Рой» у выбора модели. Выберите до трёх ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
@@ -24,26 +44,29 @@
 
 ## Сборка и проверка
 
-Для версии 0.12.1014 взяты Nekko `5cce8faf0`, Atomic Engine `8c8cc0af7` с шестью патчами и stable-diffusion.cpp `43c763e8e`. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
+Для версии 0.12.1015 взяты Nekko `c5a7e51df`, Atomic Engine `8c8cc0af7` с шестью патчами и stable-diffusion.cpp `d38b39e93` с патчем Cache-DiT для MOSS. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 
 Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1014 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1015 -Pinned
 git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 python -B patches/export.py --check
 node --test apps/desktop/scripts/russian-copy.node-test.mjs
+cargo test --locked -p nekko-engine --test image_families
+target/release/atomic/python/python.exe -I -B -X utf8 scripts/test-moss.py
+npm.cmd exec -w @nekko-agent/desktop -- vitest run ImageModeControls PhotoModelSetup EditModelOffer SavedConfigurations
 npm.cmd exec -w @nekko-agent/desktop -- vitest run src/renderer/texts.test.ts src/renderer/components/russian.test.tsx src/renderer/components/ChatMetrics.test.tsx src/renderer/components/ComposerEffortPicker.test.tsx src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
 $model = (Get-ChildItem C:\AI\MODELS\text\Swift-Qwen4\*-00001-of-00002.gguf).FullName
 python -B scripts/test-atomic.py $model
 python -B scripts/test-atomic.py $model --draft hybrid --kv tq4 --no-loop
 ```
 
-Для новой версии опустите -Pinned. При изменении базовых ревизий сначала проверьте upstream, обновите код, серию Atomic и контрольное дерево в скрипте. После коммитов изменённого кода запустите `python -B patches/export.py --write`, затем `--check`. Архивы создаются в target/artifacts, установщик в apps/desktop/release. Не публикуйте журнал сборки.
+Для новой версии опустите -Pinned. При изменении базовых ревизий сначала проверьте upstream, обновите код, серии патчей обоих движков и контрольные деревья в скрипте. После коммитов изменённого кода запустите `python -B patches/export.py --write`, затем `--check`. Архивы создаются в target/artifacts, установщик в apps/desktop/release. Не публикуйте журнал сборки.
 
 ## Контроль скорости
 
-В версии 0.12.1014 контрольная сборка 0.12.1011 показала 56,718 токена/с, новая — 57,025. Разброс измерений больше разницы между сборками. Подробности в [журнале замеров](perf-history.md).
+В версии 0.12.1015 контрольная сборка 0.12.1011 показала 56,718 токена/с, новая — 57,025. Разброс измерений больше разницы между сборками. Подробности в [журнале замеров](perf-history.md).
 
 ### Предыдущая серия замеров 0.12.1011
 

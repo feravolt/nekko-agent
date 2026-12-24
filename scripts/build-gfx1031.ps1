@@ -18,7 +18,7 @@ function Get-SourceRevision([string]$url, [string]$ref) {
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
-$sdPin='43c763e8e1ea88b6fa50a0fa32d420c58ae027ff'
+$sdPin='d38b39e93e556918208dbebd7c749d957ade1ed8'
 if (!$Pinned) {
     $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
     $atomic=Get-SourceRevision $atomicURL refs/heads/main
@@ -36,12 +36,12 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
         git -c core.autocrlf=false clone --no-checkout --filter=blob:none $url $dest
         git -C $dest config core.autocrlf false
         git -C $dest checkout --detach $pin
-        if($name -eq 'atomic-engine') {
-            $patches=Get-ChildItem 'patches/atomic-engine/*.patch' | Sort-Object Name
-            foreach($patch in $patches) {
-                git -C $dest -c user.name='Nekko Build' -c user.email='build@localhost' am --keep-cr $patch.FullName
-            }
-        } else {
+        foreach($patch in Get-Content "patches/$name/series") {
+            $file = (Resolve-Path "patches/$name/$patch").Path
+            git -C $dest -c user.name='Nekko Build' -c user.email='build@localhost' am --keep-cr $file
+            if($LASTEXITCODE){throw "Cannot apply $patch to $name"}
+        }
+        if($name -eq 'stable-diffusion.cpp') {
             git -C $dest submodule update --init --recursive --depth 1
         }
     }
@@ -51,7 +51,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '18cd7615a7e67473814a1cb3dbd39cd42408f1d8'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse HEAD) -ne $sdPin){throw 'Check the diffusion checkout'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '31e7aa23b9ce38ed3cdfc499a62e321f4f0a5c0c'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"

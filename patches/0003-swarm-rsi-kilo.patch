@@ -1040,10 +1040,20 @@ index 7a2fe95557b5a0a1daec1ebbcb2c17289fb7cf89..a8d77905aebc5d1a4ea13a898e051dfc
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
-index 67ec3080ebdf0b209dc79ddfe0274e4ce8b8a22e..55b8537673dfd67e61376c9203413791117219cc 100644
+index 67ec3080ebdf0b209dc79ddfe0274e4ce8b8a22e..d3506b9a3338cb2d61bfcc06aa8b25e231bd7669 100644
 --- a/packages/shared/src/chat.ts
 +++ b/packages/shared/src/chat.ts
-@@ -1542,6 +1542,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
+@@ -684,6 +684,9 @@ export const DEFAULT_VOICE_CHAT_PARAMS: VoiceChatParams = {
+ 
+ /** An image-generation chat's settings, kept per chat. */
+ export interface ImageChatParams {
++  /** MOSS desktop pipeline only. */
++  enable_hr?: boolean;
++  upscale4x?: boolean;
+   /** An engine library model with `modality: 'image'`. */
+   modelId?: string;
+   width: number;
+@@ -1542,6 +1545,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
  }
  
  export interface SendOptions {

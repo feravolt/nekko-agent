@@ -472,7 +472,7 @@ pub fn start_image_turn(session: &mut Value, opts: &Value, now: u64, seed: u64) 
         request.insert("modelId".into(), id.clone());
     }
     request.insert("prompt".into(), json!(text));
-    for k in ["width", "height", "steps", "cfgScale"] {
+    for k in ["width", "height", "steps", "cfgScale", "enable_hr", "upscale4x"] {
         if let Some(v) = params.get(k).filter(|v| !v.is_null()) {
             request.insert(k.into(), v.clone());
         }
@@ -505,6 +505,14 @@ pub fn image_reply(result: &Value, params: &Value, seed: &Value, ms: u64, now: u
     for k in ["modelId", "width", "height", "steps", "cfgScale"] {
         if let Some(v) = params.get(k).filter(|v| !v.is_null()) {
             generated.insert(k.into(), v.clone());
+        }
+    }
+    if let Some(info) = result.get("moss") {
+        generated.insert("moss".into(), info.clone());
+        for key in ["width", "height"] {
+            if let Some(n) = info[key].as_u64() {
+                generated.insert(key.into(), json!(n));
+            }
         }
     }
     generated.insert("seed".into(), seed.clone());

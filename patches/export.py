@@ -59,4 +59,10 @@ emit("atomic-engine/series", "".join(p.name + "\n" for p in atomic).encode())
 if (engine / ".git").exists():
     replay(engine, (PATCHES / "atomic-engine/base-commit").read_text().strip(), atomic)
     print("Atomic Engine replay OK")
+sd = ROOT / "vendor/stable-diffusion.cpp"
+diffusion = sorted((PATCHES / "stable-diffusion.cpp").glob("*.patch"))
+emit("stable-diffusion.cpp/series", "".join(p.name + "\n" for p in diffusion).encode())
+if (sd / ".git").exists():
+    replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion)
+    print("stable-diffusion.cpp replay OK")
 print("Nekko replay OK")

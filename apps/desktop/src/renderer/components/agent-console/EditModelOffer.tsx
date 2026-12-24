@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_IMAGE_CHAT_PARAMS, type ImageCompanionStatus, type LocalModel, type Session } from '@nekko-agent/shared';
+import { selectPictureModel } from './mossProfile.js';
 import { useStore } from '../../store.js';
 import { PhotoModelSetup } from './PhotoModelSetup.js';
 import { ensureRecommendedOffload } from './imageOffload.js';
@@ -51,7 +52,7 @@ export function EditModelOffer({ session, onReady, onDismiss }: { session: Sessi
         const r = await window.nekko.engineDownloadImageCompanions(model.id);
         pushToast(r.ok ? 'info' : 'error', r.message);
       }
-      const params = { ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams, modelId: model.id, steps: status.defaults.steps, cfgScale: status.defaults.cfgScale };
+      const params = selectPictureModel({ ...DEFAULT_IMAGE_CHAT_PARAMS, ...session.imageParams }, model.id, status.defaults);
       const next = await window.nekko.setSessionOptions(session.id, { imageParams: params });
       if (next) onReady(next);
     } catch (e) {

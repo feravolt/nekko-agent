@@ -547,15 +547,15 @@ Hover the edge between the agent list and chat wall, or the edge beside Monitors
 
 Open **Settings > Customize** for appearance, what the sidebar shows, desktop behavior, mascot options, agent-wall layout, personal instructions, fonts, accessibility, and What shows (a switch for each piece of a chat, beside a sample chat). Existing preferences are kept when controls move. Search in the settings rail finds controls across every section. Computer connections, phone pairing, safety policies, and service management stay in their own sections.
 
-### The sidebar: Code and Extras
+### The sidebar
 
-The desktop sidebar, like the phone's side panel, gathers related pages under two groups. **Code** holds **Git** and **Automations**. **Extras** holds **Skills**, **Connectors**, **Plugins** and, once you switch them on under **Settings > Developer > Experimental**, **Fleet**, **Training**, **Design** and **Memory**. **Agents**, **Library**, **Models** and **Settings** stay on the sidebar itself. Click **Code** or **Extras** to show its pages directly below it. Both groups can stay open. Click a heading again or press Escape within a group to collapse it. When the current page is tucked away, its heading stays highlighted. Drag an item, or press Alt+Up / Alt+Down, to move it among its neighbours.
+The desktop sidebar holds **Agents**, **Library**, **Models**, **Code**, **Plugins** and **Settings**. **Code** is a group: click it to show **Git** and **Automations** directly below it, and click it again or press Escape within it to collapse it. **Fleet** appears below **Plugins** once your account has a fleet. **Training**, **Design** and **Memory** appear once you switch them on under **Settings > Developer > Experimental**. When the current page is tucked away, its heading stays highlighted. Drag an item, or press Alt+Up / Alt+Down, to move it among its neighbours.
 
 Right-click any item (or a group) and choose **Hide** to take it off the sidebar. **Undo** on the notice brings it straight back; later, turn it on again under **Settings > Appearance > Sidebar**, which lists every item in sidebar order. Agents and Settings are always shown. Hiding an item never turns the feature off: the command palette (Cmd/Ctrl+K) still goes there.
 
 **Plugins** adds themes, panels, skills, connectors and layouts to the desktop app, and shows how much each one can do before you install it. See [Plugins](/docs/plugins).
 
-**Fleet** is a placeholder for now: one place for every connected machine and what it is running is being designed. Until it ships, your computers are in **Settings > Phone and computers**.
+**Fleet** shows which of your computers take work and the chats Fleet placed. It appears when you create or join a fleet under **Settings > Sync > Fleet management**. Sending work through Fleet needs a Nekko Cloud plan or a server of your own.
 
 ### Connecting a service
 
