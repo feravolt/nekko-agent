@@ -265,14 +265,20 @@ public final class ChatModel {
     /// and the child chats when the transcript delegates. Failures keep the last state.
     public func refreshAgentState() async {
         guard let r = try? store.remote() else { return }
-        // A clip is a watch the agent never armed itself: its chip shows while a clip tool is in the chat.
-        let hasWatch = blocks.contains { if case .tool(_, let name, _, _, _, _) = $0 { return name == AgentRows.watchTool || AgentRows.clipTools.contains(name) } else { return false } }
         let hasAgent = blocks.contains { if case .tool(_, let name, _, _, _, _) = $0 { return name == AgentRows.subagentTool } else { return false } }
-        if hasWatch, let raw = try? await r.call(Channels.sessionWatches, [.string(sessionId)]) { watches = AgentWatch.list(raw) }
+        // Always asked for: a clip, a PR Nekko watches by itself and a Claude Code watcher leave no `agent_watch` call in the chat.
+        if let raw = try? await r.call(Channels.sessionWatches, [.string(sessionId)]) { watches = AgentWatch.list(raw) }
         if hasAgent, let raw = try? await r.call(Channels.sessionsSummaries) {
             let id = sessionId
             children = SessionSummary.list(raw).filter { $0.parentSessionId == id }
         }
+    }
+
+    /// Cancel one of the chat's watchers and wait until it is gone. Throws what to say when it is not.
+    public func cancelWatch(_ id: String) async throws {
+        let r = try store.remote(), chat = JSONValue.string(sessionId)
+        watches = try await Watchers.cancel([id], list: { AgentWatch.list(try await r.call(Channels.sessionWatches, [chat])) },
+                                            cancel: { _ = try await r.call(Channels.sessionCancelWatch, [chat, .string($0)]) })
     }
 
     /// Paint the saved copy while nothing better is on screen.
@@ -545,6 +551,8 @@ public final class ChatModel {
         // A watch is armed or cancelled at a tool result, and a delegation's child appears then.
         // Any other tool's result cannot change either, so it reads nothing.
         case .toolResult(_, let result) where changesAgentState(result): requestAgentStateRefresh()
+        // Claude Code started or ended a background watcher.
+        case .other(_, "claude_code_background"): requestAgentStateRefresh()
         default: break
         }
     }
@@ -1413,6 +1421,41 @@ public final class ChatModel {
         var off = disabledTools.filter { $0 != name }
         if !on { off.append(name) }
         try await setRunOption("disabledTools", .array(off.map { .string($0) }))
+    }
+
+    // MARK: Advanced Configurations (#5707): the desktop panel's other rows
+
+    /// Add or remove one saved skill this chat always runs; the order picked is the order they run in.
+    public func setApproachSkill(_ name: String, on: Bool) async throws {
+        let list = ChatConfigurationRules.picked(session?.approachSkills ?? [], name, on: on)
+        try await setRunOption("approachSkills", .array(list.map(JSONValue.string)))
+    }
+
+    /// Add or remove one saved prompt this chat's system prompt carries.
+    public func setSavedPrompt(_ id: String, on: Bool) async throws {
+        let list = ChatConfigurationRules.picked(session?.savedPromptIds ?? [], id, on: on)
+        try await setRunOption("savedPromptIds", .array(list.map(JSONValue.string)))
+    }
+
+    /// Offer or withhold one MCP server's tools in this chat; it keeps running for other chats.
+    public func setMcpServer(_ id: String, on: Bool) async throws {
+        let off = ChatConfigurationRules.offList(session?.disabledMcpServers ?? [], id, on: on)
+        try await setRunOption("disabledMcpServers", .array(off.map(JSONValue.string)))
+    }
+
+    /// Read or skip one connector's context in this chat.
+    public func setConnector(_ kind: String, on: Bool) async throws {
+        let off = ChatConfigurationRules.offList(session?.disabledConnectors ?? [], kind, on: on)
+        try await setRunOption("disabledConnectors", .array(off.map(JSONValue.string)))
+    }
+
+    /// Takes one of the chat's other folders out (the main folder stays: a phone cannot change it).
+    public func removeFolder(_ id: String) async throws {
+        try requireOwnComputer()
+        guard let s = session, s.supportingWorkspaceIds.contains(id) else { return }
+        let ids = s.supportingWorkspaceIds.filter { $0 != id }
+        _ = try await store.call(change: Channels.sessionSetSupportingWorkspaces, [.string(sessionId), .array(ids.map(JSONValue.string))])
+        await reload()
     }
 
     // MARK: The queue, forks and pull requests

@@ -55,6 +55,45 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### #5704 Winter snow and aurora move on one shared tick (2026-12-24)
+Area: renderer
+Result: improvement
+Conditions: Apple M1 Max, macOS 27.2.1, Playwright Chromium 1255 (new headless, Metal), 1728x1080 at 2x, the real `WinterBackground` under six panels, two of them frosted as the composer is; GPU process share of the GPU from the driver's `accumulatedGPUTime` (`ioreg -c IOAccelerator`) over 8 s, three runs, on a Mac busy with other builds
+
+| Metric | Before | After |
+|---|---|---|
+| GPU, snow (day) | 8.29%, 7.13%, 8.45% | 1.71%, 1.50%, 1.69% |
+| GPU, snow and aurora (night) | 8.47%, 7.47%, 8.36% | 1.52%, 1.74%, 1.59% |
+
+Why: every flake moved on every frame, and each move redraws the whole window. The flakes and the aurora now move 12 times a second, together. Together is what counts: in a prototype at 12 a second with each flake on its own tick the GPU stayed at 7.23% and 7.04%. With no frosted panel on the page the GPU process reads 0% either way. Not measured in the app, where a ProMotion display runs at up to 120 frames a second.
+### #5661 ChatGPT reconnect: isolate chat rendering cost (2026-12-24)
+Area: renderer
+Result: a small local cold-paint increase in both pairs, not a reproduction of the larger Linux gap.
+Conditions: Apple M1 Max, macOS 27.2.1, HeadlessChrome 159.0.8154.6, production web builds and one fixed development daemon. Four runs of `node scripts/perf/run.mjs --only latency --no-gpu --report-only`, 33 cold and 40 warm switches per run. Both builds used [3f96d7a4b](https://github.com/nekko-labs/nekko-agent/commit/3f96d7a4be29b3557d742fe931e07e147dff856f); the control restored only `ChatPane.tsx` from `d9e405a8a`.
+
+| p95 ms, in run order | Control 1 | PR 1 | PR 2 | Control 2 |
+|---|---:|---:|---:|---:|
+| Cold chat, frame painted | 20.9 | 21.0 | 21.6 | 21.1 |
+| Cold chat, recent history painted | 35.6 | 35.6 | 38.5 | 37.7 |
+| Warm chat, painted | 10.5 | 10.6 | 10.9 | 11.1 |
+
+The mock uses `openai-compat`, so the ChatGPT-only catalog request does not run. These pairs test shared rendering, not sign-in latency. In the [second Linux comparison](https://github.com/nekko-labs/nekko-agent/actions/runs/51409102101/job/158879933074), both unchanged samples also missed the 48 ms cold-paint gate (50.5 and 48.4 ms versus 53.3 and 51.1 ms on the PR). That comparison tested the whole PR, not just the pane. The cause of the extra time is unresolved. See [#5677](https://github.com/nekko-labs/nekko-agent/pull/5677) and [#712](https://github.com/nekko-labs/nekko-agent/issues/712).
+
+### #5674 Speed contract: wait for the app rail to close before a measured click (2026-12-24)
+Area: perf harness
+Result: measurement fix (no app performance change)
+Conditions: Apple silicon Mac with 18 cores, macOS, debug nekkod, `--only memory`, pointer resting on the
+app rail and its close delay raised from 60 ms to 1.5 or 4 s to stand in for a slow runner, 5 runs a side.
+
+| Metric | Before | After |
+|---|---|---|
+| Runs that stopped with "switch to Perf chat 07 did not paint" | 3 of 5 | 0 of 5 |
+
+Why: the harness moved the pointer off the rail and waited a fixed 350 ms. On a runner that took longer
+to close it, the click landed on the rail's backdrop and opened no chat. This was 7 of the 27 failed
+speed contract jobs between 2026-12-16 and 12-23. The click now waits until nothing covers the card,
+and says what covers it if that takes 10 s. The timed part starts at the click, as before.
+
 ### #5633 Agent updates wait for typing (2026-12-23)
 Area: renderer
 Result: improvement when agents only change the panel; no effect measured when the busy agents are the ones open on the board.
@@ -2727,6 +2766,12 @@ first token excluded). The model was never slow; we were reporting half its
 speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
 
 ## Unmeasured
+
+- Phones and an offline computer (#5746): perceived-latency change, nothing timed on a device. The case: Philip opened a chat on his iPhone with his MacBook offline and it took about 15 s to sync. The wait was the handshake timeout (`handshakeTimeout`, 15 s), which calls sat out even after the relay had said `agent-offline`, plus up to 4 s per LAN or tailnet dial that hangs while the computer sleeps. Now the relay's offline word ends the wait, and the phone asks the hosted relay (`/room-presence`) while dialing direct addresses and moves to it when the computer is away. Unit tests (iPhone NekkoProtocol, Android protocol) check that a call fails within 1 s instead of the 10 s wait they configure, and that an offline answer moves to the relay without dialing the tailnet. Not measured: time from tapping a chat to its saved copy and *offline* on a real iPhone and Android phone against the deployed relay, before and after.
+
+- Android Library cards (#5710): each card's picture is decoded off the main thread at the size the card shows it, into a 40 MB least-recently-used cache that empties when Android asks for memory back, and only as the lazy list comes near the card (half a screen ahead). Before, there was no capped cache: a row that came back on screen decoded its picture again. JVM tests check the decode size and the cache's cap and eviction; scroll frame times and memory on a phone with a real account's thumbnails were not measured.
+
+- iPhone Library cards (#5709): each card's picture is read and decoded off the main thread at the size the card shows it (ImageIO thumbnail of just enough pixels to fill it), into a 40 MB least-recently-used cache that empties on a memory warning, and only as the lazy grid builds the card. Before, each row read its thumbnail on the main thread on every redraw and decoded it at full size. Unit tests check the decode size and the cache's cap and eviction; scroll frame times, main-thread time and memory on a device with a real account's thumbnails were not measured.
 
 - iPhone typing (#5535): coalesce full-draft Markdown styling after a 150 ms pause; do not rewrite plain text attributes on every edit. Tests check immediate text, selection and stale update handling, not hardware key-to-display latency. Recheck sustained typing and IME on a physical iPhone.
 

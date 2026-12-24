@@ -13,6 +13,9 @@ pub struct Views {
     pub usage_days: usize,
     pub usage_models: usize,
     pub prompt: Vec<String>,
+    /// `PHONE_MCP_SERVER_VIEW` and `PHONE_CONNECTOR_VIEW`: a chat's Configurations lists.
+    pub mcp_server: Vec<String>,
+    pub connector: Vec<String>,
     pub task: Vec<String>,
     pub workflow: Vec<String>,
     pub workflow_run: Vec<String>,
@@ -57,6 +60,8 @@ impl Views {
             usage_days: n("usageDays"),
             usage_models: n("usageModels"),
             prompt: strings(&v["promptView"]),
+            mcp_server: strings(&v["mcpServerView"]),
+            connector: strings(&v["connectorView"]),
             task: strings(&v["taskView"]),
             workflow: strings(&v["workflowView"]),
             workflow_run: strings(&v["workflowRunView"]),
@@ -133,6 +138,28 @@ pub fn prompts(prompts: &Value, views: &Views) -> Value {
     )
 }
 
+/// `phoneMcpServersView`: MCP servers with a string id and name, as `PHONE_MCP_SERVER_VIEW` (never a command or URL).
+pub fn mcp_servers(servers: &Value, views: &Views) -> Value {
+    let Some(list) = servers.as_array() else { return json!([]) };
+    Value::Array(
+        list.iter()
+            .filter(|m| m.get("id").is_some_and(Value::is_string) && m.get("name").is_some_and(Value::is_string))
+            .map(|m| Value::Object(pick_keys(m, &views.mcp_server)))
+            .collect(),
+    )
+}
+
+/// `phoneConnectorsView`: the connected connectors, as `PHONE_CONNECTOR_VIEW` (never an account or token).
+pub fn connectors(connectors: &Value, views: &Views) -> Value {
+    let Some(list) = connectors.as_array() else { return json!([]) };
+    Value::Array(
+        list.iter()
+            .filter(|c| c.get("kind").is_some_and(Value::is_string) && c.get("connected") == Some(&Value::Bool(true)))
+            .map(|c| Value::Object(pick_keys(c, &views.connector)))
+            .collect(),
+    )
+}
+
 /// `phoneQueueView`: each queued prompt's text and skill, its photos as `''`.
 pub fn queue(queue: &Value) -> Value {
     let Some(list) = queue.as_array() else { return json!([]) };
@@ -197,7 +224,7 @@ pub fn prs(prs: &Value, views: &Views) -> Value {
 }
 
 /// `phoneWatchesView`: a chat's watches picked to `PHONE_WATCH_VIEW` (never the
-/// continuation prompt), `lastError` cut to the text limit, non-objects dropped.
+/// continuation prompt), `lastError` and `name` cut to the text limit, non-objects dropped.
 pub fn watches(watches: &Value, view: &[String], text_chars: usize) -> Value {
     let Some(list) = watches.as_array() else { return json!([]) };
     Value::Array(
@@ -206,6 +233,7 @@ pub fn watches(watches: &Value, view: &[String], text_chars: usize) -> Value {
             .map(|w| {
                 let mut o = pick_keys(w, view);
                 cut_field(&mut o, "lastError", text_chars);
+                cut_field(&mut o, "name", text_chars);
                 Value::Object(o)
             })
             .collect(),

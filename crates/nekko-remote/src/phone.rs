@@ -946,6 +946,15 @@ pub fn redact(channel: &str, result: Value) -> Value {
             {
                 o.insert("prompts".into(), crate::phone_views::prompts(&p, &policy().views));
             }
+            // Names and on/off only, for a chat's Configurations (never a server's command or a connector's account).
+            if let Some(o) = view.as_object_mut() {
+                if let Some(m) = result.get("mcpServers") {
+                    o.insert("mcpServers".into(), crate::phone_views::mcp_servers(m, &policy().views));
+                }
+                if let Some(c) = result.get("connectors") {
+                    o.insert("connectors".into(), crate::phone_views::connectors(c, &policy().views));
+                }
+            }
             if result.is_object() {
                 crate::phone_modes::add_to_settings(&mut view, &result);
                 if let (Some(o), Some((list, defaults))) = (view.as_object_mut(), crate::phone_media::view(&result)) {
@@ -2350,13 +2359,15 @@ mod tests {
                 { "id": "w1", "kind": "pr", "url": "https://github.com/o/r/pull/5", "status": "active", "deadlineAt": 10, "nextPollAt": 5,
                   "pending": false, "failures": 1, "lastError": long, "prompt": "secret continuation", "sessionId": "s1" },
                 { "id": "w2", "kind": "clip", "status": "active", "deadlineAt": 10, "pending": false, "clipStage": "step:3/20", "prompt": "secret" },
+                { "id": "t1", "kind": "background", "name": long, "status": "active", "startedAt": 5, "deadlineAt": 0, "command": "secret" },
                 "junk",
                 null
             ]),
         );
         let want = json!([{ "id": "w1", "kind": "pr", "url": "https://github.com/o/r/pull/5", "status": "active", "deadlineAt": 10, "nextPollAt": 5,
                             "pending": false, "failures": 1, "lastError": "x".repeat(600) },
-                           { "id": "w2", "kind": "clip", "status": "active", "deadlineAt": 10, "pending": false, "clipStage": "step:3/20" }]);
+                           { "id": "w2", "kind": "clip", "status": "active", "deadlineAt": 10, "pending": false, "clipStage": "step:3/20" },
+                           { "id": "t1", "kind": "background", "name": "x".repeat(600), "status": "active", "startedAt": 5, "deadlineAt": 0 }]);
         assert_eq!(got, want);
         assert_eq!(redact("session:watches", Value::Null), json!([]));
     }
@@ -3068,7 +3079,15 @@ mod tests {
                 assert!(set(json!({ "orchestrate": not_a_switch })).unwrap_err().contains("value-invalid"));
             }
             assert!(set(json!({ "unattended": true })).unwrap_err().contains("option-denied"));
+            // The Advanced Configurations rows a phone changes (#5707).
+            assert!(
+                set(json!({ "orchestrationMode": "solo", "approachSkills": ["plan"], "savedPromptIds": ["p1"] }))
+                    .is_ok()
+            );
+            assert!(set(json!({ "orchestrationMode": "everything" })).unwrap_err().contains("value-invalid"));
+            assert!(set(json!({ "readOtherChats": "no" })).unwrap_err().contains("value-invalid"));
             for guarded in [
+                json!({ "readOtherChats": false }),
                 json!({ "executionMode": "worktree" }),
                 json!({ "gitIsolation": false }),
                 json!({ "disabledTools": [] }),
@@ -3101,7 +3120,7 @@ mod tests {
             ] {
                 assert!(set(bad.clone()).unwrap_err().contains("value-invalid"), "{bad}");
             }
-            assert_eq!(calls.lock().unwrap().iter().filter(|(c, _)| c == "session:setOptions").count(), 3);
+            assert_eq!(calls.lock().unwrap().iter().filter(|(c, _)| c == "session:setOptions").count(), 4);
         }
 
         #[test]

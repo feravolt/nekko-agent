@@ -29,7 +29,6 @@ import { ChatTabs } from '../components/ChatTabs.js';
 import { setAgentsView, useAgentsView } from '../agentsView.js';
 import { activeTabId, chatTabs, closeChatTab, moveChatTab, openChatTab, tabShortcut } from '../chatTabs.js';
 export { LAYOUT_LABEL } from '../components/WallViewMenu.js';
-import { needsProviderSetup } from '../components/providers/providerSetup.js';
 import { newScreenLayout, reusableEmptyChat, shouldStartFromEmptyWall } from '../emptyWallStart.js';
 import { followOpenings, immersed, immersiveOpenings, settleImmersed, type Immersion } from '../immersiveView.js';
 import { WALL_PUSH_MS } from '../wallMotion.js';
@@ -51,6 +50,7 @@ import {
   toWallSetting,
   type CommandWallState,
 } from '../commandWall.js';
+import { tx, useTexts } from '../texts.js';
 
 // Remotion is only needed for the one-time intro, so it loads with it.
 const ZonesIntro = lazy(() => import('../components/ZonesIntro.js'));
@@ -96,6 +96,7 @@ function keepSame<T>(prev: T, next: T): T {
  * just watched; waiting windows draw attention with their own glowing ring.
  */
 export function CommandCenterView() {
+  useTexts();
   const sessions = useCalmSessions();
   const { terminals, providers, settings, activeProjectId, setView, openChatPane, openTerminalPane, refreshSessions, refreshTerminals } = useStore(
     useShallow((s) => ({
@@ -557,10 +558,8 @@ export function CommandCenterView() {
   const emptyStartFailed = useRef(false);
   if (paneCount > 0) emptyStartFailed.current = false;
   useEffect(() => {
-    const { activeModelId, models } = useStore.getState();
-    const providerReady = !needsProviderSetup(providers, activeModelId ?? models[0]?.id);
     if (startingEmpty.current || emptyStartFailed.current) return;
-    if (!shouldStartFromEmptyWall({ listsReady, hasWindows: paneCount > 0, readingArchived: !!archivedId, providerReady })) return;
+    if (!shouldStartFromEmptyWall({ listsReady, hasWindows: paneCount > 0, readingArchived: !!archivedId })) return;
     startingEmpty.current = true;
     void (async () => {
       // A screen window cannot see which blank chat another window shows, so it makes its own.
@@ -577,7 +576,7 @@ export function CommandCenterView() {
       setSelected(id);
     })().catch((e) => { emptyStartFailed.current = true; reportAddFailure(e); }).finally(() => { startingEmpty.current = false; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listsReady, paneCount, archivedId, providers, sessions]);
+  }, [listsReady, paneCount, archivedId, sessions]);
   // A window picked from the keyboard is ready to type into: its composer opens and takes the caret.
   const typeInto = useCallback((id: string | null) => {
     selectAgent(id);
@@ -697,7 +696,7 @@ export function CommandCenterView() {
       <div className="wall-column">
       {tabsView && <ChatTabs tabs={tabs} activeId={archivedId ? null : activeTab} onSelect={selectTab} onClose={closeTab} onMove={moveTab}
         onNew={() => { setArchivedId(null); void addFromToolbar('chat').catch(reportAddFailure); }} />}
-      {archivedId ? <div className="panel panel-ring flex min-h-0 flex-1 flex-col overflow-hidden"><button className="btn btn-ghost self-start" onClick={() => setArchivedId(null)}>Back to active agents</button><ChatPane key={archivedId} sessionId={archivedId} readOnly /></div> : <CommandWall
+      {archivedId ? <div className="panel panel-ring flex min-h-0 flex-1 flex-col overflow-hidden"><button className="btn btn-ghost self-start" onClick={() => setArchivedId(null)}>{tx('Back to active agents')}</button><ChatPane key={archivedId} sessionId={archivedId} readOnly /></div> : <CommandWall
         loading={!listsReady}
         state={wall}
         setState={setWall}
@@ -785,13 +784,13 @@ export function WallToolbar({
 
   const controls = (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${slot ? 'wall-toolbar-titlebar' : ''}`} data-wall-toolbar>
-      {!hasAppChrome && <h1 className="view-title">Agents</h1>}
+      {!hasAppChrome && <h1 className="view-title">{tx('Agents')}</h1>}
       <div className={`ml-auto flex flex-wrap items-center ${slot ? 'gap-2' : 'gap-3'}`}>
 
         {/* Adding to the wall, first in the row: an agent, an image session or a
             terminal of its own. An agent's Changes, Files and Browser live in that agent's own
             header beside Logs. The empty wall can still open the full picker. */}
-        <div className="wall-add-bar" role="group" aria-label="Add to the wall">
+        <div className="wall-add-bar" role="group" aria-label={tx('Add to the wall')}>
           <CreateMenu anchorRef={addButtonRef} onCreate={onAdd} onAddZone={() => setWall((w) => {
             const { root, id } = addZone(w.root, { edge: 'right' });
             return id ? { ...w, root, activeZone: id } : w;

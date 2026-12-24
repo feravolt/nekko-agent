@@ -15,12 +15,12 @@ import { fixedWindowBounds, initialWindowBounds, loadWindowBounds, MIN_WINDOW, s
 import { registerDevLaunch } from './devLaunchProcess.js';
 import { startMonitorFeed } from './monitorFeed.js';
 import { openMonitorTerminal } from './monitorTerminal.js';
-import { preservePackagedProfile } from './appIdentity.js';
+import { preservePackagedProfile, windowsAppDetails, windowsAppId } from './appIdentity.js';
 import { resolveAppIcon } from './appIcon.js';
 import { handOverToInstaller, shouldHandOver } from './linuxSetup.js';
 import { desktopVersion } from './appVersion.js';
 import { EngineProcess } from './engine-process.js';
-import { guardModFrames, guardModPermissions, handleModProtocol, registerModScheme } from './modProtocol.js';
+import { guardModFrames, guardModPermissions, handleModProtocol, registerModScheme, watchFrameInput, focusedFrameIndex } from './modProtocol.js';
 import { startAppLog } from './appLog.js';
 import { createDesktopTray } from './tray.js';
 import { createTrayCompanion } from './trayCompanion.js';
@@ -51,6 +51,8 @@ import {
   DISPLAYS_DESKTOP_CHANNEL, DISPLAYS_GO_CHANNEL, DISPLAYS_SPACES_MODE_CHANNEL, type GoTarget,
 } from '../displayWindows.js';
 const applicationWindows = new Set<number>();
+/** What each window last saw of the mouse and Tab, plugin frames included. */
+const frameInputs = new Map<number, ReturnType<typeof watchFrameInput>>();
 
 let desktopTray: ReturnType<typeof createDesktopTray> | null = null;
 let quitting = false;
@@ -115,6 +117,7 @@ import {
   TITLEBAR_OVERLAY_CHANNEL,
   type TitleBarOverlayTheme,
   SYSTEM_LANGUAGES_ARG,
+  FRAME_INPUT_CHANNEL,
 } from '../windowChrome.js';
 
 if (process.env.ELECTRON_RUN_AS_NODE) {
@@ -135,6 +138,8 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env: 
 
 const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
 app.setName('Nekko Agent');
+// Before any window or notification, which would otherwise carry Electron's default.
+if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
 registerDevLaunch(app);
 // Scripted demos (scripts/demo): the runner finds elements over this local
 // debugging port and moves the real cursor to them. Dev builds only, and only
@@ -276,7 +281,7 @@ function toastIconFile(): string | undefined {
 function newAppWindow(bounds: { x?: number; y?: number; width: number; height: number }, displayId?: string): BrowserWindow {
   // The last theme the page resolved (#5017), so the window is not the default colour while the page loads.
   const saved = readThemeMirror(app.getPath('userData'));
-  return new BrowserWindow({
+  const win = new BrowserWindow({
     ...bounds,
     // A screen window starts as a thin strip and swipes open, so it cannot
     // have the main window's floor.
@@ -309,6 +314,8 @@ function newAppWindow(bounds: { x?: number; y?: number; width: number; height: n
       ],
     },
   });
+  if (process.platform === 'win32') win.setAppDetails(windowsAppDetails(app.isPackaged, process.execPath));
+  return win;
 }
 
 /** Everything an app window's page needs, main window or screen window alike. */
@@ -341,11 +348,12 @@ function wireAppWindow(win: BrowserWindow): void {
   applicationWindows.add(win.webContents.id);
   const windowId = win.webContents.id;
   const forgetVisibility = () => { notificationSessions.delete(windowId); notificationViews.delete(windowId); };
-  win.once('closed', () => { applicationWindows.delete(windowId); forgetVisibility(); });
+  win.once('closed', () => { applicationWindows.delete(windowId); frameInputs.delete(windowId); forgetVisibility(); });
   win.webContents.on('did-start-loading', forgetVisibility);
   win.webContents.on('render-process-gone', forgetVisibility);
   // Plugin frames stay on their own plugin's files (#4337).
   guardModFrames(win.webContents);
+  frameInputs.set(windowId, watchFrameInput(win.webContents, { contentOrigin: () => win.getContentBounds(), zoom: () => win.webContents.getZoomFactor() }));
   // The app makes no WebRTC calls; without UDP outside a proxy a plugin frame
   // can't send data around its content policy that way (#4337).
   win.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
@@ -527,6 +535,10 @@ function registerDisplayWindows(dataDir: string): void {
   ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
   ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });
   ipcMain.handle(SCREEN_ACCESS_SETTINGS_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.openSettings(); });
+  ipcMain.handle(FRAME_INPUT_CHANNEL, (e) => {
+    if (!trusted(e)) throw new Error('untrusted');
+    return { last: frameInputs.get(e.sender.id)?.() ?? null, assistive: app.accessibilitySupportEnabled, focused: focusedFrameIndex(e.sender) };
+  });
   ipcMain.handle(DISPLAYS_LIST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return windows.state(e.sender.id); });
   ipcMain.handle(STORAGE_CLEAR_CACHES_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return clearAppCaches(session.defaultSession); });
   ipcMain.handle(START_FRESH_CHANNEL, (e) => {
