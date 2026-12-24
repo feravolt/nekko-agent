@@ -18,14 +18,17 @@ function Get-SourceRevision([string]$url, [string]$ref) {
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
-$sdPin='3972554839a853ee82f8284d35187b40afa460d6'
+$sdPin='43c763e8e1ea88b6fa50a0fa32d420c58ae027ff'
 if (!$Pinned) {
     $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
     $atomic=Get-SourceRevision $atomicURL refs/heads/main
     $sd=Get-SourceRevision $sdURL refs/heads/master
     Write-Host "Nekko $main | Atomic $atomic | sd.cpp $sd"
     if($atomic -ne $atomicPin -or $sd -ne $sdPin){throw 'Review engine changes and rebase patches before updating the source pins.'}
-    git merge-base --is-ancestor $main HEAD
+    if($main -ne (Get-Content -Raw patches/base-commit).Trim()){throw 'Review Nekko changes and refresh the patch base.'}
+    # A squash merge preserves the tree but may drop upstream ancestry.
+    git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git $main
+    python -B patches/export.py --check
 }
 function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
     $dest="vendor/$name"
@@ -47,7 +50,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '5914df15c622fa39df104fbe3ebac9a62f882f27'){throw 'Check the Atomic patch series'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '18cd7615a7e67473814a1cb3dbd39cd42408f1d8'){throw 'Check the Atomic patch series'}
 if((git -C vendor/stable-diffusion.cpp rev-parse HEAD) -ne $sdPin){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
@@ -92,7 +95,11 @@ npm.cmd run build:app --prefix apps/cli
 npm.cmd run typecheck -w @nekko-agent/desktop
 npm.cmd run build -w @nekko-agent/desktop
 node scripts/third-party.mjs notices
-node scripts/build-agent-browser.mjs
+$oldStrip=$env:CARGO_PROFILE_RELEASE_STRIP
+try {
+    $env:CARGO_PROFILE_RELEASE_STRIP='debuginfo'
+    node scripts/build-agent-browser.mjs
+} finally { $env:CARGO_PROFILE_RELEASE_STRIP=$oldStrip }
 node apps/desktop/scripts/stage-daemon.mjs
 $env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 $env:CXXFLAGS=$env:CFLAGS
@@ -114,7 +121,7 @@ $env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 $env:CXXFLAGS=$env:CFLAGS
 $rp=$rocm.Replace('\','/')
 
-cmake -S $base -B $build -G Ninja -DSD_HIPBLAS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
+cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
 cmake --build $build --target sd-server sd-cli -j 3
 $env:PATH=$oldPath
 $env:CFLAGS=$null

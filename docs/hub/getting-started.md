@@ -133,6 +133,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
 
 ## Read this site in Japanese
 
+The FeraVolt Windows build opens a new profile in Russian. To change the app language, open Settings → General → Language (Настройки → Основные → Язык). The greeting, example prompts, and chat controls follow this choice. Your own messages and model replies keep their original language. Some older screens and service messages still use English.
+
 The Nekko Agent website, including these docs, is available in English and Japanese. Open the menu and pick a language, or leave it on Automatic to follow your browser. More languages are planned; until then they show in English.
 
 ## Run it from source

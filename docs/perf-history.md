@@ -55,6 +55,20 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1014 · Atomic Engine host ThinLTO (2026-12-24)
+Area: local inference
+Result: inconclusive. Aggregate decode throughput moved from 56.718 to 57.025 tokens/s in the repeat after the native builds finished.
+Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwen4 IQ3_S with Loop T2, MTP window 3, Q8_0 KV, Cyrillic draft vocabulary, 8 threads, 660 MiB reserve. Each load warmed up with 48 tokens then decoded 96 tokens each for stars, languages and novel. The order was old, new, new, old. Each column below sums to 576 tokens. Prefill and model loading are excluded.
+
+| Measured decode | [0.12.1011](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1011) | [0.12.1014](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1014) |
+|---|---|---|
+| First sample, tokens/s | 54.6479, 58.9065, 56.3215 | 55.8334, 59.8392, 51.2109 |
+| Second sample, tokens/s | 55.2932, 59.7758, 55.7362 | 58.2701, 60.4458, 57.5919 |
+| Total decode time, ms | 10155.5 | 10100.9 |
+| Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
+
+Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
+
 ### #5704 Winter snow and aurora move on one shared tick (2026-12-24)
 Area: renderer
 Result: improvement

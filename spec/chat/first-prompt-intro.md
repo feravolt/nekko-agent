@@ -5,6 +5,8 @@ area: chat
 
 # The first chat: greeting, starters and coach
 
+The FeraVolt desktop build localizes the greeting, six starter sets and coach in Russian. A starter inserts the displayed text as an editable draft. A name, an existing draft or a reply must never be translated. Verification includes Russian and English component tests and an isolated desktop run.
+
 `[Desktop reworked 2026-12-07 for onboarding v8 (#4775, under #4737): the three-slide modal is replaced by the first chat's own greeting, starters and coach line; the gate and starter picking are unit-tested; checked in a hidden, off-screen Electron fixture of the full App; not yet tried in the packaged app or with a real first launch through the rewritten setup]`
 
 Issue #1635 proposed never auto-playing the old modal; v8 settles it by teaching in the chat itself, with nothing opening over it. The design is `nekko-designs/onboarding-nekko-guide-design-v8.html` (frames "First chat" and "Sent"). The iPhone and Android sections below still describe their three-step sheets.
