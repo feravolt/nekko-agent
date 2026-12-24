@@ -407,6 +407,19 @@ index 0000000000000000000000000000000000000000..5d87d10372351461a16eeeb942bc8528
 +    & ..\..\node_modules\.bin\electron-builder.cmd --win nsis --x64 --publish never "-c.extraMetadata.version=$Version" "-c.electronDist=../../node_modules/electron/dist" "-c.nsis.runAfterFinish=false"
 +    if($LASTEXITCODE){throw 'electron-builder failed'}
 +} finally {Pop-Location}
+diff --git a/scripts/queue-repair.test.mjs b/scripts/queue-repair.test.mjs
+index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0161d08b9 100644
+--- a/scripts/queue-repair.test.mjs
++++ b/scripts/queue-repair.test.mjs
+@@ -277,7 +277,7 @@ test('newer main is merged with the exact expected head and App token, never a s
+     assert.equal(result(), 'refresh');
+     assert.match(calls[0].args[1], new RegExp(`/compare/${HEAD}\\.\\.\\.main$`));
+     assert.deepEqual(calls[1], {
+-      args: ['api', '--method', 'PUT', 'repos/nekko-labs/nekko-agent/pulls/2224/update-branch', '-f', `expected_head_sha=${HEAD}`],
++      args: ['api', '--method', 'PUT', `repos/${process.env.GITHUB_REPOSITORY || 'nekko-labs/nekko-agent'}/pulls/2224/update-branch`, '-f', `expected_head_sha=${HEAD}`],
+       options: { token: 'synthetic-app-token' },
+     });
+     assert.equal(calls.length, 2);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..89dd2ec92d4039234b50dda734596b346d5fb081
