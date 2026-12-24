@@ -1,0 +1,48 @@
+From 5cc35c2641b0821bf652d241a968827390ead0f7 Mon Sep 17 00:00:00 2001
+From: FeraVolt <2546305+feravolt@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 18:36:48 +0600
+Subject: [PATCH] Enable ThinLTO for host code in the Haswell HIP build
+
+---
+ terminal/tools/hip/gfx1031.py | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
+index 007767f0c..2f47bc67d 100644
+--- a/terminal/tools/hip/gfx1031.py
++++ b/terminal/tools/hip/gfx1031.py
+@@ -33,13 +33,21 @@ def local_toolchain(tools: Path) -> Path:
+         [scripts / "python.exe", "-m", "rocm_sdk", "path", "--root"], text=True).strip())
+ 
+ 
++# Use the bundled LLVM linker for ThinLTO of the host and vision code.
++# Keep the HIP device pass on the gfx1031-specific Release settings.
++HOST_FLAGS = [
++    f"-DCMAKE_{lang}_FLAGS_RELEASE=-O3 -march=haswell -mtune=haswell -flto=thin -DNDEBUG"
++    for lang in ("C", "CXX")
++]
++
++
+ def build_vision(rocm: Path, jobs: int) -> None:
+     # Leave the full GPU budget to the long context and routed experts.
+     out = BUILD / "vision"
+     llvm = rocm.as_posix() + "/lib/llvm"
+     subprocess.run([
+         "cmake", "-S", ROOT / "terminal/tools/vision", "-B", out, "-G", "Ninja",
+-        "-DCMAKE_BUILD_TYPE=Release", "-DSTRATA_PORTABLE=ON",
++        "-DCMAKE_BUILD_TYPE=Release", "-DSTRATA_PORTABLE=ON", *HOST_FLAGS,
+         f"-DCMAKE_C_COMPILER={llvm}/bin/clang.exe", f"-DCMAKE_CXX_COMPILER={llvm}/bin/clang++.exe",
+     ], check=True)
+     subprocess.run(["cmake", "--build", out, "-j", str(jobs), "--target", "strata-vision"], check=True)
+@@ -54,7 +62,7 @@ def build(rocm: Path, jobs: int) -> None:
+     subprocess.run([
+         "cmake", "-S", ROOT / "engine", "-B", BUILD, "-G", "Ninja",
+         f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={BIN.as_posix()}",
+-        "-DCMAKE_BUILD_TYPE=Release", "-DSTRATA_PORTABLE=ON",
++        "-DCMAKE_BUILD_TYPE=Release", "-DSTRATA_PORTABLE=ON", *HOST_FLAGS,
+         "-DSTRATA_ENABLE_HIP=ON", "-DSTRATA_ENABLE_CUDA=OFF", "-DCMAKE_HIP_ARCHITECTURES=gfx1031",
+         "-DSTRATA_BUILD_POLY=ON", "-DSTRATA_BUILD_TESTS=ON", "-DSTRATA_BUILD_SPLIT=OFF",
+         f"-DCMAKE_C_COMPILER={llvm}/bin/clang.exe", f"-DCMAKE_CXX_COMPILER={llvm}/bin/clang++.exe",
+-- 
+2.56.1.windows.2
+

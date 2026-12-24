@@ -3,3 +3,4 @@
 0003-Docs-Record-RX-6700-XT-replay-inputs-timings-and-Win.patch
 0004-Optimize-Qwen4-HIP-for-gfx1031-with-HybridSpec-IQ3_S.patch
 0005-Add-TurboQuant-MSE-block-KV-for-Qwen4-on-HIP-and-ver.patch
+0006-Enable-ThinLTO-for-host-code-in-the-Haswell-HIP-buil.patch

@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-vi.hoisted(() => { Object.assign(globalThis, { window: {}, localStorage: { getItem: () => null } }); });
+vi.hoisted(() => { Object.assign(globalThis, { window: { nekkoChrome: { systemLanguages: ['en'] } }, localStorage: { getItem: () => null } }); });
 import type { ContextBundle } from '@nekko-agent/shared';
 import { ContextGauge, EFFORT_RAMP, EffortChipBar, EffortSection, EffortSlider, effortBarColors, effortColor, effortRungs, formatContextTokens } from './ChatMetrics.js';
 
@@ -103,7 +103,7 @@ describe('context token formatting', () => {
     const html = renderToStaticMarkup(<ContextGauge bundle={null} draftTokens={177000} contextWindow={1000000} windowReported />);
     expect(html).toContain('177k / 1m');
     expect(html).not.toContain('1000k');
-    expect(html).toContain('177,000 of 1,000,000 tokens in use');
+    expect(html).toContain(`${(177000).toLocaleString()} of ${(1000000).toLocaleString()} tokens in use`);
   });
   it('shows what Claude Code reported for a Claude Agent chat instead of the bundle estimate', () => {
     const bundle = { items: [{ id: 'c', source: 'conversation', label: 'Conversation', tokens: 3000, included: true }], contextWindow: 1000000 } as unknown as ContextBundle;

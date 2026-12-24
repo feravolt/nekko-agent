@@ -40,4 +40,4 @@ shutil.copytree(build / "bin", dest / "bin", dirs_exist_ok=True,
 shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
 shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 shutil.copy2(src / "LICENSE", dest)
-(dest / "version.txt").write_text("8c8cc0af7-gfx1031.1\n", encoding="ascii")
+(dest / "version.txt").write_text("8c8cc0af7-gfx1031.2\n", encoding="ascii")

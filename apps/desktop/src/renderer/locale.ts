@@ -24,7 +24,7 @@ function preferredLanguages(): readonly string[] {
 }
 
 export function supportedLanguage(tag?: string): Language | undefined {
-  const base = tag?.trim().toLowerCase().split(/[-_]/)[0];
+  const base = typeof tag === 'string' ? tag.trim().toLowerCase().split(/[-_]/)[0] : undefined;
   return base && isLanguage(base) ? base : undefined;
 }
 

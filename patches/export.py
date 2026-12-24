@@ -33,8 +33,8 @@ def replay(repo, base, patches, excludes=()):
         git(repo, "diff", "--exit-code", "--cached", "HEAD", "--", ".", *excludes, env=env)
 
 def group(p):
-    if any(s in p for s in ("russian", "ru.json", "ruEngine.json", "i18n.", "locale.ts", "onboardingMessages",
-                            "LanguagePicker", "WorkspaceCard.tsx", "agentPanelView.ts", "ModePanel.tsx", "electron.vite.")):
+    if any(s in p for s in ("russian", "ru.json", "ruEngine.json", "i18n.", "locale.ts", "texts.ts", "texts.test.ts", "onboardingMessages",
+                            "firstPromptIntroGate", "CleanStartGreeting", "ChatMetrics.", "ComposerEffortPicker.test", "LanguagePicker", "WorkspaceCard.tsx", "agentPanelView.ts", "ModePanel.tsx", "electron.vite.")):
         return "0001-russian.patch"
     if any(s in p for s in ("/atomic/", "atomicPeers", "AtomicPanel", "ChatPane.tsx", "turns.rs", "openai_compat", "preload/", "windowChrome", "global.d.ts", "main/index.ts", "shared/src/chat")) and not p.endswith("launch.py"):
         return "0003-swarm-rsi-kilo.patch"

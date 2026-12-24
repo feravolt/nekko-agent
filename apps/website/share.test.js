@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {TERMS_SHOWN, appLink, handOff, linkParts, openSealed, pace, run} from './share.js';
 import {useToken} from './account/session.js';
 import {startReview} from './review.js';
+import {drawn, startLive} from './live.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const vector = JSON.parse(read('../../scripts/fixtures/share-v1-vector.json'));
@@ -21,7 +22,19 @@ beforeEach(() => {
 });
 const VISITOR = 'visitor_' + 'v'.repeat(43);
 const button = (name) => [...document.querySelectorAll('main button')].find((b) => b.textContent === name);
-const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r)); };
+// Opening a file decrypts off the main thread, so no fixed number of turns is enough on a busy
+// machine: the page has settled once no crypto call is out and six quiet turns have passed.
+let sealed = 0;
+for (const name of ['importKey', 'deriveKey', 'decrypt', 'encrypt', 'digest']) {
+  const real = crypto.subtle[name].bind(crypto.subtle);
+  crypto.subtle[name] = (...args) => { sealed++; return real(...args).finally(() => { sealed--; }); };
+}
+const settle = async () => {
+  for (let quiet = 0; quiet < 6; quiet++) {
+    await new Promise((r) => setTimeout(r));
+    if (sealed) quiet = -1;
+  }
+};
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the link', () => {
@@ -92,10 +105,34 @@ describe('opening', () => {
       ? new Response(JSON.stringify({supabaseUrl: 'https://x.supabase.co', providers: [{id: 'google', name: 'Google'}]}))
       : new Response(JSON.stringify({error: 'sign-in'}), {status: 401})));
     await run(document, at);
-    await new Promise((r) => setTimeout(r));
+    await settle();
     expect(state()).toBe('sign-in');
     expect(document.querySelector('h1').textContent).toBe('Enter your email to proceed');
     expect(document.querySelector('.provider-btn')).toBeNull();
+  });
+  test('on a phone, an invite offers the app before it asks for an address, and the web one tap below', async () => {
+    const phone = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X)');
+    vi.stubGlobal('fetch', vi.fn(async (url) => String(url).includes('/auth/config')
+      ? new Response(JSON.stringify({supabaseUrl: 'https://x.supabase.co', providers: []}))
+      : new Response(JSON.stringify({error: 'sign-in', access: 'people'}), {status: 401})));
+    await run(document, at);
+    expect(state()).toBe('invited');
+    expect([...document.querySelectorAll('main button')].map((b) => b.textContent)).toEqual(['Open in Nekko Agent', 'View on the web']);
+    button('View on the web').click();
+    await settle();
+    expect(state()).toBe('sign-in');
+    // No app answered: the web still asks for the address, since the file isn't open yet.
+    const ask = vi.fn();
+    const went = [];
+    handOff(document, document.querySelector('main'), {id: ID, key: vector.key}, {ask}, (url) => went.push(url));
+    expect(went).toEqual([appLink({id: ID, key: vector.key})]);
+    await settle();
+    expect(state()).toBe('not-opened');
+    expect(document.querySelector('main p').textContent).toContain('this phone');
+    button('View on the web').click();
+    await settle();
+    expect(ask).toHaveBeenCalledOnce();
+    phone.mockRestore();
   });
   test.each([[403, 'denied'], [404, 'gone'], [410, 'gone'], [503, 'unavailable']])('says what a %i means', async (status, kind) => {
     vi.stubGlobal('fetch', answer(status, {error: 'x'}));
@@ -185,15 +222,14 @@ describe('an invite opened without an account (decision 0177)', () => {
     vi.stubGlobal('fetch', fetched);
     return calls;
   }
-  const tick = () => new Promise((r) => setTimeout(r));
   async function prove() {
     await run(document, at);
-    await tick();
+    await settle();
     const submit = async (name, value) => {
       const input = document.querySelector(`input[name=${name}]`);
       input.value = value;
       input.form.requestSubmit();
-      for (let i = 0; i < 5; i++) await tick();
+      await settle();
     };
     await submit('email', 'dan@client.com');
     await submit('code', '123456');
@@ -304,7 +340,7 @@ describe('an invite opened without an account (decision 0177)', () => {
       const email = document.querySelector('input[name=email]');
       email.value = 'ana@example.com';
       email.form.requestSubmit();
-      for (let i = 0; i < 5; i++) await tick();
+      await settle();
       expect(document.querySelectorAll('.code-digit')).toHaveLength(boxes);
       expect(document.querySelector('.email-code').style.getPropertyValue('--half')).toBe(String(boxes / 2));
     }
@@ -316,14 +352,14 @@ describe('an invite opened without an account (decision 0177)', () => {
     const email = document.querySelector('input[name=email]');
     email.value = 'ana@example.com';
     email.form.requestSubmit();
-    await tick();
+    await settle();
     const code = document.querySelector('input[autocomplete=one-time-code]');
     code.value = '1234-5678';
     code.dispatchEvent(new Event('input'));
     expect(document.querySelectorAll('.code-digit')).toHaveLength(8);
     expect(code.parentNode.textContent).toBe('1234-5678');
     code.form.requestSubmit();
-    await tick();
+    await settle();
     expect(calls.find(c => c.u.endsWith('/verify')).body.token).toBe('12345678');
   });
 
@@ -357,7 +393,7 @@ describe('an invite opened without an account (decision 0177)', () => {
     const calls = service((b) => b.as === 'account' ? [201, {token: 'nk_x', account: {email: 'dan@client.com'}}] : [200, {choose: true, email: 'dan@client.com'}]);
     await prove();
     document.querySelector('main button').click();
-    for (let i = 0; i < 6; i++) await tick();
+    await settle();
     expect(calls.find((c) => c.body?.as === 'account').body.terms).toBe(TERMS_SHOWN);
     expect(state()).toBe('ready');
     button('View on the web').click();
@@ -369,7 +405,7 @@ describe('an invite opened without an account (decision 0177)', () => {
     const calls = service((b) => b.as === 'guest' ? [200, {blob: vector.blob}] : [200, {choose: true, email: 'dan@client.com'}]);
     await prove();
     document.querySelectorAll('main button')[1].click();
-    for (let i = 0; i < 6; i++) await tick();
+    await settle();
     expect(calls.find((c) => c.body?.as === 'guest').body.terms).toBeUndefined();
     expect(state()).toBe('ready');
     button('View on the web').click();
@@ -386,6 +422,9 @@ describe('an invite opened without an account (decision 0177)', () => {
   test('the Terms and Privacy versions shown are the ones published', () => {
     const version = (page) => /Version (\d{4}-\d{2}-\d{2})/.exec(read(page))[1];
     expect(TERMS_SHOWN).toBe(version('./terms.html') + '_' + version('./privacy.html'));
+    // The phone apps show the same ones when someone makes an account from an invite.
+    expect(read('../ios/Protocol/Sources/NekkoKit/LibrarySharing.swift')).toContain(`shown = "${TERMS_SHOWN}"`);
+    expect(read('../android/protocol/src/main/kotlin/com/nekko/protocol/LibrarySharing.kt')).toContain(`SHOWN = "${TERMS_SHOWN}"`);
   });
 });
 
@@ -397,6 +436,53 @@ describe('what a chat app shows for the link', () => {
     const image = new URL(meta('og:image'));
     expect(image.origin).toBe('https://nekkoagent.com');
     expect(readFileSync(new URL('.' + image.pathname, import.meta.url)).length).toBeGreaterThan(10_000);
+  });
+});
+
+describe('a file people are editing now', () => {
+  const dana = {id: '1', person: 'a', name: 'Dana', role: 'editor'};
+  const sam = {id: '2', person: 'b', name: 'Sam', role: 'editor'};
+  const draw = (text, cursors) => {
+    const box = document.createElement('pre');
+    box.append(drawn(document, text, cursors.map((c) => ({at: Date.now(), ...c})), ['a', 'b']));
+    return box;
+  };
+  test('carets stand in their places and a selection is marked, whichever way it was made', () => {
+    const box = draw('one two three', [{peer: dana, anchor: 7, head: 4}, {peer: sam, anchor: 13, head: 13}]);
+    expect(box.querySelector('mark').textContent).toBe('two');
+    const [first, second] = box.querySelectorAll('.live-caret');
+    expect(first.previousSibling.textContent).toBe('one ');
+    expect(second.nextSibling).toBeNull();
+    expect(first.style.getPropertyValue('--who')).not.toBe(second.style.getPropertyValue('--who'));
+    for (const caret of [first, second]) caret.remove();
+    expect(box.textContent).toBe('one two three');
+  });
+  test('markup, in the text or in a name, is only ever text', () => {
+    const box = draw('<img src=x>', [{peer: {...dana, name: '<b>Dana</b>'}, anchor: 0, head: 99}]);
+    expect(box.querySelector('img, b')).toBeNull();
+    expect(box.querySelector('.live-caret span').textContent).toBe('<b>Dana</b>');
+  });
+  test('shows the words as they come, hands Download the same ones, and leaves with the page', async () => {
+    let room;
+    class LiveShare {
+      constructor(o) { room = this; Object.assign(this, {o, me: 'me', status: 'joining', text: o.text, peers: [], cursors: [], leave: vi.fn()}); }
+    }
+    const view = document.querySelector('main');
+    const pre = document.createElement('pre');
+    pre.textContent = 'saved';
+    view.append(pre);
+    const file = {bytes: new TextEncoder().encode('saved')};
+    vi.stubGlobal('requestAnimationFrame', (f) => { f(); return 1; });
+    await startLive(view, pre, {id: ID, key: vector.key}, file, async () => ({LiveShare, LiveRefused: Error}));
+    expect(view.querySelector('.live-chip').hidden).toBe(true);
+    Object.assign(room, {status: 'live', text: 'saved and more', peers: [{id: 'me', person: 'z', name: 'Guest', role: 'viewer'}, dana]});
+    room.o.on();
+    expect(pre.textContent).toBe('saved and more');
+    expect(new TextDecoder().decode(file.bytes)).toBe('saved and more');
+    expect(view.querySelector('.live-chip').textContent).toBe('Live with Dana');
+    view.remove();
+    room.o.on();
+    expect(room.leave).toHaveBeenCalled();
   });
 });
 

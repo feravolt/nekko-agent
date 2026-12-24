@@ -175,6 +175,15 @@ data class ChatUi(
     val workspaceId: String? = null,
     /** The chat's other folders, beside [workspaceId]. */
     val supportingWorkspaceIds: List<String> = emptyList(),
+    /** Advanced Configurations' other rows (#5707): the chat's skills, saved prompts, MCP servers and connectors off, delegation, reading other chats. */
+    val approachSkills: List<String> = emptyList(),
+    val savedPromptIds: List<String> = emptyList(),
+    val disabledMcpServers: List<String> = emptyList(),
+    val disabledConnectors: List<String> = emptyList(),
+    val orchestrationMode: String? = null,
+    val readOtherChats: Boolean? = null,
+    /** The chat has messages: where it runs is fixed. */
+    val started: Boolean = false,
     /** Each finished reply's measurements, by the id of the block they follow (#2112, the iPhone's #1911). */
     val footers: Map<String, com.nekko.protocol.TurnDetails> = emptyMap(),
     val strategies: Map<String, com.nekko.protocol.TurnStrategy> = emptyMap(),
@@ -815,6 +824,25 @@ class ChatController(
         reload()
     }
 
+    /**
+     * Make this chat a Photo, Video, Voice or ordinary chat, as the desktop's mode picker does; [type] is the
+     * computer's name for it (`multimodal` for an ordinary one). A kind never set up starts in its starred configuration.
+     */
+    suspend fun setChatType(type: String, configurations: com.nekko.protocol.PcSettings) {
+        check(_state.value.savedAt == null && !_state.value.turn.running && env().conn == RelayState.ONLINE) { "Reconnect and wait for this to finish before changing the mode." }
+        val saved = Session.from(caller.call(Channels.SESSION_SET_OPTIONS, JsonPrimitive(sessionId), buildJsonObject {
+            put("chatType", type)
+            put("configurationsOpen", type != "multimodal")
+        }))
+        check(saved != null && (saved.chatType ?: "multimodal") == type) { "The computer did not change the mode. Update Nekko Agent on the computer." }
+        reload()
+        val mode = com.nekko.protocol.MediaMode.ofChatType(type) ?: return
+        val session = _state.value.session ?: return
+        if (if (mode == com.nekko.protocol.MediaMode.VOICE) session.voiceParams != null else session.imageParams != null) return
+        val starred = configurations.defaultMediaConfigurations[mode] ?: return
+        if (configurations.mediaConfigurations.any { it.id == starred }) applyConfiguration(starred)
+    }
+
     /** Remember on the computer whether this chat's Configurations panel is open, as the desktop does. A failure only loses that. */
     suspend fun setConfigurationsOpen(open: Boolean) {
         if (env().conn != RelayState.ONLINE || com.nekko.protocol.MediaMode.ofChatType(_state.value.session?.chatType) == null) return
@@ -1123,6 +1151,13 @@ class ChatController(
                 interpret = state.session?.interpret,
                 workspaceId = state.session?.workspaceId,
                 supportingWorkspaceIds = state.session?.supportingWorkspaceIds.orEmpty(),
+                approachSkills = state.session?.approachSkills.orEmpty(),
+                savedPromptIds = state.session?.savedPromptIds.orEmpty(),
+                disabledMcpServers = state.session?.disabledMcpServers.orEmpty(),
+                disabledConnectors = state.session?.disabledConnectors.orEmpty(),
+                orchestrationMode = state.session?.orchestrationMode,
+                readOtherChats = state.session?.readOtherChats,
+                started = state.session?.messages?.isNotEmpty() == true,
                 imageParams = state.session?.imageParams,
                 voiceParams = state.session?.voiceParams,
                 attachedPaths = state.session?.attachedPaths ?: emptyList(),

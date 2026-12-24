@@ -530,10 +530,10 @@ index df26dac9c657e56892d6910ead2fe84897d24963..62e229e615d297ea8c254ea5418d9a30
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index 0837f2c75d7a55b91ff4ff296f77ed6855bc83c4..128f8384657f8fcc74ca0338f248c3939ac019da 100644
+index f506facf0d38a521d15432e12858196856addf26..f4c0b20e186d435805e22471db005652736f4c0e 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
-@@ -721,15 +721,70 @@ impl SettingsStore {
+@@ -722,15 +722,70 @@ impl SettingsStore {
          s
      }
  

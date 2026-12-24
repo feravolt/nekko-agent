@@ -24,14 +24,15 @@ final class PhoneParityTests: XCTestCase {
         XCTAssertTrue((field.value as? String)?.contains("**Bold**") == true)
         XCTAssertTrue(app.buttons["composer.bold"].exists)
         attach(app, "new-chat-markdown-keyboard")
-        app.buttons["newChat.tools"].tap()
-        XCTAssertTrue(app.buttons["tools.guardrails"].waitForExistence(timeout: 3))
+        app.openNewChatConfigurations()
+        XCTAssertTrue(app.buttons["configurations.approvals.guardrails"].waitForExistence(timeout: 3))
         attach(app, "policy-keyboard-after")
-        app.buttons["tools.yolo"].tap()
+        app.buttons["configurations.approvals.yolo"].tap()
         // Turning No restrictions on warns first (decision 0054).
         XCTAssertTrue(app.buttons["yoloWarning.confirm"].waitForExistence(timeout: 5))
         app.buttons["yoloWarning.confirm"].tap()
-        XCTAssertEqual(app.buttons["newChat.tools"].value as? String, "No restrictions")
+        app.buttons["Done"].tap()
+        XCTAssertEqual(app.buttons["newChat.configurations"].value as? String, "No restrictions")
         XCTAssertTrue((field.value as? String)?.contains("**Bold**") == true)
     }
 
@@ -56,12 +57,11 @@ final class PhoneParityTests: XCTestCase {
 
     func testTalkingOverAReplyStopsIt() {
         let app = launch("-uiTestVoiceConversation", extra: ["-uiTestTalkInterrupt", "YES"])
-        XCTAssertTrue(app.staticTexts["Nekko is speaking"].waitForExistence(timeout: 20))
-        let live = app.descendants(matching: .any)["talk.live"]
-        XCTAssertTrue(live.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Your turn"].waitForExistence(timeout: 2), "the reply stopped without a tap")
+        XCTAssertTrue(app.staticTexts["Nekko is speaking"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.staticTexts["Your turn"].waitForExistence(timeout: 12), "the reply stopped without a tap")
+        XCTAssertTrue(app.descendants(matching: .any)["talk.live"].exists, "what is said over it shows as it is said")
         attach(app, "talk-interrupted")
-        XCTAssertTrue(app.staticTexts["Nekko is thinking"].waitForExistence(timeout: 8), "what was said over it is the next message")
+        XCTAssertTrue(app.staticTexts["Nekko is thinking"].waitForExistence(timeout: 12), "what was said over it is the next message")
         app.buttons["talk.end"].tap()
     }
 

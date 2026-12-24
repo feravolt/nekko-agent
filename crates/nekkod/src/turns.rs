@@ -44,7 +44,7 @@ use nekko_store::SessionStore;
 use nekko_tools::{CommandLog, Processes, ToolCall, ToolContext, is_ported};
 use nekko_turn as turn;
 use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -362,6 +362,8 @@ struct Shared {
     /// The stores of the chat's profile, found once when the turn starts.
     stores: Arc<crate::profiles::ProfileStores>,
     cancel: Cancel,
+    /// A new user message is what stopped the turn, so its end is no failure.
+    interrupted: Arc<std::sync::atomic::AtomicBool>,
     steering: Steering,
     events: mpsc::UnboundedSender<Out>,
     /// The transcript at the newest checkpoint the forwarder has not saved yet.
@@ -471,6 +473,26 @@ impl CarryOn {
     }
 }
 
+/// What the chat says where a new user message cut a reply off.
+const INTERRUPTED_BY_MESSAGE: &str = "*Interrupted by a new message.*";
+
+/// Log in the transcript that a new message cut the reply off: on the partial
+/// reply in place of its "resume to carry on" note, else as a line of its own.
+fn note_interrupted(messages: &mut Vec<Value>) {
+    if let Some(last) = messages.last_mut().filter(|m| str_at(m, "role") == Some("assistant"))
+        && js::truthy(last.get("interrupted"))
+    {
+        let text = str_at(last, "content").unwrap_or_default();
+        let kept = js::trim(text.strip_suffix(nekko_loop::INTERRUPTED_NOTE).unwrap_or(text));
+        last["content"] = json!(js::trim(&format!("{kept}\n\n{INTERRUPTED_BY_MESSAGE}")));
+        return;
+    }
+    let mut note = Turns::steering_message(INTERRUPTED_BY_MESSAGE);
+    note["role"] = json!("assistant");
+    note["interrupted"] = json!(true);
+    messages.push(note);
+}
+
 fn note_error(slot: &Mutex<Option<String>>, event: &Value) {
     if str_at(event, "type") == Some("error") {
         *lock(slot) = Some(event.get("message").map(js::display).unwrap_or_default());
@@ -566,7 +588,7 @@ pub struct Turns {
     /// Live control queues for each Claude Code child (stop_task / background_tasks
     /// from the UI). Weak references: when the child dies the Arc drops and the
     /// entry is pruned on next access.
-    control_queues: Mutex<HashMap<String, std::sync::Weak<Mutex<VecDeque<nekko_harness::PendingControl>>>>>,
+    control_queues: Mutex<HashMap<String, std::sync::Weak<nekko_harness::Controls>>>,
     /// What each chat may reach beyond its folders, by session id, kept until
     /// the daemon restarts: the outside paths the user approved, and whether
     /// the user allowed all for the chat (see `nekko_tools::ChatAccess`).
@@ -888,6 +910,13 @@ impl Turns {
         self.push_control(session_id, nekko_harness::PendingControl::StopTask { tool_use_id: tool_use_id.to_string() })
     }
 
+    /// `session:cancelWatch` for one of the chat's background watchers: `None`
+    /// when `id` is none of them, else whether Claude Code was asked to stop it.
+    /// It leaves the list once Claude Code says it ended.
+    pub fn stop_background_watcher(&self, session_id: &str, id: &str) -> Option<bool> {
+        self.harness.has_background_watcher(session_id, id).then(|| self.stop_task(session_id, id))
+    }
+
     /// `chat:task-background`: push a background_tasks request for `tool_use_id`
     /// into the session's pending-control queue. Returns false when the session
     /// has no live Claude Code child.
@@ -902,7 +931,7 @@ impl Turns {
         let weak = lock(&self.control_queues).get(session_id).cloned();
         if let Some(weak) = weak {
             if let Some(arc) = weak.upgrade() {
-                lock(&arc).push_back(ctrl);
+                arc.push(ctrl);
                 return true;
             }
             lock(&self.control_queues).remove(session_id);
@@ -921,6 +950,13 @@ impl Turns {
         }
         self.pending.release(session_id);
         !turns.is_empty()
+    }
+
+    /// Say whether a new user message is what stops this session's turns.
+    pub fn set_interrupted(&self, session_id: &str, on: bool) {
+        for shared in lock(&self.running).values().filter(|s| s.session_id == session_id) {
+            shared.interrupted.store(on, Ordering::SeqCst);
+        }
     }
 
     /// `turn:steer` / `chat:steer`: a user message for this session's running
@@ -1112,6 +1148,13 @@ impl Turns {
                 "detail": detail,
             }))
         };
+        if crate::harness::SHELL_TOOLS.contains(&tool.as_str())
+            && let Some(command) = str_at(&input, "command")
+            && let Some(no) = crate::simulators::refuse_boot(session_id, command).await
+        {
+            note("denied", json!({ "via": "simulator limit" }));
+            return deny(&no);
+        }
         // The folders as they stand now, so a folder added or removed mid-chat
         // is allowed or revoked at once; the bridge's own roots are the fallback.
         let roots = self.live_roots(session_id, roots);
@@ -1459,6 +1502,7 @@ impl Turns {
             subscription_key: turn_subscription_key(&spec),
             stores,
             cancel: Cancel::default(),
+            interrupted: Arc::default(),
             steering: Arc::default(),
             events: tx,
             latest: Arc::default(),
@@ -2134,6 +2178,12 @@ impl Turns {
         };
         let config = match config {
             Ok(c) => c,
+            Err(e) if e == nekko_agent::providers::chatgpt::SIGN_IN_REQUIRED => {
+                say(
+                    json!({ "type": "error", "sessionId": session_id, "message": e, "providerId": opts.get("providerId") }),
+                );
+                return json!({ "early": true });
+            }
             Err(e) => return early(&e),
         };
 
@@ -2196,6 +2246,8 @@ impl Turns {
                 turn_from,
                 started_at,
                 last_error: shared.last_error.clone(),
+                cancel: shared.cancel.clone(),
+                interrupted: shared.interrupted.clone(),
                 latest: shared.latest.clone(),
                 phase: shared.phase.clone(),
             },
@@ -3035,7 +3087,13 @@ impl Turns {
             .map(|message| if stopped { "Stopped".to_string() } else { message });
         if let Some(obj) = lock(session).as_object_mut() {
             let run = obj.remove("activeRun");
-            if let Some(message) = failure {
+            if failure.is_some() && shared.interrupted.load(Ordering::SeqCst) {
+                if let Some(messages) = obj.get_mut("messages").and_then(Value::as_array_mut) {
+                    note_interrupted(messages);
+                }
+                // As a dismissed notice: the new message is the way on, not Continue.
+                obj.insert("turnFailure".into(), Value::Null);
+            } else if let Some(message) = failure {
                 let after =
                     obj.get("messages").and_then(Value::as_array).and_then(|m| m.last()).map(|m| m["id"].clone());
                 let mut saved = json!({ "message": message, "afterMessageId": after });
@@ -3811,6 +3869,9 @@ struct Forward {
     turn_from: usize,
     started_at: u64,
     last_error: Arc<Mutex<Option<String>>>,
+    cancel: Cancel,
+    /// [`Shared::interrupted`]
+    interrupted: Arc<std::sync::atomic::AtomicBool>,
     /// [`Shared::latest`]: the transcript a checkpoint saves, taken by the
     /// first checkpoint that finds it; one that finds it taken saves the chat
     /// as it stands, which already has that newer transcript.
@@ -3865,8 +3926,19 @@ async fn forward(mut rx: mpsc::UnboundedReceiver<Out>, mut f: Forward) -> Option
                 continue;
             }
             Some(Out::Loop(mut e, s)) => {
-                if str_at(&e, "type") == Some("error") && !f.provider_id.is_empty() {
-                    e["providerId"] = json!(f.provider_id);
+                if str_at(&e, "type") == Some("error") {
+                    if !f.provider_id.is_empty() {
+                        e["providerId"] = json!(f.provider_id);
+                    }
+                    // Whatever a stopped turn broke on ("Aborted", a cut connection), the stop is why.
+                    if f.cancel.is_cancelled() {
+                        e["message"] = json!("Stopped");
+                        if f.interrupted.load(Ordering::SeqCst) {
+                            e["interruptedByMessage"] = json!(true);
+                        }
+                    } else if e.get("interruptedByMessage") == Some(&Value::Bool(true)) {
+                        f.interrupted.store(true, Ordering::SeqCst);
+                    }
                 }
                 let s = s.or_else(|| if is_checkpoint(&e) { lock(&f.latest).take() } else { None });
                 shed_images(&f.store, &mut e).await;
@@ -4905,6 +4977,12 @@ impl TurnTools {
             && NATIVE.contains(&name)
             && (is_ported(name) || PROCESS_TOOLS.contains(&name))
         {
+            if (name == "bash" || name == "start_process")
+                && let Some(command) = str_at(&input, "command")
+                && let Some(no) = crate::simulators::refuse_boot(&self.shared.session_id, command).await
+            {
+                return Ok(error(id, no));
+            }
             let call: ToolCall = serde_json::from_value(call.clone()).map_err(|e| e.to_string())?;
             // Clone the shared context and stamp this call's id so the command
             // log can emit per-call output events for the transcript card.

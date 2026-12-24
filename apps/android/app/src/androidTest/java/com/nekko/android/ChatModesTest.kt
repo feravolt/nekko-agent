@@ -45,8 +45,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.swipeDown
@@ -123,33 +121,32 @@ class ChatModesTest {
         override fun putString(name: String, value: String?) { if (value == null) map.remove(name) else map[name] = value }
     })
 
+    /** Advanced's Orchestration mode (#5707): the desktop's three choices, each sent as the chat's `orchestrationMode`. */
     @Test fun orchestrateRunSetting() {
         prefs.set(EXPERT_MODE, true)
         computer.toolStyle = "code"
         show()
         compose.onAllNodesWithTag(ModeTags.MODEL_EFFORT).onFirst().performClick()
         settle()
-        val toggle = compose.onNodeWithContentDescription("Orchestrate")
+        val row = compose.onNodeWithTag("mode.adv.orchestration")
         if (InstrumentationRegistry.getArguments().getString("nekkoOrchestrateBaseline") == "true") {
-            toggle.assertDoesNotExist()
+            row.assertDoesNotExist()
             compose.onNodeWithTag("run.disabledTools").performScrollTo()
             settle()
             shot("run-settings")
             return
         }
-        toggle.performScrollTo().assertIsOff()
-        compose.onNodeWithTag("run.disabledTools").performScrollTo()
+        row.performScrollTo()
+        compose.onNodeWithTag("mode.adv.orchestration.balanced").assertIsSelected()
         settle()
         shot("run-settings")
-        for (enabled in listOf(true, false)) {
-            toggle.performClick()
-            compose.waitUntil(5_000) { computer.orchestratePatches.size == if (enabled) 1 else 2 }
-            assertEquals(mapOf("orchestrate" to JsonPrimitive(enabled)), computer.orchestratePatches.last())
+        for ((n, choice) in listOf("swarm", "solo").withIndex()) {
+            compose.onNodeWithTag("mode.adv.orchestration.$choice").performClick()
+            compose.waitUntil(5_000) { computer.orchestratePatches.size == n + 1 }
+            assertEquals(mapOf("orchestrationMode" to JsonPrimitive(choice)), computer.orchestratePatches.last())
             settle()
-            if (enabled) {
-                toggle.assertIsOn()
-                shot("orchestrate-on")
-            } else toggle.assertIsOff()
+            compose.onNodeWithTag("mode.adv.orchestration.$choice").assertIsSelected()
+            shot("orchestrate-$choice")
         }
     }
 
@@ -351,20 +348,27 @@ class ChatModesTest {
         compose.runOnIdle { actions.single { it.label == "Refresh" }.action() }
         compose.waitUntil(10_000) { computer.calls.count { it == Channels.SESSION_GET } > again }
 
-        // Evidence: the finger held past the end shows the spinner rising; let go, it turns while the chat reloads.
+        // Evidence: held past the end the page lifts and Nekko pops up; let go, he waits with the spinner, then
+        // pulls the page down over himself. The test drives the clock, as his spinner never lets it go idle.
         computer.slowGet = 2_500
+        compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput {
             down(Offset(centerX, height * 0.7f))
-            repeat(20) { moveBy(Offset(0f, -30f)); advanceEventTime(16) }
+            repeat(25) { moveBy(Offset(0f, -44f)); advanceEventTime(16) }
         }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithTag("chat.pullUpRefresh").assertExists()
         shot("chat-pulling-up")
         compose.onRoot().performTouchInput { up() }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(600)
         compose.onNodeWithTag("chat.pullUpRefresh").assertExists()
         shot("chat-refreshing")
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("chat.pullUpRefresh").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(30_000) {
+            compose.mainClock.advanceTimeBy(64)
+            compose.onAllNodesWithTag("chat.pullUpRefresh").fetchSemanticsNodes().isEmpty()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.onAllNodesWithTag("chat.mascot").onFirst().assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Idle"))
         computer.slowGet = 0
 
         // Simple / Advanced is the ⋮ menu's first section.
@@ -715,7 +719,7 @@ class ChatModesTest {
             put("modelId", "claude-opus-4-7")
             efforts[id]?.let { put("effort", it) }
             toolStyle?.let { put("toolApproach", it) }
-            orchestrate[id]?.let { put("orchestrate", it) }
+            orchestrate[id]?.let { put("orchestrationMode", it) }
             put("updatedAt", 1)
             put("queue", JsonArray(emptyList()))
             put(
@@ -769,7 +773,7 @@ class ChatModesTest {
                 Channels.SESSION_SET_OPTIONS -> {
                     args.getOrNull(1)?.jsonObject?.get("effort")?.let { efforts[args.first().jsonPrimitive.content] = it.jsonPrimitive.content }
                     args.getOrNull(1)?.jsonObject?.let { patch ->
-                        patch["orchestrate"]?.let { value ->
+                        patch["orchestrationMode"]?.let { value ->
                             orchestratePatches += patch
                             orchestrate[args.first().jsonPrimitive.content] = value
                         }

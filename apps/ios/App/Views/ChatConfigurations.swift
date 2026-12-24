@@ -3,8 +3,9 @@ import NekkoProtocol
 import SwiftUI
 
 /// The composer's Configurations chip (the desktop's `ConfigurationsButton`): the configuration the chat
-/// is in ("Phil's", "Phil's (edited)" or Custom) with its own icon. Advanced adds a small icon for each
-/// setting that differs from an everyday chat (decision 0187). It opens the Configurations sheet.
+/// is in ("Phil's", "Phil's (edited)" or Custom) with its own icon. The settings that differ from an everyday
+/// chat (decision 0187) are only in its VoiceOver value: no icons on the chip in any view (2026-12-24). It opens
+/// the Configurations sheet.
 ///
 /// A configuration is a named set of a chat's settings; a mode is what the chat is (Chat, Photo, Video, Voice).
 /// A computer that sends no saved configurations yet (an older one) gets the Approvals level instead.
@@ -24,8 +25,7 @@ struct ChatConfigurationsButton: View {
         let name = Self.name(state, mode: mode)
         let marks = Self.marks(chat, state: state)
         Button { open = true } label: {
-            ConfigurationChipLabel(icon: state?.supported == true ? state?.named?.icon : nil, approvals: mode, name: compact ? nil : name,
-                                   marks: prefs.expertMode && !compact ? marks : [], open: open)
+            ConfigurationChipLabel(icon: state?.supported == true ? state?.named?.icon : nil, approvals: mode, name: compact ? nil : name, open: open)
         }
         .buttonStyle(.plain)
         .disabled(chat.savedAt != nil)
@@ -73,27 +73,26 @@ struct ChatConfigurationsButton: View {
 struct ConfigurationChipLabel: View {
     /// The computer's glyph name (`bolt`, `cloud`).
     let icon: String?
+    /// A symbol that stands in for both (a chat on this iPhone).
+    var symbol: String?
     let approvals: PcSettings.ChatMode
     let name: String?
-    var marks: [ChatConfigurationsButton.Mark] = []
     var open = false
     @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(spacing: 5) {
             Group {
-                if let icon {
-                    Image(systemName: SavedModeGlyphs.mode(icon)).font(.system(size: 13, weight: .medium))
+                if let symbol = symbol ?? icon.map(SavedModeGlyphs.mode) {
+                    Image(systemName: symbol).font(.system(size: 13, weight: .medium))
                 } else {
                     ToolPolicyPicker.image(approvals)
                 }
             }
             .frame(width: 15, height: 15)
             .foregroundStyle(palette.accent)
-            if let name { Text(name).foregroundStyle(palette.ink).lineLimit(1).truncationMode(.tail) }
-            ForEach(marks, id: \.symbol) { mark in
-                Image(systemName: mark.symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(palette.inkFaint)
-            }
+            // A long name gives way: the model beside it, with its bars, matters more.
+            if let name { Text(name).foregroundStyle(palette.ink).lineLimit(1).truncationMode(.tail).frame(maxWidth: 104).fixedSize(horizontal: true, vertical: false) }
             ChipCaret()
         }
         .font(.footnote.weight(.medium))
@@ -101,43 +100,55 @@ struct ConfigurationChipLabel: View {
     }
 }
 
-/// Simple or Advanced: a slider whose accent knob slides, the same as the desktop panel's. It is the phone's
-/// own setting, the one the view menus change.
-struct DetailSwitch: View {
-    @Environment(Prefs.self) private var prefs
+/// A choice as a track with an accent knob that slides under the picked side: Simple or Advanced, the model
+/// picker's accounts, All, Cloud and Local.
+struct PillSwitch<Value: Hashable>: View {
+    struct Option { let value: Value; let title: Text; let id: String }
+    let options: [Option]
+    let selection: Value
+    var height: CGFloat = 36
+    var pick: (Value) -> Void
     @Environment(\.palette) private var palette
     @Environment(\.reduceMotion) private var reduceMotion
     @Namespace private var knob
 
     var body: some View {
         HStack(spacing: 0) {
-            side("Simple", expert: false)
-            side("Advanced", expert: true)
+            ForEach(options, id: \.value) { option in
+                let on = option.value == selection
+                Button {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { pick(option.value) }
+                } label: {
+                    option.title
+                        .font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .foregroundStyle(on ? palette.onAccent : palette.inkSoft)
+                        .padding(.horizontal, 16).frame(minHeight: height)
+                        .background {
+                            if on { Capsule().fill(palette.accent).matchedGeometryEffect(id: "knob", in: knob) }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier(option.id)
+            }
         }
         .padding(4)
         .background(Capsule().fill(palette.ink.opacity(0.12)))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("How much to show")
-        .accessibilityIdentifier("configurations.detail")
     }
+}
 
-    private func side(_ name: LocalizedStringKey, expert: Bool) -> some View {
-        let on = prefs.expertMode == expert
-        return Button {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { prefs.expertMode = expert }
-        } label: {
-            Text(name)
-                .font(.subheadline.weight(.semibold)).lineLimit(1)
-                .foregroundStyle(on ? palette.onAccent : palette.inkSoft)
-                .padding(.horizontal, 16).frame(minHeight: 36)
-                .background {
-                    if on { Capsule().fill(palette.accent).matchedGeometryEffect(id: "knob", in: knob) }
-                }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityIdentifier(expert ? "configurations.detail.advanced" : "configurations.detail.simple")
+/// Simple or Advanced, the same as the desktop panel's. It is the phone's own setting, the one the view menus change.
+struct DetailSwitch: View {
+    @Environment(Prefs.self) private var prefs
+
+    var body: some View {
+        PillSwitch(options: [.init(value: false, title: Text("Simple"), id: "configurations.detail.simple"),
+                             .init(value: true, title: Text("Advanced"), id: "configurations.detail.advanced")],
+                   selection: prefs.expertMode) { prefs.expertMode = $0 }
+            .accessibilityLabel("How much to show")
+            .accessibilityIdentifier("configurations.detail")
     }
 }
 
@@ -274,7 +285,7 @@ enum SavedModeGlyphs {
 }
 
 /// The Configurations sheet. Simple is Incognito, Folders, Approvals and where the chat runs. Advanced is the
-/// computer's saved configurations as pills, then this chat's Approvals, where it runs, its run settings and tools.
+/// computer's saved configurations as pills, then every row of the desktop's Advanced panel (`AdvancedChatSettings`).
 /// An inset grouped list, as tall as Simple needs, that pulls up to full (spec/phone/phone-composer-matches-the-desktop.md).
 struct ChatConfigurationsSheet: View {
     let chat: ChatModel
@@ -284,8 +295,8 @@ struct ChatConfigurationsSheet: View {
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     @State private var yoloAsk: YoloAsk?
-    @State private var choosingTools = false
-    @State private var choosingGrants = false
+    /// The list an Advanced row opened (Skills, MCP servers, Folders...).
+    @State private var advancedOpen: AdvancedChatSettings.Open?
     @State private var error: String?
     /// The mode being applied, or the list being changed (`""`).
     @State private var working: String?
@@ -342,74 +353,11 @@ struct ChatConfigurationsSheet: View {
                             .accessibilityIdentifier("configurations.tooOld")
                     }
                 }
-                if !chat.isImageChat && prefs.expertMode && prefs.shows("asks") {
-                    Section("Approvals") {
-                        if sandboxed {
-                            // The computer forces Ask in a sandbox: nothing to pick.
-                            Text("Always ask in a Sandbox").foregroundStyle(palette.inkSoft)
-                                .frame(minHeight: 44)
-                                .accessibilityIdentifier("configurations.approvals")
-                        } else {
-                            Picker("Approvals", selection: Binding(get: { mode }, set: pickMode)) {
-                                ForEach(PcSettings.ChatMode.allCases, id: \.self) { m in
-                                    Text(Self.segmentName(m)).tag(m)
-                                        .accessibilityLabel(SimpleMode.asksName(m))
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
-                            .accessibilityIdentifier("configurations.approvals")
-                        }
-                    }
-                }
-                if !chat.isImageChat && prefs.expertMode && (Self.whereItRuns(chat.session?.executionMode) != nil || prefs.shows("run-settings") || chat.hasGrants) {
-                    Section("This chat") {
-                        if let where_ = Self.whereItRuns(chat.session?.executionMode) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Where it runs")
-                                    if let detail = Self.whereItRunsDetail(chat.session?.executionMode) {
-                                        Text(detail).font(.footnote).foregroundStyle(palette.inkSoft)
-                                    }
-                                }
-                                Spacer()
-                                Text(where_).foregroundStyle(palette.inkSoft)
-                            }
-                            .frame(minHeight: 44)
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("configurations.where")
-                        }
-                        if prefs.shows("run-settings") {
-                            ForEach(RunOption.all, content: runOption)
-                            Button { choosingTools = true } label: {
-                                row(String(localized: "Tools"), value: chat.disabledTools.isEmpty ? nil : String(localized: "\(chat.disabledTools.count) off"), symbol: nil)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("run.disabledTools")
-                        }
-                        if chat.hasGrants {
-                            Button { choosingGrants = true } label: {
-                                row(String(localized: "Allowed without asking"), value: "\(chat.allowedMcpTools.count + chat.knownRecipients.count)", symbol: nil)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("run.grants")
-                        }
-                    }
+                // Every row of the desktop's Advanced panel, each changeable here (#5707).
+                if !chat.isImageChat && prefs.expertMode {
+                    AdvancedChatSettings(chat: chat, mode: mode, pickMode: pickMode, run: change, open: $advancedOpen)
                 }
                 if !chat.isImageChat && !prefs.expertMode { simple(mode, sandboxed: sandboxed) }
-                if state?.supported == true && prefs.expertMode {
-                    Section {
-                        HStack {
-                            Text("Skills, MCP servers and connectors")
-                            Spacer()
-                            Text("Set on the computer").foregroundStyle(palette.inkSoft)
-                        }
-                        .font(.subheadline)
-                        .frame(minHeight: 44)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
             }
             .scrollContentBackground(.hidden)
             .listSectionSpacing(.compact)
@@ -422,14 +370,7 @@ struct ChatConfigurationsSheet: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .yoloWarning($yoloAsk)
-        .sheet(isPresented: $choosingTools) {
-            ToolsList(load: { try await chat.tools() }, disabled: { chat.disabledTools }, set: { try await chat.setTool($0, on: $1) })
-        }
-        .sheet(isPresented: $choosingGrants) {
-            ChatGrantsList(tools: { chat.allowedMcpTools }, recipients: { chat.knownRecipients },
-                           revokeTool: { try await chat.revokeAlwaysAllowed($0) },
-                           forgetRecipient: { try await chat.forgetRecipient($0) })
-        }
+        .sheet(item: $advancedOpen) { which in AdvancedChatSheet(chat: chat, which: which) }
         .sheet(isPresented: $savingNew) {
             SaveConfigurationSheet(suggested: state.map(SavedModes.suggestedName) ?? "") { name, star in
                 try await chat.editSavedModes(SavedModes.saveFromChat(chatId: chat.sessionId, name: name, star: star))
@@ -668,40 +609,10 @@ struct ChatConfigurationsSheet: View {
         mode == .guardrails ? String(localized: "When it matters") : SimpleMode.asksName(mode)
     }
 
-    /// What each place means, as the sheet says it under "Where it runs".
-    static func whereItRunsDetail(_ executionMode: String?) -> String? {
-        switch executionMode {
-        case "worktree": String(localized: "A copy of the folder on a new branch")
-        case "sandbox": String(localized: "A container with no network")
-        default: nil
-        }
-    }
-
-    /// How the computer runs the chat's agent; a phone can read it but not change it.
-    static func whereItRuns(_ executionMode: String?) -> String? {
-        switch executionMode {
-        case "worktree": String(localized: "Worktree")
-        case "sandbox": String(localized: "Sandbox")
-        case "unified": String(localized: "In the folder")
-        default: nil
-        }
-    }
-
-    private func row(_ title: String, value: String?, symbol: String?) -> some View {
-        HStack(spacing: 8) {
-            Text(title).foregroundStyle(palette.ink)
-            Spacer(minLength: 8)
-            if let value { Text(value).foregroundStyle(palette.inkSoft).lineLimit(1).truncationMode(.middle) }
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(palette.inkFaint)
-        }
-        .frame(minHeight: 44).contentShape(Rectangle())
-    }
-
-    private func runOption(_ option: RunOption) -> some View {
-        RunOptionRow(option: option, value: chat.runOptions[option.key]) { value in
-            error = nil
-            Task { do { try await chat.setRunOption(option.key, value) } catch { self.error = error.localizedDescription } }
-        }
+    /// Runs one Advanced change, showing what went wrong over the list.
+    private func change(_ work: @escaping () async throws -> Void) {
+        error = nil
+        Task { do { try await work() } catch { self.error = error.localizedDescription } }
     }
 
     private func pickMode(_ next: PcSettings.ChatMode) {
@@ -781,14 +692,37 @@ struct SaveConfigurationSheet: View {
     }
 }
 
-/// New chat's Configurations sheet: its Approvals and, in Advanced, which saved configuration the chat starts in. The chat
-/// does not exist yet, so nothing is saved or renamed here; its other settings are the configuration's.
-struct NewChatConfigurationsSheet: View {
+/// A row of New chat's Configurations sheet whose value is a menu: the computer, the folder.
+struct ConfigurationMenuRow<Icon: View>: View {
+    let title: LocalizedStringKey
+    let value: String
+    @ViewBuilder var icon: Icon
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 12) {
+            icon.foregroundStyle(palette.inkSoft).frame(width: 20)
+            Text(title).foregroundStyle(palette.ink)
+            Spacer(minLength: 8)
+            Text(value).foregroundStyle(palette.inkSoft).lineLimit(1).truncationMode(.middle)
+            Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(palette.inkFaint)
+        }
+        .frame(minHeight: 44).contentShape(Rectangle())
+    }
+}
+
+/// New chat's Configurations sheet: where the chat runs, its Approvals and, in Advanced, which saved configuration it
+/// starts in. The chat does not exist yet, so nothing is saved or renamed here; its other settings are the configuration's.
+struct NewChatConfigurationsSheet<Place: View>: View {
     let configurations: [SavedMode]
     /// The one the chat starts in; nil with none starred or picked.
     let current: SavedMode?
     @Binding var approvals: PcSettings.ChatMode
+    /// The chat runs on this iPhone: only where it runs can be set.
+    let onPhone: Bool
     var pick: (SavedMode) -> Void
+    /// The computer and folder rows, which New chat owns.
+    @ViewBuilder var place: Place
     @Environment(ComputersStore.self) private var store
     @Environment(Prefs.self) private var prefs
     @Environment(\.palette) private var palette
@@ -799,7 +733,7 @@ struct NewChatConfigurationsSheet: View {
         let sandboxed = current?.options.executionMode == "sandbox"
         NavigationStack {
             List {
-                if prefs.expertMode { Section {
+                if prefs.expertMode && !onPhone && !configurations.isEmpty { Section {
                     WrapLayout(spacing: 8, lineSpacing: 0) {
                         ForEach(configurations) { c in
                             Button {
@@ -817,18 +751,19 @@ struct NewChatConfigurationsSheet: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 } }
-                if sandboxed {
+                Section("Where it runs") { place }
+                if sandboxed && !onPhone {
                     Label("This configuration runs in a Sandbox, which is set up on the computer. The chat keeps its other settings.", systemImage: "info.circle")
                         .font(.footnote).foregroundStyle(palette.inkSoft).listRowBackground(Color.clear)
                 }
-                if prefs.shows("asks") && !prefs.expertMode {
+                if prefs.shows("asks") && !prefs.expertMode && !onPhone {
                     Section("Approvals") {
                         ApprovalRows(selection: approvals) { next in
                             yoloAsk = prefs.gateYolo(from: approvals, to: next) { approvals = next }
                         }
                     }
                 }
-                if prefs.shows("asks") && prefs.expertMode {
+                if prefs.shows("asks") && prefs.expertMode && !onPhone {
                     Section("Approvals") {
                         Picker("Approvals", selection: Binding(get: { approvals }, set: { next in
                             yoloAsk = prefs.gateYolo(from: approvals, to: next) { approvals = next }
@@ -844,7 +779,7 @@ struct NewChatConfigurationsSheet: View {
                     }
                 }
                 // Advanced says what the configuration sets, in the words its icons stand for.
-                if prefs.expertMode, let parts = current.map({ SavedModes.summaryParts($0.options) }), !parts.isEmpty {
+                if prefs.expertMode, !onPhone, let parts = current.map({ SavedModes.summaryParts($0.options) }), !parts.isEmpty {
                     Section("This configuration") {
                         ForEach(parts, id: \.key) { p in
                             Label { Text(p.label) } icon: { SavedModeGlyphs.part(p).map { Image(systemName: $0) }.foregroundStyle(palette.inkSoft) }
