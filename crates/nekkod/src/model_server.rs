@@ -367,7 +367,17 @@ impl Server {
         let result = if video {
             self.generate_video_with(request, on_stage).await
         } else {
-            self.generate_image_with(request, on_stage).await
+            let first = self.generate_image_with(request, on_stage).await;
+            if launch::is_moss_qizhen(&release.id) && first.as_ref().is_err_and(|e| crate::moss::blank_frame(e)) {
+                self.model.reset_failed_moss(&release.id).await;
+                let mut second = self.generate_image_with(request, on_stage).await;
+                if let Ok(image) = &mut second {
+                    image["moss"]["retried"] = json!(true);
+                }
+                second
+            } else {
+                first
+            }
         };
         release.finish().await;
         drop(turn);

@@ -76,6 +76,7 @@ export const GENERATE_IMAGE_TOOL = {
     type: 'object',
     properties: {
       prompt: { type: 'string', description: 'What the picture shows, in detail.' },
+      upscale4x: { type: 'boolean', description: 'MOSS only. Apply ClearReality 4× after restoration if requested. Default false.' },
       model: MODEL_FIELD,
       size: SIZE_FIELD,
       count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },

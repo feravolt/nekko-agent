@@ -2325,9 +2325,12 @@ impl Turns {
         let thinking = config.kind != ProviderKind::Llamacpp
             || config.managed_cache_prompt != Some(true)
             || facts.get("thinking") != Some(&json!(false));
+        let local_vision = local_pictures
+            && turn_model.is_some_and(|model| model.starts_with("swift/"))
+            && reqwest::Url::parse(&config.base_url).is_ok_and(|url| url.host_str() == Some("127.0.0.1"));
         let provider = create_provider(config);
         // An Anthropic API key's own rate limits, read off each response.
-        let client = if let Some(key) = str_at(facts, "apiLimitsKey").map(str::to_string) {
+        let mut client = if let Some(key) = str_at(facts, "apiLimitsKey").map(str::to_string) {
             let accounts = shared.stores.accounts.clone();
             ProviderClient::with_headers(
                 provider,
@@ -2338,6 +2341,7 @@ impl Turns {
         } else {
             ProviderClient::new(provider)
         };
+        client.local_vision = local_vision;
         let client = ShieldedClient::new(client, shield.clone());
         let assignment_offered = role_guard.is_some() && !worker;
         let role_guard = role_guard.map(|(worker, projected_children)| orchestrate_state::LiveRole {
