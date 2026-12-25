@@ -1,0 +1,104 @@
+import { app, ipcMain } from 'electron';
+import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+
+export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean) {
+  if (process.platform !== 'win32') return;
+  const bin = !app.isPackaged && process.env.NEKKOD_PATH ? dirname(process.env.NEKKOD_PATH) : join(process.resourcesPath, 'bin');
+  const home = join(bin, 'diffusion');
+  const cli = join(home, 'whisper-cli.exe');
+  const model = 'C:/AI/MODELS/audio/stt/ggml-large-v3-turbo-q8_0.bin';
+  const speech = 'C:/AI/MODELS/audio/tts/kokoro-ru-v2';
+  const python = join(speech, 'runtime/python.exe');
+  const script = join(home, 'speech.py');
+  const allow = (event: Electron.IpcMainInvokeEvent) => {
+    if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
+  };
+  ipcMain.handle('studio:ready', (event) => {
+    allow(event);
+    return { stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
+  });
+
+  let recognizing = false;
+  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
+    allow(event);
+    if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
+    const data = Buffer.from(input);
+    if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 16) !== 'WAVEfmt ' ||
+        data.readUInt32LE(16) !== 16 || data.readUInt16LE(20) !== 1 || data.readUInt16LE(22) !== 1 ||
+        data.readUInt32LE(24) !== 16000 || data.readUInt16LE(34) !== 16 || data.toString('ascii', 36, 40) !== 'data' ||
+        data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
+    recognizing = true;
+    let dir: string | undefined;
+    try {
+      dir = await mkdtemp(join(app.getPath('temp'), 'nekko-hear-'));
+      const wav = join(dir, 'sample.wav');
+      const output = join(dir, 'transcript');
+      await writeFile(wav, data);
+      const args = ['-m', model, '-l', 'auto', '-t', '8', '-nt', '-np', '-otxt', '-of', output, '-f', wav];
+      const options = { cwd: home, windowsHide: true, timeout: 90000 };
+      try {
+        await run(cli, args, options);
+      } catch {
+        // The graphics card may be occupied by a long video or a pinned model.
+        await run(cli, [...args, '-ng'], options);
+      }
+      return (await readFile(output + '.txt', 'utf8')).trim();
+    } catch {
+      throw new Error('Whisper не смог распознать речь.');
+    } finally {
+      recognizing = false;
+      if (dir) await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  let worker: ChildProcessWithoutNullStreams | undefined;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  let pending: { resolve: (data: string) => void; reject: (error: Error) => void } | undefined;
+  const stop = () => {
+    clearTimeout(idle);
+    worker?.kill();
+    worker = undefined;
+    pending?.reject(new Error('Kokoro не смог прочитать сообщение.'));
+    pending = undefined;
+  };
+  app.on('before-quit', stop);
+  function start() {
+    const proc = spawn(python, ['-I', '-B', '-X', 'utf8', '-u', script], { cwd: speech, windowsHide: true });
+    proc.stderr.resume();
+    const closed = () => { if (worker === proc) stop(); };
+    proc.once('error', closed);
+    proc.stdin.on('error', closed);
+    proc.once('exit', closed);
+    createInterface({ input: proc.stdout }).on('line', line => {
+      if (proc !== worker || !pending || !line.startsWith('{')) return;
+      try {
+        const { wav } = JSON.parse(line);
+        if (typeof wav !== 'string' || wav.length > 24_000_000 || !wav.startsWith('UklGR')) return stop();
+        pending.resolve('data:audio/wav;base64,' + wav);
+        pending = undefined;
+        clearTimeout(idle);
+        idle = setTimeout(stop, 300_000);
+      } catch { stop(); }
+    });
+    return proc;
+  }
+  ipcMain.handle('studio:say', (event, text: string) => {
+    allow(event);
+    if (typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
+    if (pending) stop();
+    worker ??= start();
+    clearTimeout(idle);
+    idle = setTimeout(stop, 90_000);
+    return new Promise<string>((resolve, reject) => {
+      pending = { resolve, reject };
+      worker!.stdin.write(JSON.stringify({ text }) + '\n');
+    });
+  });
+}

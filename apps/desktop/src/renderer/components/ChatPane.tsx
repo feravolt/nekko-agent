@@ -56,6 +56,7 @@ import { voiceTalk } from '../voiceTalk.js';
 import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
 import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
 import { russian } from '../russian.js';
+import { localMedia } from './agent-console/localMedia.js';
 import { localPicture } from './agent-console/localPicture.js';
 import { isMoss } from './agent-console/mossProfile.js';
 import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
@@ -2324,8 +2325,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
     }
     const input = override ?? draft;
-    const direct = override === undefined && session && !videoMode && !voiceMode
-      ? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
+    const direct = (override === undefined || !!admitted) && session && !videoMode && !voiceMode
+      ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
       : null;
     if (direct && session) {
       if (streamingRef.current || await checkEngineRun() === true) {

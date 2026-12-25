@@ -65,7 +65,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
       setError((e as Error).message);
     }
   };
-  const rows = engineRows(status, voice);
+  const [studio, setStudio] = useState(false);
+  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt }) => setStudio(stt)).catch(() => {}); }, []);
+  const local = studio && !voice.modelPath && !voice.runtimePath;
+  const rows = local ? [] : engineRows(status, voice);
   const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
   const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
   const body = <>
@@ -73,6 +76,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
     <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
+      {local && <li className="quiet-row min-h-(--q-row) gap-2" data-quiet-row>
+        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN</span>
+        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? tx('Disable') : tx('Use')}</button>
+      </li>}
       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-medium ${row.active ? 'text-accent' : ''}`}>{row.name}{row.active && <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}</p>

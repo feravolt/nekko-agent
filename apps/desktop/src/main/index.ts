@@ -1,5 +1,6 @@
 // First, so every module below sees the real packaging state in dev.
 import './devRuntime.js';
+import { registerLocalVoice } from './localVoice.js';
 import { timeFirstWindow } from './launchTiming.js';
 import { readThemeMirror, writeThemeMirror } from './themeMirror.js';
 import { LANGUAGE_CHANNEL, packWords, setShellLanguage, tx } from '../shellTexts.js';
@@ -553,6 +554,7 @@ function registerDisplayWindows(dataDir: string): void {
     settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
   });
   setScreenGate((sessionId) => screenAccess.need(sessionId));
+  registerLocalVoice(trusted);
   registerPeers(() => engine, trusted);
   ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
   ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });

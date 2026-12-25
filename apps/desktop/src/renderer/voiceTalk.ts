@@ -6,6 +6,7 @@ import { startVoiceCapture } from './voiceCapture.js';
 import { onlyAnnotations } from './voiceSegments.js';
 import { spellNekko } from './voiceCommands.js';
 import { voiceListener } from './voiceActions.js';
+import { localRecognizer, stopReading } from './localVoice.js';
 import { speakLocally } from './speakLocally.js';
 
 /*
@@ -63,7 +64,8 @@ async function listen(signal: AbortSignal): Promise<string> {
       }).then((opened) => { if (over) opened.abort(); else capture = opened; }, reject);
       return () => { over = true; clearTimeout(timer); capture?.abort(); };
     });
-    const text = (await window.nekko.voiceTranscribe(wav)).trim();
+    const studio = await localRecognizer();
+    const text = (await (studio ? studio.hear(wav) : window.nekko.voiceTranscribe(wav))).trim();
     if (signal.aborted) throw new Error('stopped');
     if (text && !onlyAnnotations(text)) return spellNekko(text);
   }
@@ -118,13 +120,14 @@ export const voiceTalk = {
     const run = active = { sessionId, stop: new AbortController() };
     const { signal } = run.stop;
     // One microphone: Talk takes it over, and drops what dictation had not typed yet.
+    stopReading();
     voiceListener.abort();
     set({ ...IDLE, sessionId, phase: 'starting' });
     const stop = () => { if (active === run) voiceTalk.stop(); };
     const offs = [window.nekko.onVoiceLockStop?.(stop), useStore.subscribe((s) => { if (!s.settings?.voice?.enabled) stop(); })];
     let error = '';
     try {
-      const status = await window.nekko.voiceStatus();
+      const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
       if (signal.aborted) return 'ended';
       if (!status.installed) return 'setup';
       for (;;) {

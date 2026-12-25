@@ -510,3 +510,10 @@ const chrome: WindowChromeBridge = {
 };
 
 contextBridge.exposeInMainWorld('nekkoChrome', chrome);
+if (process.isMainFrame && process.platform === 'win32') {
+  contextBridge.exposeInMainWorld('nekkoStudio', {
+    ready: () => ipcRenderer.invoke('studio:ready'),
+    hear: (wav: number[]) => ipcRenderer.invoke('studio:hear', Uint8Array.from(wav)),
+    say: (text: string) => ipcRenderer.invoke('studio:say', text),
+  });
+}

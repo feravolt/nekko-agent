@@ -97,22 +97,29 @@ impl ImageTurns {
         };
         let inline = opts.get("localAction").and_then(Value::as_str);
         let enhance = inline == Some("enhance");
+        let studio = inline.filter(|a| matches!(*a, "film" | "music" | "sfx"));
         let photo_chat = session.get("chatType").and_then(Value::as_str) == Some("image");
         if inline.is_none() && !photo_chat {
             return Err("Choose an image chat before generating an image.".into());
         }
         let model_id = opts["params"]["modelId"].as_str().unwrap_or_default();
         if inline.is_some() {
-            let tool = if enhance { "enhance_image" } else { "generate_image" };
+            let tool = match studio {
+                Some("film") => "generate_video",
+                Some("music") => "generate_music",
+                Some(_) => "generate_sfx",
+                None if enhance => "enhance_image",
+                None => "generate_image",
+            };
             if session["disabledTools"].as_array().is_some_and(|tools| tools.iter().any(|t| t == tool)) {
                 return Err("Этот инструмент отключён в чате.".into());
             }
-            if !enhance && opts.get("images").is_some() {
+            if !enhance && studio != Some("film") && opts.get("images").is_some() {
                 return Err("Для обработки вложения выберите улучшение фото.".into());
             }
         }
         let source = if enhance { Some(crate::moss::photo(&session, opts.get("images"))?.to_owned()) } else { None };
-        if !enhance && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
+        if !enhance && studio.is_none() && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
             return Err("Choose an installed local image-generation model.".into());
         }
         // `assertHostExecution(sessionId, 'Image generation')`.
@@ -174,11 +181,11 @@ impl ImageTurns {
         }
         // A video model makes a clip at its own size (the chat's shape at about 832x480).
         let model_id = started.request.get("modelId").map(nekko_js::display).unwrap_or_default();
-        let can = if enhance { vec![] } else { server.capabilities(&model_id).await };
+        let can = if enhance || studio.is_some() { vec![] } else { server.capabilities(&model_id).await };
         let video = can.iter().any(|c| c == "video");
         // Photos go only to a model that edits them or animates the first (decisions 0067
         // and 0069): the desktop asks first, but a phone reaches this turn directly.
-        if !enhance && started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
+        if !enhance && studio.is_none() && started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
             let message = CANNOT_EDIT;
             if let Some(Value::Array(list)) = session.get_mut("messages") {
                 list.push(v::image_failure(false, message, nekko_js::now_ms()));
@@ -206,17 +213,22 @@ impl ImageTurns {
         let label =
             |stage: &str| if video { v::clip_stage_label(stage, &size) } else { v::image_stage_label(stage, &size) };
         say(
-            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": if enhance { "Улучшаю фото на этом компьютере".to_string() } else { label("generating") } }),
+            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": if studio.is_some() { "Подготавливаю локальные модели".to_string() } else if enhance { "Улучшаю фото на этом компьютере".to_string() } else { label("generating") } }),
         );
         let clock = std::time::Instant::now();
         let generated = {
             let mut on_stage = |stage: &str| {
                 let kind = if stage.starts_with("step:") { "generating" } else { stage };
-                say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": label(stage) }));
+                say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() { stage.to_owned() } else { label(stage) } }));
             };
             tokio::select! {
                 r = async {
-                    if let Some(photo) = source {
+                    if let Some(kind) = studio {
+                        let photo = if opts.get("images").is_some() {
+                            Some(crate::moss::photo(&Value::Null, opts.get("images"))?)
+                        } else { None };
+                        server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, &mut on_stage).await
+                    } else if let Some(photo) = source {
                         server.enhance_image(&photo, params["upscale4x"] == true).await
                     } else {
                         server.media_job(&started.request, video, &mut on_stage).await
@@ -227,6 +239,13 @@ impl ImageTurns {
         };
         let stopped = generated.is_none() || cancel.is_cancelled();
         let (reply, ending) = match generated {
+            Some(Ok(result)) if !stopped && studio.is_some() => {
+                let now = nekko_js::now_ms();
+                let id = format!("msg_media_{now}");
+                let reply = json!({"id": id, "role":"assistant", "createdAt":now,
+                    "content":result["caption"], "localMedia":result});
+                (reply, json!({ "type":"done", "sessionId":session_id, "messageId":id }))
+            }
             Some(Ok(result)) if !stopped => {
                 let make = if video { v::video_reply } else { v::image_reply };
                 let reply =

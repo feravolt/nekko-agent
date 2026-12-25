@@ -1,5 +1,6 @@
 import type { PendingInput, PrInfo, Session, SessionSummary } from '@nekko-agent/shared';
 import { LANE_META, VOICE_LIMITS, sessionLane, type Interpret, type InterpretLanguage, type VoiceCommand } from '@nekko-agent/shared';
+import { localRecognizer } from './localVoice.js';
 import { searchChats } from './views/chatFinder.js';
 import { useStore } from './store.js';
 import { describeRun, getLiveRun } from './liveRuns.js';
@@ -384,9 +385,11 @@ async function applyText(transcript: string, epoch: number): Promise<void> {
 let transcribing: Promise<unknown> = Promise.resolve();
 function segmentQueue(epoch: number) {
   return createSegmentQueue(wav => {
-    const result = transcribing.then(() => {
+    const result = transcribing.then(async () => {
       if (epoch !== generation) return '';
       const pair = textTarget()?.().interpret;
+      const studio = !pair && await localRecognizer();
+      if (studio) return studio.hear(wav);
       return pair ? window.nekko.voiceTranscribe(wav, pair) : window.nekko.voiceTranscribe(wav);
     });
     transcribing = result.catch(() => {});
@@ -442,7 +445,7 @@ export const voiceListener = {
     offStop = off;
     try {
       const voice = useStore.getState().settings?.voice;
-      const status = await window.nekko.voiceStatus();
+      const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
       if (epoch !== generation) { off(); return 'failed'; }
       if (!voice?.enabled || !status.installed) { off(); set({ busy: null }); return 'setup'; }
       const local = await startVoiceCapture({ ...voice, onLevel: level => { if (epoch === generation) set({ level }); }, onSilence: () => {}, onSegment: wav => { if (epoch === generation) queue.push(wav); } });
