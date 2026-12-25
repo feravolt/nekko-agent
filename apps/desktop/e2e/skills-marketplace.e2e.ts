@@ -80,6 +80,7 @@ test('the Marketplace previews and installs from a link and keeps installed skil
     const linkedCard = page.getByRole('article', { name: 'release-notes', exact: true });
     await expect(linkedCard.getByText('✓ installed', { exact: true })).toBeVisible();
     await expect(linkedCard.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
+
     await search.getByRole('radio', { name: 'Nekko Labs', exact: true }).click();
     await expect(installedCard.getByText('✓ installed', { exact: true })).toBeVisible();
   });
