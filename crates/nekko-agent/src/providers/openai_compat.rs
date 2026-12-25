@@ -306,20 +306,20 @@ impl OpenAiCompatProvider {
         // A curated no-key provider, not Kilo's full catalog (which includes
         // paid endpoints). Listing it should not contact the cloud on startup.
         if self.config.id == "kilo-free" && self.base().trim_end_matches('/') == "https://ai-gateway.kilo.ai/api/v1" {
-            let roster: Vec<Value> = serde_json::from_str(include_str!(
-                "../../../../apps/desktop/src/atomic/kilo-models.json"
-            )).map_err(|e| ProviderError::new(format!("Kilo catalog: {e}")))?;
+            let roster: Vec<Value> =
+                serde_json::from_str(include_str!("../../../../apps/desktop/src/atomic/kilo-models.json"))
+                    .map_err(|e| ProviderError::new(format!("Kilo catalog: {e}")))?;
             return Ok(roster
-            .into_iter()
-            .enumerate()
-            .map(|(index, row)| ModelInfo {
-                id: row["id"].as_str().unwrap_or_default().to_owned(),
-                name: format!("№{} {}", index + 1, row["name"].as_str().unwrap_or_default()),
-                provider_id: self.config.id.clone(),
-                context_length: row["contextLength"].as_u64(),
-                ..Default::default()
-            })
-            .collect());
+                .into_iter()
+                .enumerate()
+                .map(|(index, row)| ModelInfo {
+                    id: row["id"].as_str().unwrap_or_default().to_owned(),
+                    name: format!("№{} {}", index + 1, row["name"].as_str().unwrap_or_default()),
+                    provider_id: self.config.id.clone(),
+                    context_length: row["contextLength"].as_u64(),
+                    ..Default::default()
+                })
+                .collect());
         }
         let listed = self.list_models_live().await;
         // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's

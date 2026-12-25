@@ -27,7 +27,6 @@ pub struct Texts {
     pub finishing: &'static str,
 }
 
-
 impl Texts {
     fn label(&self, step: Step, fraction: f32) -> String {
         match step {
@@ -334,7 +333,13 @@ impl App {
             }
             Hit::Close => self.close(event_loop),
             Hit::Link if self.state == State::Ready => {
-                let command = if cfg!(windows) { "explorer.exe" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+                let command = if cfg!(windows) {
+                    "explorer.exe"
+                } else if cfg!(target_os = "macos") {
+                    "open"
+                } else {
+                    "xdg-open"
+                };
                 let _ = std::process::Command::new(command)
                     .arg("https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md")
                     .spawn();

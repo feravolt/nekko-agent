@@ -119,7 +119,10 @@ impl ImageTurns {
             }
         }
         let source = if enhance { Some(crate::moss::photo(&session, opts.get("images"))?.to_owned()) } else { None };
-        if !enhance && studio.is_none() && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
+        if !enhance
+            && studio.is_none()
+            && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible)
+        {
             return Err("Choose an installed local image-generation model.".into());
         }
         // `assertHostExecution(sessionId, 'Image generation')`.
@@ -185,7 +188,11 @@ impl ImageTurns {
         let video = can.iter().any(|c| c == "video");
         // Photos go only to a model that edits them or animates the first (decisions 0067
         // and 0069): the desktop asks first, but a phone reaches this turn directly.
-        if !enhance && studio.is_none() && started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
+        if !enhance
+            && studio.is_none()
+            && started.request.get("refImages").is_some()
+            && !can.iter().any(|c| c == "edit" || c == "video")
+        {
             let message = CANNOT_EDIT;
             if let Some(Value::Array(list)) = session.get_mut("messages") {
                 list.push(v::image_failure(false, message, nekko_js::now_ms()));
@@ -219,7 +226,9 @@ impl ImageTurns {
         let generated = {
             let mut on_stage = |stage: &str| {
                 let kind = if stage.starts_with("step:") { "generating" } else { stage };
-                say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() { stage.to_owned() } else { label(stage) } }));
+                say(
+                    json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() { stage.to_owned() } else { label(stage) } }),
+                );
             };
             tokio::select! {
                 r = async {

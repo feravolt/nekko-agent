@@ -1839,13 +1839,17 @@ impl ModelServer {
         loop {
             let next = {
                 let mut state = self.state.lock().unwrap();
-                let Some((name, child)) = state.children.iter().find(|(name, _)| {
-                    name.starts_with("swift/") || crate::launch::is_moss_qizhen(name)
-                }) else {
+                let Some((name, child)) = state
+                    .children
+                    .iter()
+                    .find(|(name, _)| name.starts_with("swift/") || crate::launch::is_moss_qizhen(name))
+                else {
                     return Ok(guard);
                 };
                 if kept_resident(child) {
-                    return Err(format!("Модель {name} закреплена. Снимите закрепление перед созданием видео или звука."));
+                    return Err(format!(
+                        "Модель {name} закреплена. Снимите закрепление перед созданием видео или звука."
+                    ));
                 }
                 if child.active_requests > 0.0 {
                     None
