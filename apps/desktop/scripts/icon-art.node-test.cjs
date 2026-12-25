@@ -27,8 +27,23 @@ for (const size of [16, 24, 32, 48, 64, 128, 256, 512, 1024]) {
   });
 }
 
-test('the icon and live in-app mark retain identical outline geometry', () => {
-  assert.ok(text('apps/desktop/src/renderer/components/BrandMark.tsx').includes(`'${HEAD}'`));
+test('the Windows icon, live mark and setup card use the same FeraVolt bolt', () => {
+  const bolt = text('docs/brand/feravolt.svg').match(/<path\b[^>]*\sd="([^"]+)"/)?.[1];
+  assert.ok(bolt && bolt !== HEAD);
+  assert.ok(text('apps/desktop/src/renderer/components/BrandMark.tsx').includes(`'${bolt}'`));
+  assert.ok(text('crates/nekko-setup/src/scene.rs').includes(`"${bolt}"`));
+  assert.ok(text('apps/desktop/scripts/feravolt-icon.mjs').includes('docs/brand/feravolt.svg'));
+  assert.match(text('apps/desktop/electron-builder.yml'), /^win:\s+icon: build\/feravolt\.ico$/m);
+  const icon = readFileSync(join(root, 'apps/desktop/build/feravolt.ico'));
+  assert.equal(icon.readUInt16LE(2), 1);
+  assert.equal(icon.readUInt16LE(4), 7);
+  for (const [i, size] of [16, 24, 32, 48, 64, 128, 256].entries()) {
+    const entry = 6 + i * 16;
+    const offset = icon.readUInt32LE(entry + 12);
+    const png = PNG.sync.read(icon.subarray(offset, offset + icon.readUInt32LE(entry + 8)));
+    assert.equal(png.width, size);
+    assert.equal(png.height, size);
+  }
 });
 
 const banners = [

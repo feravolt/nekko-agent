@@ -625,10 +625,10 @@ index e21e20859872f013e223cff5314eae61f6839a14..f622745817fe2e4e6c24f34392347083
          )}
 diff --git a/apps/desktop/src/renderer/components/russian.test.tsx b/apps/desktop/src/renderer/components/russian.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..29d975ce5b995ae6c196cbf1bf873e8f697f7053
+index 0000000000000000000000000000000000000000..e34d966ed2e3f91edbd445e64e08e591a9bedbc7
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/russian.test.tsx
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,34 @@
 +import React from 'react';
 +import { renderToStaticMarkup } from 'react-dom/server';
 +import { describe, expect, it, vi } from 'vitest';
@@ -639,8 +639,17 @@ index 0000000000000000000000000000000000000000..29d975ce5b995ae6c196cbf1bf873e8f
 +import { ContextGauge, effortRungs } from './ChatMetrics.js';
 +import { firstChatGreeting, startersFor } from '../firstPromptIntroGate.js';
 +import { greetingForChat } from './CleanStartGreeting.js';
++import { engineText } from '../russian.js';
 +
 +describe('Russian desktop', () => {
++  it('localizes the model picker, offline restriction and permission options', () => {
++    expect(engineText('Nekko Agent engine')).toBe('Локальный движок Неко');
++    expect(engineText('Free')).toBe('Бесплатно');
++    expect(engineText('Offline chats stay on this computer')).toContain('Только локально');
++    expect(engineText('Quality first')).toBe('Качество');
++    expect(engineText('Always ask')).toBe('Всегда спрашивать');
++    expect(engineText('This PC')).toBe('Этот ПК');
++  });
 +  it('localizes built-in prompts and preserves the name verbatim', () => {
 +    expect(firstChatGreeting('New chat $&')).toBe('Над чем поработаем, New chat $&?');
 +    expect(startersFor({})[0]).toBe('Что ты умеешь делать на моём компьютере?');
