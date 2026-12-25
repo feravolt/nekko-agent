@@ -1,0 +1,62 @@
+From 1bda3a0b5c7fe6c55979fd0d00b8b8851b12b36b Mon Sep 17 00:00:00 2001
+From: FeraVolt <2546305+feravolt@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 18:16:56 +0600
+Subject: [PATCH] Compile and verify the Windows streaming extension with
+ Haswell ThinLTO
+
+---
+ terminal/tools/hip/gfx1031.py | 23 +++++++++++++++++++++++
+ 1 file changed, 23 insertions(+)
+
+diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
+index 2f47bc67d..70226c1c3 100644
+--- a/terminal/tools/hip/gfx1031.py
++++ b/terminal/tools/hip/gfx1031.py
+@@ -9,6 +9,8 @@ from pathlib import Path
+ import re
+ import shutil
+ import subprocess
++import sys
++import sysconfig
+ 
+ from dll_closure import dll_closure, pe_imports
+ 
+@@ -91,7 +93,27 @@ def build(rocm: Path, jobs: int) -> None:
+     shutil.copy2(rocm / ".kpack/blas_lib_gfx1031.kpack", BUILD / ".kpack")
+ 
+ 
++def stream_extension() -> Path:
++    return BUILD / ("_fast_stream" + sysconfig.get_config_var("EXT_SUFFIX"))
++
++
++def build_stream(rocm: Path) -> None:
++    """Compile the existing SSE encoder for the same CPython used by the Windows host."""
++    python = Path(sys.base_prefix)
++    subprocess.run([
++        rocm / "lib/llvm/bin/clang.exe", "-O3", "-march=haswell", "-mtune=haswell",
++        "-flto=thin", "-fuse-ld=lld", "-fms-runtime-lib=dll", "-shared",
++        f"-I{python / 'include'}", f"-L{python / 'libs'}",
++        ROOT / "terminal/serve/_fast_stream.c", "-o", stream_extension()
++    ], cwd=BUILD, check=True)
++
++
+ def check() -> None:
++    subprocess.run([sys.executable, "-I", "-B", "-c",
++                    "import json,sys; sys.path.insert(0,sys.argv[1]); import _fast_stream as f; "
++                    "s='Привет'+chr(10)+chr(34)+chr(92)+chr(0x1f310); "
++                    "assert f.sse_delta_frame(b'p',s,b's')==b'p'+json.dumps(s,ensure_ascii=False).encode()+b's'",
++                    str(BUILD)], check=True, timeout=20)
+     subprocess.run([BIN / "strata-vision.exe", "--version"], check=True, timeout=20)
+     device = BIN / "strata-device.exe"
+     subprocess.run([device, "--list-devices"], check=True, timeout=60)
+@@ -133,6 +155,7 @@ def main() -> None:
+     os.environ.update(HIP_PLATFORM="amd", HIP_PATH=str(rocm), ROCM_PATH=str(rocm))
+     os.environ["PATH"] = os.pathsep.join(map(str, (rocm / "bin", rocm / "lib/llvm/bin", os.environ["PATH"])))
+     build(rocm, args.jobs)
++    build_stream(rocm)
+     check()
+ 
+ 
+-- 
+2.56.1.windows.2
+

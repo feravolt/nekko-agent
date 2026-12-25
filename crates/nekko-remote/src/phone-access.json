@@ -487,6 +487,7 @@
   "files:read",
   "files:search",
   "files:write",
+  "fleet:openSetup",
   "fleet:runners",
   "git:branches",
   "git:commit",
@@ -782,7 +783,8 @@
   "task:runNow",
   "tool:approve",
   "voice:transcribe",
-  "workflow:run"
+  "workflow:run",
+  "fleet:openSetup"
  ],
  "safetyExits": [
   "app:quit",
@@ -855,6 +857,7 @@
   "defaultProviderId",
   "machineIcon",
   "favoriteModels",
+  "experimental.fleet",
   "orchestration.strategy",
   "effort",
   "phoneChanges",
@@ -1120,6 +1123,7 @@
  ],
  "activityView": [
   "chatActive",
+  "form",
   "headless",
   "strain",
   "userActive"
@@ -1142,6 +1146,7 @@
   "clip_g",
   "clip_l",
   "llm",
+  "llm_vision",
   "t5xxl",
   "taesd",
   "vae"
@@ -1224,7 +1229,8 @@
   "runAt",
   "runCount",
   "status",
-  "title"
+  "title",
+  "waitingSince"
  ],
  "workflowView": [
   "category",

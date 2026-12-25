@@ -18,7 +18,7 @@ function Get-SourceRevision([string]$url, [string]$ref) {
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
-$sdPin='d38b39e93e556918208dbebd7c749d957ade1ed8'
+$sdPin='0a45f1ec4c4dde81ac8fe1b231bed42756498649'
 if (!$Pinned) {
     $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
     $atomic=Get-SourceRevision $atomicURL refs/heads/main
@@ -50,8 +50,8 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '18cd7615a7e67473814a1cb3dbd39cd42408f1d8'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '31e7aa23b9ce38ed3cdfc499a62e321f4f0a5c0c'){throw 'Check the diffusion checkout'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '075fb300929c15124a8bc622f2c18092546e7ef6'){throw 'Check the Atomic patch series'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'bcc24eced451d6bc50667b9ec6fbe5665808c604'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"
@@ -100,6 +100,8 @@ try {
     $env:CARGO_PROFILE_RELEASE_STRIP='debuginfo'
     node scripts/build-agent-browser.mjs
 } finally { $env:CARGO_PROFILE_RELEASE_STRIP=$oldStrip }
+# ort-sys stages DirectML next to the Cargo build directory on Windows.
+New-Item -ItemType Directory -Force -Path target/release/build/examples,target/release/build/deps | Out-Null
 node apps/desktop/scripts/stage-daemon.mjs
 $env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 $env:CXXFLAGS=$env:CFLAGS

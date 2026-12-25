@@ -56,12 +56,12 @@ Swift подключает `mmproj-Qwen4-35B-A3B-Q8_0.gguf` из папки мо
 
 ## Сборка и проверка
 
-Для версии 0.12.1017 взяты Nekko `c5a7e51df`, Atomic Engine `8c8cc0af7` с шестью патчами и stable-diffusion.cpp `d38b39e93` с патчем Cache-DiT для MOSS. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
+Для версии 0.12.1018 взяты Nekko `8c6c7ca89`, Atomic Engine `8c8cc0af7` с семью патчами и stable-diffusion.cpp `0a45f1ec4` с патчем Cache-DiT для MOSS. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 
-Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
+Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1017 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1018 -Pinned
 git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 python -B patches/export.py --check
 node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -77,6 +77,10 @@ python -B scripts/test-atomic.py $model --draft hybrid --kv tq4 --no-loop
 Для новой версии опустите -Pinned. При изменении базовых ревизий сначала проверьте upstream, обновите код, серии патчей обоих движков и контрольные деревья в скрипте. После коммитов изменённого кода запустите `python -B patches/export.py --write`, затем `--check`. Архивы создаются в target/artifacts, установщик в apps/desktop/release. Не публикуйте журнал сборки.
 
 ## Контроль скорости
+
+В 0.12.1018 при обработке фото 736 × 1104 GaterV3 и ClearReality обрабатывают по 6 участков вместо 24. На других размерах приложение сравнивает объём работы с учётом полей и сохраняет прежнее разбиение, если оно выгоднее. Поля GaterV3 увеличены для более плавных стыков. Порог сходства лиц, сила восстановления и порядок обработки сохранены.
+
+Atomic использует модуль `_fast_stream` для формирования потока ответов в Windows. В [замерах](perf-history.md) отдельно указано время кодирования сообщений. Оно не определяет скорость генерации токенов моделью.
 
 В версии 0.12.1015 контрольная сборка 0.12.1011 показала 56,718 токена/с, новая — 57,025. Разброс измерений больше разницы между сборками. Подробности в [журнале замеров](perf-history.md).
 

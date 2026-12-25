@@ -84,7 +84,7 @@ def select_faces(candidates, size):
 def detect(image, stats):
     model = Network(YUNET, stats)
     ratio = 960 / max(image.size)
-    resized = image.resize(tuple(round(n * ratio) for n in image.size), Image.Resampling.LANCZOS)
+    resized = image.resize(tuple(max(1, round(n * ratio)) for n in image.size), Image.Resampling.LANCZOS)
     candidates = []
     for top in sorted({0, max(0, resized.height - 640)}):
         for left in sorted({0, max(0, resized.width - 640)}):
@@ -183,17 +183,31 @@ def tiled(image, model, scale, core=192, pad=32):
     return dest
 
 
+def tile_shape(size, scale):
+    """Keep the 256 px input on thumbnails and narrow strips. Avoid unnecessary padded tiles."""
+    w, h = size
+    pad = 64 if scale == 1 else 32
+    def work(core, border):
+        return math.ceil(w / core) * math.ceil(h / core) * (core + 2 * border) ** 2
+    # Six tiles cover 736 × 1104 exactly. A wider Gater margin reduces edge differences.
+    if min(size) >= 368 and work(368, pad) < work(192, 32):
+        return 368, pad
+    return 192, 32
+
+
 def finish(image, upscale):
     stats = {'providers': {}, 'ms': {}, 'upscale4x': upscale}
     start = perf_counter()
     image = restore_faces(image, stats)
     stats['ms']['faces'] = round(1000 * (perf_counter() - start))
     start = perf_counter()
-    image = Image.blend(image, tiled(image, Network(GATER, stats), 1), STRENGTH)
+    restored = tiled(image, Network(GATER, stats), 1, *tile_shape(image.size, 1))
+    image = restored if STRENGTH == 1 else Image.blend(image, restored, STRENGTH)
+    del restored
     stats['ms']['gater'] = round(1000 * (perf_counter() - start))
     if upscale:
         start = perf_counter()
-        image = tiled(image, Network(CLEAR, stats), 4)
+        image = tiled(image, Network(CLEAR, stats), 4, *tile_shape(image.size, 4))
         stats['ms']['clearReality'] = round(1000 * (perf_counter() - start))
     stats['width'], stats['height'] = image.size
     return image, stats

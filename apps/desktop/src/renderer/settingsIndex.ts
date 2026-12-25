@@ -1,5 +1,5 @@
 import { AUTO_ARCHIVE_CHOICES, autoArchiveDays, promptCachingEnabled, telemetryChoice, type AppSettings } from '@nekko-agent/shared';
-import { LANGUAGES, languagePatch, supportedLanguage, translate } from './i18n.js';
+import { languageChoices, languagePatch, supportedLanguage, translate } from './i18n.js';
 import { railItemVisible } from './nav-order.js';
 import { textScaleOf, useStore } from './store.js';
 import { PLAN_DISPLAYS, type PlanDisplay } from './planDisplay.js';
@@ -23,6 +23,7 @@ export const EXPERIMENTAL_FLAGS = [
   { key: 'voice', label: 'Voice mode', desc: 'Add Voice beside Chat, Photo and Video in the message box: narration, voice-overs, edits and conversions. Narrate reads text and Markdown aloud with this computer\'s own voices; the other tasks wait for a voice model.' },
   { key: 'memory', label: 'Memory', desc: 'Show the Memory tab: browse and edit global and per-project memory.' },
   { key: 'fleet', label: 'Fleet', desc: 'Show Fleet in the sidebar before this account has a fleet. With a fleet it shows on its own.' },
+  { key: 'newAutomations', label: 'New automations', desc: 'For the new automation screens: set one up in a chat, see it as a flow. They are still being built, so this changes nothing yet.' },
   { key: 'workflowLoopbackListener', label: 'Scheduled task loopback listener', desc: 'Listen on 127.0.0.1:1441 for inbound scheduled task webhooks (desktop only).' },
 ] as const;
 
@@ -34,7 +35,7 @@ export interface SettingEntry {
   id: string;
   label: string;
   /** The Settings group (`settings-<group>` on the page) it lives in. */
-  group: 'profile' | 'support' | 'cloud' | 'general' | 'customize' | 'agents' | 'safety' | 'git' | 'tools' | 'system' | 'developer';
+  group: 'support' | 'general' | 'customize' | 'agents' | 'safety' | 'git' | 'tools' | 'system' | 'developer';
   /** Extra words people search for that the label does not say. */
   keywords?: string;
   control: SettingControl;
@@ -49,12 +50,12 @@ const toggle = (get: (s: AppSettings) => boolean, set: (v: boolean, s: AppSettin
 export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'telemetry', label: 'Help improve Nekko Agent', group: 'support', keywords: 'usage crash reports telemetry analytics privacy', control: toggle((s) => s.telemetry?.enabled === true, (v) => ({ telemetry: telemetryChoice(v) })) },
   // Every rail item the person can hide (Settings > Appearance > Sidebar), experimental pages aside.
-  ...(['artifacts', 'models', 'code', 'git', 'workflows', 'plugins', 'fleet'] as const).map((key): SettingEntry => ({
+  ...(['workflows', 'artifacts', 'models', 'code', 'git', 'plugins', 'fleet'] as const).map((key): SettingEntry => ({
     id: `sidebar-${key}`, label: `Show ${translate('en', `nav.${key}`)} in sidebar`, group: 'customize', keywords: 'view nav rail hide',
     control: toggle((s) => railItemVisible(key, s.sidebarViews), (v, s) => ({ sidebarViews: { ...s.sidebarViews, [key]: v } })),
   })),
   { id: 'background-animation', label: 'Background animation', group: 'customize', keywords: 'appearance pixel wave power', control: toggle((s) => s.backgroundAnimation !== false, (v) => ({ backgroundAnimation: v })) },
-  { id: 'language', label: 'Language', group: 'general', keywords: 'locale translation', control: { kind: 'select', options: [{ value: '', label: 'System default' }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.label }))], get: (s) => supportedLanguage(s.language) ?? '', set: (v) => languagePatch(supportedLanguage(v) ?? '') } },
+  { id: 'language', label: 'Language', group: 'general', keywords: 'locale translation', control: { kind: 'select', get options() { return [{ value: '', label: 'System default' }, ...languageChoices().map((l) => ({ value: l.code, label: l.label }))]; }, get: (s) => supportedLanguage(s.language) ?? '', set: (v) => languagePatch(supportedLanguage(v) ?? '') } },
   { id: 'chat-pane-action', label: 'Chat pane top-right action', group: 'general', keywords: 'archive complete delete close x', control: { kind: 'select', options: [{ value: 'complete', label: 'Archive' }, { value: 'delete', label: 'Delete' }], get: (s) => s.chatPaneAction ?? 'complete', set: (v) => ({ chatPaneAction: v === 'delete' ? 'delete' : 'complete' }) } },
   { id: 'auto-archive', label: 'Archive idle agents after', group: 'general', keywords: 'archive complete inactive', control: { kind: 'select', options: AUTO_ARCHIVE_CHOICES.map((c) => ({ value: String(c.days), label: c.label })), get: (s) => String(autoArchiveDays(s.autoCompleteAfterDays)), set: (v) => ({ autoCompleteAfterDays: Number(v) }) } },
   { id: 'tips', label: 'Show tips', group: 'general', control: toggle((s) => s.showTips !== false, (v) => ({ showTips: v })) },
@@ -83,9 +84,15 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
 /** Each Settings group with the sections it holds, so searching "hooks" or "guardrails" can jump there. */
 export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: string }> = [
-  { group: 'profile', label: 'Profile', keywords: 'about you name email what you do role work profile account me' },
-  { group: 'support', label: 'Help out the Nekko Team', keywords: 'support star starred github improve usage crash reports telemetry privacy' },
-  { group: 'cloud', label: 'Nekko Cloud', keywords: 'account sign in sign out plan billing sync chats library devices recovery key fleet management organization team share computers delete account' },
+  { group: 'account', label: 'Account', keywords: 'membership plan sign in sign out milestones achievements member since' },
+  { group: 'plan', label: 'Plan and billing', keywords: 'subscription pro enterprise trial invoices payment card upgrade cancel' },
+  { group: 'profile', label: 'Profiles and about you', keywords: 'about you name email what you do role work profile account me' },
+  { group: 'support', label: 'Help out the Nekko team', keywords: 'support star starred github improve usage crash reports telemetry privacy' },
+  { group: 'cloud', label: 'Sync', keywords: 'nekko cloud sync chats library devices recovery key approve computer' },
+  { group: 'fleet', label: 'Fleet', keywords: 'fleet management organization team members invite share computers' },
+  { group: 'hosting', label: 'Nekko Cloud or your own server', keywords: 'nekko cloud self host self-host own server relay switch' },
+  { group: 'storage', label: 'Storage', keywords: 'disk space cleanup caches chat history size nekko cloud storage' },
+  { group: 'data', label: 'Privacy and data', keywords: 'account download export email preferences signed-in devices close delete account display name' },
   { group: 'general', label: 'General', keywords: 'voice dictation voice downloads kokoro ffmpeg mp3 notifications chat history chats archive complete idle delete confirm desktop behavior close window tray low memory language tips setup wizard' },
     { group: 'customize', label: 'Look and layout', keywords: 'appearance look layout message box composer panel card terminal dock bottom ide your look export style plugin sync follow other computers this computer only customize view theme agents wall fun style fonts text size accessibility bigger larger smaller motion animation animations reduce what shows show hide pieces controls simple detailed working steps smart tool calls fold reasoning hide show developer screens desktops monitors new agents placement balanced main screen' },
   { group: 'agents', label: 'Agents', keywords: 'agent loop system prompt wrapper customization prompt size profiles hooks spec-driven development orchestration delegation routes automations' },
@@ -93,7 +100,6 @@ export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: str
   { group: 'connectors', label: 'Connectors', keywords: 'accounts connect sign in disconnect github gitlab google gmail drive calendar microsoft outlook slack discord linear jira trello notion token key privacy' },
   { group: 'connections', label: 'Connections', keywords: 'network activity log all connections off' },
   { group: 'phone', label: 'Phone and computers', keywords: 'phone pairing qr mobile iphone remote access relay tailscale computers fleet devices' },
-  { group: 'plugins', label: 'Plugins', keywords: 'browse install update remove catalog featured newly added languages panels commands skills connectors layouts mod full access nekko labs search from file' },
   { group: 'git', label: 'Git', keywords: 'git management worktrees repositories checkout branch baseline remove merged' },
   { group: 'tools', label: 'Tools', keywords: 'project management pull requests terminal shell mcp servers' },
   { group: 'system', label: 'System', keywords: 'updates backup data privacy' },

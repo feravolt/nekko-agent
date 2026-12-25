@@ -1,5 +1,6 @@
-import { resolveLang, useLanguage, type Language } from './i18n.js';
+import { currentLang, useLanguage, type Language } from './i18n.js';
 import { useStore } from './store.js';
+import { fillText, isShipped, packOf, type ShippedLanguage, type TextVars } from '../languages.js';
 
 /*
  * The app's words in the person's language (#3464).
@@ -12,13 +13,17 @@ import { useStore } from './store.js';
  *
  * Blanks are named: `tx('Added {n} days ago', { n })`. Two English texts that
  * are the same but mean different things take a note after a bar: `tx('Open|state')`.
+ * A plugin can bring another language (#5467, `languagePacks.ts`): the same map.
  * What people or plugins write is never passed here.
+ *
+ * `store.ts` uses this file and this file uses the store, so `tx` and `msg` are
+ * functions, which exist before either file has run. Don't call `tx` while a
+ * file is loading: there is no store, and no language, yet.
  */
 
 type Texts = Record<string, string>;
-type Vars = Record<string, string | number>;
 
-const load: Record<Exclude<Language, 'en'>, () => Promise<{ default: Texts }>> = {
+const load: Record<Exclude<ShippedLanguage, 'en'>, () => Promise<{ default: Texts }>> = {
   ru: () => import('./locales/ru.json'),
   es: () => import('./locales/es.json'),
   fr: () => import('./locales/fr.json'),
@@ -32,7 +37,7 @@ const loaded = new Map<Language, Texts>();
 
 /** Reads a language's texts once. Only the language in use is ever read. */
 export async function loadTexts(lang: Language): Promise<void> {
-  if (lang === 'en' || loaded.has(lang)) return;
+  if (!isShipped(lang) || lang === 'en' || loaded.has(lang)) return;
   try {
     loaded.set(lang, (await load[lang]()).default);
     useStore.setState({ textsVersion: loaded.size });
@@ -63,21 +68,30 @@ const russianCounts: Record<string, [string, string]> = {
 const plural = new Intl.PluralRules('ru');
 
 /** One text in `lang`. */
-export function textIn(lang: Language, english: string, vars?: Vars): string {
-  let text = loaded.get(lang)?.[english] ?? english.replace(/\|[^|]*$/, '');
+export function textIn(lang: Language, english: string, vars?: TextVars): string {
+  let text = (loaded.get(lang) ?? packOf(lang)?.texts)?.[english] ?? english.replace(/\|[^|]*$/, '');
   if (lang === 'ru' && loaded.has(lang) && vars?.n != null && Object.hasOwn(russianCounts, english)) {
     const count = Number(String(vars.n).replace(/[\s,]/g, ''));
     const form = plural.select(count);
     if (form === 'one' || form === 'few') text = russianCounts[english]![form === 'one' ? 0 : 1];
   }
-  return vars ? text.replace(/\{(\w+)\}/g, (blank, name: string) => (Object.hasOwn(vars, name) ? String(vars[name]) : blank)) : text;
+  return fillText(text, vars);
 }
 
 /** One text in the language in use now. The page that shows it calls `useTexts`, so it follows a change. */
-export const tx = (english: string, vars?: Vars): string => textIn(resolveLang(useStore.getState?.()?.settings?.language), english, vars);
+export function tx(english: string, vars?: TextVars): string {
+  return textIn(currentLang(useStore.getState?.()?.settings?.language), english, vars);
+}
+
+/** A label inside a sentence: small letters, except in German, where nouns keep theirs. */
+export function lowerLabel(label: string): string {
+  return currentLang(useStore.getState?.()?.settings?.language) === 'de' ? label : label.toLowerCase();
+}
 
 /** Marks a text kept in a constant, where it is not shown yet: the place that shows it calls `tx` on it. */
-export const msg = <T extends string>(english: T): T => english;
+export function msg<T extends string>(english: T): T {
+  return english;
+}
 
 /** Draws the page again when the language changes or its texts arrive. */
 export function useTexts(): void {

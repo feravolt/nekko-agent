@@ -13,6 +13,8 @@ The local agent receives the schemas for `generate_image` and `enhance_image` di
 
 For the single Radeon build, Swift and MOSS take turns. An incoming load waits for active requests and respects explicit residency. Repeated generations can reuse MOSS. Swift uses its companion Q8 projector on the CPU while loaded. The automatic desktop commands and enhancement controls have not been verified on phone clients.
 
+For 0.12.1018 the local restoration worker selects the larger 368 px tiles only when both sides fit one tile and the padded area decreases. At 736 × 1104 this means six tiles with 64 px margins for GaterV3 and 32 px for optional ClearReality. Smaller inputs retain the 192 px path. Both generated and attached photos use this rule. The dimensions, local-only processing and face checks stay the same. Edge pixels may differ slightly.
+
 In 0.12.1017 a uniform frame from a local MOSS generation permits exactly one retry within the same queued job. The seed and sampling settings stay fixed. The engine discards idle state before retrying unless the model is pinned. Other errors and photo restoration never trigger a retry. If both attempts fail the chat reports the error. The CLI exposes the same optional `upscale4x` switch as the generation tool and the shared permissions catalog classifies `enhance_image` as media.
 
 For a photo question with no attachment, a local Swift request may include the latest generated image still in context. The copy exists only in the request sent to the loopback provider. A new attachment wins. An ordinary text question should avoid the extra encoding cost. This uses Russian and English keywords and may miss indirect references.

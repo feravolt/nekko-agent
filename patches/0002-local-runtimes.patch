@@ -1,8 +1,8 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 8a77b266b9fae689b8007e907bf75ca7cc85487a..c86c141e1f4c5a12ad8ee9d3b7cb97712d217385 100644
+index 2c00fbbc404e1e5896313dc320f43cfc85192c75..5a5fb7d2b50341dfc058d4321736239ac24a2ff0 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
-@@ -77,6 +77,7 @@ Thank you to everyone who built and maintains these.
+@@ -78,6 +78,7 @@ Thank you to everyone who built and maintains these.
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
  | whisper.cpp and Whisper Tiny.en | Nekko Voice. Downloaded on first use, with its own notice beside it. | v1.9.2 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) |
  | OvisOCR3 | Reads the text in scans and photos. Downloaded only if you install it, with its own notice beside it, in the [GGUF conversion](https://huggingface.co/michalland/OvisOCR3-GGUF) by michalland. | 7be644a | Apache-2.0 | - | [ATH-MaaS/OvisOCR3](https://huggingface.co/ATH-MaaS/OvisOCR3) |
@@ -10,7 +10,7 @@ index 8a77b266b9fae689b8007e907bf75ca7cc85487a..c86c141e1f4c5a12ad8ee9d3b7cb9771
  | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
  | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
  | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
-@@ -94,6 +95,10 @@ Thank you to everyone who built and maintains these.
+@@ -95,6 +96,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -35,7 +35,7 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..30ffa62f62f45ed468008adb64bb28342e666f89
+index 0000000000000000000000000000000000000000..a02fa619153b45dd4bbe29532e3b0ec56dc26336
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
 @@ -0,0 +1,104 @@
@@ -58,7 +58,7 @@ index 0000000000000000000000000000000000000000..30ffa62f62f45ed468008adb64bb2834
 +    args = ["--serve", "--model", str(model), "--max-context", str(context),
 +            "--threads", "8", "--lookup", "0", "--kv", kv,
 +            "--vram-reserve-mib", "660"]
-+    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0"}
++    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0", "STRATA_FAST_SSE_BATCH": "1"}
 +    if not swift:
 +        draft, loop = "none", False
 +    if draft == "none":
@@ -145,10 +145,10 @@ index 0000000000000000000000000000000000000000..30ffa62f62f45ed468008adb64bb2834
 +    sys.exit(main())
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..333538683f32d5b7948a0adca2d9e2e9530e016d
+index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f92793692605
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,239 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
@@ -235,7 +235,7 @@ index 0000000000000000000000000000000000000000..333538683f32d5b7948a0adca2d9e2e9
 +def detect(image, stats):
 +    model = Network(YUNET, stats)
 +    ratio = 960 / max(image.size)
-+    resized = image.resize(tuple(round(n * ratio) for n in image.size), Image.Resampling.LANCZOS)
++    resized = image.resize(tuple(max(1, round(n * ratio)) for n in image.size), Image.Resampling.LANCZOS)
 +    candidates = []
 +    for top in sorted({0, max(0, resized.height - 640)}):
 +        for left in sorted({0, max(0, resized.width - 640)}):
@@ -334,17 +334,31 @@ index 0000000000000000000000000000000000000000..333538683f32d5b7948a0adca2d9e2e9
 +    return dest
 +
 +
++def tile_shape(size, scale):
++    """Keep the 256 px input on thumbnails and narrow strips. Avoid unnecessary padded tiles."""
++    w, h = size
++    pad = 64 if scale == 1 else 32
++    def work(core, border):
++        return math.ceil(w / core) * math.ceil(h / core) * (core + 2 * border) ** 2
++    # Six tiles cover 736 × 1104 exactly. A wider Gater margin reduces edge differences.
++    if min(size) >= 368 and work(368, pad) < work(192, 32):
++        return 368, pad
++    return 192, 32
++
++
 +def finish(image, upscale):
 +    stats = {'providers': {}, 'ms': {}, 'upscale4x': upscale}
 +    start = perf_counter()
 +    image = restore_faces(image, stats)
 +    stats['ms']['faces'] = round(1000 * (perf_counter() - start))
 +    start = perf_counter()
-+    image = Image.blend(image, tiled(image, Network(GATER, stats), 1), STRENGTH)
++    restored = tiled(image, Network(GATER, stats), 1, *tile_shape(image.size, 1))
++    image = restored if STRENGTH == 1 else Image.blend(image, restored, STRENGTH)
++    del restored
 +    stats['ms']['gater'] = round(1000 * (perf_counter() - start))
 +    if upscale:
 +        start = perf_counter()
-+        image = tiled(image, Network(CLEAR, stats), 4)
++        image = tiled(image, Network(CLEAR, stats), 4, *tile_shape(image.size, 4))
 +        stats['ms']['clearReality'] = round(1000 * (perf_counter() - start))
 +    stats['width'], stats['height'] = image.size
 +    return image, stats
@@ -388,7 +402,7 @@ index 782f66963e4cc6653800dcd1ade9998a91efa058..615aaaeb2678032b5d8c6daf3f06d707
  win:
    target:
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index db6247045836178fc084882eeacd82eb09af7d63..8704302cb6a97291572bd7c3fab4bdadd167f205 100644
+index 1a3177b7dc6cd7a8be9a73988d95ce42eda7237b..2bc5fee2d2a6a9e132cb3b18ae31234a52362ea7 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
 @@ -16,7 +16,7 @@
@@ -400,8 +414,20 @@ index db6247045836178fc084882eeacd82eb09af7d63..8704302cb6a97291572bd7c3fab4bdad
      "test:subagents": "node scripts/subagent-integration.cjs",
      "test:wall-controls": "node scripts/wall-controls-integration.cjs",
      "test:grid-bugs": "node scripts/wall-controls-integration.cjs --grid-bugs",
+diff --git a/apps/desktop/src/languages.ts b/apps/desktop/src/languages.ts
+index 5de8fac1fef6281684cdf640fda51372972178c4..19748d7126def3bf2985c5040d95658c0c57cf55 100644
+--- a/apps/desktop/src/languages.ts
++++ b/apps/desktop/src/languages.ts
+@@ -1,6 +1,7 @@
+ /** Languages we ship UI translations for. */
+ export const LANGUAGES = [
+   { code: 'en', label: 'English', badge: 'EN' },
++  { code: 'ru', label: 'Русский', badge: 'RU' },
+   { code: 'es', label: 'Español', badge: 'ES' },
+   { code: 'fr', label: 'Français', badge: 'FR' },
+   { code: 'de', label: 'Deutsch', badge: 'DE' },
 diff --git a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
-index 00591636609c85b3f4e38d198dc8cf60bfd3bc1f..4ef6e4992d5feeae79239dcdf163831e9d8b32c2 100644
+index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..b30ab751c1202a9300295fd56bd08159fb2f104a 100644
 --- a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
 +++ b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
 @@ -1,5 +1,6 @@
@@ -409,9 +435,9 @@ index 00591636609c85b3f4e38d198dc8cf60bfd3bc1f..4ef6e4992d5feeae79239dcdf163831e
  import { Modal } from './primitives/Modal.js';
 +import { russian } from '../russian.js';
  import './MediaAgentIntro.css';
+ import { msg, tx, useTexts } from '../texts.js';
  
- export type MediaAgentKind = 'image' | 'video';
-@@ -40,7 +41,16 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
+@@ -41,7 +42,16 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
  }
  
  export function MediaAgentIntro({ kind, onClose }: { kind: MediaAgentKind; onClose: () => void }) {
@@ -426,18 +452,15 @@ index 00591636609c85b3f4e38d198dc8cf60bfd3bc1f..4ef6e4992d5feeae79239dcdf163831e
 +    cta: 'Создать изображение',
 +    limit: 'Локальная модель работает на этом компьютере. Для редактирования выберите модель с поддержкой фото.',
 +  } : MEDIA_INTROS[kind];
-   return <Modal title={`Welcome to ${copy.name}`} onClose={onClose} className="media-intro" overlayClassName="media-intro-overlay">
-     <button className="media-intro-close" aria-label={`Close ${copy.name} introduction`} onClick={onClose}>×</button>
-     <div className="media-intro-visual"><MediaArtwork kind={kind} /><p className="media-eyebrow">NEKKO / {copy.name.toUpperCase()}</p><h2>{copy.title}</h2><p className="media-subtitle">{copy.subtitle}</p></div>
-@@ -61,7 +71,10 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
+   return <Modal title={tx('Welcome to {name}', { name: tx(copy.name) })} onClose={onClose} className="media-intro" overlayClassName="media-intro-overlay">
+     <button className="media-intro-close" aria-label={tx('Close {name} introduction', { name: tx(copy.name) })} onClick={onClose}>×</button>
+     <div className="media-intro-visual"><MediaArtwork kind={kind} /><p className="media-eyebrow">NEKKO / {tx(copy.name).toUpperCase()}</p><h2>{tx(copy.title)}</h2><p className="media-subtitle">{tx(copy.subtitle)}</p></div>
+@@ -63,7 +73,7 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
      setOpen(false);
    };
    return <>
--    <div className="media-agent-label"><strong>{MEDIA_INTROS[kind].name}</strong><button type="button" onClick={() => setOpen(true)}>About {MEDIA_INTROS[kind].name}</button></div>
-+    <div className="media-agent-label">
-+      <strong>{russian && kind === 'image' ? 'Фото' : MEDIA_INTROS[kind].name}</strong>
-+      <button type="button" onClick={() => setOpen(true)}>{russian && kind === 'image' ? 'Как это работает' : `About ${MEDIA_INTROS[kind].name}`}</button>
-+    </div>
+-    <div className="media-agent-label"><strong>{tx(MEDIA_INTROS[kind].name)}</strong><button type="button" onClick={() => setOpen(true)}>{tx('About {name}', { name: tx(MEDIA_INTROS[kind].name) })}</button></div>
++    <div className="media-agent-label"><strong>{russian && kind === 'image' ? 'Фото' : tx(MEDIA_INTROS[kind].name)}</strong><button type="button" onClick={() => setOpen(true)}>{russian && kind === 'image' ? 'Как это работает' : tx('About {name}', { name: tx(MEDIA_INTROS[kind].name) })}</button></div>
      {open && <MediaAgentIntro kind={kind} onClose={close} />}
    </>;
  }
@@ -611,10 +634,10 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..192950d865f31bae42c3f5f2f1845342
            </div>}
          </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-index 6411783f227216c7cc435caae427276a34033e20..579680f790fe8860fc08932ac9a03c5a6f8d123c 100644
+index 1fd71155ed8a35e4ede80be3d87b167d6d283639..f77df2e7a76183958550276aa50393272a19206c 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-@@ -541,7 +541,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
+@@ -542,7 +542,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
            Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
          </button>
        ))}
@@ -747,22 +770,22 @@ index 7ed2f27b9c49319e9ea19bd01a856445c94bdccb..2badc12827ea32b5a8996d44f6238d2f
      expect(html(status())).not.toContain('data-sync-kind="prefs"');
      const on = html(status({ kinds: { chats: true, library: true, prefs: true } }));
 diff --git a/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx b/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
-index ab7a9db3d20642616c2e52d59ae3e2de3c43f467..1c928adaad79ffa1589d49290b382fe8ca541276 100644
+index 0b97334fdbec5f1e6dc02221c9372e7ef36a4fae..e1c3f79ee8563c3430a4fc5e66238a7f4fd816d8 100644
 --- a/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
 +++ b/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
-@@ -231,8 +231,8 @@ export function SyncKinds({ status, busy, act }: { status: CloudStatus; busy: bo
+@@ -215,8 +215,8 @@ export function SyncKinds({ status, busy, act }: { status: CloudStatus; busy: bo
          'Files Library lists here, and read-only copies of your other computers’ files.',
          'Library files stay on this computer. Turn this back on to catch up.')}
-       {typeof kinds.reusable === 'boolean' && row('reusable', 'Saved prompts, modes and skills',
+       {typeof kinds.reusable === 'boolean' && row('reusable', tx('Saved prompts, modes and skills'),
 -        'With your Next up to-dos and notes. Installed and workspace skills stay here.',
 -        'These stay on this computer. Turn this back on to catch up.')}
 +        'Syncs saved prompts, saved modes and skills you created in Nekko. Installed and workspace skills stay here.',
 +        'Stays on this computer. Turn this on on each computer where you want these items.')}
-       {typeof kinds.prefs === 'boolean' && row('prefs', 'Your look',
+       {typeof kinds.prefs === 'boolean' && row('prefs', tx('Your look'),
          'What shows, the theme, the side bar and where you moved things. A computer that joins keeps what it already set its own way.',
          'Your look stays on this computer. Turn this back on to follow your other computers again.')}
 diff --git a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx b/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
-index 3398392b8cc67ef294222d854038485b476a30c6..ad24ea4686a90802ff5448c688356a0541335e55 100644
+index 91ccc1c815bd860e49990fbe1e4f0ab11b407795..761ff21c317a94635677240e6a920702c9f37c09 100644
 --- a/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
 +++ b/apps/desktop/src/renderer/components/engine/EngineInstallCard.tsx
 @@ -1,3 +1,4 @@
@@ -770,7 +793,7 @@ index 3398392b8cc67ef294222d854038485b476a30c6..ad24ea4686a90802ff5448c688356a05
  import { useDownloadAction } from './useDownloadAction.js';
  import { EngineUpdateStatus } from './EngineUpdateStatus.js';
  import { useState } from 'react';
-@@ -75,7 +76,7 @@ export function EngineInstallCard({
+@@ -77,7 +78,7 @@ export function EngineInstallCard({
                ))}
              </select>
              <p className="mt-1 text-xs text-ink-faint">
@@ -780,7 +803,7 @@ index 3398392b8cc67ef294222d854038485b476a30c6..ad24ea4686a90802ff5448c688356a05
            </div>
  
 diff --git a/apps/desktop/src/renderer/components/engine/Engines.tsx b/apps/desktop/src/renderer/components/engine/Engines.tsx
-index f25ba6c01f98c3276758b2e24ae9e005f558886e..3b0db2a8c3eed2437764b4eec6515d1a8633cbd3 100644
+index 84026e73d369dd9fc9a1e331d0be889b771d7337..4324de0739017918616086bbfa3eb8ca1b4373ab 100644
 --- a/apps/desktop/src/renderer/components/engine/Engines.tsx
 +++ b/apps/desktop/src/renderer/components/engine/Engines.tsx
 @@ -1,11 +1,12 @@
@@ -797,12 +820,12 @@ index f25ba6c01f98c3276758b2e24ae9e005f558886e..3b0db2a8c3eed2437764b4eec6515d1a
  import { EngineUpdateStatus } from './EngineUpdateStatus.js';
  import { EngineInstallDialog } from './EngineInstallDialog.js';
  import { useDownloadAction } from './useDownloadAction.js';
-@@ -44,14 +45,61 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
-         Engines
+@@ -46,14 +47,61 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
+         {tx('Engines')}
          <ChevronIcon className="fold-panel-chevron" aria-hidden="true" />
        </span>
--      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{using.name} in use</span>}
-+      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name} in use</span>}
+-      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.name })}</span>}
++      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name })}</span>}
      </summary>
      <div className="fold-panel-body">
        <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
@@ -860,9 +883,9 @@ index f25ba6c01f98c3276758b2e24ae9e005f558886e..3b0db2a8c3eed2437764b4eec6515d1a
  /** The block's body, apart from its fold and its data, so a fixture or a test can render any machine's rows. */
  export function EngineGroups({ groups, builds = [], loading = false, open = true, onChanged }: {
    groups: EngineGroup[];
-@@ -84,7 +132,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
+@@ -87,7 +135,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
        {row.labels.map((label) => <span key={label} className="ml-2 whitespace-nowrap text-xs font-normal text-info-text">{label}</span>)}
-       {row.inUse && <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />In use</span>}
+       {row.inUse && <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}
      </span>
 -    <span className="mt-(--q-tight) block text-xs text-ink-faint">{row.detail}</span>
 +    <span className="mt-(--q-tight) block text-xs text-ink-faint">{engineText(row.detail)}</span>
@@ -870,10 +893,10 @@ index f25ba6c01f98c3276758b2e24ae9e005f558886e..3b0db2a8c3eed2437764b4eec6515d1a
    // A row that cannot be picked takes no hover wash (`aria-disabled`) and has no actions to reveal.
    return <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row aria-disabled={row.disabled || undefined}
 diff --git a/apps/desktop/src/renderer/components/engine/engineRows.ts b/apps/desktop/src/renderer/components/engine/engineRows.ts
-index 4d9554e92dbb6365629046fde3ed89bbca51feab..d52f37637ca2b4edb57eba98589e7d239cc24734 100644
+index 7c5d7ec3107f92ffe0d7d213885030c5ba42fe26..e4bf72446fcb563e46294c190ecd8ac613e339bc 100644
 --- a/apps/desktop/src/renderer/components/engine/engineRows.ts
 +++ b/apps/desktop/src/renderer/components/engine/engineRows.ts
-@@ -48,10 +48,11 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
+@@ -49,10 +49,11 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
    return engines.map((e, i) => {
      const usable = e.state === 'usable';
      const installed = usable && Boolean(e.installed);
@@ -885,9 +908,9 @@ index 4d9554e92dbb6365629046fde3ed89bbca51feab..d52f37637ca2b4edb57eba98589e7d23
 +      name: atomic ? "Atomic Engine" : e.name,
 +      detail: atomic && usable ? "ROCm · gfx1031 · Swift-Qwen4" : usable ? e.detail : e.reason ?? e.detail,
        disabled: !usable,
-       labels: (e.labels ?? []).map((l) => LABELS[l]),
+       labels: (e.labels ?? []).map((l) => tx(LABELS[l])),
        inUse: Boolean(e.inUse),
-@@ -60,7 +61,7 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
+@@ -61,7 +62,7 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
        runtime: usable ? e.runtime : undefined,
        action: !usable ? null : installed ? (e.inUse || e.id === 'airllm' ? null : 'use') : e.runtime ? 'install' : null,
        primary: i === next && e.id !== 'llama',
@@ -896,7 +919,7 @@ index 4d9554e92dbb6365629046fde3ed89bbca51feab..d52f37637ca2b4edb57eba98589e7d23
      };
    });
  }
-@@ -81,7 +82,7 @@ function imageRows(install?: EngineInstall): EngineRow[] {
+@@ -82,7 +83,7 @@ function imageRows(install?: EngineInstall): EngineRow[] {
      runtime: 'diffusion',
      action: installed ? null : 'install',
      primary: false,
@@ -917,6 +940,18 @@ index b80f5dd70478a52787a25539bdcd2efa14120dc3..3b516fb51df8abae64e6a7eb39f81f14
    media_models: 'List picture models',
    generate_video: 'Make a clip',
    delegation_targets: 'Find available agent models',
+diff --git a/apps/desktop/src/shellTexts.ts b/apps/desktop/src/shellTexts.ts
+index 55001195997f2a4ae2a562ecb656aaf9437ad680..886d2887cdcce367757b4a5b08311ded3f9a6d74 100644
+--- a/apps/desktop/src/shellTexts.ts
++++ b/apps/desktop/src/shellTexts.ts
+@@ -9,6 +9,7 @@ import { fillText, isShipped, type Language, type ShippedLanguage, type TextVars
+ 
+ type Texts = Record<string, string>;
+ const load: Record<Exclude<ShippedLanguage, 'en'>, () => Promise<{ default: Texts }>> = {
++  ru: () => import('./shellLocales/ru.json'),
+   es: () => import('./shellLocales/es.json'),
+   fr: () => import('./shellLocales/fr.json'),
+   de: () => import('./shellLocales/de.json'),
 diff --git a/crates/nekko-cloud/src/compression_tests.rs b/crates/nekko-cloud/src/compression_tests.rs
 index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c78a2acec 100644
 --- a/crates/nekko-cloud/src/compression_tests.rs
@@ -931,10 +966,10 @@ index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c
      });
      std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
 diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
-index dd626f23e41c382bf4e1f855463f2cda7f82ddc3..8d3a30423b4cef70584395f29c67aa6ebad298c4 100644
+index 97d90a8a8214d500ab7f84fbfde830a1045fa823..780f75f70b772c2338fedd9564d127d90a45eedf 100644
 --- a/crates/nekko-cloud/src/lib.rs
 +++ b/crates/nekko-cloud/src/lib.rs
-@@ -952,7 +952,7 @@ impl Cloud {
+@@ -987,7 +987,7 @@ impl Cloud {
          // What syncs on this computer, kind by kind (#3089).
          let mut kinds = json!({ "chats": s.kind_on("chats"), "library": s.kind_on("library") });
          if self.reusable.get().is_some() {
@@ -1248,7 +1283,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..26ef298837b996c3e24ec7804c57d6f7f7313a69 100644
+index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..3f5fe74510ea7aa5a60e549a8041953f19978c2f 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
 @@ -49,6 +49,57 @@ fn truthy(m: &Value, k: &str) -> bool {
@@ -1309,7 +1344,7 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..26ef298837b996c3e24ec7804c57d6f7
  /* ------------------------------------------------------------- llama.cpp */
  
  /// Files a model needs beside its weights (`ModelCompanions`).
-@@ -738,6 +789,34 @@ pub fn diffusion_args(
+@@ -740,6 +791,34 @@ pub fn diffusion_args(
              ));
          }
      }
@@ -1344,7 +1379,7 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..26ef298837b996c3e24ec7804c57d6f7
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -913,8 +992,29 @@ pub const MAX_REF_IMAGES: usize = 4;
+@@ -915,8 +994,29 @@ pub const MAX_REF_IMAGES: usize = 4;
  const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
  const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or WebP image, 20 MB in all.";
  
@@ -1374,7 +1409,7 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..26ef298837b996c3e24ec7804c57d6f7
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -924,7 +1024,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -926,7 +1026,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -1385,7 +1420,7 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..26ef298837b996c3e24ec7804c57d6f7
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -951,6 +1053,34 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -953,6 +1055,34 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -1420,7 +1455,7 @@ index bd89023b8b615dbfe5fe459f7b7c5358ee4ea283..26ef298837b996c3e24ec7804c57d6f7
      if !refs.is_empty() {
          native["ref_images"] = Value::Array(refs);
      }
-@@ -961,7 +1091,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -963,7 +1093,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));
@@ -1912,10 +1947,10 @@ index 818fc8a80a225b7b194525dfe2b53e0810a8c406..93b445a8fbed5a69b18731a842a333b1
      generated.insert("ms".into(), json!(ms));
      json!({
 diff --git a/crates/nekko-turn/tests/golden/workflow-access.json b/crates/nekko-turn/tests/golden/workflow-access.json
-index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbebf94f4b52 100644
+index 63fcae3bbfc7f8b8476a9e830611ad092458a233..23904a42101ad4c7cebe652cbd56b8165a399c06 100644
 --- a/crates/nekko-turn/tests/golden/workflow-access.json
 +++ b/crates/nekko-turn/tests/golden/workflow-access.json
-@@ -4280,6 +4280,7 @@
+@@ -4726,6 +4726,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1923,7 +1958,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4329,6 +4330,7 @@
+@@ -4775,6 +4776,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1931,7 +1966,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4366,6 +4368,7 @@
+@@ -4812,6 +4814,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1939,7 +1974,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4401,6 +4404,7 @@
+@@ -4847,6 +4850,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1947,7 +1982,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4430,6 +4434,7 @@
+@@ -4876,6 +4880,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1955,7 +1990,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4473,6 +4478,7 @@
+@@ -4919,6 +4924,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1963,7 +1998,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4504,6 +4510,7 @@
+@@ -4950,6 +4956,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1971,7 +2006,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4533,6 +4540,7 @@
+@@ -4979,6 +4986,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1979,7 +2014,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4566,6 +4574,7 @@
+@@ -5012,6 +5020,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1987,7 +2022,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4604,6 +4613,7 @@
+@@ -5050,6 +5059,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -1995,7 +2030,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4635,6 +4645,7 @@
+@@ -5081,6 +5091,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -2003,7 +2038,7 @@ index df4d0f4d43262d6fcab4d997084d79bc102798f8..711877f7027465bef032ade983fbcbeb
      "media_models",
      "generate_video"
     ]
-@@ -4668,6 +4679,7 @@
+@@ -5114,6 +5125,7 @@
      "remember",
      "generate_image",
      "edit_image",
@@ -2049,7 +2084,7 @@ index ad84719cf6461b313aba6fd1550e1e3071b91583..985fdb95f76280550ead24ec9fc8cbed
          let tools: Vec<ToolSpec> = parse("a tool spec the provider cannot read", req.tools)?;
          let effort = match req.effort {
 diff --git a/crates/nekkod/src/harness.rs b/crates/nekkod/src/harness.rs
-index b994a644956a8c43e9aba0f009cb2c85b560dd49..b3536f6e3dac7bc7aea82f87ee7b854d018dc213 100644
+index 57be2fb8065c4d50517bdfa2c3cc8b3b56cb50ea..0b2601ea3909ca0219847db84d73d9f0da5e084d 100644
 --- a/crates/nekkod/src/harness.rs
 +++ b/crates/nekkod/src/harness.rs
 @@ -165,7 +165,7 @@ pub const BRIDGE_TITLE: &str = "set_chat_title";
@@ -2076,10 +2111,10 @@ index 9263c01154b93e55e12a7b450fe851c44128f557..294af9127e2bfd4ca71bce0c015a5128
          impl Drop for Stop<'_> {
              fn drop(&mut self) {
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index c40ed4d872b161bc5cc7f1a204549fb2b5b4c88d..da826658ffec1dd62103fc218df20d6bd7983408 100644
+index 60a0968da02746af390c4f96c982c1ebb8a3699d..8b256fac9a648018cce535e48d146ac07e8a69f5 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -80,6 +80,7 @@ mod messaging;
+@@ -82,6 +82,7 @@ mod messaging;
  mod model_feed;
  mod model_server;
  mod model_tunnel;

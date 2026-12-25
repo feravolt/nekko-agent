@@ -20,7 +20,7 @@ index 8af8680620f603f111002b9c83524d5863acd211..76bfc169aa1444c5c06ab38e94b6224c
 +/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon-dark.svg text eol=lf
 +/apps/desktop/electron-builder.yml text eol=lf
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
-index 63418f917e25267dc3e6ea8221fce6ce8da46b5f..b05035be8f1777a1f32b525de0ba01f7624b897b 100644
+index bfbd3676f4a01a4946aa4ddc48466ed666d4148b..234cc521539958ab9ab27f85f143216231e33b97 100644
 --- a/.github/workflows/release.yml
 +++ b/.github/workflows/release.yml
 @@ -1,24 +1,7 @@
@@ -95,10 +95,10 @@ index e398b8c8ed5f0229f3e3928dfffaafdf31744048..2547aa1abe8d3f06160d6e0148e5f875
 +On each computer sign into the same account, join encrypted sync and enable **Saved prompts, modes and skills** under Sync. Enable **Chats** for the host's current chat settings as well. The workflow and its retry, fitting and history options travel with reusable settings. Prompt caching is still a separate provider setting. A conflicting saved configuration appears with “(conflict)” in its name; compare the two before removing either. In Configurations, hover or focus a saved name to delete it. Folder access and plugin installation are separate decisions on each computer.
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..66095ea7b08641578738affca0bf0335b5edeb26
+index 0000000000000000000000000000000000000000..009ce2cc6ba7fe7763505e8838ca9c2c700b6c7f
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,89 @@
 +# Nekko Agent для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -157,12 +157,12 @@ index 0000000000000000000000000000000000000000..66095ea7b08641578738affca0bf0335
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1017 взяты Nekko `c5a7e51df`, Atomic Engine `8c8cc0af7` с шестью патчами и stable-diffusion.cpp `d38b39e93` с патчем Cache-DiT для MOSS. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1018 взяты Nekko `8c6c7ca89`, Atomic Engine `8c8cc0af7` с семью патчами и stable-diffusion.cpp `0a45f1ec4` с патчем Cache-DiT для MOSS. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
-+Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
++Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1017 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1018 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -179,20 +179,24 @@ index 0000000000000000000000000000000000000000..66095ea7b08641578738affca0bf0335
 +
 +## Контроль скорости
 +
++В 0.12.1018 при обработке фото 736 × 1104 GaterV3 и ClearReality обрабатывают по 6 участков вместо 24. На других размерах приложение сравнивает объём работы с учётом полей и сохраняет прежнее разбиение, если оно выгоднее. Поля GaterV3 увеличены для более плавных стыков. Порог сходства лиц, сила восстановления и порядок обработки сохранены.
++
++Atomic использует модуль `_fast_stream` для формирования потока ответов в Windows. В [замерах](perf-history.md) отдельно указано время кодирования сообщений. Оно не определяет скорость генерации токенов моделью.
++
 +В версии 0.12.1015 контрольная сборка 0.12.1011 показала 56,718 токена/с, новая — 57,025. Разброс измерений больше разницы между сборками. Подробности в [журнале замеров](perf-history.md).
 +
 +### Предыдущая серия замеров 0.12.1011
 +
 +Два запуска каждого движка в порядке прежний, новый, новый, прежний. В каждом прогрев на 48 токенов и три русских запроса из docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json движка, до 96 токенов на ответ. MTP, Loop T2 и Q8_0 одинаковы, температура 0, seed 42. Суммарное число токенов после прогрева разделено на время генерации без обработки запроса. Прежний Atomic дал 55,58 токена/с, сборка форка 55,69. Последовательности токенов различались. На такой выборке устойчивый прирост не установлен.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fefdccaf7856e282ee4e0f2a9a7902f5f40b8495..7b08fd52bd10110dfa364e7a0d10e9445bd1dfba 100644
+index 44a05753faf3b17033cd6a11d807f56bde226eb2..d0e1974c367c67e327435eb972d0639b3cfe1bfa 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
-@@ -34,6 +34,10 @@ This is a capability guide, not a promise that every provider, platform or insta
+@@ -35,6 +35,10 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
-+The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately.
++The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
 +
 +In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local MOSS reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Swift **What is in the last photo?** to inspect a recent MOSS result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
 +
@@ -200,15 +204,15 @@ index fefdccaf7856e282ee4e0f2a9a7902f5f40b8495..7b08fd52bd10110dfa364e7a0d10e944
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index f46ba56e129da95474d4fabe82d1fc0295faca30..d4baa0870dcd74364b3b03eef41539eba222ee5f 100644
+index 8445dba2c831d447219a773dea95c0fe88735d22..8a31ca232b0784eded1b55401c9bfc9d81ed7a28 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -75,7 +75,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
  
  In desktop and the Local Web UI, click Nekko above an existing chat’s message box to make him smile. It doesn’t interrupt the agent or change your draft.
  
--To reuse saved prompts, saved modes and skills you created in Nekko on another computer, sign in to the same Nekko Cloud account on both computers. **Saved prompts, modes and skills** under **Settings → Sync → What syncs** is on by default; turn it off on a computer that should keep its own. The mode you star for new chats follows too. Installed and workspace skills stay local. Next up to-dos and notes use the same switch.
-+To reuse saved prompts, saved modes and skills you created in Nekko on another computer, sign in to the same Nekko Cloud account and turn on **Saved prompts, modes and skills** under **Settings → Nekko Cloud → Sync → What syncs** on both computers. The mode you star for new chats follows too. Installed and workspace skills stay local. Including Next up to-dos and notes under this same switch is planned in the current integration and is not yet verified.
+-To reuse saved prompts, saved modes and skills you created in Nekko on another computer, sign in to the same Nekko Cloud account on both computers. **Saved prompts, modes and skills** under **Settings → Account → Sync → What syncs** is on by default; turn it off on a computer that should keep its own. The mode you star for new chats follows too. Installed and workspace skills stay local. Next up to-dos and notes use the same switch.
++To reuse saved prompts, saved modes and skills you created in Nekko on another computer, sign in to the same Nekko Cloud account and turn on **Saved prompts, modes and skills** under **Settings → Account → Sync → What syncs** on both computers. The mode you star for new chats follows too. Installed and workspace skills stay local. Including Next up to-dos and notes under this same switch is planned in the current integration and is not yet verified.
  
  Use **+ > File** or drop files anywhere in an editable Agent chat. Mix photos, videos, documents and other files. Any file can be attached, and its chip says what the selected model gets: the model reads text, code and the text of a PDF (the chip shows its pages). **Scan, no text** means a PDF of pictures with no text in it. Nekko can read those, and the text in photos a model can't view, with a small model that runs on this computer: click **Install** under the files (a 1 GB download), and the chips turn to **Reading…** and then their pages. Recognized text can be wrong, so check names, numbers and dates that matter. It stays until you remove it under **Models → System models**. **Not read** means the model gets only the file's location, for example for Office documents, PDS/PSD projects or media it can't view; hover the chip to see why. A `.gdoc` is a shortcut: export the Google Doc as text to include its contents. Keep browser uploads under 18 MiB each. Large local media attaches as a file instead of a preview.
  
@@ -222,13 +226,19 @@ index f46ba56e129da95474d4fabe82d1fc0295faca30..d4baa0870dcd74364b3b03eef41539eb
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 2991a4390b6bd2add0eeffcf771054370b116866..5d5fd979dbad3661e5bbd8670a7b5ed5439cc268 100644
+index 358d3d582c24a044f65971f641d39f91ecaee746..1b6d6dec50eec91a4de3b36d13473f7e90159242 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -55,6 +55,42 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -89,6 +89,47 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1018 · Local photo restoration and streaming (2026-12-25)
++
++On Windows with an RX 6700 XT, DirectML, 736 × 1104, the isolated GaterV3 pass took 3.913 s and 3.897 s on a portrait and a cat with 24 tiles (192 px, 32 px margin). Six tiles (368 px, 64 px margin) took 3.173 s and 3.174 s. The mean absolute channel differences on the 0–255 scale fell from 0.349728 to 0.067309 and from 0.320641 to 0.042021 against a 368 px run with a 96 px margin. This comparison shares tile boundaries and cannot establish perceptual quality. On the portrait ClearReality 4× alone took 1.176 s and 1.125 s before and 0.752 s and 0.757 s after, with a 32 px margin in both cases and identical output bytes. These short runs during compilation exclude model loading, generation and face detection. Larger tiles can require more peak memory.
++
++On the Xeon E5-1680 v3, CPython 3.13, a synthetic SSE microbenchmark encoded 17 fragments including Cyrillic, emoji and escapes 6,000 times per run. Across four interleaved runs each, median time for 102,000 frames was 193.634 ms with Python JSON and 40.679 ms with the native Atomic encoder. Frame bytes matched. This measures serialization only. The effect on completion latency and model throughput remains unmeasured.
++
 +### FeraVolt Windows 0.12.1017 · MOSS reuse and recovery (2026-12-24)
 +
 +On Windows with an RX 6700 XT, 0.12.1016 generated a yellow car in 42.8 s and an orange cat in 36.1 s using the same SD process. A subsequent local question automatically loaded Swift in place of MOSS and received an answer in 31.3 s. A second, arithmetic question took 1.6 s with the same Swift process. These are different prompts and include model work. They do not isolate load time or establish a speedup.
@@ -264,13 +274,12 @@ index 2991a4390b6bd2add0eeffcf771054370b116866..5d5fd979dbad3661e5bbd8670a7b5ed5
 +| Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 +
 +Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
-+
- ### #5704 Winter snow and aurora move on one shared tick (2026-12-24)
- Area: renderer
- Result: improvement
+ ### #5844 Run twelve iPhone capture recipes only on demand (2026-12-25)
+ Area: CI runner
+ Result: less scheduled work, not a measured wall-clock change
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..11418a5fad68e9f668377c6b7aeb1ee3b52cdfe1
+index 0000000000000000000000000000000000000000..d584fa9b17e5bce228ddccbfcf62354250d7ec6c
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,69 @@
@@ -287,7 +296,7 @@ index 0000000000000000000000000000000000000000..11418a5fad68e9f668377c6b7aeb1ee3
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "8c8cc0af7-r3", "stable-diffusion.cpp": "d38b39e93-r2"}
++names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r1"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -359,10 +368,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..f6d076401028954b70356d337ab690384e7e4b93
+index 0000000000000000000000000000000000000000..a9c640e56914e3a5dfa7cad832f3f85f18469eaf
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,147 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -383,7 +392,7 @@ index 0000000000000000000000000000000000000000..f6d076401028954b70356d337ab69038
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
-+$sdPin='d38b39e93e556918208dbebd7c749d957ade1ed8'
++$sdPin='0a45f1ec4c4dde81ac8fe1b231bed42756498649'
 +if (!$Pinned) {
 +    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
 +    $atomic=Get-SourceRevision $atomicURL refs/heads/main
@@ -415,8 +424,8 @@ index 0000000000000000000000000000000000000000..f6d076401028954b70356d337ab69038
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '18cd7615a7e67473814a1cb3dbd39cd42408f1d8'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '31e7aa23b9ce38ed3cdfc499a62e321f4f0a5c0c'){throw 'Check the diffusion checkout'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '075fb300929c15124a8bc622f2c18092546e7ef6'){throw 'Check the Atomic patch series'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'bcc24eced451d6bc50667b9ec6fbe5665808c604'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -465,6 +474,8 @@ index 0000000000000000000000000000000000000000..f6d076401028954b70356d337ab69038
 +    $env:CARGO_PROFILE_RELEASE_STRIP='debuginfo'
 +    node scripts/build-agent-browser.mjs
 +} finally { $env:CARGO_PROFILE_RELEASE_STRIP=$oldStrip }
++# ort-sys stages DirectML next to the Cargo build directory on Windows.
++New-Item -ItemType Directory -Force -Path target/release/build/examples,target/release/build/deps | Out-Null
 +node apps/desktop/scripts/stage-daemon.mjs
 +$env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 +$env:CXXFLAGS=$env:CFLAGS
@@ -523,15 +534,16 @@ index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0
      assert.equal(calls.length, 2);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2d2f806e21f070007fc6772d6b911e866a7d8956
+index 0000000000000000000000000000000000000000..e2f98a3cd4c8d08e95385c1850722a7c71c1a03f
 --- /dev/null
 +++ b/scripts/stage-atomic.py
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,46 @@
 +"""Stage the pinned Atomic Engine and isolated CPython runtime. No model files."""
 +from pathlib import Path
 +import shutil
 +import subprocess
 +import sys
++import sysconfig
 +import zipfile
 +
 +root = Path(__file__).resolve().parents[1]
@@ -567,12 +579,14 @@ index 0000000000000000000000000000000000000000..2d2f806e21f070007fc6772d6b911e86
 +shutil.copytree(build / "bin", dest / "bin", dirs_exist_ok=True,
 +                ignore=shutil.ignore_patterns("*test.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
 +shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
++stream = build / ("_fast_stream" + sysconfig.get_config_var("EXT_SUFFIX"))
++shutil.copy2(stream, dest / "terminal/serve")
 +shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 +shutil.copy2(src / "LICENSE", dest)
-+(dest / "version.txt").write_text("8c8cc0af7-gfx1031.3\n", encoding="ascii")
++(dest / "version.txt").write_text("8c8cc0af7-gfx1031.4\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c4ff3a7c3d06eef6093775ce29d102394eb0e4fa
+index 0000000000000000000000000000000000000000..5b83ab9b58d467ce66692723a6c748555a3cf201
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,56 @@
@@ -631,7 +645,7 @@ index 0000000000000000000000000000000000000000..c4ff3a7c3d06eef6093775ce29d10239
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("d38b39e93-gfx1031.2\n", encoding="ascii")
++(output / "version.txt").write_text("0a45f1ec4-gfx1031.1\n", encoding="ascii")
 diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9ce9fd579
@@ -699,10 +713,10 @@ index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9
 +    proc.wait(timeout=20)
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..8b3c37cb01d4250edf2da18c12e77b2d4132a6d4
+index 0000000000000000000000000000000000000000..25e49b2e894d53ff6e29f5d20b818b0e1ea834f6
 --- /dev/null
 +++ b/scripts/test-moss.py
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,87 @@
 +"""Run with the staged Atomic Python, without input photos or model weights."""
 +import base64
 +import io
@@ -733,6 +747,17 @@ index 0000000000000000000000000000000000000000..8b3c37cb01d4250edf2da18c12e77b2d
 +                    self.assertEqual(restored.size, (16, 28))
 +                    self.assertEqual(restored.format, 'PNG')
 +                    self.assertFalse(restored.getexif())
++
++    def test_tile_cost_and_edges(self):
++        for size in [(736, 1104), (1104, 736)]:
++            self.assertEqual(moss.tile_shape(size, 1), (368, 64))
++            self.assertEqual(moss.tile_shape(size, 4), (368, 32))
++        for size in [(1, 17), (367, 1104), (512, 512)]:
++            self.assertEqual(moss.tile_shape(size, 1), (192, 32))
++        pixels = np.random.default_rng(7).integers(0, 255, (749, 742, 3), np.uint8)
++        echo = lambda x: [x.transpose(2, 0, 1)[None]]
++        result = moss.tiled(Image.fromarray(pixels), echo, 1, 368, 64)
++        self.assertTrue(np.array_equal(pixels, np.asarray(result)))
 +
 +    def test_size_and_nms(self):
 +        boxes = [(.81, (5, 5, 70, 70), None), (.99, (0, 0, 31, 31), None),
@@ -780,10 +805,10 @@ index 0000000000000000000000000000000000000000..8b3c37cb01d4250edf2da18c12e77b2d
 +if __name__ == '__main__':
 +    main()
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index 2faad032b174e24ce9b8054dff279fecd6127594..603b729ab1f069c1d9d89156e8760019299fb66d 100644
+index 2faad032b174e24ce9b8054dff279fecd6127594..793d560fcb1deaf36839e3681c97c4f7900a9e41 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
-@@ -5,6 +5,20 @@ area: agents
+@@ -5,6 +5,22 @@ area: agents
  
  # Media tools for chat agents: pictures and clips from any chat
  
@@ -794,6 +819,8 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..603b729ab1f069c1d9d89156e8760019
 +The local agent receives the schemas for `generate_image` and `enhance_image` directly so picture results survive the tool call. MOSS generation defaults to HR at 736 × 1104. Restoration takes one attached image or the newest available picture in that conversation and skips diffusion. It rejects a filesystem path, multiple inputs, animation and oversize frames. It runs the same face checks and GaterV3 pass as generation. Set `upscale4x` to request ClearReality during generation or disable it during restoration. A local request must respect disabled tools and sandbox restrictions and must never fall back to a cloud image API. Ordinary chat provider and sync choices apply to later messages.
 +
 +For the single Radeon build, Swift and MOSS take turns. An incoming load waits for active requests and respects explicit residency. Repeated generations can reuse MOSS. Swift uses its companion Q8 projector on the CPU while loaded. The automatic desktop commands and enhancement controls have not been verified on phone clients.
++
++For 0.12.1018 the local restoration worker selects the larger 368 px tiles only when both sides fit one tile and the padded area decreases. At 736 × 1104 this means six tiles with 64 px margins for GaterV3 and 32 px for optional ClearReality. Smaller inputs retain the 192 px path. Both generated and attached photos use this rule. The dimensions, local-only processing and face checks stay the same. Edge pixels may differ slightly.
 +
 +In 0.12.1017 a uniform frame from a local MOSS generation permits exactly one retry within the same queued job. The seed and sampling settings stay fixed. The engine discards idle state before retrying unless the model is pinned. Other errors and photo restoration never trigger a retry. If both attempts fail the chat reports the error. The CLI exposes the same optional `upscale4x` switch as the generation tool and the shared permissions catalog classifies `enhance_image` as media.
 +
@@ -860,7 +887,7 @@ index 399515eb9f42c5006287ed28ba1b96813ad22796..c38a43fa8906f47b6e0b5490fe73af79
  
  Issue #1635 proposed never auto-playing the old modal; v8 settles it by teaching in the chat itself, with nothing opening over it. The design is `nekko-designs/onboarding-nekko-guide-design-v8.html` (frames "First chat" and "Sent"). The iPhone and Android sections below still describe their three-step sheets.
 diff --git a/spec/context/mode-panel-and-saved-modes.md b/spec/context/mode-panel-and-saved-modes.md
-index 5835bb27b7e26798443fb20a4a379e90aefdb446..9427dc77b0b4c022d8de6dfe551e90334fbe8ebf 100644
+index 718b50f0cc381ea7a4887dd53010c7e76b64259d..e4bbf43f7b0dd0a907f6a9675667c95308d838fb 100644
 --- a/spec/context/mode-panel-and-saved-modes.md
 +++ b/spec/context/mode-panel-and-saved-modes.md
 @@ -52,7 +52,7 @@ Approach > **Skills** now also picks saved skills for the chat, and the **System
