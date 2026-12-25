@@ -390,6 +390,36 @@ index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f927
 +    except Exception as exc:
 +        print(json.dumps({'error': f'Не удалось обработать кадр MOSS. {str(exc)[:360]}'}))
 +        sys.exit(1)
+diff --git a/apps/desktop/e2e/scenarios/skills-marketplace.tsx b/apps/desktop/e2e/scenarios/skills-marketplace.tsx
+index 80d085de1b68200d710895a4c06b6bd7aa87ffd1..c9ccac958edac1677ddd2aaaa8b8e2e4cdcf3a94 100644
+--- a/apps/desktop/e2e/scenarios/skills-marketplace.tsx
++++ b/apps/desktop/e2e/scenarios/skills-marketplace.tsx
+@@ -107,7 +107,7 @@ Object.assign(window, {
+ 
+ function Fixture() {
+   React.useLayoutEffect(() => {
+-    useStore.setState({ view: 'plugins', pluginSection: 'skills', skillsTab: 'market', installedSkills: installed as any, sessions: [], providers: [], terminals: [], workspaces: [], settings: { providers: [], workspaces: [], experimental: {}, agent: {}, ui: {}, updates: {} } } as any);
++    useStore.setState({ view: 'plugins', pluginSection: 'skills', skillsTab: 'market', installedSkills: installed as any, sessions: [], providers: [], terminals: [], workspaces: [], settings: { language: 'en', providers: [], workspaces: [], experimental: {}, agent: {}, ui: {}, updates: {} } } as any);
+   }, []);
+   return (
+     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-ink">
+diff --git a/apps/desktop/e2e/skills-marketplace.e2e.ts b/apps/desktop/e2e/skills-marketplace.e2e.ts
+index 5a8cdba9586cf545e8b0459c02bf815b0d5a143b..43b95ad6896d8882b0e93c055514cb515bb10885 100644
+--- a/apps/desktop/e2e/skills-marketplace.e2e.ts
++++ b/apps/desktop/e2e/skills-marketplace.e2e.ts
+@@ -76,10 +76,11 @@ test('the Marketplace previews and installs from a link and keeps installed skil
+ 
+     await page.getByRole('button', { name: '‹ Marketplace', exact: true }).click();
+     await link.clear();
+-    await search.getByRole('radio', { name: 'Skills', exact: true }).click();
++    await search.getByRole('radio', { name: 'GitHub', exact: true }).click();
+     const linkedCard = page.getByRole('article', { name: 'release-notes', exact: true });
+     await expect(linkedCard.getByText('✓ installed', { exact: true })).toBeVisible();
+     await expect(linkedCard.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
++    await search.getByRole('radio', { name: 'Nekko Labs', exact: true }).click();
+     await expect(installedCard.getByText('✓ installed', { exact: true })).toBeVisible();
+   });
+   expect(await scenario.tookFocus(), 'the e2e window must never take focus').toBe(false);
 diff --git a/apps/desktop/electron-builder.yml b/apps/desktop/electron-builder.yml
 index 782f66963e4cc6653800dcd1ade9998a91efa058..615aaaeb2678032b5d8c6daf3f06d70768721f7d 100644
 --- a/apps/desktop/electron-builder.yml
