@@ -26,7 +26,7 @@ export const MEDIA_INTROS = {
       [msg('Refine in conversation'), msg('Review the result, then tell Nekko what to change.')],
     ],
     cta: msg('Try Video'),
-    limit: msg('Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.'),
+    limit: msg('Local video generation requires a compatible video model and supporting files.'),
   },
 } as const;
 
@@ -51,6 +51,15 @@ export function MediaAgentIntro({ kind, onClose }: { kind: MediaAgentKind; onClo
     ],
     cta: 'Создать изображение',
     limit: 'Локальная модель работает на этом компьютере. Для редактирования выберите модель с поддержкой фото.',
+  } : russian && kind === 'video' ? {
+    name: 'Видео', title: 'Видео по описанию или фотографии', subtitle: 'От замысла до готового ролика.',
+    benefits: [
+      ['Опишите движение', 'Что происходит в кадре, куда движется камера и сколько длится сцена.'],
+      ['Приложите фото', 'Если хотите оживить снимок, он станет первым кадром ролика.'],
+      ['Добавьте звук', 'Попросите добавить музыку, шумы или речь на русском или английском языке.'],
+    ],
+    cta: 'Создать видео',
+    limit: 'Для локальной генерации нужны Wan 2.2 и файлы из каталога моделей. Готовый ролик появится в чате.',
   } : MEDIA_INTROS[kind];
   return <Modal title={tx('Welcome to {name}', { name: tx(copy.name) })} onClose={onClose} className="media-intro" overlayClassName="media-intro-overlay">
     <button className="media-intro-close" aria-label={tx('Close {name} introduction', { name: tx(copy.name) })} onClick={onClose}>×</button>
@@ -73,7 +82,7 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
     setOpen(false);
   };
   return <>
-    <div className="media-agent-label"><strong>{russian && kind === 'image' ? 'Фото' : tx(MEDIA_INTROS[kind].name)}</strong><button type="button" onClick={() => setOpen(true)}>{russian && kind === 'image' ? 'Как это работает' : tx('About {name}', { name: tx(MEDIA_INTROS[kind].name) })}</button></div>
+    <div className="media-agent-label"><strong>{russian && kind === 'image' ? 'Фото' : tx(MEDIA_INTROS[kind].name)}</strong><button type="button" onClick={() => setOpen(true)}>{russian ? 'Как это работает' : tx('About {name}', { name: tx(MEDIA_INTROS[kind].name) })}</button></div>
     {open && <MediaAgentIntro kind={kind} onClose={close} />}
   </>;
 }

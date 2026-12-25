@@ -181,3 +181,7 @@ Each is one PR, evaluated before it starts; this file is updated in the same PR.
 1. **Where the media model is chosen:** both. A default in Settings → Agents, plus a per-chat **Media** row in the model picker. Settings arrives with PR 2 (local models only, usually one); the picker row with PR 5, when paid cloud models make the choice matter.
 2. **Agent chats keep their own media settings.** A chat's agent stores its model, size and steps in that chat's own `imageParams`, the field Photo chats already use per chat. Nothing an agent does changes a Photo chat's settings or the model new Photo chats start with; the Settings default from decision 1 is the only shared value.
 3. **One picture per call on paid models.** `count` is fixed at 1 on any model with a price, so each paid call is one visible price. Local models may still make up to 4. **Why:** a user who sees charges they did not expect stops using the app. The per-chat spending cap stays as a second guard.
+
+## Windows fork 0.12.1022
+
+The Windows composer shows an accepted photo or video request while generation runs. Clear only the draft actually submitted. Recovery must preserve any newer draft. Show one localized status. In the Video workspace, installed Wan TI2V handles descriptions and uses an optional attachment as the first frame. Detect the actual runtime, model, encoder, adapters and decoders before offering the local preset. No upload is required.

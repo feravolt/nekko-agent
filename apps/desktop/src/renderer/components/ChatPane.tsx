@@ -55,11 +55,12 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
 import { voiceTalk } from '../voiceTalk.js';
 import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
 import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
+import { bilingualPrompts, bilingualSkills, skillLabel } from '../russianShortcuts.js';
 import { engineText, russian } from '../russian.js';
-import { localMedia } from './agent-console/localMedia.js';
+import { localMedia, wanTurn } from './agent-console/localMedia.js';
 import { localPicture } from './agent-console/localPicture.js';
 import { isMoss } from './agent-console/mossProfile.js';
-import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
+import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
 import type { AutoProviderPick, BootedSimulator, ProviderPool } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { approvalAfterResult } from './ChatPane.approval.js';
@@ -118,7 +119,7 @@ import { convertSource, fileName as convertFileName, isConvertTarget } from './a
 import { PhotoModelSetup } from './agent-console/PhotoModelSetup.js';
 import { EditModelOffer } from './agent-console/EditModelOffer.js';
 import { MAX_EDIT_PHOTOS, editSize, photoFiles, photoSize, readPhoto } from './agent-console/photoEdit.js';
-import { ImageLiveTurn } from './agent-console/ImageLiveTurn.js';
+import { ImageLiveTurn, localStageLabel } from './agent-console/ImageLiveTurn.js';
 import { SubagentInheritedModelContext, SubagentParentContext } from './agent-console/SubagentCue.js';
 import { WatchSessionContext } from '../agentWatches.js';
 import { ChatProfileContext, useOtherProfileOf, useProfileSettings } from '../chatProfileSettings.js';
@@ -2328,7 +2329,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
     }
     const input = override ?? draft;
-    const direct = (override === undefined || !!admitted) && session && !videoMode && !voiceMode
+    const direct = localWan && input.trim() ? wanTurn(pendingImages.length > 0) : (override === undefined || !!admitted) && session && !videoMode && !voiceMode
       ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
       : null;
     if (direct && session) {
@@ -2356,18 +2357,21 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       }
       const sent = { text: draft, images: pendingImages, videos: pendingVideos, paths: freshPaths };
       captureSendOrigin();
+      const origin = draftSync.current;
+      const pending: ChatMessage = { id: 'tmp', role: 'user', content: text, createdAt: Date.now(), ...(images ? { images } : {}) };
+      if (override === undefined) clearSentDraft(sent, { ...sent, text: '', images: [] });
+      setSentPrompt(pending);
       beginTurn(true);
-      setSession((prev) => prev ? { ...prev, messages: [...prev.messages,
-        { id: 'tmp', role: 'user', content: text, createdAt: Date.now(), ...(images ? { images } : {}) }] } : prev);
       setLocalStage('Подготовка моделей');
       try {
         await window.nekko.generateImageTurn({ sessionId, prompt: text, ...direct, ...(images ? { images } : {}) });
       } catch (error) {
         setLocalStage('');
-        setSession((prev) => prev ? { ...prev, messages: prev.messages.filter(m => m.id !== 'tmp') } : prev);
         throw error;
+      } finally {
+        setSentPrompt(p => p === pending ? null : p);
+        if (override === undefined && !origin?.finished) void putBackRefused(pending, sent, [], origin);
       }
-      clearSentDraft(sent, { ...sent, text: '', images: [] });
       admitted?.();
       return true;
     }
@@ -2405,7 +2409,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
     // The `goal` skill: `/goal <condition>` starts a long-running background
     // agent that keeps working until the condition is met (not a one-off turn).
-    const goalMatch = text.match(/^\/goal\s+([\s\S]+)/i);
+    const goalMatch = text.match(/^\/(?:goal|цель)\s+([\s\S]+)/i);
     if (goalMatch) {
       const goal = goalMatch[1].trim();
       const brain = requireBrain(goal, modelId === AUTO_MODEL_ID ? await autoPickForSend(goal) : null);
@@ -2440,11 +2444,26 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       // the reason is shown once per turn that actually moves providers.
       useStore.getState().pushToast('info', pick.reason);
     }
-    const peers = await atomic.prepare(brain, typed,
-      override === undefined && !images.length && !videos.length && !freshPaths.length && !skills.length && !typed.startsWith('@workflow '));
-    captureSendOrigin();
-    // What the composer held, for a send refused before its turn saved it (refusedDraft).
     const kept = override === undefined ? { text: input, images, videos, paths: freshPaths } : null;
+    const plain = !!kept && !images.length && !videos.length && !freshPaths.length && !skills.length && !typed.startsWith('@workflow ');
+    const pending: ChatMessage | null = atomic.enabled && plain
+      ? { id: 'tmp', role: 'user', content: text, createdAt: Date.now() } : null;
+    const originBeforePeers = draftSync.current;
+    captureSendOrigin();
+    if (pending && kept) {
+      setSentPrompt(pending);
+      clearSentDraft(kept);
+    }
+    let peers;
+    try {
+      peers = await atomic.prepare(brain, typed, plain);
+    } catch (error) {
+      if (pending && kept) {
+        setSentPrompt(p => p === pending ? null : p);
+        void putBackRefused(pending, kept, [], originBeforePeers);
+      }
+      throw error;
+    }
     const skillRecord = skillInvocation(skills, input);
     const opts: SendOptions = {
       sessionId,
@@ -2463,12 +2482,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         reason: pick.reason,
       } } : {}),
     };
-    if (firstDraft && kept) {
+    if (firstDraft && kept && !pending) {
       setReuseOffer(null);
       if (!await sendFirstDraft(opts, kept, skills)) return false;
     } else {
       const origin = draftSync.current;
-      if (kept) clearSentDraft(kept);
+      if (kept && !pending) clearSentDraft(kept);
       clearActiveSkills();
       setReuseOffer(null);
       beginTurn(true);
@@ -2811,6 +2830,16 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const voiceMode = (session ? session.chatType : summaryType) === 'voice';
   const videoMode = (session ? session.chatType : summaryType) === 'video';
   // Voice, Photo and Video unfold their Configurations inside the message box; Chat keeps its popover.
+  const [wanReady, setWanReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setWanReady(false);
+    if (videoMode && !computer && !otherProfile && !session?.cloudOnly) {
+      void window.nekkoStudio?.ready().then(s => { if (live) setWanReady(!!s.wan); }).catch(() => {});
+    }
+    return () => { live = false; };
+  }, [videoMode, sessionId, computer, otherProfile, session?.cloudOnly]);
+  const localWan = videoMode && wanReady && (!session?.imageParams?.modelId || isMoss(session.imageParams.modelId) || session.imageParams.modelId === 'studio/wan22');
   const panelMode = panelModeOf(session ? session.chatType : summaryType);
   const [configurationsOpen, setConfigurationsOpen] = useConfigurationsOpen(session ?? null, setSession);
   // Bumped when the Photo setup lands a model, so the image controls read the library again.
@@ -2916,7 +2945,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const slashQuery = slashTrigger(draft, caretAt)?.query.toLowerCase() ?? null;
   // The person's own prompts, then their plugins' (#5463). A plugin's goes into a message the person reads and
   // sends; only their own can sit in a chat's system prompt (the pills below, the Mode panel).
-  const ownPrompts = settings?.prompts ?? [];
+  const ownPrompts = bilingualPrompts(settings?.prompts ?? [], russian);
   const pluginPrompts = useStore((s) => s.pluginPrompts);
   const savedPrompts: Array<PromptTemplate & { from?: string }> = pluginPrompts?.length ? [...ownPrompts, ...pluginPrompts] : ownPrompts;
   const slashMatches = slashQuery !== null ? savedPrompts.filter((p) => p.name.toLowerCase().includes(slashQuery)) : [];
@@ -2929,13 +2958,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   useEffect(() => {
     if (slashOpen) void useStore.getState().refreshSkills();
   }, [slashOpen]);
-  const skillMatches = slashQuery !== null && !slashQuery.includes(' ') ? matchSkills(slashQuery, installedSkillDefs) : [];
+  const skillMatches = slashQuery !== null && !slashQuery.includes(' ') ? bilingualSkills(slashQuery, installedSkillDefs, russian) : [];
   // Every skill this chat can run, in the same order `/` offers them (built-ins
   // plus installed, highlighted first). The + menu lists these.
-  const allSkills = useMemo(() => matchSkills('', installedSkillDefs), [installedSkillDefs]);
+  const allSkills = useMemo(() => bilingualSkills('', installedSkillDefs, russian), [installedSkillDefs]);
   const canSavePrompt = !!settings && !session?.incognito && !imageMode;
+  const saveLabel = (kind: PromptSaveKind, label: string) =>
+    russian ? (kind === 'skill' ? 'Сохранить как навык' : 'Сохранить подсказку') : tx(label);
   const saveMatches = canSavePrompt && slashQuery !== null
-    ? PROMPT_SAVE_ACTIONS.filter(action => action.label.toLowerCase().includes(slashQuery)) : [];
+    ? PROMPT_SAVE_ACTIONS.filter(action => action.label.toLowerCase().includes(slashQuery) || saveLabel(action.kind, action.label).toLowerCase().includes(slashQuery)) : [];
   const saveSkillAction = saveMatches.find(action => action.kind === 'skill');
   const savePromptAction = saveMatches.find(action => action.kind === 'prompt');
   const promptStart = skillMatches.length + Number(!!saveSkillAction);
@@ -3085,7 +3116,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     <button type="button" role="option" tabIndex={-1} id={slashOptionId(idx)} aria-selected={idx === slashSelected}
       className={`btn btn-ghost w-full shrink-0 justify-start px-2 text-left ${idx === slashSelected ? 'bg-surface-2' : ''}`}
       onClick={() => pickSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
-      <span className="truncate">{action.label}</span>
+      <span className="truncate">{saveLabel(action.kind, action.label)}</span>
     </button>
   );
 
@@ -3707,7 +3738,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // A session refresh can see the saved prompt before our receipt clears the
   // composer. Move them together, so a wrapped draft cannot shift the dock
   // by a line after the handoff animation has measured its target.
-  const cleanStart = cleanStartWanted && surface === 'full' && !readOnly && (welcomeState.welcome || firstDraftSending === sessionId) && !!session && !question && !approval;
+  const cleanStart = cleanStartWanted && !sentPrompt && !localStage && surface === 'full' && !readOnly && (welcomeState.welcome || firstDraftSending === sessionId) && !!session && !question && !approval;
   // Someone's first ever new chat greets them by name, offers three starters picked in setup, and
   // shows a coach line under them until they dismiss it or send (firstPromptIntroGate.ts).
   const firstChat = useStore((s) => shouldShowFirstChat({ cleanStart: cleanStart && !imageMode, settings: s.settings, sessions: s.sessions, setupOpen: s.onboardingOpen, forced: s.devState === 'firstChat' }));
@@ -3968,10 +3999,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                 <div className="composer-foot-row flex min-w-0 items-center gap-2 px-2 pb-2 empty:hidden" data-composer-mode-row>
                   {agentRow && <>
                   <FleetPlaced sessionId={sessionId} />
-                  {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId ?? undefined} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
+                  {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
                   </>}
                   {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
-                  {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
+                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}>Wan 2.2 TI2V 5B · 720p</button>}
+                  {panelMode && !localWan && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
                   {modelInRow ? modelControls : agentRow && atomic.control}
                   <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                     {promptSuggestions}
@@ -4141,12 +4173,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
             footer={
               <>
                 {/* The reply being written: repaints once a frame on its own. */}
-                {imageMode
+                {localStage && !imageMode
+                  ? <p className="py-2 text-xs text-ink-soft" role="status" aria-live="polite" data-local-stage>{localStageLabel(localStage)}…</p>
+                  : imageMode
                   ? <ImageLiveTurn sessionId={sessionId} streaming={streaming} />
                   : <LiveTurn sessionId={sessionId} held={held} prs={prs} priorPrUrls={priorPrUrls} onImageClick={setLightbox} pendingCallId={approval?.call.id} worker={workerName} />}
-                {atomic.activity}
-                {atomic.report}
-                <LiveReplyStatus
+                <div className="flex flex-wrap items-start gap-x-4 gap-y-1 py-1 empty:hidden">{atomic.activity}{atomic.report}</div>
+                {!localStage && !atomic.busy && <LiveReplyStatus
                   sessionId={sessionId}
                   backgroundTasks={claudeBackground}
                   worker={workerName}
@@ -4158,7 +4191,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   done={doneSummary}
                   persisted={!streaming && !![...(session?.messages ?? [])].reverse().find((m) => m.role === 'assistant')?.turnStats}
                   blocked={errorNotice ? 'Needs attention' : approval ? 'Waiting for approval' : question ? 'Waiting for your answer' : secretAsk ? `Waiting for ${secretAsk.name}` : null}
-                />
+                />}
                 <ChatBackgroundWork tasks={claudeBackground} subAgents={subagentChildren} sessionId={sessionId} live={streaming} />
                 <div role="group" aria-label={tx('Active watches')} className="empty:hidden">
                   <ActiveWatchChips sessionId={sessionId} />
@@ -4476,9 +4509,6 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
             )}
 
             {/* Queued follow-ups expand inside the same surface as the input. */}
-            {localStage && !imageMode && (
-              <div className="flex items-center gap-2 px-3 py-2 text-xs text-ink-soft" role="status" aria-live="polite" data-local-stage>{localStage}…</div>
-            )}
             <div className={`collapse-wrap ${queued.length > 0 ? '' : 'collapsed'}`} aria-hidden={queued.length === 0}>
               <div className="min-h-0 overflow-hidden">
                 <div className="composer-queue border-b border-line bg-surface-2 px-3 py-2" data-composer-queue>
@@ -4560,8 +4590,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                             className={`flex w-full flex-col rounded-lg px-2 py-1 text-left hover:bg-surface-2 ${i === slashSelected ? 'bg-surface-2' : ''} ${slashChecked('skill', sk.name) ? 'bg-accent-soft' : ''}`}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => toggleSlashIndex(i)} onMouseEnter={() => setMenuSel(i)} title={sk.description}>
-                            <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('skill', sk.name) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}{sk.highlighted && <span className="mr-1 text-accent">★</span>}/{sk.name}</span>
-                            <span className="w-full truncate text-2xs text-ink-faint">{sk.description}</span>
+                            <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('skill', sk.name) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}{sk.highlighted && <span className="mr-1 text-accent">★</span>}/{skillLabel(sk, russian)}</span>
+                            <span className="w-full whitespace-normal break-words text-2xs text-ink-faint">{sk.description}</span>
                           </button>
                         ))}
                         {!skillMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching skills')}</p>}
@@ -4580,7 +4610,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => toggleSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
                             <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('prompt', p.id) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}/{p.name}</span>
-                            <span className="w-full truncate text-2xs text-ink-faint">{p.from ? `${tx('From {plugin}', { plugin: p.from })} · ` : ''}{p.body}</span>
+                            <span className="w-full whitespace-normal break-words text-2xs text-ink-faint">{p.from ? `${tx('From {plugin}', { plugin: p.from })} · ` : ''}{p.body}</span>
                           </button>;
                         })}
                         {!slashMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching prompts')}</p>}
@@ -4599,7 +4629,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  {/* Attachments ride inside the composer, at the top, separated by
                     a hairline. Floated above it they covered the instrument
                     strip. */}
-                {panelMode && session && configurationsOpen && !(cleanStart && imageMode && photoSetupShown) && <ConfigurationsPanel session={session} onChange={setSession} busy={streaming} hasPhoto={pendingImages.length > 0} onFold={() => setConfigurationsOpen(false)} />}
+                {localWan && configurationsOpen && <div className="px-3 py-2 text-xs text-ink-soft" data-wan-panel>
+                  <strong className="text-ink">{pendingImages.length ? 'Видео по фото' : 'Видео по описанию'}</strong>
+                  <p>Опишите движение и длительность до 60 секунд. {pendingImages.length ? 'Фото задаёт первый кадр.' : 'Можно приложить один снимок.'} Wan 2.2 · RIFE · 24 кадра/с.</p>
+                </div>}
+                {panelMode && !localWan && session && configurationsOpen && !(cleanStart && imageMode && photoSetupShown) && <ConfigurationsPanel session={session} onChange={setSession} busy={streaming} hasPhoto={pendingImages.length > 0} onFold={() => setConfigurationsOpen(false)} />}
                 {(pendingImages.length > 0 || pendingVideos.length > 0 || (session?.attachedPaths?.length ?? 0) > 0) && (
                   <div className="flex max-h-40 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-line px-3 py-2" data-composer-attachments>
                     {pendingVideos.map((video, i) => (
@@ -4836,7 +4870,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                             className="flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-xs hover:bg-surface-2"
                             onClick={() => beginSavePrompt(kind, draft)} onMouseEnter={dismissAttachFly}>
                             {kind === 'skill' ? <WandIcon className="h-3.5 w-3.5 shrink-0" /> : <FileIcon className="h-3.5 w-3.5 shrink-0" />}
-                            {label}
+                            {saveLabel(kind, label)}
                           </button>
                         ))}
                         {/* Simple has no strip above the box: its two switches live here. */}
@@ -4915,7 +4949,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                                       <PickList
                                         rows={allSkills.map((sk) => ({
                                           id: sk.id, title: sk.description, hint: sk.description, checked: activeSkills.some((k) => k.name === sk.name),
-                                          label: <>{sk.highlighted && <span className="shrink-0 text-xs text-accent">&#9733;</span>}<span className="shrink-0 font-mono text-xs text-accent">/{sk.name}</span></>,
+                                          label: <>{sk.highlighted && <span className="shrink-0 text-xs text-accent">&#9733;</span>}<span className="shrink-0 font-mono text-xs text-accent">/{skillLabel(sk, russian)}</span></>,
                                         }))}
                                         onToggle={(id) => { const sk = allSkills.find((k) => k.id === id); if (sk) toggleSkill(sk); }}
                                         onDone={() => closeAttachMenu(true)}
@@ -4989,7 +5023,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                         data-composer-action={composerStops ? 'stop' : 'send'}
                         className={`composer-swap ${wallWindow ? 'wall-send' : 'send-avatar'} composer-action action-target composer-bar-button grid shrink-0 place-items-center rounded-full transition-[color,opacity,transform] duration-150 disabled:opacity-40`}
                         onClick={() => composerStops ? void stopReply() : void send()}
-                        disabled={!composerStops && (voiceMode ? !!session && !RUNNABLE_VOICE_TASKS.has(voiceParamsOf(session).task) : (imageMode ? stopAvailable || !draft.trim() : !hasComposerPayload || firstDraftSending === sessionId))}
+                        disabled={atomic.busy || (!composerStops && (voiceMode ? !!session && !RUNNABLE_VOICE_TASKS.has(voiceParamsOf(session).task) : (imageMode ? stopAvailable || !draft.trim() : !hasComposerPayload || firstDraftSending === sessionId)))}
                         title={composerStops ? tx('Stop') : stopAvailable ? tx('Add to the queue') : tx('Send')}
                         aria-label={composerStops ? tx('Stop') : stopAvailable ? tx('Add to queue') : tx('Send')}
                       >

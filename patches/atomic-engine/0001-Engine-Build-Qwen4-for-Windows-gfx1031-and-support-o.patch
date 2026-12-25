@@ -1,15 +1,32 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 892942632bf548725cd3f57da1fe058905f0f7d8 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:53:38 +0600
-Subject: [PATCH] [Engine] Build Qwen4 for Windows gfx1031 and support opt-in
- IQ4_NL KV on HIP
+Subject: [PATCH 1/7] Build Qwen4 for Windows gfx1031 and support opt-in IQ4_NL
+ KV on HIP
 
+---
+ engine/cmake/strata_poly.cmake        |   7 ++
+ engine/src/poly/engine.cpp            |   9 +++
+ engine/src/poly/engine.hpp            |   3 +-
+ engine/src/poly/hip_iq4_nl_kv.cuh     |  87 ++++++++++++++++++++
+ engine/src/poly/hip_iq4_nl_kv.hpp     |  13 +++
+ engine/src/poly/hip_iq4_nl_kv_test.cu |  71 ++++++++++++++++
+ engine/src/poly/kernels.cu            |   1 +
+ engine/src/poly/main.cpp              |   4 +
+ engine/src/poly/qwen4.cpp             |  45 ++++++++---
+ engine/src/poly/qwen4.hpp             |   3 +-
+ terminal/tools/hip/gfx1031.py         | 111 ++++++++++++++++++++++++++
+ 11 files changed, 340 insertions(+), 14 deletions(-)
+ create mode 100644 engine/src/poly/hip_iq4_nl_kv.cuh
+ create mode 100644 engine/src/poly/hip_iq4_nl_kv.hpp
+ create mode 100644 engine/src/poly/hip_iq4_nl_kv_test.cu
+ create mode 100644 terminal/tools/hip/gfx1031.py
 
 diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
-index fae5d6dad..1e170d043 100644
+index 7c441c9dd..17ec5d86b 100644
 --- a/engine/cmake/strata_poly.cmake
 +++ b/engine/cmake/strata_poly.cmake
-@@ -564,6 +564,13 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+@@ -566,6 +566,13 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
                                                            ${_strata_gpu_include_directories})
    target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
    add_executable(poly_hip_value_split_test src/poly/hip_value_split_test.cu src/poly/kernels.cu)
@@ -266,10 +283,10 @@ index 50d51e9d4..f5d584400 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 03fcf26c4..11e6f335d 100644
+index e459d08b2..0c4c5f31a 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
-@@ -7031,6 +7031,9 @@ void usage() {
+@@ -7057,6 +7057,9 @@ void usage() {
                   "                         the recurrent state (Qwen4 35B: +126 MiB, +63 with --snap-dtype fp16)\n"
                   "                         (default 0 = off)\n"
                   "  --no-draft             do not run the block that guesses ahead\n"
@@ -279,7 +296,7 @@ index 03fcf26c4..11e6f335d 100644
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
                   "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
                   "  --dflash2 PATH         alias for --draft-model PATH (Qwen4 DFlash2 speculative drafter)\n"
-@@ -8295,6 +8298,7 @@ int main(int argc, char** argv) {
+@@ -8379,6 +8382,7 @@ int main(int argc, char** argv) {
              if (o.auto_kv || fmt == "fp16") o.kv_format = KvFmt::kFp16;
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;

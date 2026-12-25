@@ -17,8 +17,8 @@ function Get-SourceRevision([string]$url, [string]$ref) {
 }
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
-$atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
-$sdPin='0a45f1ec4c4dde81ac8fe1b231bed42756498649'
+$atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
+$sdPin='6446e84f54c8fe4b5b32464ff2cd87566e3691e5'
 if (!$Pinned) {
     python -B scripts/refresh-kilo.py
     $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
@@ -51,8 +51,8 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '075fb300929c15124a8bc622f2c18092546e7ef6'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'f1a41a46bc77fbefb7394baf77fd722d466268bf'){throw 'Check the diffusion checkout'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'b0a660b33c3623358b8e3fa8bc3757ff38f7e33b'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"

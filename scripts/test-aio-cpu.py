@@ -19,15 +19,20 @@ def media_turns(api, photos, output):
     assert all(frame.startswith('data:image/png;base64,iVBOR') for frame in frames)
     chat = api('session:create')
     output.mkdir(exist_ok=False)
-    for action, prompt, attachments in [
+    for name, prompt, attachments in [
+        ('background', 'Объедини фото. Человек с первого, фон со второго.', frames),
         ('edit', 'Измени цвет шарфа на ярко-красный. Сохрани фон, позу и пальто.', frames[:1]),
         ('combine', 'Объедини эти фото. Человек с первого фото держит вазу с подсолнухами со второго. Реалистичный портрет в саду.', frames),
         ('animate', 'Оживи последнее фото на 1 секунду без звука. Вертикальное видео, лёгкий ветер шевелит цветы.', []),
+        ('generate', 'Создай фото кошки на подоконнике в утреннем свете.', []),
     ]:
+        action = 'combine' if name == 'background' else name
         video = action == 'animate'
         model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
         params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
                       cfgScale=1, steps=4 if video else 8, seed=281238)
+        if action == 'generate':
+            params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
         opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
         if attachments:
             opts['images'] = attachments
@@ -36,7 +41,8 @@ def media_turns(api, photos, output):
         api('chat:generateImage', opts)
         updated = api('session:get', chat['id'], {'pictures': 'inline'})
         assert all(updated.get(k) == chat.get(k) for k in ('chatType', 'modelId', 'imageParams'))
-        reply = updated['messages'][-1]
+        sent, reply = updated['messages'][-2:]
+        assert sent['role'] == 'user' and sent['content'] == prompt
         assert reply['role'] == 'assistant', reply.get('content', '')[:250]
         if video:
             value = reply.get('localMedia', {}).get('data', '')
@@ -45,11 +51,23 @@ def media_turns(api, photos, output):
                 (output / 'animate.mp4').write_bytes(base64.b64decode(value.split(',', 1)[1]))
         else:
             assert reply.get('images'), reply.get('content', '')[:250]
-            if action == 'combine':
-                assert reply['generated']['moss']['combined'] == 2 and 'Swift Vision' in reply['content']
+            stats = reply['generated']['moss']
+            print(name, stats, flush=True)
+            if name == 'combine':
+                assert stats['combined'] == 2 and 'Swift Vision' in reply['content']
+            if name == 'background':
+                assert stats['combined'] == 2 and stats['matte']
+            if name == 'generate':
+                assert stats['upscale4x'] and (stats['width'], stats['height']) == (2944, 4416)
+                assert all(k in stats['ms'] for k in ('faces', 'gater', 'clearReality'))
+            listing = api('session:get', chat['id'], {'pictures': 'refs'})
+            summary = next(s for s in api('sessions:summaries') if s['id'] == chat['id'])
+            assert summary['imageCount'] > 0 and 'messages' not in summary
+            reference = listing['messages'][-1]['images'][0]
+            assert reference.startswith('nekko-blob:') and api('session:blob', reference) == reply['images'][0]
             data = base64.b64decode(reply['images'][0].split(',', 1)[1])
             assert data.startswith(b'\x89PNG') and len(data) > 10000
-            (output / (action + '.png')).write_bytes(data)
+            (output / (name + '.png')).write_bytes(data)
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 

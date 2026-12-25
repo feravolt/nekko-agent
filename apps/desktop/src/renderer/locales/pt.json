@@ -3958,7 +3958,7 @@
   "Version {n}": "Versão {n}",
   "Video": "Vídeo",
   "Video generation": "Geração de vídeo",
-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "O Vídeo usa o modelo de conversa escolhido e ferramentas aprovadas. A geração direta de vídeo por IA não está conectada; a edição exige ferramentas adequadas no seu computador.",
+  "Local video generation requires a compatible video model and supporting files.": "A geração local de vídeo requer um modelo de vídeo compatível e os arquivos auxiliares.",
   "videos as files": "vídeos como arquivos",
   "View comment": "Ver comentário",
   "View on the web": "Ver na web",

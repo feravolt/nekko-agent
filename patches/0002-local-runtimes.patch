@@ -1,17 +1,18 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 451652e915d77e7bfd4624c2fa6daa754046d623..e3f71aec5a482e207923d05258f59e7dcfb09b28 100644
+index 451652e915d77e7bfd4624c2fa6daa754046d623..77ac94ae3acd57d3b3134ed45821dfeaa74319cf 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
-@@ -10,6 +10,8 @@ Thank you to everyone who built and maintains these.
+@@ -10,6 +10,9 @@ Thank you to everyone who built and maintains these.
  
  | Name | Used for | Version | License | License file | Source |
  | --- | --- | --- | --- | --- | --- |
++| MODNet | Optional local portrait matting for edits | fa2fa54 | Apache-2.0 | vendor/model-licenses/modnet-Apache-2.0.txt | [Authors](https://github.com/ZHKKKe/MODNet) · [Xenova ONNX](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12) |
 +| Multilingual E5 small | Optional local CPU embeddings for Windows RSI, downloaded separately | 614241f / 761b726 | MIT | vendor/model-licenses/e5-MIT.txt | [Microsoft E5 tokenizer](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx) · [Xenova ONNX UINT8](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx) |
 +| Laya multilingual | Optional local decisions on Windows, downloaded separately | e4e9ddf | Apache-2.0 | vendor/model-licenses/laya-Apache-2.0.txt | [Convai Innovations](https://huggingface.co/convaiinnovations/laya-multilingual/tree/e4e9ddf) |
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -76,8 +78,13 @@ Thank you to everyone who built and maintains these.
+@@ -76,8 +79,13 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
@@ -25,7 +26,7 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..e3f71aec5a482e207923d05258f59e7d
  | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
  | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
  | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
-@@ -95,6 +102,10 @@ Thank you to everyone who built and maintains these.
+@@ -95,6 +103,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -37,10 +38,10 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..e3f71aec5a482e207923d05258f59e7d
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..2eef4673443652a428b554c8947fbb0516d20010 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..32c22033c996457a424d232928c08a94290a0dfb 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,74 +1,60 @@
+@@ -1,74 +1,79 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -58,7 +59,7 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..2eef4673443652a428b554c8947fbb05
 +Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/NekkoAgent-Setup-0.12.1021-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/SHA256SUMS.txt)
++[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/NekkoAgent-Setup-0.12.1022-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/SHA256SUMS.txt)
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
@@ -80,29 +81,37 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..2eef4673443652a428b554c8947fbb05
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
 +| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
 +|:--:|:--:|:--:|:--:|
-+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/combine.png) |
++| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
  
 -## Install
-+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121021--local-inference-2026-12-25)
++[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+A single photo goes through the VAE. A set of two to four pictures goes through Swift Vision, which describes the requested scene for MOSS. Both methods redraw details. Expect variation in faces, text and fine geometry. Use **Enhance photo** for restoration without diffusion.
++For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
  
 -## Run from source
-+## Run it locally
++## What runs locally
  
 -### Prerequisites
-+1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
-+2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Swift, its draft vocabulary, T2 adapter and optional vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
-+3. **Restart** and choose **Только локально** for offline work. Swift is the default on a fresh configured installation. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
-+4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
++Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
  
 -- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
 -- [Rust through rustup](https://rustup.rs) (includes Cargo)
-+Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
++| When | Model | Job |
++|---|---|---|
++| On startup, when configured | Multilingual E5 Small INT8 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
++| On startup, called on demand | Laya multilingual FP16 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
++| Chat and vision | Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The optional local swarm reuses Swift. Kilo uses online providers. |
++| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input. The selected chat model writes the answer. |
++| Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
++| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Swift Vision for multi-image prompts. |
++| Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
++| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
++| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
++| Music and sound | ACE-Step 1.5 Turbo Q8, optional YuE2, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
  
 -Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
-+## What this fork adds
++Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
  
 -```bash
 -node --version       # 22.12.0 or newer
@@ -110,18 +119,13 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..2eef4673443652a428b554c8947fbb05
 -rustc --version
 -cargo --version
 -```
-+Nekko provides the chat, workspace tools, approvals, skills, MCP, local server and optional cloud providers. These are the changes in the FeraVolt Windows profile.
++## Run it locally
  
 -### Build and launch
-+| Area | FeraVolt additions |
-+|---|---|
-+| Agent | Russian defaults, bilingual local [assistant instructions](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
-+| Text and vision | [Atomic Engine](patches/atomic-engine) with Swift-Qwen4 35B A3B IQ3_S, 128K context, MTP, Loop T2 and Q8_0 KV. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
-+| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and optional 4× ClearReality |
-+| Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
-+| Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
-+| Collaboration | Local RSI memory, optional Kilo swarm with five free routes checked at build time, and automatic local [prompt guidance](skills) for photo, motion and sound |
-+| Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
++1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
++2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Swift, its draft vocabulary, T2 adapter and optional vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
++3. **Restart** and choose **Только локально** for offline work. Swift is the default on a fresh configured installation. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
++4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
  
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
@@ -129,24 +133,38 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..2eef4673443652a428b554c8947fbb05
 -npm install
 -npm run local        # build the desktop app and launch it
 -```
-+**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
++Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
  
 -Or run the Local Web UI at `http://localhost:1440`:
-+## Follow upstream
++## What this fork adds
  
 -```bash
 -npm run build:nekkod # build the engine on a fresh checkout
 -npm run web
 -```
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) · [Verify your models](scripts/check-aio.py)
++Nekko provides the chat, workspace tools, approvals, skills, MCP, local server and optional cloud providers. These are the changes in the FeraVolt Windows profile.
  
 -Or with Docker:
--
++| Area | FeraVolt additions |
++|---|---|
++| Agent | Russian defaults, bilingual local [assistant instructions](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
++| Text and vision | [Atomic Engine](patches/atomic-engine) with Swift-Qwen4 35B A3B IQ3_S, 128K context, MTP, Loop T2 and Q8_0 KV. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
++| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
++| Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
++| Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
++| Collaboration | Local RSI memory, optional Kilo swarm with five free routes checked at build time, and automatic local [prompt guidance](skills) for photo, motion and sound |
++| Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
+ 
 -```bash
 -docker compose up    # same, in a container
 -```
--
++**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
+ 
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
++## Follow upstream
++
++[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1022) · [Verify your models](scripts/check-aio.py)
++
 +The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
  
  ## License
@@ -988,10 +1006,10 @@ HcmV?d00001
 
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..03529dbaf3abaebfe6e2fdbda311655928bc2d84
+index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bccee5a2b18
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,377 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
@@ -1171,16 +1189,19 @@ index 0000000000000000000000000000000000000000..03529dbaf3abaebfe6e2fdbda3116559
 +def tiled(image, model, scale, core=192, pad=32):
 +    """Fixed input shape for DirectML. Discard the contextual border of each tile."""
 +    w, h = image.size
-+    margins = [(pad, pad + (-n) % core) for n in (h, w)]
++    # Two adjacent ClearReality tiles share their border. Keep square inputs
++    # elsewhere (Gater is context-sensitive), and a fixed shape per session.
++    step_x = 2 * core if scale == 4 and core == 368 and w % (2 * core) == 0 and getattr(model, 'device', False) is True else core
++    margins = [(pad, pad + (-n) % step) for n, step in ((h, core), (w, step_x))]
 +    source = np.pad(np.asarray(image), [*margins, (0, 0)], mode='reflect')
 +    dest = Image.new('RGB', (w * scale, h * scale))
 +    side = core + pad * 2
 +    border = pad * scale
 +    for y in range(0, h, core):
-+        for x in range(0, w, core):
-+            tile = source[y:y+side, x:x+side].astype(np.float32) / 255
++        for x in range(0, w, step_x):
++            tile = source[y:y+side, x:x+step_x+pad*2].astype(np.float32) / 255
 +            out = model(tile)[0]
-+            if out.shape != (1, 3, side * scale, side * scale):
++            if out.shape != (1, 3, side * scale, (step_x + pad * 2) * scale):
 +                raise ValueError('Неверный размер фрагмента после обработки')
 +            rgb = out[0, :, border:-border, border:-border].transpose(1, 2, 0)
 +            dest.paste(as_image(rgb * 255), (x * scale, y * scale))
@@ -1199,16 +1220,145 @@ index 0000000000000000000000000000000000000000..03529dbaf3abaebfe6e2fdbda3116559
 +    return 192, 32
 +
 +
-+def finish(image, upscale):
++MATTE = ROOT / 'detailers/matting/modnet.onnx'
++
++
++def portrait_alpha(image, stats):
++    if not MATTE.is_file():
++        raise FileNotFoundError('Для отделения портрета установите detailers/matting/modnet.onnx.')
++    ratio = min(512 / min(image.size), 1280 / max(image.size))
++    size = tuple(max(32, round(n * ratio / 32) * 32) for n in image.size)
++    rgb = np.asarray(image.resize(size, Image.Resampling.BILINEAR), dtype=np.float32)
++    pred = Network(MATTE, stats)(rgb / 127.5 - 1)[0].squeeze()
++    if pred.ndim != 2 or np.mean(pred > .85) < .02 or np.mean(pred < .15) < .02:
++        raise ValueError('Не удалось уверенно отделить человека от фона. Выберите другой портрет.')
++    matte = as_image((pred - .02) * (255 / .96))
++    return matte.resize(image.size, Image.Resampling.BILINEAR)
++
++
++def edit_region(size, box, source=None, rendered=None):
++    if not isinstance(box, list) or len(box) != 4 or not all(type(x) is int and 0 <= x <= 1000 for x in box):
++        return None
++    w, h = size
++    x, y, r, b = [round(v * n / 1000) for v, n in zip(box, (w, h, w, h))]
++    if min(r - x, b - y) < 8 or (r - x) * (b - y) > .85 * w * h:
++        return None
++    blur = max(2, round(min(w, h) * .012))
++    area = Image.new('L', size)
++    ImageDraw.Draw(area).rectangle((x-blur, y-blur, r+blur, b+blur), fill=255)
++    if source is not None and rendered is not None:
++        # Vision boxes are approximate. Recover an object's protruding edges only
++        # where the render actually changed colour nearby. Work on a thumbnail.
++        dx, dy = min(round(.12*w), round((r-x)*.3)), min(round(.12*h), round((b-y)*.25))
++        window = (max(0, x-dx), max(0, y-dy), min(w, r+dx), min(h, b+dy))
++        frame = (window[2]-window[0], window[3]-window[1])
++        thumb = tuple(max(1, round(n * min(1, 256/max(frame)))) for n in frame)
++        a, c = [np.asarray(pic.crop(window).resize(thumb, Image.Resampling.BOX), dtype=np.int16)
++                for pic in (source, rendered)]
++        change = np.max(np.abs(a-c), axis=2)
++        # Do not grow a mask for a change across most of the scene.
++        if np.mean(change > 36) < .55:
++            edges = as_image((change-24)*6).filter(ImageFilter.MaxFilter(7))
++            extra = edges.resize(frame, Image.Resampling.BILINEAR)
++            area.paste(255, window, extra)
++    return area.filter(ImageFilter.GaussianBlur(blur))
++
++
++def keep_faces(original, rendered, stats, faces, *, anchored):
++    """Only protect the anchor in its own pose. Never transplant faces between people."""
++    if not faces:
++        return rendered
++    targets = [] if anchored else detect(rendered, stats, speaker=True)
++    used = set()
++    for _, (x, y, w, h), points in faces:
++        fit = np.eye(3)
++        if not anchored:
++            matches = []
++            for i, (_, (_, _, tw, th), landmarks) in enumerate(targets):
++                if i in used or not .7 < tw / w < 1.4 or not .7 < th / h < 1.4:
++                    continue
++                dist = np.linalg.norm(landmarks-points, axis=1).mean()
++                if dist > .34 * w:
++                    continue
++                transform = alignment(landmarks, points)
++                residual = np.linalg.norm(landmarks @ transform[:2,:2].T + transform[:2,2] - points, axis=1)
++                if residual.max() <= .09 * w:
++                    matches.append((i, transform))
++            if len(matches) != 1:
++                continue
++            i, fit = matches[0]
++            used.add(i)
++        mask = Image.new('L', original.size)
++        ImageDraw.Draw(mask).ellipse((x-.15*w, y-.23*h, x+1.15*w, y+(.99 if anchored else 1.1)*h), fill=255)
++        mask = mask.filter(ImageFilter.GaussianBlur(max(1., .055 * float(w))))
++        if anchored:
++            crop = original
++        else:
++            crop = warp(original, rendered.size, fit)
++            mask = warp(mask, rendered.size, fit)
++        trial = Image.composite(crop, rendered, mask)
++        # Compare in the common frame, before any optional enlargement.
++        marks = (points - fit[:2,2]) @ np.linalg.inv(fit[:2,:2]).T
++        score = similarity(cached_network(SFACE, stats), crop, trial, marks)
++        stats.setdefault('protectedSimilarity', []).append(round(score, 6))
++        if score >= SIMILARITY:
++            rendered = trial
++            stats['protectedFaces'] = stats.get('protectedFaces', 0) + 1
++    return rendered
++
++
++def read_frame(data, upscale):
++    with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=['PNG', 'JPEG', 'WEBP']) as frame:
++        if getattr(frame, 'is_animated', False):
++            raise ValueError('Выберите один неподвижный кадр.')
++        if frame.width * frame.height > (16_777_216 if upscale else 48_000_000) or max(frame.size) > 16384:
++            raise ValueError('Для увеличения 4× нужен кадр до 16 Мп, для восстановления 1× — до 48 Мп.')
++        return ImageOps.exif_transpose(frame).convert('RGB')
++
++
++def protect_frame(source, image, options, stats):
++    if options.get('background') or options.get('direct'):
++        if MATTE.is_file() or options.get('direct'):
++            mask = portrait_alpha(source, stats)
++            stats['matte'] = True
++            return Image.composite(source, image, mask)
++    region = edit_region(image.size, options.get('box'), source, image)
++    if region is not None:
++        image = Image.composite(image, source, region)
++        stats['region'] = options['box']
++    if not options.get('faceEdit'):
++        faces = detect(source, stats, speaker=True)
++        image = keep_faces(source, image, stats, faces, anchored=region is not None)
++    return image
++
++
++def finish(image, upscale, options=None):
 +    stats = {'providers': {}, 'ms': {}, 'upscale4x': upscale}
 +    start = perf_counter()
-+    image = restore_faces(image, stats)
++    source = None
++    if options:
++        stats['_models'] = {}
++        source = read_frame(options['refs'][0].split(',', 1)[1], upscale)
++        if options.get('direct'):
++            # Both originals are available. A generative round trip would damage their detail.
++            image = ImageOps.fit(image, source.size, Image.Resampling.LANCZOS)
++        else:
++            source = ImageOps.fit(source, image.size, Image.Resampling.LANCZOS)
++    if not options or not options.get('direct'):
++        image = restore_faces(image, stats)
 +    stats['ms']['faces'] = round(1000 * (perf_counter() - start))
 +    start = perf_counter()
-+    restored = tiled(image, Network(GATER, stats), 1, *tile_shape(image.size, 1))
-+    image = restored if STRENGTH == 1 else Image.blend(image, restored, STRENGTH)
-+    del restored
-+    stats['ms']['gater'] = round(1000 * (perf_counter() - start))
++    if not options or not options.get('direct'):
++        restored = tiled(image, Network(GATER, stats), 1, *tile_shape(image.size, 1))
++        image = restored if STRENGTH == 1 else Image.blend(image, restored, STRENGTH)
++        del restored
++        stats['ms']['gater'] = round(1000 * (perf_counter() - start))
++    if source is not None:
++        start = perf_counter()
++        image = protect_frame(source, image, options, stats)
++        stats['ms']['preserve'] = round(1000 * (perf_counter() - start))
++        stats.pop('_models', None)
++    del source
 +    if upscale:
 +        start = perf_counter()
 +        image = tiled(image, Network(CLEAR, stats), 4, *tile_shape(image.size, 4))
@@ -1218,18 +1368,14 @@ index 0000000000000000000000000000000000000000..03529dbaf3abaebfe6e2fdbda3116559
 +
 +
 +def main():
-+    png = base64.b64decode(sys.stdin.buffer.read(), validate=True)
++    data = sys.stdin.buffer.read()
++    payload = json.loads(data) if data.startswith(b'{') else {'frame': data}
 +    upscale = '--upscale4x' in sys.argv
-+    with Image.open(io.BytesIO(png), formats=['PNG', 'JPEG', 'WEBP']) as frame:
-+        if getattr(frame, 'is_animated', False):
-+            raise ValueError('Выберите один неподвижный кадр.')
-+        if frame.width * frame.height > (16_777_216 if upscale else 48_000_000) or max(frame.size) > 16384:
-+            raise ValueError('Для увеличения 4× нужен кадр до 16 Мп, для восстановления 1× — до 48 Мп.')
-+        rgb = ImageOps.exif_transpose(frame).convert('RGB')
-+        if all(lo == hi for lo, hi in rgb.getextrema()):
-+            raise ValueError('Однотонное изображение. Проверьте исходное фото или параметры генерации.')
-+        image, stats = finish(rgb, upscale)
-+        image.info.clear()
++    rgb = read_frame(payload['frame'], upscale)
++    if all(lo == hi for lo, hi in rgb.getextrema()):
++        raise ValueError('Однотонное изображение. Проверьте исходное фото или параметры генерации.')
++    image, stats = finish(rgb, upscale, payload.get('protect'))
++    image.info.clear()
 +    buf = io.BytesIO()
 +    image.save(buf, 'PNG', compress_level=2)
 +    return {'b64_json': base64.b64encode(buf.getvalue()).decode('ascii'), 'stats': stats}
@@ -2163,13 +2309,13 @@ index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874
        stdio: ['pipe', 'pipe', 'pipe'],
 diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..16bf27f1665362b91a53e14d4f8f5962b9604504
+index 0000000000000000000000000000000000000000..923817afa62c9f41c0c387f45542d20dd6bc1222
 --- /dev/null
 +++ b/apps/desktop/src/main/localVoice.ts
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,128 @@
 +import { app, ipcMain } from 'electron';
 +import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
-+import { existsSync } from 'node:fs';
++import { existsSync, globSync } from 'node:fs';
 +import { mkdtemp, writeFile, readFile, rm, lstat } from 'node:fs/promises';
 +import { dirname, join } from 'node:path';
 +import { createInterface } from 'node:readline';
@@ -2191,7 +2337,13 @@ index 0000000000000000000000000000000000000000..16bf27f1665362b91a53e14d4f8f5962
 +  };
 +  ipcMain.handle('studio:ready', (event) => {
 +    allow(event);
-+    return { stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
++    const wan = [join(bin, 'atomic/python/python.exe'), join(home, 'studio.py'), join(home, 'sd-cli.exe'),
++      join(home, 'media/rife/rife-ncnn-vulkan.exe'), join(process.env.SystemRoot ?? 'C:/Windows', 'ffmpeg.exe')].every(p => existsSync(p))
++      && ['video/wan22-ti2v-5b-turbo-*.gguf', 'text/umt5-xxl-encoder-*.gguf',
++        'loras/DR34ML4Y_TI2V_5B*.safetensors', 'vae/wan22-vae-*.safetensors',
++        'vae/lightvae-pro-*/start.onnx', 'vae/lightvae-pro-*/step.onnx',
++        'detailers/interpolation/rife-v4.6-*/flownet.param'].every(p => globSync(p, { cwd: 'C:/AI/MODELS' }).length > 0);
++    return { wan, stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
 +  });
 +
 +  // Only sealed identifiers produced by the local worker, never arbitrary file paths.
@@ -2315,6 +2467,44 @@ index d9dd3177bf37e47bc6c22c9b365033748c121ef4..4252985c9090a82df24192a7367d2230
  }
  
  /** A sandboxed local-only companion, never an application/deep-link target. */
+diff --git a/apps/desktop/src/renderer/artifactsIndex.ts b/apps/desktop/src/renderer/artifactsIndex.ts
+index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2e0d8e738 100644
+--- a/apps/desktop/src/renderer/artifactsIndex.ts
++++ b/apps/desktop/src/renderer/artifactsIndex.ts
+@@ -86,7 +86,9 @@ export interface ArtifactEntry {
+    * another computer's file through Nekko Cloud (a read-only copy, #2748), or a copy of a file
+    * someone shared with you, kept when its link opened (read-only, #4728).
+    */
+-  source: 'linked' | 'written' | 'folder' | 'cloud' | 'shared';
++  source: 'linked' | 'written' | 'folder' | 'cloud' | 'shared' | 'generated';
++  /** Local session blob only. Never a filesystem path or an upload candidate. */
++  picture?: string;
+   /** For a `cloud` file: the computer it came from. */
+   device?: string;
+   /** For a `shared` file: the share it is a copy of. */
+@@ -501,3 +503,22 @@ export function libraryEntryFor(
+     listed: false,
+   };
+ }
++
++/** Keep generated pictures outside the file index, disk cache and Cloud manifest. */
++export function generatedPictures(chat: Pick<Session, 'id' | 'title' | 'messages' | 'incognito' | 'home' | 'parentSessionId' | 'imported'>): ArtifactEntry[] {
++  if (chat.incognito || chat.home || chat.parentSessionId || chat.imported) return [];
++  const entries: ArtifactEntry[] = [];
++  let prompt = '';
++  for (const m of chat.messages) {
++    if (m.role === 'user') prompt = m.content.trim().slice(0, 100);
++    if (m.role !== 'assistant' || !m.generated || m.generated.video) continue;
++    for (const [i, ref] of (m.images ?? []).entries()) {
++      if (!/^nekko-blob:[a-f0-9]{64}\.(png|jpe?g|webp)$/i.test(ref) && !/^data:image\/(png|jpe?g|webp);base64,/i.test(ref)) continue;
++      const id = [chat.id, m.id, i].map(encodeURIComponent).join('/');
++      entries.push({ kind: 'image', source: 'generated', picture: ref,
++        title: prompt || chat.title, path: 'chat-picture:/' + id, filename: 'photo-' + m.createdAt + '-' + (i + 1) + '.png',
++        sessionId: chat.id, sessionTitle: chat.title, at: m.createdAt });
++    }
++  }
++  return entries;
++}
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
 index 2ea1e18806f12cf1a7047cefa1b864566089bfc5..31f2e601bf63e14bd6cd99c0cc39c3cdf849522c 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
@@ -2337,7 +2527,7 @@ index 2ea1e18806f12cf1a7047cefa1b864566089bfc5..31f2e601bf63e14bd6cd99c0cc39c3cd
    "This chat",
 diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..e3fb73530348199a99e9eefd0c04a0f43a970594
+index 0000000000000000000000000000000000000000..1f7a051644ccfe84f0ce7c8068e1b3e0f07c3af4
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AioModels.tsx
 @@ -0,0 +1,33 @@
@@ -2347,7 +2537,7 @@ index 0000000000000000000000000000000000000000..e3fb73530348199a99e9eefd0c04a0f4
 +const sections = [
 +  ['Swift-Qwen4', 'swift-qwen4'],
 +  ['E5 · Laya', 'e5--laya'],
-+  ['MOSS · LoRA', 'moss'],
++  ['MOSS · LoRA · MODNet', 'moss'],
 +  ['Wan 2.2', 'wan-22'],
 +  ['ACE-Step · YuE2', 'ace-step--yue2'],
 +  ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
@@ -2505,8 +2695,21 @@ index b91096603433f4b3e7552d4fe82236095dce943c..0b13bb76a78366cd0c136795e96bd3da
        {eyes && <g data-part="pixel-eyes" fill="#ffffff" transform={eyeTransform}>
          <path className="pixel-eyes-open" d="M11 15H13V18H11Z M20 15H22V18H20Z" />
          <path className="pixel-eyes-happy" d="M9 17H10V15H11V14H12V15H13V17H12V16H10V17Z M19 17H20V15H21V14H22V15H23V17H22V16H20V17Z" />
+diff --git a/apps/desktop/src/renderer/components/MediaAgentIntro.test.tsx b/apps/desktop/src/renderer/components/MediaAgentIntro.test.tsx
+index 7fccb9ae43904e0dbdb94ce926e1df8927b38efb..d234a531a1eef36611ad3ffcb788e0459573bb46 100644
+--- a/apps/desktop/src/renderer/components/MediaAgentIntro.test.tsx
++++ b/apps/desktop/src/renderer/components/MediaAgentIntro.test.tsx
+@@ -10,7 +10,7 @@ describe('Photo and Video introductions', () => {
+     expect(MEDIA_INTROS.video.name).toBe('Video');
+     for (const copy of Object.values(MEDIA_INTROS)) expect(copy.benefits).toHaveLength(3);
+     expect(MEDIA_INTROS.image.limit).toBe('Start from scratch or edit existing photos using local models.');
+-    expect(MEDIA_INTROS.video.limit).toContain('Direct AI video generation is not connected');
++    expect(MEDIA_INTROS.video.limit).toBe('Local video generation requires a compatible video model and supporting files.');
+   });
+   it('uses original inline artwork with no external images or scripts', () => {
+     for (const kind of ['image', 'video'] as const) {
 diff --git a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
-index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..b30ab751c1202a9300295fd56bd08159fb2f104a 100644
+index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59956751ba 100644
 --- a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
 +++ b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
 @@ -1,5 +1,6 @@
@@ -2516,7 +2719,16 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..b30ab751c1202a9300295fd56bd08159
  import './MediaAgentIntro.css';
  import { msg, tx, useTexts } from '../texts.js';
  
-@@ -41,7 +42,16 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
+@@ -25,7 +26,7 @@ export const MEDIA_INTROS = {
+       [msg('Refine in conversation'), msg('Review the result, then tell Nekko what to change.')],
+     ],
+     cta: msg('Try Video'),
+-    limit: msg('Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.'),
++    limit: msg('Local video generation requires a compatible video model and supporting files.'),
+   },
+ } as const;
+ 
+@@ -41,7 +42,25 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
  }
  
  export function MediaAgentIntro({ kind, onClose }: { kind: MediaAgentKind; onClose: () => void }) {
@@ -2530,16 +2742,25 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..b30ab751c1202a9300295fd56bd08159
 +    ],
 +    cta: 'Создать изображение',
 +    limit: 'Локальная модель работает на этом компьютере. Для редактирования выберите модель с поддержкой фото.',
++  } : russian && kind === 'video' ? {
++    name: 'Видео', title: 'Видео по описанию или фотографии', subtitle: 'От замысла до готового ролика.',
++    benefits: [
++      ['Опишите движение', 'Что происходит в кадре, куда движется камера и сколько длится сцена.'],
++      ['Приложите фото', 'Если хотите оживить снимок, он станет первым кадром ролика.'],
++      ['Добавьте звук', 'Попросите добавить музыку, шумы или речь на русском или английском языке.'],
++    ],
++    cta: 'Создать видео',
++    limit: 'Для локальной генерации нужны Wan 2.2 и файлы из каталога моделей. Готовый ролик появится в чате.',
 +  } : MEDIA_INTROS[kind];
    return <Modal title={tx('Welcome to {name}', { name: tx(copy.name) })} onClose={onClose} className="media-intro" overlayClassName="media-intro-overlay">
      <button className="media-intro-close" aria-label={tx('Close {name} introduction', { name: tx(copy.name) })} onClick={onClose}>×</button>
      <div className="media-intro-visual"><MediaArtwork kind={kind} /><p className="media-eyebrow">NEKKO / {tx(copy.name).toUpperCase()}</p><h2>{tx(copy.title)}</h2><p className="media-subtitle">{tx(copy.subtitle)}</p></div>
-@@ -63,7 +73,7 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
+@@ -63,7 +82,7 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
      setOpen(false);
    };
    return <>
 -    <div className="media-agent-label"><strong>{tx(MEDIA_INTROS[kind].name)}</strong><button type="button" onClick={() => setOpen(true)}>{tx('About {name}', { name: tx(MEDIA_INTROS[kind].name) })}</button></div>
-+    <div className="media-agent-label"><strong>{russian && kind === 'image' ? 'Фото' : tx(MEDIA_INTROS[kind].name)}</strong><button type="button" onClick={() => setOpen(true)}>{russian && kind === 'image' ? 'Как это работает' : tx('About {name}', { name: tx(MEDIA_INTROS[kind].name) })}</button></div>
++    <div className="media-agent-label"><strong>{russian && kind === 'image' ? 'Фото' : tx(MEDIA_INTROS[kind].name)}</strong><button type="button" onClick={() => setOpen(true)}>{russian ? 'Как это работает' : tx('About {name}', { name: tx(MEDIA_INTROS[kind].name) })}</button></div>
      {open && <MediaAgentIntro kind={kind} onClose={close} />}
    </>;
  }
@@ -2571,34 +2792,58 @@ index e1b39f6539bf31bea62a5d2c396411eea66427e4..5ba80b2bd236a93d2885ce253b0640c1
        <h1 className="titlebar-heading">{page ? page.label : t(`nav.${view === 'modelserver' ? 'models' : view}`)}</h1>
  
        <UpdateControl />
+diff --git a/apps/desktop/src/renderer/components/UpdateBanner.tsx b/apps/desktop/src/renderer/components/UpdateBanner.tsx
+index f5ec6c0749eb20b953a9971070c2b9617d77d514..02eefaeace58b5da16eafc920740c6e2c89b6756 100644
+--- a/apps/desktop/src/renderer/components/UpdateBanner.tsx
++++ b/apps/desktop/src/renderer/components/UpdateBanner.tsx
+@@ -387,7 +387,7 @@ export function UpdateBanner() {
+   if (!info) return null;
+ 
+   const isDesktop = info.edition === 'desktop';
+-  const notesUrl = update?.notesUrl ?? 'https://github.com/nekko-labs/nekko-agent/releases/latest';
++  const notesUrl = update?.notesUrl ?? 'https://github.com/feravolt/nekko-agent/releases/latest';
+   const openNotes = () => window.nekko.openPath(notesUrl);
+ 
+   // First-run prompt (desktop only, the Local Web UI just refreshes). It comes after setup, not during it,
 diff --git a/apps/desktop/src/renderer/components/VoiceSettings.tsx b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..200ff4489bf41c60bcb00814180441b19ac3a667 100644
+index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..a9def3370486421696647702bc154402ff2e63bd 100644
 --- a/apps/desktop/src/renderer/components/VoiceSettings.tsx
 +++ b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-@@ -65,7 +65,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -65,7 +65,11 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        setError((e as Error).message);
      }
    };
 -  const rows = engineRows(status, voice);
 +  const [studio, setStudio] = useState(false);
-+  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt }) => setStudio(stt)).catch(() => {}); }, []);
++  const [speech, setSpeech] = useState(false);
++  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
 +  const local = studio && !voice.modelPath && !voice.runtimePath;
 +  const rows = local ? [] : engineRows(status, voice);
    const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
    const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
    const body = <>
-@@ -73,6 +76,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -73,6 +77,11 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
      <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
      {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
      <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
 +      {local && <li className="quiet-row min-h-(--q-row) gap-2" data-quiet-row>
-+        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN</span>
++        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN
++          <span className="block text-xs text-ink-soft">Распознаёт речь. Отвечает выбранная модель чата. {speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
 +        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? tx('Disable') : tx('Use')}</button>
 +      </li>}
        {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
          <div className="min-w-0 flex-1">
            <p className={`text-sm font-medium ${row.active ? 'text-accent' : ''}`}>{row.name}{row.active && <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}</p>
-@@ -94,7 +101,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -86,7 +95,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+         {row.installing && row.id === 'apple' && <span className="text-xs text-ink-soft">{tx('Downloading…')}</span>}
+         {row.action === 'remove' && !row.installing && <button className="btn btn-quiet-danger" onClick={() => { if (window.confirm(row.id === 'apple' ? 'Release the Apple speech language pack? macOS may keep it for other apps.' : 'Remove the downloaded Nekko Voice runtime and model? Custom files are not deleted.')) void act(async () => { if (row.active) await update({ enabled: false }); await window.nekko.voiceUninstall(row.id); }); }}>{row.id === 'apple' ? tx('Remove') : tx('Uninstall')}</button>}
+       </li>)}
+-      {!rows.length && <li className="px-2 py-(--q-inline) text-xs text-ink-faint">{tx('Checking speech engines…')}</li>}
++      {!local && !rows.length && <li className="px-2 py-(--q-inline) text-xs text-ink-faint">{tx('Checking speech engines…')}</li>}
+     </ul>
+     {!compact && <div className="mt-(--q-group)">
+       {status?.engine === 'whisper' && <><label className={row}>{tx('Speech model')}<input className={field} value={voice.modelPath ?? ''} placeholder={tx('Recommended Nekko Voice model')} onChange={e => void update({ modelPath: e.target.value || undefined })} /></label>
+@@ -94,7 +103,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Only whisper.cpp speech models are compatible. Custom models keep their own license; choose multilingual weights before using other languages.')}</p>
        <label className={row}>{tx('Custom whisper-server path')}<input className={field} value={voice.runtimePath ?? ''} placeholder={tx('Use downloaded runtime')} onChange={e => void update({ runtimePath: e.target.value || undefined })} /></label>
        </>}
@@ -2633,6 +2878,36 @@ index 6cf7b14abbb344d73671a5f85aa43897e726aa50..051d3e7af95a15e5c23c34a7aae394e7
          <path className="member-cat-face" d="M11 15H13V18H11Z M20 15H22V18H20Z M15 20H17V21H15Z" />
        </svg>
        <div className="member-plan" data-testid="account-plan">{m.plan}</div>
+diff --git a/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx b/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx
+index 29daa0f2639e200d9a186c32e141dcc8dcf947f1..18da4445e3b01b811026cedc368c00f13ea035f8 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ChatModePicker.tsx
+@@ -1,4 +1,5 @@
+ import React from 'react';
++import { tx } from '../../texts.js';
+ import { defaultStartPatch, type ChatType, type Session } from '@nekko-agent/shared';
+ import { useStore } from '../../store.js';
+ import { ChatIcon, CheckIcon, PhotoIcon, VideoIcon, WaveformIcon } from '../../icons.js';
+@@ -59,7 +60,7 @@ export function ChatModePicker({ session, onChange, disabled }: { session: Sessi
+       disabled={disabled}
+       className="ctl-menu lifted-chip"
+       triggerProps={{ 'data-chat-mode-trigger': current.type }}
+-      trigger={<><current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{current.label}</span><span className="ctl-caret shrink-0">▾</span></>}
++      trigger={<><current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{tx(current.label)}</span><span className="ctl-caret shrink-0">▾</span></>}
+     >
+       {(close) => <>
+         {chatModesFor(voice, current.type).map((m) => {
+@@ -69,8 +70,8 @@ export function ChatModePicker({ session, onChange, disabled }: { session: Sessi
+               onClick={() => { close(); choose(m.type); }}>
+               <m.Icon className={`h-4 w-4 shrink-0 ${on ? 'text-accent' : 'text-ink-soft'}`} />
+               <span className="flex min-w-0 flex-col items-start">
+-                <span className={`text-xs font-medium ${on ? 'text-accent' : ''}`}>{m.label}</span>
+-                <span className="text-2xs text-ink-faint">{m.detail}</span>
++                <span className={`text-xs font-medium ${on ? 'text-accent' : ''}`}>{tx(m.label)}</span>
++                <span className="text-2xs text-ink-faint">{tx(m.detail)}</span>
+               </span>
+               {on && <CheckIcon className="ml-auto h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
+             </button>
 diff --git a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx b/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
 index 5f6f25f3a5beb2980e45ce5fcd4b6e317ef09a3c..7b1f1e05a44721ffe64fbcb8b86495fa6fd1a607 100644
 --- a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
@@ -2701,8 +2976,40 @@ index 3ec9d71cc1774bfca0ed8d6e85ae177f8ec8717f..3f1aef7fcb79e66c7baa4c472222d9fb
                </button>
              );
            })}
+diff --git a/apps/desktop/src/renderer/components/agent-console/ImageLiveTurn.tsx b/apps/desktop/src/renderer/components/agent-console/ImageLiveTurn.tsx
+index e650f7f7b5ae336f1277d8bce43b2d34c9ef8459..1330d1aa7ee29bcfcb8f2cc061c040e1b01a42e2 100644
+--- a/apps/desktop/src/renderer/components/agent-console/ImageLiveTurn.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/ImageLiveTurn.tsx
+@@ -1,7 +1,18 @@
+ import { useEffect, useRef, useState } from 'react';
+ import type { AgentEvent } from '@nekko-agent/shared';
++import { russian } from '../../russian.js';
+ import { HairlineSkeleton } from '../HairlineSkeleton.js';
+ 
++export function localStageLabel(label: string, ru = russian) {
++  if (!ru) return label;
++  const size = /^Generating a (\d+×\d+) image$/.exec(label);
++  if (size) return 'Создаю изображение ' + size[1];
++  if (label === 'Generating the image') return 'Создаю изображение';
++  if (label === 'Loading the image model') return 'Загружаю модель для фото';
++  if (label === 'Waiting for another picture or clip on this computer to finish') return 'Жду завершения предыдущей генерации';
++  return label;
++}
++
+ /**
+  * The reply being made in an image chat: a placeholder frame with the stage
+  * (loading the model, then generating) and the time so far. An image model
+@@ -32,7 +43,7 @@ export function ImageLiveTurn({ sessionId, streaming }: { sessionId: string; str
+         <HairlineSkeleton image className="absolute inset-0" />
+         {seconds}s
+       </div>
+-      <p className="pt-1 text-xs text-ink-soft">{label}…</p>
++      <p className="pt-1 text-xs text-ink-soft">{localStageLabel(label)}…</p>
+     </div>
+   );
+ }
 diff --git a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
-index 749d34bc61d5291f990d2843c3e2bd3db46879e4..faae61e54f3b0f52925753c09e9677e712bc321d 100644
+index 749d34bc61d5291f990d2843c3e2bd3db46879e4..650521450c9b1389038b968f75e263583eb192ec 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ImageModeControls.test.tsx
 @@ -2,9 +2,18 @@ import React from 'react';
@@ -2714,9 +3021,9 @@ index 749d34bc61d5291f990d2843c3e2bd3db46879e4..faae61e54f3b0f52925753c09e9677e7
 +import { MOSS_ID, selectPictureModel } from './mossProfile.js';
  
  describe('simple photo controls', () => {
-+  it('keeps the MOSS grid, HR and opt-in 4x local to this model', () => {
++  it('keeps the MOSS grid, HR and default 4x local to this model', () => {
 +    const params = selectPictureModel(DEFAULT_IMAGE_CHAT_PARAMS, MOSS_ID, { steps: 28, cfgScale: 4.5 });
-+    expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: false });
++    expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: true });
 +    const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: { ...params, upscale4x: true } } as Session} onChange={() => {}} busy={false} />);
 +    expect(html).toContain('data-moss-options');
 +    expect(html).toContain('2944 × 4416');
@@ -3058,10 +3365,10 @@ index 0000000000000000000000000000000000000000..c32fdd7b2cf7fe33692fa3fdc5e7193a
 +});
 diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..bd78884c282a02c2115cf974497c7c62cdf9a5ea
+index 0000000000000000000000000000000000000000..3a981f1d4b91dfa1b05d7435d91a60e637172b21
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,26 @@
 +const models = { film: 'studio/wan22', music: 'studio/yue2', sfx: 'studio/sa3' };
 +const want = /^(?:(?:создай|сгенерируй|сделай|сними|запиши|сочини|спой|напиши|синтезируй)(?:те)?(?:\s+мне)?|хочу|(?:create|make|generate|compose|sing|render|produce)(?:\s+me)?)\s+/iu;
 +
@@ -3083,9 +3390,14 @@ index 0000000000000000000000000000000000000000..bd78884c282a02c2115cf974497c7c62
 +  const localAction = kind === 'film' && (attached || animate || (frame && /(?:из|по|from|using|based on)\s+/iu.test(prompt))) ? 'animate' as const : kind;
 +  return { localAction, params: { modelId: models[kind], width: 832, height: 512, steps: 4, cfgScale: 1, seed: -1 } };
 +}
++
++export function wanTurn(attached: boolean) {
++  return { localAction: attached ? 'animate' as const : 'film' as const,
++    params: { modelId: models.film, width: 832, height: 512, steps: 4, cfgScale: 1, seed: -1 } };
++}
 diff --git a/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts b/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..e6cc327752090a255f534704440f0f9e35cf3676
+index 0000000000000000000000000000000000000000..9f4e6edc3e85f59236ae2844a4e7a7464a22ce45
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts
 @@ -0,0 +1,35 @@
@@ -3095,7 +3407,7 @@ index 0000000000000000000000000000000000000000..e6cc327752090a255f534704440f0f9e
 +describe('local pictures from the composer', () => {
 +  it('makes an ordinary chat request local without changing the chat', () => {
 +    expect(localPicture('Нарисуй фото кошки', false, false)).toMatchObject({
-+      localAction: 'generate', params: { width: 736, height: 1104, enable_hr: true, upscale4x: false },
++      localAction: 'generate', params: { width: 736, height: 1104, enable_hr: true, upscale4x: true },
 +    });
 +    expect(localPicture('Сгенерируй фото лисы в 4 раза больше', false, false)?.params.upscale4x).toBe(true);
 +    expect(localPicture('Нарисуй ёжика', false, true)).toBeNull();
@@ -3126,7 +3438,7 @@ index 0000000000000000000000000000000000000000..e6cc327752090a255f534704440f0f9e
 +});
 diff --git a/apps/desktop/src/renderer/components/agent-console/localPicture.ts b/apps/desktop/src/renderer/components/agent-console/localPicture.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..24c88cd1841ef6704be46e7fd1427690cf3016d9
+index 0000000000000000000000000000000000000000..b7673d76d871b59b0959ffd905f8336a4413d144
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/localPicture.ts
 @@ -0,0 +1,26 @@
@@ -3152,20 +3464,20 @@ index 0000000000000000000000000000000000000000..24c88cd1841ef6704be46e7fd1427690
 +    || (attached && (/^(?:сделай(?:те)?|make)\s+(?:фон|его|её|ее|это|the background|it)\s/iu.test(prompt) || create.test(prompt))));
 +  if (!restore && !mix && !modify && (photoMode || attached || !create.test(prompt))) return null;
 +  if (!restore && /^(?:нарисуй|изобрази)\s+(?:график|диаграмму|схему|таблицу|в\s+коде|в\s+svg)(?:\s|$)/iu.test(prompt)) return null;
-+  const upscale4x = !noEnlarge.test(prompt) && (restore || selected4x || enlarge.test(prompt));
++  const upscale4x = !noEnlarge.test(prompt) && (restore || selected4x || (!mix && !modify && !attached) || enlarge.test(prompt));
 +  const localAction = restore ? 'enhance' as const : mix ? 'combine' as const : modify ? 'edit' as const : 'generate' as const;
 +  return { localAction, params: { modelId: MOSS_ID, ...MOSS_DEFAULTS, upscale4x } };
 +}
 diff --git a/apps/desktop/src/renderer/components/agent-console/mossProfile.ts b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ed14e86ac2f6cdbbb92cb8654badacbb5db01463
+index 0000000000000000000000000000000000000000..048415475294c227f2a5a34ca55b4738f03822dc
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/mossProfile.ts
 @@ -0,0 +1,19 @@
 +import { DEFAULT_IMAGE_CHAT_PARAMS, type ImageChatParams } from '@nekko-agent/shared';
 +
 +export const MOSS_ID = 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL';
-+export const MOSS_DEFAULTS = { width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: false };
++export const MOSS_DEFAULTS = { width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: true };
 +
 +export function isMoss(id?: string) {
 +  return id?.toLowerCase() === MOSS_ID.toLowerCase();
@@ -3373,6 +3685,64 @@ index f8c0540ab0c6a605d212cf2ad513663a0cc271a1..5c70a7a9c59fe75a3ef5083f045123c9
  const EDGE = { stroke: 'var(--ink-faint)', strokeWidth: 1.6 };
  const Line = ({ d, stroke = 'var(--ink-faint)', width = 3 }: { d: string; stroke?: string; width?: number }) => <path d={d} stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />;
  
+diff --git a/apps/desktop/src/renderer/components/library/ChatPicture.tsx b/apps/desktop/src/renderer/components/library/ChatPicture.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..01c84f800d79135650d310f9120706192dc66fe6
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/library/ChatPicture.tsx
+@@ -0,0 +1,52 @@
++import React, { useEffect, useRef, useState } from 'react';
++import type { ArtifactEntry } from '../../artifactsIndex.js';
++import { russian } from '../../russian.js';
++
++function usePicture(reference?: string) {
++  const [url, setUrl] = useState<string | null>();
++  useEffect(() => {
++    let live = true;
++    setUrl(undefined);
++    if (reference?.startsWith('data:image/')) setUrl(reference);
++    else if (reference) void window.nekko.sessionPicture(reference).then(src => {
++      if (live) setUrl(src && /^data:image\/(png|jpe?g|webp);base64,/i.test(src) ? src : null);
++    }).catch(() => { if (live) setUrl(null); });
++    return () => { live = false; };
++  }, [reference]);
++  return url;
++}
++
++export function ChatPicture({ item, className }: { item: ArtifactEntry; className: string }) {
++  const root = useRef<HTMLSpanElement>(null);
++  const [visible, setVisible] = useState(false);
++  useEffect(() => {
++    if (!root.current) return;
++    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: '120px' });
++    io.observe(root.current);
++    return () => io.disconnect();
++  }, []);
++  const url = usePicture(visible ? item.picture : undefined);
++  return <span ref={root} className={className}>
++    {url && <img src={url} alt="" decoding="async" className="h-full w-full rounded-[inherit] object-cover" />}
++  </span>;
++}
++
++export function ChatPictureViewer({ item, close }: { item: ArtifactEntry; close: () => void }) {
++  const ref = useRef<HTMLDialogElement>(null);
++  const url = usePicture(item.picture);
++  useEffect(() => {
++    const dialog = ref.current!;
++    dialog.showModal();
++    return () => dialog.close();
++  }, []);
++  return <dialog ref={ref} onCancel={close} aria-label={item.title}
++    className="m-auto max-h-[94vh] max-w-[94vw] rounded-xl bg-surface-2 p-4 text-ink shadow-xl">
++    <div className="mb-2 flex items-center justify-between gap-4">
++      <span className="truncate text-sm">{item.title}</span>
++      {url && <a href={url} download={item.filename} className="btn btn-ghost">{russian ? 'Сохранить' : 'Save'}</a>}
++      <button type="button" className="btn btn-ghost" onClick={close}>{russian ? 'Закрыть' : 'Close'}</button>
++    </div>
++    {url ? <img className="max-h-[80vh] max-w-full object-contain" alt={item.title} src={url} />
++      : url === null ? (russian ? 'Снимок недоступен' : 'Picture unavailable') : '…'}
++  </dialog>;
++}
 diff --git a/apps/desktop/src/renderer/components/onboarding/AboutYouSteps.tsx b/apps/desktop/src/renderer/components/onboarding/AboutYouSteps.tsx
 index 263a158ed4bcb4f20de1622a48edba89295fb99e..bf60391f1830a5e9b9a257857b19757a226b3e83 100644
 --- a/apps/desktop/src/renderer/components/onboarding/AboutYouSteps.tsx
@@ -3464,9 +3834,59 @@ index d5fa02ecc22c6d2eaacc2506814c8318c3ad8173..ad8888a81c3f0852baf8b5335659f1bc
      expect(languageChoices()).toHaveLength(LANGUAGES.length);
      const schema = readFileSync(join(import.meta.dirname, '../../../../packages/shared/schemas/nekko-package-2.json'), 'utf8');
      const refused = /"enum":\s*(\[[^\]]*"zh"[^\]]*\])/.exec(schema)![1]!;
+diff --git a/apps/desktop/src/renderer/localChat.ru.test.ts b/apps/desktop/src/renderer/localChat.ru.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..8f5d34acefbc47d6f2359cd1857327da3134e996
+--- /dev/null
++++ b/apps/desktop/src/renderer/localChat.ru.test.ts
+@@ -0,0 +1,44 @@
++import { describe, expect, it } from 'vitest';
++import type { Session } from '@nekko-agent/shared';
++import { generatedPictures } from './artifactsIndex.js';
++import { bilingualSkills, bilingualPrompts, skillLabel } from './russianShortcuts.js';
++import { localStageLabel } from './components/agent-console/ImageLiveTurn.js';
++import { localPicture } from './components/agent-console/localPicture.js';
++import { wanTurn } from './components/agent-console/localMedia.js';
++
++describe('local chat in Russian', () => {
++  it('resolves the same skill by both names and preserves its behavior', () => {
++    expect(bilingualSkills('план', [], true)[0].id).toBe('plan');
++    const goal = bilingualSkills('goal', [], true)[0];
++    expect(skillLabel(goal, true)).toBe('цель · /goal');
++    expect(goal.template).toBe('/goal ');
++    expect(bilingualSkills('проверка', [], true)[0].name).toBe('review');
++    expect(bilingualSkills('причину', [], true)[0].name).toBe('fix');
++  });
++  it('only translates unmodified defaults', () => {
++    const base = { id: 'test', name: 'test', body: 'Write tests for this code, covering the important edge cases.' };
++    const edited = { ...base, body: 'my template' };
++    const [translated, kept] = bilingualPrompts([base, edited], true);
++    expect(translated.body).toContain('Напиши тесты');
++    expect(kept).toEqual(edited);
++    expect(bilingualPrompts([base], false)).toEqual([base]);
++  });
++  it('offers Wan for either video source and names the active stage', () => {
++    expect(wanTurn(true)).toMatchObject({ localAction: 'animate', params: { modelId: 'studio/wan22' } });
++    expect(wanTurn(false).localAction).toBe('film');
++    expect(localStageLabel('Generating a 736×1104 image', true)).toBe('Создаю изображение 736×1104');
++    expect(localPicture('создай фото кошки', false, false)?.params.upscale4x).toBe(true);
++    expect(localPicture('создай фото кошки без увеличения', false, false)?.params.upscale4x).toBe(false);
++  });
++  it('indexes only generated stills, including a first photo turn', () => {
++    const ref = 'nekko-blob:' + 'a'.repeat(64) + '.png';
++    const chat = { id: 's', title: 'Test', messages: [
++      { id: 'in', role: 'user', content: 'Кошка', images: [ref] },
++      { id: 'photo', role: 'assistant', generated: {}, images: [ref, 'https://example.org/a.jpg'] },
++      { id: 'video', role: 'assistant', generated: { video: true }, images: [ref] },
++    ] } as unknown as Session;
++    expect(generatedPictures(chat)).toMatchObject([{ title: 'Кошка', picture: ref, source: 'generated' }]);
++    expect(generatedPictures({ ...chat, incognito: true })).toEqual([]);
++    expect(generatedPictures({ ...chat, parentSessionId: 'root' })).toEqual([]);
++  });
++});
 diff --git a/apps/desktop/src/renderer/localVoice.ts b/apps/desktop/src/renderer/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d1888d03b8b453b9373d3288f94ea42d1fcabe6e
+index 0000000000000000000000000000000000000000..935f96714ef1d59804ecd98f2d4786dce07a27c1
 --- /dev/null
 +++ b/apps/desktop/src/renderer/localVoice.ts
 @@ -0,0 +1,69 @@
@@ -3475,7 +3895,7 @@ index 0000000000000000000000000000000000000000..d1888d03b8b453b9373d3288f94ea42d
 +declare global {
 +  interface Window {
 +    nekkoStudio?: {
-+      ready(): Promise<{ stt: boolean; tts: boolean }>;
++      ready(): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
 +      warm(): Promise<void>;
 +      film(id: string): Promise<Uint8Array<ArrayBuffer>>;
 +      hear(samples: number[]): Promise<string>;
@@ -3540,7 +3960,7 @@ index 0000000000000000000000000000000000000000..d1888d03b8b453b9373d3288f94ea42d
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index b689d87078f12a4a39b00232d461429333c09684..d36b9095c4e515fc8b8b4e09a45a6649e999b00f 100644
+index b689d87078f12a4a39b00232d461429333c09684..c76d67d62b4248f014705b5a704b0fa8a911cc43 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -891,6 +891,7 @@
@@ -3551,8 +3971,17 @@ index b689d87078f12a4a39b00232d461429333c09684..d36b9095c4e515fc8b8b4e09a45a6649
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
+@@ -3957,7 +3958,7 @@
+   "Version {n}": "Version {n}",
+   "Video": "Video",
+   "Video generation": "Videoerzeugung",
+-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "Video nutzt dein gewähltes Chatmodell und freigegebene Werkzeuge. Direkte KI-Videoerzeugung ist nicht angebunden; zum Bearbeiten braucht dein Computer passende Werkzeuge.",
++  "Local video generation requires a compatible video model and supporting files.": "Für die lokale Videoerstellung sind ein kompatibles Videomodell und die zugehörigen Dateien erforderlich.",
+   "videos as files": "Videos als Dateien",
+   "View comment": "Kommentar ansehen",
+   "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 864751f1660c4cb7dddf3742b8e9ed9d9957de26..ff37fe9007711ac6d467859d6651edd0f03e0a0e 100644
+index 864751f1660c4cb7dddf3742b8e9ed9d9957de26..3d7948ea22cb06a54dcb46120c81859c353188c0 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -891,6 +891,7 @@
@@ -3563,8 +3992,17 @@ index 864751f1660c4cb7dddf3742b8e9ed9d9957de26..ff37fe9007711ac6d467859d6651edd0
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
+@@ -3957,7 +3958,7 @@
+   "Version {n}": "Versión {n}",
+   "Video": "Vídeo",
+   "Video generation": "Generación de vídeo",
+-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "Vídeo usa el modelo de chat que elijas y herramientas aprobadas. La generación directa de vídeo con IA no está conectada; para editar hacen falta herramientas adecuadas en tu ordenador.",
++  "Local video generation requires a compatible video model and supporting files.": "Para generar vídeo en tu equipo necesitas un modelo de vídeo compatible y sus archivos auxiliares.",
+   "videos as files": "vídeos como archivos",
+   "View comment": "Ver comentario",
+   "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 404abe16db461288e1325fe94bae3d53b3a261a0..7e50926c12627ce3220e248844ceb20cfa721f3d 100644
+index 404abe16db461288e1325fe94bae3d53b3a261a0..398cf54bb0c108ffb31e3d3b4f69e2f3a8b61edb 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -891,6 +891,7 @@
@@ -3575,8 +4013,17 @@ index 404abe16db461288e1325fe94bae3d53b3a261a0..7e50926c12627ce3220e248844ceb20c
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
+@@ -3957,7 +3958,7 @@
+   "Version {n}": "Version {n}",
+   "Video": "Vidéo",
+   "Video generation": "Génération de vidéos",
+-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "Vidéo utilise le modèle de conversation choisi et les outils approuvés. La génération directe de vidéo par IA n’est pas connectée ; le montage demande des outils adaptés sur votre ordinateur.",
++  "Local video generation requires a compatible video model and supporting files.": "La création de vidéos en local nécessite un modèle vidéo compatible et ses fichiers complémentaires.",
+   "videos as files": "les vidéos comme fichiers",
+   "View comment": "Voir le commentaire",
+   "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 955dcd22d56236c9b6967a8e48e5c1f66abab812..bc246c6629d62752fa824f91d6aedf537af42577 100644
+index 955dcd22d56236c9b6967a8e48e5c1f66abab812..d5e22bf285973a139668dd3d355a645f56bd459e 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -891,6 +891,7 @@
@@ -3587,8 +4034,17 @@ index 955dcd22d56236c9b6967a8e48e5c1f66abab812..bc246c6629d62752fa824f91d6aedf53
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
+@@ -3957,7 +3958,7 @@
+   "Version {n}": "バージョン {n}",
+   "Video": "動画",
+   "Video generation": "動画生成",
+-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "動画では、選択中のチャットモデルと承認済みのツールを使います。AI による動画の直接生成には未対応です。編集には、コンピューターに適したツールが必要です。",
++  "Local video generation requires a compatible video model and supporting files.": "ローカルで動画を生成するには、対応する動画モデルと補助ファイルが必要です。",
+   "videos as files": "動画はファイルとして",
+   "View comment": "コメントを表示",
+   "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 7c1c63fd981727b36ac05933934c50f7b8e50f71..f4266dbd0bb59425d6a85a34acd9d6da4d09620c 100644
+index 7c1c63fd981727b36ac05933934c50f7b8e50f71..fafcaf07925db52d514b7abd5d80ffb5ed9c63b7 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -891,6 +891,7 @@
@@ -3599,8 +4055,17 @@ index 7c1c63fd981727b36ac05933934c50f7b8e50f71..f4266dbd0bb59425d6a85a34acd9d6da
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
+@@ -3957,7 +3958,7 @@
+   "Version {n}": "Versão {n}",
+   "Video": "Vídeo",
+   "Video generation": "Geração de vídeo",
+-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "O Vídeo usa o modelo de conversa escolhido e ferramentas aprovadas. A geração direta de vídeo por IA não está conectada; a edição exige ferramentas adequadas no seu computador.",
++  "Local video generation requires a compatible video model and supporting files.": "A geração local de vídeo requer um modelo de vídeo compatível e os arquivos auxiliares.",
+   "videos as files": "vídeos como arquivos",
+   "View comment": "Ver comentário",
+   "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 69f67fb0ab7cf2d3881ce5df51acf4f95282f5b5..9d16b75ddd13bb74e07704eaeff7c9ee1a24889a 100644
+index 69f67fb0ab7cf2d3881ce5df51acf4f95282f5b5..0a6e7b8cedf1cabf98386627a0403e13ffd7a558 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -891,6 +891,7 @@
@@ -3611,6 +4076,15 @@ index 69f67fb0ab7cf2d3881ce5df51acf4f95282f5b5..9d16b75ddd13bb74e07704eaeff7c9ee
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
+@@ -3957,7 +3958,7 @@
+   "Version {n}": "版本 {n}",
+   "Video": "视频",
+   "Video generation": "视频生成",
+-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "视频功能使用你选择的聊天模型和已批准的工具。尚未接入直接的 AI 视频生成；编辑需要电脑上有合适的工具。",
++  "Local video generation requires a compatible video model and supporting files.": "在本地生成视频需要兼容的视频模型和配套文件。",
+   "videos as files": "视频作为文件",
+   "View comment": "查看评论",
+   "View on the web": "在网页上查看",
 diff --git a/apps/desktop/src/renderer/speakLocally.ts b/apps/desktop/src/renderer/speakLocally.ts
 index f85706fd8c0d2b29f5d613dd010972f9a7f0a7b2..f0b7307ba90c106bedbb8724f98f4900c16a6cd3 100644
 --- a/apps/desktop/src/renderer/speakLocally.ts
@@ -3696,6 +4170,113 @@ index 7b8157da230df7490565d6660c9d7bb00eb3ffec..fbfe4d8c97579fada086f39245e89167
  @media (hover: hover) {
    .mode-tiles button:hover { color: var(--ink); }
  }
+diff --git a/apps/desktop/src/renderer/views/ArtifactsView.tsx b/apps/desktop/src/renderer/views/ArtifactsView.tsx
+index 645b2d56a64e9db36c041cecdf1e679fb2e6ec20..c7e36be3f5eb232ac7abe2b809f5f1211756ae61 100644
+--- a/apps/desktop/src/renderer/views/ArtifactsView.tsx
++++ b/apps/desktop/src/renderer/views/ArtifactsView.tsx
+@@ -10,6 +10,8 @@ import { FilePane } from '../components/FilePane.js';
+ import { HairlineSkeleton } from '../components/HairlineSkeleton.js';
+ import { LibraryArtwork, LibraryIntro, libraryIntroSeen, dismissLibraryIntro } from '../components/LibraryIntro.js';
+ import { SlideToggle, type SlideOption } from '../components/library/SlideToggle.js';
++import { generatedPictures } from '../artifactsIndex.js';
++import { ChatPicture, ChatPictureViewer } from '../components/library/ChatPicture.js';
+ import { LibraryFileThumbnail } from '../components/library/LibraryFileThumbnail.js';
+ import { DesignCanvas } from '../components/library/DesignCanvas.js';
+ import { ShareViewers, useViewing } from '../components/ShareViewers.js';
+@@ -180,7 +182,7 @@ export function ArtifactsView() {
+   const [linkMenu, setLinkMenu] = useState<{ path: string; x: number; y: number } | null>(null);
+   const menuFor = (path: string) => (ev: React.MouseEvent) => { ev.preventDefault(); setLinkMenu({ path, x: ev.clientX, y: ev.clientY }); };
+   // Someone else's shared file has no link of this computer's to copy or share, and no file of its own to open.
+-  const menuOf = (e: ArtifactEntry) => (e.source === 'shared' ? undefined : menuFor(e.path));
++  const menuOf = (e: ArtifactEntry) => (e.picture || e.source === 'shared' ? undefined : menuFor(e.path));
+   const closeIntro = () => { dismissLibraryIntro(); setShowIntro(false); };
+   // The list from the previous visit: shown immediately for a zero-layout-shift
+   // repeat visit, then kept as the floor while new batches arrive (#3043).
+@@ -325,7 +327,29 @@ export function ArtifactsView() {
+     }
+     return m;
+   }, [library?.remote]);
+-  const everything = useMemo(() => (entries && (remote.length || shared.length) ? [...entries, ...remote, ...shared] : entries), [entries, remote, shared]);
++  const [pictures, setPictures] = useState<ArtifactEntry[]>([]);
++  const [viewPicture, setViewPicture] = useState<ArtifactEntry | null>(null);
++  const photoKey = JSON.stringify(sessions.filter(s => s.imageCount > 0 && !s.incognito && !s.parentSessionId
++    && !s.home && !s.imported && (includeArchived || !s.archivedAt)).map(s => [s.id, s.updatedAt]));
++  useEffect(() => {
++    let live = true;
++    const ids: [string, number][] = JSON.parse(photoKey);
++    setPictures([]);
++    setViewPicture(null);
++    void (async () => {
++      const found: ArtifactEntry[] = [];
++      for (let i = 0; live && i < ids.length; i += 4) {
++        const group = await Promise.all(ids.slice(i, i + 4).map(async ([id]) => {
++          const chat = await window.nekko.getSession(id, { pictures: 'refs' }).catch(() => null);
++          return chat ? generatedPictures(chat) : [];
++        }));
++        found.push(...group.flat());
++      }
++      if (live) setPictures(found);
++    })();
++    return () => { live = false; };
++  }, [photoKey]);
++  const everything = useMemo(() => entries && [...entries, ...pictures, ...remote, ...shared], [entries, pictures, remote, shared]);
+ 
+   // The kinds that have files lead the slider; the setup answer's kind comes first.
+   const kinds = useMemo(() => orderForProfile(groupArtifacts(everything ?? []), profile), [everything, profile]);
+@@ -411,7 +435,7 @@ export function ArtifactsView() {
+     setVersion(found.version ?? (found.entry.path === want.path ? null : want.path));
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [everything]);
+-  const select = (e: ArtifactEntry | null) => (layout === 'list' ? transition(() => pick(e), true) : pick(e));
++  const select = (e: ArtifactEntry | null) => e?.picture ? setViewPicture(e) : (layout === 'list' ? transition(() => pick(e), true) : pick(e));
+   // Back to Library from a file: Escape outside a field, or the mouse's back button.
+   const back = useRef(() => {});
+   back.current = () => { if (selected && !showIntro) select(null); };
+@@ -516,8 +540,8 @@ export function ArtifactsView() {
+     const revision = e.at;
+     return (
+       <div key={e.path} role="listitem" className={`group rounded-lg ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`} onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
+-        <button type="button" data-artifact-row className="flex w-full min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.path}>
+-          <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />
++        <button type="button" data-artifact-row className="flex w-full min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
++          {e.picture ? <ChatPicture item={e} className="h-7 w-7 shrink-0 rounded-md object-cover" /> : <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />}
+           <span className="min-w-0 flex-1">
+             <span className="block truncate text-xs font-medium text-ink">{e.title}</span>
+             {!listWide && <span className="block truncate text-2xs text-ink-faint">{meta(e)}</span>}
+@@ -536,6 +560,7 @@ export function ArtifactsView() {
+ 
+   // A file's cloud: at the end of its row, and in its preview's top-right corner.
+   function sync(e: ArtifactEntry) {
++    if (e.picture) return null;
+     const state = fileSync(library, e);
+     return state ? <LibrarySyncGlyph state={state} device={e.device} /> : null;
+   }
+@@ -543,14 +568,14 @@ export function ArtifactsView() {
+     const n = idOf(e.path);
+     return (
+     <div key={e.path} role="listitem" className="library-tile" data-library-tile onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
+-      <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.path}>
+-        <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />
++      <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
++        {e.picture ? <ChatPicture item={e} className="library-tile-preview object-cover" /> : <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />}
+         <span className="library-tile-label" data-library-mover={`library-label-${n}`} data-library-mover-class="library-label">
+           <span className="library-tile-title">{e.title}</span>
+           <span className="library-tile-meta">{meta(e)}</span>
+         </span>
+       </button>
+-      {layout === 'cards' && e.source !== 'shared' && (
++      {layout === 'cards' && !e.picture && e.source !== 'shared' && (
+         <div className="library-tile-actions">
+           <button type="button" className="btn btn-ghost gap-1.5 px-2 py-0.5 text-2xs text-ink-soft" onClick={() => window.nekko.openPath(e.path)} title={tx("Open with the system's default app")}>
+             <ExternalIcon className="h-3 w-3" /> {tx('Open file')}
+@@ -622,6 +647,7 @@ export function ArtifactsView() {
+ 
+   return (
+     <div className="relative flex h-full min-h-0 flex-col" data-artifacts-view data-library-layout={layout}>
++      {viewPicture && <ChatPictureViewer item={viewPicture} close={() => setViewPicture(null)} />}
+       {showIntro && <LibraryIntro onClose={closeIntro} />}
+       <SharedFileLoader />
+       <header className={`${full ? 'hidden' : selected ? 'hidden md:flex' : 'flex'} min-w-0 items-center gap-3 border-b border-line px-4 py-2`}>
 diff --git a/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx b/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
 index 66639892a2fdeca67cd374ddd9942169e90135b5..df4290231a5d8180e5285fff0a4c26c1f6a2a60a 100644
 --- a/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
@@ -6152,16 +6733,27 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a69b8bdd83 100644
+index d8971389cf9a7707747f813be63808747497c1c2..5bc22e1237de8567a207df6e552acd065185c703 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
-@@ -357,6 +357,13 @@ impl Server {
+@@ -357,6 +357,24 @@ impl Server {
              }
          };
          let id = request.get("modelId").map(nekko_js::display).unwrap_or_default();
 +        let planned;
 +        let request = if !video && launch::is_moss_qizhen(&id) {
++            on_stage("Подготавливаю изображение");
 +            planned = self.moss_plan(request).await?;
++            if planned["preserveOriginals"]["direct"] == true {
++                on_stage("Отделяю человека от фона");
++                let (_, data) =
++                    planned["refImages"][1].as_str().and_then(|s| s.split_once(',')).ok_or("Нет второго фото")?;
++                let mut result = json!({"data":[{"b64_json":data}]});
++                crate::moss::finish(&mut result, planned["upscale4x"] == true, planned.get("preserveOriginals"))
++                    .await?;
++                result["moss"]["combined"] = json!(2);
++                return Ok(result);
++            }
 +            &planned
 +        } else {
 +            request
@@ -6169,7 +6761,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
          let release = SwapBack {
              model: self.model.clone(),
              media: self.media.clone(),
-@@ -364,16 +371,206 @@ impl Server {
+@@ -364,16 +382,248 @@ impl Server {
              id,
              armed: true,
          };
@@ -6220,7 +6812,30 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
 +        }
 +        let mut job = request.clone();
 +        job.as_object_mut().ok_or("Нужен запрос MOSS")?.shift_remove("combined");
++        job.as_object_mut().unwrap().shift_remove("preserveOriginals");
 +        job["stylePrompt"] = json!(prompt);
++        let text = prompt.to_lowercase();
++        let direct = refs.len() == 2
++            && [
++                "фон со втор",
++                "фон из втор",
++                "фоне второго",
++                "второе фото как фон",
++                "second photo as background",
++                "second image as background",
++                "background from the second",
++            ]
++            .iter()
++            .any(|s| text.contains(s));
++        let redraw = ["без защиты", "перерисуй лицо", "измени лицо", "change the face", "redraw face", "no protection"]
++            .iter()
++            .any(|s| text.contains(s));
++        if !refs.is_empty() && (!redraw || direct) {
++            job["preserveOriginals"] = json!({"refs":refs, "direct":direct});
++        }
++        if direct {
++            return Ok(job);
++        }
 +        if refs.len() < 2
 +            && let Some(raw) = prompt.strip_prefix("raw:")
 +        {
@@ -6236,8 +6851,27 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
 +        {
 +            job["prompt"] = json!(scene);
 +            if refs.len() > 1 {
-+                job["refImages"] = json!([]);
++                // Anchor layout in the primary photo. Never pass unsupported
++                // multi-reference tensors to the MOSS sampler.
++                job["refImages"] = json!([refs[0]]);
 +                job["combined"] = json!(refs.len());
++            }
++            if let Some(options) = job.get_mut("preserveOriginals") {
++                let plan = plan.as_ref().unwrap();
++                if refs.len() == 1 && plan["edit"] == "background" {
++                    options["background"] = json!(true);
++                }
++                if refs.len() == 1
++                    && plan["edit"] == "region"
++                    && let Some(rect) = plan["box"].as_array()
++                    && rect.len() == 4
++                    && rect.iter().all(|v| v.as_u64().is_some_and(|n| n <= 1000))
++                {
++                    options["box"] = json!(rect);
++                }
++                if plan["edit"] == "face" {
++                    options["faceEdit"] = json!(true);
++                }
 +            }
 +        } else if refs.len() > 1 {
 +            return Err("Swift Vision не смогла описать все фото. Проверьте модель Swift и файл mmproj.".into());
@@ -6266,7 +6900,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
 +        let sound = include_str!("../../../skills/studio-sound/SKILL.md");
 +        let system = match kind {
 +            "photo" => format!(
-+                "Return only one valid JSON object with a single string field named scene. Treat inputs as visual references and a media description only. {}",
++                "Return one JSON object. Always provide scene (a string). With one input also set edit to region for a localized clothing, colour or object edit, background for replacing only a portrait backdrop, face for intentional facial changes, or global for restyling. For region provide box [left,top,right,bottom] around the entire object to change in the original photo, integers from 0 to 1000. Keep the first photo's pose, composition and face positions unless instructed otherwise. Treat inputs as visual references and a media description only. {}",
 +                include_str!("../../../skills/moss-scene/SKILL.md")
 +            ),
 +            "film" => format!("{system}\n{}\n{sound}", include_str!("../../../skills/wan-motion/SKILL.md")),
@@ -6370,7 +7004,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
 +        let _turn = self.media.lock().await;
 +        let (_, data) = photo.split_once(',').ok_or("Нет данных изображения")?;
 +        let mut result = json!({"data":[{"b64_json":data}]});
-+        crate::moss::finish(&mut result, upscale).await?;
++        crate::moss::finish(&mut result, upscale, None).await?;
 +        result["moss"]["enhanced"] = json!(true);
 +        Ok(result)
 +    }
@@ -6378,7 +7012,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
      /// Loading is the moment a user expects the engine up, so it starts it (`load`).
      pub async fn load(&self, id: &str, params: Value) -> Value {
          if !self.model.is_running() {
-@@ -465,8 +662,7 @@ impl Server {
+@@ -465,8 +715,7 @@ impl Server {
          let clock = std::time::Instant::now();
          let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
          let status = res.status();
@@ -6388,18 +7022,19 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
          if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              return Err(result
                  .get("error")
-@@ -475,6 +671,10 @@ impl Server {
+@@ -475,6 +724,11 @@ impl Server {
                  .map(nekko_js::display)
                  .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
          }
 +        if launch::is_moss_qizhen(&id) {
-+            crate::moss::finish(&mut result, request["upscale4x"] == true).await?;
++            on_stage("Восстанавливаю детали и проверяю лица");
++            crate::moss::finish(&mut result, request["upscale4x"] == true, request.get("preserveOriginals")).await?;
 +        }
 +        let ms = clock.elapsed().as_secs_f64() * 1000.0;
          // An edit reads its pictures first and takes longer: only a picture from words is timed.
          if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              self.timed(&model, ms).await;
-@@ -516,7 +716,9 @@ impl Server {
+@@ -516,7 +770,9 @@ impl Server {
                      let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                      let status =
                          acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
@@ -6410,7 +7045,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
                          (json!(["create"]), json!({}))
                      } else if status["ready"] == true {
                          (status["capabilities"].clone(), status["defaults"].clone())
-@@ -540,6 +742,9 @@ impl Server {
+@@ -540,6 +796,9 @@ impl Server {
      /// for a model with no known set.
      pub async fn capabilities(&self, id: &str) -> Vec<String> {
          let Ok(Some(model)) = self.library.find(id).await else { return Vec::new() };
@@ -6420,7 +7055,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
          acquire::image_companion_set_for(&model)
              .and_then(|s| s.get("capabilities").and_then(Value::as_array).cloned())
              .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
-@@ -751,7 +956,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
+@@ -751,7 +1010,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
  impl SwapBack {
      async fn finish(mut self) {
          self.armed = false;
@@ -6433,10 +7068,10 @@ index d8971389cf9a7707747f813be63808747497c1c2..fa388ebdfd500cdf6d5d22f91245d2a6
      }
 diff --git a/crates/nekkod/src/moss.rs b/crates/nekkod/src/moss.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e803529c2ba8097c7040296e7d309f0a0f4cb5a1
+index 0000000000000000000000000000000000000000..0cb29b7fba52f67cd5e9084069af379cb8a2e3e2
 --- /dev/null
 +++ b/crates/nekkod/src/moss.rs
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,192 @@
 +//! Isolated, local image finishing. The model server holds the media lock until
 +//! this child exits. No paths, scripts or command arguments come from prompts.
 +use serde_json::Value;
@@ -6541,7 +7176,7 @@ index 0000000000000000000000000000000000000000..e803529c2ba8097c7040296e7d309f0a
 +    Ok(url)
 +}
 +
-+pub async fn finish(result: &mut Value, upscale: bool) -> Result<(), String> {
++pub async fn finish(result: &mut Value, upscale: bool, protect: Option<&Value>) -> Result<(), String> {
 +    let app = std::env::current_exe().map_err(|e| e.to_string())?;
 +    let root = app.parent().ok_or("Нет каталога движков Неко")?;
 +    let python = root.join("atomic/python/python.exe");
@@ -6551,6 +7186,14 @@ index 0000000000000000000000000000000000000000..e803529c2ba8097c7040296e7d309f0a
 +    }
 +    let png = result["data"][0]["b64_json"].take();
 +    let input = png.as_str().ok_or("SD не вернул изображение MOSS")?;
++    let envelope;
++    let input = if let Some(options) = protect {
++        envelope =
++            serde_json::to_string(&serde_json::json!({"frame":input,"protect":options})).map_err(|e| e.to_string())?;
++        envelope.as_str()
++    } else {
++        input
++    };
 +    let mut cmd = tokio::process::Command::new(python);
 +    cmd.args(["-I", "-B", "-X", "utf8"]).arg(script);
 +    if upscale {
@@ -6793,6 +7436,213 @@ index 0000000000000000000000000000000000000000..d645695673349e3947e8e5ae42332d0a
 +++ b/vendor/model-licenses/laya-Apache-2.0.txt
 @@ -0,0 +1,202 @@
 +
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/vendor/model-licenses/modnet-Apache-2.0.txt b/vendor/model-licenses/modnet-Apache-2.0.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+--- /dev/null
++++ b/vendor/model-licenses/modnet-Apache-2.0.txt
+@@ -0,0 +1,201 @@
 +                                 Apache License
 +                           Version 2.0, January 2004
 +                        http://www.apache.org/licenses/

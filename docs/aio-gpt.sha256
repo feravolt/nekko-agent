@@ -43,3 +43,4 @@ edaea90b63938dd646c0a48a060d8c0c7acb89457a74fa112d016d9d502fa5c1  vae/lightvae-p
 ee8e03e793b56f3559299dc430bd9af549782fd140d8fafa0eba97ff676f8be9  vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/weights.bin
 e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156  vae/wan22-vae-FP16-original-2026-11-17.safetensors
 b239203c8f0f19e705950cb6af3c202d80aa4d30b5e42e1c6a1277fdbab024b3  video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
+07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9  detailers/matting/modnet.onnx

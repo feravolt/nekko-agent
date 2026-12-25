@@ -1,9 +1,21 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 984f93a80e0576b0b551c88a8cbfd1ac02fd6149 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:14:39 +0600
-Subject: [PATCH] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
+Subject: [PATCH 5/7] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
  packed restore
 
+---
+ engine/src/poly/engine.cpp            |  8 +--
+ engine/src/poly/engine.hpp            |  4 +-
+ engine/src/poly/hip_iq4_nl_kv.hpp     |  3 +
+ engine/src/poly/hip_iq4_nl_kv_test.cu | 24 ++++++++
+ engine/src/poly/hip_turbo_kv.cuh      | 84 +++++++++++++++++++++++++++
+ engine/src/poly/kernels.cu            |  1 +
+ engine/src/poly/main.cpp              |  4 +-
+ engine/src/poly/qwen4.cpp             | 18 +++---
+ engine/src/poly/qwen4.hpp             |  2 +-
+ 9 files changed, 132 insertions(+), 16 deletions(-)
+ create mode 100644 engine/src/poly/hip_turbo_kv.cuh
 
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
 index 3c74042fb..802c0c828 100644
@@ -213,10 +225,10 @@ index f5d584400..d67f80729 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index edcd62e15..0550cb14f 100644
+index fd647da38..0a4fce309 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
-@@ -7071,6 +7071,7 @@ void usage() {
+@@ -7097,6 +7097,7 @@ void usage() {
                   "                         (default 0 = off)\n"
                   "  --no-draft             do not run the block that guesses ahead\n"
  #if defined(STRATA_USE_HIP)
@@ -224,7 +236,7 @@ index edcd62e15..0550cb14f 100644
                   "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, MTP, DFlash2 or --no-draft\n"
  #endif
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
-@@ -8339,6 +8340,7 @@ int main(int argc, char** argv) {
+@@ -8423,6 +8424,7 @@ int main(int argc, char** argv) {
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
              else if (fmt == "iq4_nl") o.kv_format = KvFmt::kIq4Nl;
@@ -232,7 +244,7 @@ index edcd62e15..0550cb14f 100644
              else if (fmt == "int8") o.kv_format = KvFmt::kInt8;
              else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
-@@ -8346,7 +8348,7 @@ int main(int argc, char** argv) {
+@@ -8430,7 +8432,7 @@ int main(int argc, char** argv) {
              else {
                  std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, "
  #ifdef STRATA_USE_HIP

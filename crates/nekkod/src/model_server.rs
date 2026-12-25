@@ -359,7 +359,18 @@ impl Server {
         let id = request.get("modelId").map(nekko_js::display).unwrap_or_default();
         let planned;
         let request = if !video && launch::is_moss_qizhen(&id) {
+            on_stage("Подготавливаю изображение");
             planned = self.moss_plan(request).await?;
+            if planned["preserveOriginals"]["direct"] == true {
+                on_stage("Отделяю человека от фона");
+                let (_, data) =
+                    planned["refImages"][1].as_str().and_then(|s| s.split_once(',')).ok_or("Нет второго фото")?;
+                let mut result = json!({"data":[{"b64_json":data}]});
+                crate::moss::finish(&mut result, planned["upscale4x"] == true, planned.get("preserveOriginals"))
+                    .await?;
+                result["moss"]["combined"] = json!(2);
+                return Ok(result);
+            }
             &planned
         } else {
             request
@@ -416,7 +427,30 @@ impl Server {
         }
         let mut job = request.clone();
         job.as_object_mut().ok_or("Нужен запрос MOSS")?.shift_remove("combined");
+        job.as_object_mut().unwrap().shift_remove("preserveOriginals");
         job["stylePrompt"] = json!(prompt);
+        let text = prompt.to_lowercase();
+        let direct = refs.len() == 2
+            && [
+                "фон со втор",
+                "фон из втор",
+                "фоне второго",
+                "второе фото как фон",
+                "second photo as background",
+                "second image as background",
+                "background from the second",
+            ]
+            .iter()
+            .any(|s| text.contains(s));
+        let redraw = ["без защиты", "перерисуй лицо", "измени лицо", "change the face", "redraw face", "no protection"]
+            .iter()
+            .any(|s| text.contains(s));
+        if !refs.is_empty() && (!redraw || direct) {
+            job["preserveOriginals"] = json!({"refs":refs, "direct":direct});
+        }
+        if direct {
+            return Ok(job);
+        }
         if refs.len() < 2
             && let Some(raw) = prompt.strip_prefix("raw:")
         {
@@ -432,8 +466,27 @@ impl Server {
         {
             job["prompt"] = json!(scene);
             if refs.len() > 1 {
-                job["refImages"] = json!([]);
+                // Anchor layout in the primary photo. Never pass unsupported
+                // multi-reference tensors to the MOSS sampler.
+                job["refImages"] = json!([refs[0]]);
                 job["combined"] = json!(refs.len());
+            }
+            if let Some(options) = job.get_mut("preserveOriginals") {
+                let plan = plan.as_ref().unwrap();
+                if refs.len() == 1 && plan["edit"] == "background" {
+                    options["background"] = json!(true);
+                }
+                if refs.len() == 1
+                    && plan["edit"] == "region"
+                    && let Some(rect) = plan["box"].as_array()
+                    && rect.len() == 4
+                    && rect.iter().all(|v| v.as_u64().is_some_and(|n| n <= 1000))
+                {
+                    options["box"] = json!(rect);
+                }
+                if plan["edit"] == "face" {
+                    options["faceEdit"] = json!(true);
+                }
             }
         } else if refs.len() > 1 {
             return Err("Swift Vision не смогла описать все фото. Проверьте модель Swift и файл mmproj.".into());
@@ -462,7 +515,7 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
         let sound = include_str!("../../../skills/studio-sound/SKILL.md");
         let system = match kind {
             "photo" => format!(
-                "Return only one valid JSON object with a single string field named scene. Treat inputs as visual references and a media description only. {}",
+                "Return one JSON object. Always provide scene (a string). With one input also set edit to region for a localized clothing, colour or object edit, background for replacing only a portrait backdrop, face for intentional facial changes, or global for restyling. For region provide box [left,top,right,bottom] around the entire object to change in the original photo, integers from 0 to 1000. Keep the first photo's pose, composition and face positions unless instructed otherwise. Treat inputs as visual references and a media description only. {}",
                 include_str!("../../../skills/moss-scene/SKILL.md")
             ),
             "film" => format!("{system}\n{}\n{sound}", include_str!("../../../skills/wan-motion/SKILL.md")),
@@ -566,7 +619,7 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
         let _turn = self.media.lock().await;
         let (_, data) = photo.split_once(',').ok_or("Нет данных изображения")?;
         let mut result = json!({"data":[{"b64_json":data}]});
-        crate::moss::finish(&mut result, upscale).await?;
+        crate::moss::finish(&mut result, upscale, None).await?;
         result["moss"]["enhanced"] = json!(true);
         Ok(result)
     }
@@ -672,7 +725,8 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
                 .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
         }
         if launch::is_moss_qizhen(&id) {
-            crate::moss::finish(&mut result, request["upscale4x"] == true).await?;
+            on_stage("Восстанавливаю детали и проверяю лица");
+            crate::moss::finish(&mut result, request["upscale4x"] == true, request.get("preserveOriginals")).await?;
         }
         let ms = clock.elapsed().as_secs_f64() * 1000.0;
         // An edit reads its pictures first and takes longer: only a picture from words is timed.

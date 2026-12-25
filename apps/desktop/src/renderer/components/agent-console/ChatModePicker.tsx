@@ -1,4 +1,5 @@
 import React from 'react';
+import { tx } from '../../texts.js';
 import { defaultStartPatch, type ChatType, type Session } from '@nekko-agent/shared';
 import { useStore } from '../../store.js';
 import { ChatIcon, CheckIcon, PhotoIcon, VideoIcon, WaveformIcon } from '../../icons.js';
@@ -59,7 +60,7 @@ export function ChatModePicker({ session, onChange, disabled }: { session: Sessi
       disabled={disabled}
       className="ctl-menu lifted-chip"
       triggerProps={{ 'data-chat-mode-trigger': current.type }}
-      trigger={<><current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{current.label}</span><span className="ctl-caret shrink-0">▾</span></>}
+      trigger={<><current.Icon className="h-3.5 w-3.5 shrink-0 text-accent" /><span className="whitespace-nowrap">{tx(current.label)}</span><span className="ctl-caret shrink-0">▾</span></>}
     >
       {(close) => <>
         {chatModesFor(voice, current.type).map((m) => {
@@ -69,8 +70,8 @@ export function ChatModePicker({ session, onChange, disabled }: { session: Sessi
               onClick={() => { close(); choose(m.type); }}>
               <m.Icon className={`h-4 w-4 shrink-0 ${on ? 'text-accent' : 'text-ink-soft'}`} />
               <span className="flex min-w-0 flex-col items-start">
-                <span className={`text-xs font-medium ${on ? 'text-accent' : ''}`}>{m.label}</span>
-                <span className="text-2xs text-ink-faint">{m.detail}</span>
+                <span className={`text-xs font-medium ${on ? 'text-accent' : ''}`}>{tx(m.label)}</span>
+                <span className="text-2xs text-ink-faint">{tx(m.detail)}</span>
               </span>
               {on && <CheckIcon className="ml-auto h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
             </button>

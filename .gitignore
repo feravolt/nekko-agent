@@ -75,3 +75,4 @@ apps/website/brand/nekko-agent-banner-1280x640.png
 # Pinned upstream working copies materialized by the Windows build.
 /vendor/atomic-engine/
 /vendor/stable-diffusion.cpp/
+/apps/desktop/release-private/

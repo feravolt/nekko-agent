@@ -10,6 +10,7 @@ Thank you to everyone who built and maintains these.
 
 | Name | Used for | Version | License | License file | Source |
 | --- | --- | --- | --- | --- | --- |
+| MODNet | Optional local portrait matting for edits | fa2fa54 | Apache-2.0 | vendor/model-licenses/modnet-Apache-2.0.txt | [Authors](https://github.com/ZHKKKe/MODNet) · [Xenova ONNX](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12) |
 | Multilingual E5 small | Optional local CPU embeddings for Windows RSI, downloaded separately | 614241f / 761b726 | MIT | vendor/model-licenses/e5-MIT.txt | [Microsoft E5 tokenizer](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx) · [Xenova ONNX UINT8](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx) |
 | Laya multilingual | Optional local decisions on Windows, downloaded separately | e4e9ddf | Apache-2.0 | vendor/model-licenses/laya-Apache-2.0.txt | [Convai Innovations](https://huggingface.co/convaiinnovations/laya-multilingual/tree/e4e9ddf) |
 | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |

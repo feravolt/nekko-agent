@@ -19,3 +19,8 @@ export function localMedia(raw: string, attached: boolean) {
   const localAction = kind === 'film' && (attached || animate || (frame && /(?:из|по|from|using|based on)\s+/iu.test(prompt))) ? 'animate' as const : kind;
   return { localAction, params: { modelId: models[kind], width: 832, height: 512, steps: 4, cfgScale: 1, seed: -1 } };
 }
+
+export function wanTurn(attached: boolean) {
+  return { localAction: attached ? 'animate' as const : 'film' as const,
+    params: { modelId: models.film, width: 832, height: 512, steps: 4, cfgScale: 1, seed: -1 } };
+}

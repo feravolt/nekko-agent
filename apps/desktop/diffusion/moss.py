@@ -177,16 +177,19 @@ def restore_faces(image, stats, detected=None):
 def tiled(image, model, scale, core=192, pad=32):
     """Fixed input shape for DirectML. Discard the contextual border of each tile."""
     w, h = image.size
-    margins = [(pad, pad + (-n) % core) for n in (h, w)]
+    # Two adjacent ClearReality tiles share their border. Keep square inputs
+    # elsewhere (Gater is context-sensitive), and a fixed shape per session.
+    step_x = 2 * core if scale == 4 and core == 368 and w % (2 * core) == 0 and getattr(model, 'device', False) is True else core
+    margins = [(pad, pad + (-n) % step) for n, step in ((h, core), (w, step_x))]
     source = np.pad(np.asarray(image), [*margins, (0, 0)], mode='reflect')
     dest = Image.new('RGB', (w * scale, h * scale))
     side = core + pad * 2
     border = pad * scale
     for y in range(0, h, core):
-        for x in range(0, w, core):
-            tile = source[y:y+side, x:x+side].astype(np.float32) / 255
+        for x in range(0, w, step_x):
+            tile = source[y:y+side, x:x+step_x+pad*2].astype(np.float32) / 255
             out = model(tile)[0]
-            if out.shape != (1, 3, side * scale, side * scale):
+            if out.shape != (1, 3, side * scale, (step_x + pad * 2) * scale):
                 raise ValueError('Неверный размер фрагмента после обработки')
             rgb = out[0, :, border:-border, border:-border].transpose(1, 2, 0)
             dest.paste(as_image(rgb * 255), (x * scale, y * scale))
@@ -205,16 +208,145 @@ def tile_shape(size, scale):
     return 192, 32
 
 
-def finish(image, upscale):
+MATTE = ROOT / 'detailers/matting/modnet.onnx'
+
+
+def portrait_alpha(image, stats):
+    if not MATTE.is_file():
+        raise FileNotFoundError('Для отделения портрета установите detailers/matting/modnet.onnx.')
+    ratio = min(512 / min(image.size), 1280 / max(image.size))
+    size = tuple(max(32, round(n * ratio / 32) * 32) for n in image.size)
+    rgb = np.asarray(image.resize(size, Image.Resampling.BILINEAR), dtype=np.float32)
+    pred = Network(MATTE, stats)(rgb / 127.5 - 1)[0].squeeze()
+    if pred.ndim != 2 or np.mean(pred > .85) < .02 or np.mean(pred < .15) < .02:
+        raise ValueError('Не удалось уверенно отделить человека от фона. Выберите другой портрет.')
+    matte = as_image((pred - .02) * (255 / .96))
+    return matte.resize(image.size, Image.Resampling.BILINEAR)
+
+
+def edit_region(size, box, source=None, rendered=None):
+    if not isinstance(box, list) or len(box) != 4 or not all(type(x) is int and 0 <= x <= 1000 for x in box):
+        return None
+    w, h = size
+    x, y, r, b = [round(v * n / 1000) for v, n in zip(box, (w, h, w, h))]
+    if min(r - x, b - y) < 8 or (r - x) * (b - y) > .85 * w * h:
+        return None
+    blur = max(2, round(min(w, h) * .012))
+    area = Image.new('L', size)
+    ImageDraw.Draw(area).rectangle((x-blur, y-blur, r+blur, b+blur), fill=255)
+    if source is not None and rendered is not None:
+        # Vision boxes are approximate. Recover an object's protruding edges only
+        # where the render actually changed colour nearby. Work on a thumbnail.
+        dx, dy = min(round(.12*w), round((r-x)*.3)), min(round(.12*h), round((b-y)*.25))
+        window = (max(0, x-dx), max(0, y-dy), min(w, r+dx), min(h, b+dy))
+        frame = (window[2]-window[0], window[3]-window[1])
+        thumb = tuple(max(1, round(n * min(1, 256/max(frame)))) for n in frame)
+        a, c = [np.asarray(pic.crop(window).resize(thumb, Image.Resampling.BOX), dtype=np.int16)
+                for pic in (source, rendered)]
+        change = np.max(np.abs(a-c), axis=2)
+        # Do not grow a mask for a change across most of the scene.
+        if np.mean(change > 36) < .55:
+            edges = as_image((change-24)*6).filter(ImageFilter.MaxFilter(7))
+            extra = edges.resize(frame, Image.Resampling.BILINEAR)
+            area.paste(255, window, extra)
+    return area.filter(ImageFilter.GaussianBlur(blur))
+
+
+def keep_faces(original, rendered, stats, faces, *, anchored):
+    """Only protect the anchor in its own pose. Never transplant faces between people."""
+    if not faces:
+        return rendered
+    targets = [] if anchored else detect(rendered, stats, speaker=True)
+    used = set()
+    for _, (x, y, w, h), points in faces:
+        fit = np.eye(3)
+        if not anchored:
+            matches = []
+            for i, (_, (_, _, tw, th), landmarks) in enumerate(targets):
+                if i in used or not .7 < tw / w < 1.4 or not .7 < th / h < 1.4:
+                    continue
+                dist = np.linalg.norm(landmarks-points, axis=1).mean()
+                if dist > .34 * w:
+                    continue
+                transform = alignment(landmarks, points)
+                residual = np.linalg.norm(landmarks @ transform[:2,:2].T + transform[:2,2] - points, axis=1)
+                if residual.max() <= .09 * w:
+                    matches.append((i, transform))
+            if len(matches) != 1:
+                continue
+            i, fit = matches[0]
+            used.add(i)
+        mask = Image.new('L', original.size)
+        ImageDraw.Draw(mask).ellipse((x-.15*w, y-.23*h, x+1.15*w, y+(.99 if anchored else 1.1)*h), fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(max(1., .055 * float(w))))
+        if anchored:
+            crop = original
+        else:
+            crop = warp(original, rendered.size, fit)
+            mask = warp(mask, rendered.size, fit)
+        trial = Image.composite(crop, rendered, mask)
+        # Compare in the common frame, before any optional enlargement.
+        marks = (points - fit[:2,2]) @ np.linalg.inv(fit[:2,:2]).T
+        score = similarity(cached_network(SFACE, stats), crop, trial, marks)
+        stats.setdefault('protectedSimilarity', []).append(round(score, 6))
+        if score >= SIMILARITY:
+            rendered = trial
+            stats['protectedFaces'] = stats.get('protectedFaces', 0) + 1
+    return rendered
+
+
+def read_frame(data, upscale):
+    with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=['PNG', 'JPEG', 'WEBP']) as frame:
+        if getattr(frame, 'is_animated', False):
+            raise ValueError('Выберите один неподвижный кадр.')
+        if frame.width * frame.height > (16_777_216 if upscale else 48_000_000) or max(frame.size) > 16384:
+            raise ValueError('Для увеличения 4× нужен кадр до 16 Мп, для восстановления 1× — до 48 Мп.')
+        return ImageOps.exif_transpose(frame).convert('RGB')
+
+
+def protect_frame(source, image, options, stats):
+    if options.get('background') or options.get('direct'):
+        if MATTE.is_file() or options.get('direct'):
+            mask = portrait_alpha(source, stats)
+            stats['matte'] = True
+            return Image.composite(source, image, mask)
+    region = edit_region(image.size, options.get('box'), source, image)
+    if region is not None:
+        image = Image.composite(image, source, region)
+        stats['region'] = options['box']
+    if not options.get('faceEdit'):
+        faces = detect(source, stats, speaker=True)
+        image = keep_faces(source, image, stats, faces, anchored=region is not None)
+    return image
+
+
+def finish(image, upscale, options=None):
     stats = {'providers': {}, 'ms': {}, 'upscale4x': upscale}
     start = perf_counter()
-    image = restore_faces(image, stats)
+    source = None
+    if options:
+        stats['_models'] = {}
+        source = read_frame(options['refs'][0].split(',', 1)[1], upscale)
+        if options.get('direct'):
+            # Both originals are available. A generative round trip would damage their detail.
+            image = ImageOps.fit(image, source.size, Image.Resampling.LANCZOS)
+        else:
+            source = ImageOps.fit(source, image.size, Image.Resampling.LANCZOS)
+    if not options or not options.get('direct'):
+        image = restore_faces(image, stats)
     stats['ms']['faces'] = round(1000 * (perf_counter() - start))
     start = perf_counter()
-    restored = tiled(image, Network(GATER, stats), 1, *tile_shape(image.size, 1))
-    image = restored if STRENGTH == 1 else Image.blend(image, restored, STRENGTH)
-    del restored
-    stats['ms']['gater'] = round(1000 * (perf_counter() - start))
+    if not options or not options.get('direct'):
+        restored = tiled(image, Network(GATER, stats), 1, *tile_shape(image.size, 1))
+        image = restored if STRENGTH == 1 else Image.blend(image, restored, STRENGTH)
+        del restored
+        stats['ms']['gater'] = round(1000 * (perf_counter() - start))
+    if source is not None:
+        start = perf_counter()
+        image = protect_frame(source, image, options, stats)
+        stats['ms']['preserve'] = round(1000 * (perf_counter() - start))
+        stats.pop('_models', None)
+    del source
     if upscale:
         start = perf_counter()
         image = tiled(image, Network(CLEAR, stats), 4, *tile_shape(image.size, 4))
@@ -224,18 +356,14 @@ def finish(image, upscale):
 
 
 def main():
-    png = base64.b64decode(sys.stdin.buffer.read(), validate=True)
+    data = sys.stdin.buffer.read()
+    payload = json.loads(data) if data.startswith(b'{') else {'frame': data}
     upscale = '--upscale4x' in sys.argv
-    with Image.open(io.BytesIO(png), formats=['PNG', 'JPEG', 'WEBP']) as frame:
-        if getattr(frame, 'is_animated', False):
-            raise ValueError('Выберите один неподвижный кадр.')
-        if frame.width * frame.height > (16_777_216 if upscale else 48_000_000) or max(frame.size) > 16384:
-            raise ValueError('Для увеличения 4× нужен кадр до 16 Мп, для восстановления 1× — до 48 Мп.')
-        rgb = ImageOps.exif_transpose(frame).convert('RGB')
-        if all(lo == hi for lo, hi in rgb.getextrema()):
-            raise ValueError('Однотонное изображение. Проверьте исходное фото или параметры генерации.')
-        image, stats = finish(rgb, upscale)
-        image.info.clear()
+    rgb = read_frame(payload['frame'], upscale)
+    if all(lo == hi for lo, hi in rgb.getextrema()):
+        raise ValueError('Однотонное изображение. Проверьте исходное фото или параметры генерации.')
+    image, stats = finish(rgb, upscale, payload.get('protect'))
+    image.info.clear()
     buf = io.BytesIO()
     image.save(buf, 'PNG', compress_level=2)
     return {'b64_json': base64.b64encode(buf.getvalue()).decode('ascii'), 'stats': stats}

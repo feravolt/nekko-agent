@@ -11,6 +11,51 @@ from moss import Image, np
 
 
 class MossTests(TestCase):
+    def test_region_uses_original_pixels_and_rejects_bad_boxes(self):
+        source = Image.new('RGB', (200, 200), 'red')
+        generated = Image.new('RGB', source.size, 'blue')
+        for invalid in ([], '2', [-1, 0, 600, 610], [0, 900, 800, 100], [0, 0, 1000, 1000]):
+            self.assertIsNone(moss.edit_region(source.size, invalid))
+        result = moss.protect_frame(source, generated, {'box': [200, 200, 800, 800], 'faceEdit': True}, {})
+        self.assertEqual(result.getpixel((100, 100)), (0, 0, 255))
+        self.assertEqual(result.getpixel((10, 10)), (255, 0, 0))
+
+    def test_local_colour_change_across_a_box_boundary(self):
+        source = Image.new('RGB', (400, 400), 'red')
+        rendered = source.copy()
+        rendered.paste('blue', (180, 160, 278, 220))
+        rendered.paste('blue', (300, 310, 400, 400))
+        mask = moss.edit_region(source.size, [300, 300, 620, 620], source, rendered)
+        self.assertGreater(mask.getpixel((266, 180)), 245)
+        self.assertEqual(mask.getpixel((266, 60)), 0)
+        self.assertEqual(mask.getpixel((311, 320)), 0)
+
+    def test_yunet_numpy_coordinates_survive_mask_and_alignment(self):
+        source = Image.new('RGB', (200, 200), 'red')
+        rendered = Image.new('RGB', source.size, 'blue')
+        faces = [(1., tuple(np.array([20, 20, 90, 98], np.float32)), np.array(moss.ARCFACE))]
+        for anchored in (True, False):
+            with mock.patch.object(moss, 'detect', return_value=faces), \
+                 mock.patch.object(moss, 'Network'), mock.patch.object(moss, 'similarity', return_value=.98):
+                stats = {}
+                result = moss.keep_faces(source, rendered, stats, faces, anchored=anchored)
+                self.assertEqual(stats['protectedFaces'], 1)
+                self.assertEqual(result.getpixel((60, 65)), (255, 0, 0))
+                self.assertEqual(result.getpixel((180, 195)), (0, 0, 255))
+
+    def test_direct_backdrop_is_not_sampled_or_restored(self):
+        source = Image.new('RGB', (160, 160), 'red')
+        buf = io.BytesIO()
+        source.save(buf, 'PNG')
+        options = {'direct': True, 'refs': ['data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()]}
+        mask = Image.new('L', source.size)
+        mask.paste(255, (0, 0, 80, 160))
+        with mock.patch.object(moss, 'portrait_alpha', return_value=mask), mock.patch.object(moss, 'tiled', side_effect=AssertionError):
+            image, stats = moss.finish(Image.new('RGB', (80, 160), 'green'), False, options)
+        self.assertTrue(stats['matte'])
+        self.assertEqual(image.getpixel((50, 80)), (255, 0, 0))
+        self.assertEqual(image.getpixel((100, 80)), (0, 128, 0))
+
     def test_phone_photo_orientation_and_private_metadata(self):
         source = Image.new('RGB', (28, 16))
         source.paste('white', (8, 2, 20, 6))
@@ -22,7 +67,7 @@ class MossTests(TestCase):
                 exif[315] = 'metadata for this test'
                 source.save(buf, fmt, exif=exif)
                 with mock.patch.object(moss.sys, 'stdin', buffer=io.BytesIO(base64.b64encode(buf.getvalue()))), \
-                     mock.patch.object(moss, 'finish', side_effect=lambda image, _: (image, {})):
+                     mock.patch.object(moss, 'finish', side_effect=lambda image, _, options=None: (image, {})):
                     result = moss.main()
                 with Image.open(io.BytesIO(base64.b64decode(result['b64_json']))) as restored:
                     self.assertEqual(restored.size, (16, 28))

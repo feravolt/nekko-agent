@@ -387,7 +387,7 @@ export function UpdateBanner() {
   if (!info) return null;
 
   const isDesktop = info.edition === 'desktop';
-  const notesUrl = update?.notesUrl ?? 'https://github.com/nekko-labs/nekko-agent/releases/latest';
+  const notesUrl = update?.notesUrl ?? 'https://github.com/feravolt/nekko-agent/releases/latest';
   const openNotes = () => window.nekko.openPath(notesUrl);
 
   // First-run prompt (desktop only, the Local Web UI just refreshes). It comes after setup, not during it,

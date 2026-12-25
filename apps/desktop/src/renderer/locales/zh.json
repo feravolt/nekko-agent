@@ -3958,7 +3958,7 @@
   "Version {n}": "版本 {n}",
   "Video": "视频",
   "Video generation": "视频生成",
-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "视频功能使用你选择的聊天模型和已批准的工具。尚未接入直接的 AI 视频生成；编辑需要电脑上有合适的工具。",
+  "Local video generation requires a compatible video model and supporting files.": "在本地生成视频需要兼容的视频模型和配套文件。",
   "videos as files": "视频作为文件",
   "View comment": "查看评论",
   "View on the web": "在网页上查看",

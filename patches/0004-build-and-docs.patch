@@ -86,10 +86,10 @@ index bfbd3676f4a01a4946aa4ddc48466ed666d4148b..234cc521539958ab9ab27f85f1432162
 \ No newline at end of file
 +          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 diff --git a/.gitignore b/.gitignore
-index 21e6c780f47c10b16f6b916cff636d6ee6141065..e745a78c59bcc455888e6c8ab4bc8c1459643c17 100644
+index 21e6c780f47c10b16f6b916cff636d6ee6141065..e7b346ebb44ceee1dccfd8fa605db740ac42db2d 100644
 --- a/.gitignore
 +++ b/.gitignore
-@@ -71,3 +71,7 @@ apps/website/brand/nekko-agent-banner-1280x640.png
+@@ -71,3 +71,8 @@ apps/website/brand/nekko-agent-banner-1280x640.png
  # Designs and reports are private: they live in nekko-labs/nekko-brain (AGENTS.md).
  /nekko-designs/
  /reports/
@@ -97,6 +97,7 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..e745a78c59bcc455888e6c8ab4bc8c14
 +# Pinned upstream working copies materialized by the Windows build.
 +/vendor/atomic-engine/
 +/vendor/stable-diffusion.cpp/
++/apps/desktop/release-private/
 diff --git a/AGENTS.md b/AGENTS.md
 index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..ef6fa7584fa3a08fb732aa33a6bf64fe1c7ef529 100644
 --- a/AGENTS.md
@@ -115,10 +116,10 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..ef6fa7584fa3a08fb732aa33a6bf64fe
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..713c3bee9ac18609a47cb98bbf1408a7b82c4b12
+index 0000000000000000000000000000000000000000..fc6904cfff78ae4b1e86691a57ac1cfd850b4477
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,71 @@
 +# FeraVolt AIO · модели для Windows
 +
 +Комплект FeraVolt для Windows x64, версия 0.12.1021. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
@@ -146,6 +147,8 @@ index 0000000000000000000000000000000000000000..713c3bee9ac18609a47cb98bbf1408a7
 +- Из [релиза Laya](https://github.com/nekko-labs/nekko-agent/releases/tag/decision-models-v1) скачайте пять файлов с префиксом `laya-multilingual.` в `decision/laya-multilingual`. Уберите префикс. Нужны `model_fp16.onnx`, `config.json`, `rl_agent_config.json`, `tokenizer_config.json` и `tokenizer.json`. См. [принятие решений](decision-models.md).
 +
 +## MOSS
++
++Для точной замены фона скачайте [MODNet FP32 для ONNX](https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx) (Apache-2.0). Сохраните как `detailers/matting/modnet.onnx`. Приложите портрет, затем пейзаж. Напишите «Объедини фото. Человек с первого, фон со второго». Этот режим обходит диффузию, оставляет лицо и одежду с исходного снимка и подгоняет второй снимок под размеры первого. Если маску построить нельзя, приложение сообщит об этом.
 +
 +Поместите [tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/main/tokenizer/tokenizer.json) в `images` рядом с GGUF. Сверьте хеш с манифестом.
 +
@@ -190,10 +193,10 @@ index 0000000000000000000000000000000000000000..713c3bee9ac18609a47cb98bbf1408a7
 +Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Kokoro.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..a8044ff9ed11e6252fc574b44c8d56ee6179a2d9
+index 0000000000000000000000000000000000000000..ffde96d983ea7adef710ad56fbcd72eb1dd7b9e4
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,46 @@
 +c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
 +6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -239,6 +242,7 @@ index 0000000000000000000000000000000000000000..a8044ff9ed11e6252fc574b44c8d56ee
 +ee8e03e793b56f3559299dc430bd9af549782fd140d8fafa0eba97ff676f8be9  vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/weights.bin
 +e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156  vae/wan22-vae-FP16-original-2026-11-17.safetensors
 +b239203c8f0f19e705950cb6af3c202d80aa4d30b5e42e1c6a1277fdbab024b3  video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
++07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9  detailers/matting/modnet.onnx
 diff --git a/docs/brand/feravolt.svg b/docs/brand/feravolt.svg
 new file mode 100644
 index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9b529b95f
@@ -259,10 +263,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..fe4a1bdde14d8a4cf14078db0cb29f15d6a48e48
+index 0000000000000000000000000000000000000000..1c43183029da12ab8b90c71e4965be855862290b
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,155 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -310,13 +314,21 @@ index 0000000000000000000000000000000000000000..fe4a1bdde14d8a4cf14078db0cb29f15
 +| Фото или предыдущий результат | «Оживи фото на 3 секунды, ветер шевелит листья» | Wan получает первый кадр и описание движения. Ответом приходит MP4. |
 +| Ничего, если снимок уже в чате | «Измени фон на последнем фото» | Берётся последний одиночный снимок в этом чате. Для выбора из нескольких вложите нужное фото ещё раз. |
 +
-+Редактирование затрагивает весь кадр, точной маски выделения нет. Если зрение недоступно, один снимок можно перерисовать с исходным запросом. Объединение требует работающей Swift Vision. Входы принимаются в PNG, JPEG или WebP, до 20 МиБ суммарно после кодирования для MOSS. Для точного текстового запроса без доработки в режиме «Фото» начните с `raw:`.
++При локальной правке Swift оценивает границы объекта. MOSS обрабатывает кадр, а приложение возвращает исходные пиксели за пределами области с мягким краем. Автоматическое выделение может ошибаться. Лицо защищено при совпадающем положении, если пользователь не просит его изменить. Для свободной перерисовки добавьте «без защиты». При объединении снимков первым приложите основной портрет. Второй и последующие снимки описывает Swift Vision. Если нужно только сменить фон, напишите «Объедини фото. Человек с первого, фон со второго». В этом случае MODNet накладывает человека на второй снимок без генерации. Для этого режима нужна установленная модель [MODNet](aio-gpt.md#moss). Если зрение недоступно, один снимок можно перерисовать с исходным запросом. Объединение требует работающей Swift Vision. Входы принимаются в PNG, JPEG или WebP, до 20 МиБ суммарно после кодирования для MOSS. Для точного текстового запроса без доработки в режиме «Фото» начните с `raw:`.
 +
 +Подсказки [MOSS](../skills/moss-scene/SKILL.md), [Wan](../skills/wan-motion/SKILL.md) и [ACE-Step и SA3](../skills/studio-sound/SKILL.md) встроены в локальный сервер. Он передаёт Swift нужную инструкцию перед запуском генератора. Встроенный профиль для локального помощника описан в [исходнике](../crates/nekkod/src/local-assistant.txt).
 +
++### Чат и библиотека в 0.12.1022
++
++Текст отправленного сообщения сразу появляется над индикатором обработки. Нажмите «Рой» или «Память» под ответом, чтобы развернуть подробности. Меню «/» ищет штатные навыки по русским и английским названиям. Личные подсказки остаются без изменений.
++
++Откройте «Библиотека» → «Изображения». Там видны результаты из сохранённых локальных чатов, включая старые чаты. Откройте снимок и выберите «Сохранить», если хотите оставить его после удаления беседы. Вложения пользователя и временные чаты в эту подборку не входят.
++
++В режиме «Видео» при наличии полного набора Wan можно написать описание сцены без команды. Микрофон использует Whisper Large v3 Turbo для диктовки. В голосовом режиме ответ формирует модель выбранного чата и читает Kokoro RU v2. Если включён сетевой провайдер, он может получить распознанный текст.
++
 +### Изображения в обычном чате
 +
-+- Напишите «Нарисуй фото рыжего кота в зелёном шарфе». Ответ с изображением появится в том же чате. Добавьте «4×» для увеличения.
++- Напишите «Нарисуй фото рыжего кота в зелёном шарфе». Ответ с изображением появится в том же чате. Увеличение ClearReality 4× включено при генерации из обычного чата. Для исходного размера добавьте «без увеличения».
 +- Прикрепите одну фотографию. Кнопки «Улучшить 1×» и «Улучшить 4×» подставляют команду в поле ввода. Проверьте её и отправьте. Без вложения команда «Улучши качество фото» берёт последний снимок из этого чата и включает 4×. Команда «Улучши фото без увеличения» сохраняет размер.
 +- Спросите Swift «Что на последней фотографии?» или «Опиши изображение». Для такого вопроса в локальный запрос включается сам последний кадр MOSS, если он ещё в контексте. Новое вложение имеет приоритет. Копия кадра к сообщению в истории не добавляется.
 +- Для улучшения используются только этапы от YuNet до GaterV3 и, при запросе 4×, ClearReality. Подходят неподвижные PNG, JPEG и WebP до 16 Мп при увеличении и 48 Мп при обработке 1×. Кадр поворачивается по EXIF. Результат сохраняется как новая картинка PNG без исходных метаданных.
@@ -336,7 +348,7 @@ index 0000000000000000000000000000000000000000..fe4a1bdde14d8a4cf14078db0cb29f15
 +- **Детализация HR** включена. SD начинает с 560 × 832 и уточняет изображение в латентном пространстве до 736 × 1104 с силой 0,38. Без HR сразу создаётся кадр заданного размера.
 +- YuNet выбирает не более двух лиц с наибольшей уверенностью от 0,82 после подавления пересечений по IoU 0,3. Длинная сторона рамки должна попасть в интервал 32–128 пикселей, умноженный на квадратный корень из отношения площади кадра к 640 × 864.
 +- GPEN BFR 512 получает выровненное лицо. У этой ONNX-модели один вход. При fidelity 1 берётся полный результат GPEN и смешивается с исходником с весом 0,2. SFace проверяет косинусное сходство исходного лица с результатом смешивания. При значении ниже 0,97 правка этого лица отменяется.
-+- GaterV3 Restore 1× обрабатывает весь кадр с силой 1 даже при отсутствии лиц. **ClearReality 4×** по умолчанию выключен. Включите его перед отправкой запроса, чтобы получить 2944 × 4416 после GaterV3. Отдельного шумоподавления и повторной обработки лиц после увеличения нет.
++- GaterV3 Restore 1× обрабатывает весь кадр с силой 1 даже при отсутствии лиц. **ClearReality 4×** включён для новых фото в обычном чате и нового профиля MOSS. Итоговый размер 2944 × 4416. В режиме «Фото» учитывается сохранённый переключатель. Отдельного шумоподавления и повторной обработки лиц после увеличения нет.
 +
 +Для обработки используются встроенный Python из Atomic, ONNX Runtime 1.24.4 и системный DirectML из Windows 11. При ошибке GPU для отдельной сети возможен переход на CPU. Понадобятся локальные файлы с суффиксом `-FP32-original-2026-11-17.onnx` внутри `C:\AI\MODELS`.
 +
@@ -362,12 +374,12 @@ index 0000000000000000000000000000000000000000..fe4a1bdde14d8a4cf14078db0cb29f15
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1021 взяты Nekko `d25b2fc44`, Atomic Engine `8c8cc0af7` с семью патчами и stable-diffusion.cpp `0a45f1ec4` с патчами Cache-DiT для MOSS и обработки крупных вложений. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1022 взяты Nekko `46b0ed7b6`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `6446e84f5` с патчами Cache-DiT для MOSS и обработки крупных вложений. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1021 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1022 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -405,6 +417,11 @@ index 0000000000000000000000000000000000000000..fe4a1bdde14d8a4cf14078db0cb29f15
 +### Предыдущая серия замеров 0.12.1011
 +
 +Два запуска каждого движка в порядке прежний, новый, новый, прежний. В каждом прогрев на 48 токенов и три русских запроса из docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json движка, до 96 токенов на ответ. MTP, Loop T2 и Q8_0 одинаковы, температура 0, seed 42. Суммарное число токенов после прогрева разделено на время генерации без обработки запроса. Прежний Atomic дал 55,58 токена/с, сборка форка 55,69. Последовательности токенов различались. На такой выборке устойчивый прирост не установлен.
++
++
++### Личная сборка Windows
++
++В том же настроенном окружении после сборки выполните `python -B scripts/package-personal.py 0.12.1022`. Личный установщик с исходным оформлением лежит в `apps/desktop/release-private`. Он предназначен только для внутреннего использования по [условиям проекта](../TRADEMARKS.md). Опубликованные обновления из feravolt/nekko-agent устанавливают оформление FeraVolt AIO. Для сохранения оригинального значка используйте личную сборку при каждом обновлении.
 diff --git a/docs/fusion-routing.md b/docs/fusion-routing.md
 index 7f673efccf6a58b32dc558c6202381bdf9f740cc..94f20b4fbcfad86d11ce961571f2e7f053994bbf 100644
 --- a/docs/fusion-routing.md
@@ -458,7 +475,7 @@ index c85e8f5c2e01f9294d2c4251a7b8951669c9f6e7..185d77596df0d4131e575f7de2d41184
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 358d3d582c24a044f65971f641d39f91ecaee746..215fb195a9d31b0c1e0b11270e0310d45f77a9d3 100644
+index 358d3d582c24a044f65971f641d39f91ecaee746..664ba242b2fe8ccd66a1ddcfd4e66cf5d25db189 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -89,6 +89,65 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -527,9 +544,21 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..215fb195a9d31b0c1e0b11270e0310d4
  ### #5844 Run twelve iPhone capture recipes only on demand (2026-12-25)
  Area: CI runner
  Result: less scheduled work, not a measured wall-clock change
+@@ -3073,3 +3132,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+ - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
+ - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
+ - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
++
++## FeraVolt Windows 0.12.1022 · portrait and 4× pipeline, 2026-12-26
++
++RX 6700 XT, bundled ONNX Runtime DirectML, synthetic 736 × 1104 RGB portrait, compiled concurrently with the Windows release. Single passes, subject to CPU and GPU load.
++
++- For ClearReality only, 736 × 368 cores share one 32 px context margin instead of computing adjacent 368 × 368 squares separately. The isolated 4× pass took 0.868 s before and 0.768 s after. The complete independent runs took 4.84095 s and 4.07677 s. The 2944 × 4416 RGB arrays were byte-identical. Gater alone varied from 3794 to 3133 ms with identical settings, so the total difference cannot be attributed to this patch.
++- Rejected changing GaterV3 tile size. The 736 × 368 trial differed by up to 13 RGB levels on a 0–255 scale, mean absolute difference 0.17189.
++- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..83487127cc87539f29063456011f8dc7b9e06aa6
+index 0000000000000000000000000000000000000000..a82ce60e514ef3da59cbc8c6ddaf1e9bd530c75f
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,72 @@
@@ -546,7 +575,7 @@ index 0000000000000000000000000000000000000000..83487127cc87539f29063456011f8dc7
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r4"}
++names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "6446e84f5-r5"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -621,7 +650,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..56fb452b5ccddf872cb1445789dcbce0f5b2cafe
+index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a341faf363e
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,149 @@
@@ -644,8 +673,8 @@ index 0000000000000000000000000000000000000000..56fb452b5ccddf872cb1445789dcbce0
 +}
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
-+$atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
-+$sdPin='0a45f1ec4c4dde81ac8fe1b231bed42756498649'
++$atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
++$sdPin='6446e84f54c8fe4b5b32464ff2cd87566e3691e5'
 +if (!$Pinned) {
 +    python -B scripts/refresh-kilo.py
 +    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
@@ -678,8 +707,8 @@ index 0000000000000000000000000000000000000000..56fb452b5ccddf872cb1445789dcbce0
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '075fb300929c15124a8bc622f2c18092546e7ef6'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'f1a41a46bc77fbefb7394baf77fd722d466268bf'){throw 'Check the diffusion checkout'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'b0a660b33c3623358b8e3fa8bc3757ff38f7e33b'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -896,6 +925,80 @@ index 0000000000000000000000000000000000000000..459aefe3032ee8ece74220a2fccda731
 +
 +if __name__ == '__main__':
 +    sys.exit(main())
+diff --git a/scripts/package-personal.py b/scripts/package-personal.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22df4a23da
+--- /dev/null
++++ b/scripts/package-personal.py
+@@ -0,0 +1,68 @@
++"""Repackage a staged Windows build for private use. Keep public artifacts separate."""
++import argparse
++from contextlib import contextmanager
++import os
++from pathlib import Path
++import re
++import subprocess
++
++ROOT = Path(__file__).resolve().parents[1]
++DESKTOP = ROOT / 'apps/desktop'
++
++
++def upstream(path):
++    base = (ROOT / 'patches/base-commit').read_text().strip()
++    return subprocess.check_output(['git', 'show', f'{base}:{path.relative_to(ROOT).as_posix()}'],
++                                   cwd=ROOT).decode('utf-8')
++
++
++def identity(path, text):
++    if path.name in {'BrandMark.tsx', 'Mascot.tsx'}:
++        return upstream(path)
++    if path.name == 'scene.rs':
++        # Preserve the localized controls and model links in the installer.
++        base = upstream(path)
++        for start, end in [('const MARK:', 'const MARK_X:'), ('fn static_svg(', 'fn paint_backdrop(')]:
++            text = text[:text.index(start)] + base[base.index(start):base.index(end)] + text[text.index(end):]
++    return text.replace('FeraVolt AIO', 'Nekko Agent').replace('build/feravolt.ico', 'build/icon.ico')
++
++
++@contextmanager
++def personal_assets():
++    files = [DESKTOP / path for path in (
++        'electron-builder.yml', 'src/main/index.ts', 'src/main/appIdentity.ts', 'src/renderer/index.html',
++        *('src/renderer/components/' + name + '.tsx' for name in ('BrandMark', 'Mascot', 'NavRail', 'TitleBar')),
++    )] + [ROOT / 'crates/nekko-setup' / path for path in (
++        'build.rs', 'windows/nekko-setup.rc', 'src/ui.rs', 'src/scene.rs', 'src/windows.rs', 'src/install.rs', 'src/main.rs',
++    )]
++    changes = {}
++    try:
++        for path in files:
++            original = path.read_bytes()
++            replacement = identity(path, original.decode('utf-8')).encode('utf-8')
++            if original != replacement:
++                changes[path] = (original, replacement)
++                path.write_bytes(replacement)
++        yield
++    finally:
++        for path, (original, replacement) in changes.items():
++            if path.read_bytes() == replacement:
++                path.write_bytes(original)
++
++
++if __name__ == '__main__':
++    args = argparse.ArgumentParser(description=__doc__)
++    args.add_argument('version')
++    version = args.parse_args().version
++    if not re.fullmatch(r'\d+\.\d+\.\d+', version):
++        args.error('Specify the public build version.')
++    if not (DESKTOP / 'resources/bin/nekkod.exe').is_file():
++        args.error('Stage the public build and retain its toolchain environment first.')
++    os.environ['CSC_IDENTITY_AUTO_DISCOVERY'] = 'false'
++    with personal_assets():
++        subprocess.run(['npm.cmd', 'run', 'build'], cwd=DESKTOP, check=True)
++        subprocess.run(['node', 'scripts/third-party.mjs', 'notices'], cwd=ROOT, check=True)
++        subprocess.run([str(ROOT / 'node_modules/.bin/electron-builder.cmd'), '--win', 'nsis', '--x64',
++                        '--publish', 'never', '-c.extraMetadata.version=' + version,
++                        '-c.directories.output=release-private', '-c.electronDist=../../node_modules/electron/dist',
++                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/queue-repair.test.mjs b/scripts/queue-repair.test.mjs
 index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0161d08b9 100644
 --- a/scripts/queue-repair.test.mjs
@@ -1062,7 +1165,7 @@ index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e1
 +    main()
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e2f98a3cd4c8d08e95385c1850722a7c71c1a03f
+index 0000000000000000000000000000000000000000..4a0e78a58067b77445fb3757c07c69d11b81ada6
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,46 @@
@@ -1111,10 +1214,10 @@ index 0000000000000000000000000000000000000000..e2f98a3cd4c8d08e95385c1850722a7c
 +shutil.copy2(stream, dest / "terminal/serve")
 +shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 +shutil.copy2(src / "LICENSE", dest)
-+(dest / "version.txt").write_text("8c8cc0af7-gfx1031.4\n", encoding="ascii")
++(dest / "version.txt").write_text("7927c244c-gfx1031.5\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f406de7eea782fad00e419ebdba3487a625aa4a0
+index 0000000000000000000000000000000000000000..857cb1895dda3eb2304d6451f83812fcb9a68d9b
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,57 @@
@@ -1174,13 +1277,13 @@ index 0000000000000000000000000000000000000000..f406de7eea782fad00e419ebdba3487a
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("0a45f1ec4-gfx1031.3\n", encoding="ascii")
++(output / "version.txt").write_text("6446e84f5-gfx1031.5\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4dd246c0c03a7e7f8cf4051128452eba9795723a
+index 0000000000000000000000000000000000000000..f59a5041901887b4ff587f9384bab0b94b941961
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,180 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -1202,15 +1305,20 @@ index 0000000000000000000000000000000000000000..4dd246c0c03a7e7f8cf4051128452eba
 +    assert all(frame.startswith('data:image/png;base64,iVBOR') for frame in frames)
 +    chat = api('session:create')
 +    output.mkdir(exist_ok=False)
-+    for action, prompt, attachments in [
++    for name, prompt, attachments in [
++        ('background', 'Объедини фото. Человек с первого, фон со второго.', frames),
 +        ('edit', 'Измени цвет шарфа на ярко-красный. Сохрани фон, позу и пальто.', frames[:1]),
 +        ('combine', 'Объедини эти фото. Человек с первого фото держит вазу с подсолнухами со второго. Реалистичный портрет в саду.', frames),
 +        ('animate', 'Оживи последнее фото на 1 секунду без звука. Вертикальное видео, лёгкий ветер шевелит цветы.', []),
++        ('generate', 'Создай фото кошки на подоконнике в утреннем свете.', []),
 +    ]:
++        action = 'combine' if name == 'background' else name
 +        video = action == 'animate'
 +        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
 +        params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
 +                      cfgScale=1, steps=4 if video else 8, seed=281238)
++        if action == 'generate':
++            params.update(width=736, height=1104, enable_hr=True, upscale4x=True)
 +        opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
 +        if attachments:
 +            opts['images'] = attachments
@@ -1219,7 +1327,8 @@ index 0000000000000000000000000000000000000000..4dd246c0c03a7e7f8cf4051128452eba
 +        api('chat:generateImage', opts)
 +        updated = api('session:get', chat['id'], {'pictures': 'inline'})
 +        assert all(updated.get(k) == chat.get(k) for k in ('chatType', 'modelId', 'imageParams'))
-+        reply = updated['messages'][-1]
++        sent, reply = updated['messages'][-2:]
++        assert sent['role'] == 'user' and sent['content'] == prompt
 +        assert reply['role'] == 'assistant', reply.get('content', '')[:250]
 +        if video:
 +            value = reply.get('localMedia', {}).get('data', '')
@@ -1228,11 +1337,23 @@ index 0000000000000000000000000000000000000000..4dd246c0c03a7e7f8cf4051128452eba
 +                (output / 'animate.mp4').write_bytes(base64.b64decode(value.split(',', 1)[1]))
 +        else:
 +            assert reply.get('images'), reply.get('content', '')[:250]
-+            if action == 'combine':
-+                assert reply['generated']['moss']['combined'] == 2 and 'Swift Vision' in reply['content']
++            stats = reply['generated']['moss']
++            print(name, stats, flush=True)
++            if name == 'combine':
++                assert stats['combined'] == 2 and 'Swift Vision' in reply['content']
++            if name == 'background':
++                assert stats['combined'] == 2 and stats['matte']
++            if name == 'generate':
++                assert stats['upscale4x'] and (stats['width'], stats['height']) == (2944, 4416)
++                assert all(k in stats['ms'] for k in ('faces', 'gater', 'clearReality'))
++            listing = api('session:get', chat['id'], {'pictures': 'refs'})
++            summary = next(s for s in api('sessions:summaries') if s['id'] == chat['id'])
++            assert summary['imageCount'] > 0 and 'messages' not in summary
++            reference = listing['messages'][-1]['images'][0]
++            assert reference.startswith('nekko-blob:') and api('session:blob', reference) == reply['images'][0]
 +            data = base64.b64decode(reply['images'][0].split(',', 1)[1])
 +            assert data.startswith(b'\x89PNG') and len(data) > 10000
-+            (output / (action + '.png')).write_bytes(data)
++            (output / (name + '.png')).write_bytes(data)
 +        print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 +
 +
@@ -1451,10 +1572,10 @@ index 0000000000000000000000000000000000000000..461b438b92f33e76f9b353aa79995ca7
 +    unittest.main()
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..25e49b2e894d53ff6e29f5d20b818b0e1ea834f6
+index 0000000000000000000000000000000000000000..75ab6e022bbe7cb86497911a2eaa63f3c6657f11
 --- /dev/null
 +++ b/scripts/test-moss.py
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,132 @@
 +"""Run with the staged Atomic Python, without input photos or model weights."""
 +import base64
 +import io
@@ -1468,6 +1589,51 @@ index 0000000000000000000000000000000000000000..25e49b2e894d53ff6e29f5d20b818b0e
 +
 +
 +class MossTests(TestCase):
++    def test_region_uses_original_pixels_and_rejects_bad_boxes(self):
++        source = Image.new('RGB', (200, 200), 'red')
++        generated = Image.new('RGB', source.size, 'blue')
++        for invalid in ([], '2', [-1, 0, 600, 610], [0, 900, 800, 100], [0, 0, 1000, 1000]):
++            self.assertIsNone(moss.edit_region(source.size, invalid))
++        result = moss.protect_frame(source, generated, {'box': [200, 200, 800, 800], 'faceEdit': True}, {})
++        self.assertEqual(result.getpixel((100, 100)), (0, 0, 255))
++        self.assertEqual(result.getpixel((10, 10)), (255, 0, 0))
++
++    def test_local_colour_change_across_a_box_boundary(self):
++        source = Image.new('RGB', (400, 400), 'red')
++        rendered = source.copy()
++        rendered.paste('blue', (180, 160, 278, 220))
++        rendered.paste('blue', (300, 310, 400, 400))
++        mask = moss.edit_region(source.size, [300, 300, 620, 620], source, rendered)
++        self.assertGreater(mask.getpixel((266, 180)), 245)
++        self.assertEqual(mask.getpixel((266, 60)), 0)
++        self.assertEqual(mask.getpixel((311, 320)), 0)
++
++    def test_yunet_numpy_coordinates_survive_mask_and_alignment(self):
++        source = Image.new('RGB', (200, 200), 'red')
++        rendered = Image.new('RGB', source.size, 'blue')
++        faces = [(1., tuple(np.array([20, 20, 90, 98], np.float32)), np.array(moss.ARCFACE))]
++        for anchored in (True, False):
++            with mock.patch.object(moss, 'detect', return_value=faces), \
++                 mock.patch.object(moss, 'Network'), mock.patch.object(moss, 'similarity', return_value=.98):
++                stats = {}
++                result = moss.keep_faces(source, rendered, stats, faces, anchored=anchored)
++                self.assertEqual(stats['protectedFaces'], 1)
++                self.assertEqual(result.getpixel((60, 65)), (255, 0, 0))
++                self.assertEqual(result.getpixel((180, 195)), (0, 0, 255))
++
++    def test_direct_backdrop_is_not_sampled_or_restored(self):
++        source = Image.new('RGB', (160, 160), 'red')
++        buf = io.BytesIO()
++        source.save(buf, 'PNG')
++        options = {'direct': True, 'refs': ['data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()]}
++        mask = Image.new('L', source.size)
++        mask.paste(255, (0, 0, 80, 160))
++        with mock.patch.object(moss, 'portrait_alpha', return_value=mask), mock.patch.object(moss, 'tiled', side_effect=AssertionError):
++            image, stats = moss.finish(Image.new('RGB', (80, 160), 'green'), False, options)
++        self.assertTrue(stats['matte'])
++        self.assertEqual(image.getpixel((50, 80)), (255, 0, 0))
++        self.assertEqual(image.getpixel((100, 80)), (0, 128, 0))
++
 +    def test_phone_photo_orientation_and_private_metadata(self):
 +        source = Image.new('RGB', (28, 16))
 +        source.paste('white', (8, 2, 20, 6))
@@ -1479,7 +1645,7 @@ index 0000000000000000000000000000000000000000..25e49b2e894d53ff6e29f5d20b818b0e
 +                exif[315] = 'metadata for this test'
 +                source.save(buf, fmt, exif=exif)
 +                with mock.patch.object(moss.sys, 'stdin', buffer=io.BytesIO(base64.b64encode(buf.getvalue()))), \
-+                     mock.patch.object(moss, 'finish', side_effect=lambda image, _: (image, {})):
++                     mock.patch.object(moss, 'finish', side_effect=lambda image, _, options=None: (image, {})):
 +                    result = moss.main()
 +                with Image.open(io.BytesIO(base64.b64decode(result['b64_json']))) as restored:
 +                    self.assertEqual(restored.size, (16, 28))
@@ -1656,10 +1822,10 @@ index 0000000000000000000000000000000000000000..216aef2ed28e4700a4e978e1f9aa7887
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..6ecfb4c1ad51c10fad6faf99076de2d252ec4190
+index 0000000000000000000000000000000000000000..e70f88ae778d0ceb60f0a8bcc3b063f9ffc2fb17
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,16 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -1672,11 +1838,15 @@ index 0000000000000000000000000000000000000000..6ecfb4c1ad51c10fad6faf99076de2d2
 +The Windows local profile uses a concise bilingual [assistant prompt](../../crates/nekkod/src/local-assistant.txt) for local providers only. Project rules, user choices and tool restrictions remain effective. With the local server enabled, load Laya multilingual FP16 for classification and multilingual E5 small UINT8 for semantic retrieval on CPU when configured. Neither grants permissions. Keep semantic vectors within a session. Fall back to keyword retrieval on embedding failure. Keep personal notes out of the online swarm and respect disabled memory. The [smoke test](../../scripts/test-aio-cpu.py) checks a fresh profile, two cross-language matches, two classification requests and optional Swift inference.
 +
 +The normal Windows build resolves one shared desktop and daemon roster from Kilo's zero-priced text endpoints. Prefer Artificial Analysis Intelligence Index in descending order. Use Humanity's Last Exam scores separately to fill vacancies where the index is unavailable. Drop ambiguous matches and require a text reply to a fixed public test prompt. Exclude failing entries, deduplicate by release and stop if fewer than five qualify. Pinned reproductions reuse the committed list without live selection. A build-time probe verifies availability at that moment only.
++
++## Windows fork 0.12.1022
++
++While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses local Whisper when selected, the chat model answers and optional Kokoro reads the response.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index 2faad032b174e24ce9b8054dff279fecd6127594..79bf16421f82bf13b5a57f78dc68b38c878435f7 100644
+index 2faad032b174e24ce9b8054dff279fecd6127594..e72ff8f9c293586b2e158f8712f0aa46135cadd8 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
-@@ -1,151 +1,183 @@
+@@ -1,151 +1,187 @@
 ----
 -title: "Media tools for chat agents: pictures and clips from any chat"
 -area: agents
@@ -2011,6 +2181,10 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..79bf16421f82bf13b5a57f78dc68b38c
 +1. **Where the media model is chosen:** both. A default in Settings → Agents, plus a per-chat **Media** row in the model picker. Settings arrives with PR 2 (local models only, usually one); the picker row with PR 5, when paid cloud models make the choice matter.
 +2. **Agent chats keep their own media settings.** A chat's agent stores its model, size and steps in that chat's own `imageParams`, the field Photo chats already use per chat. Nothing an agent does changes a Photo chat's settings or the model new Photo chats start with; the Settings default from decision 1 is the only shared value.
 +3. **One picture per call on paid models.** `count` is fixed at 1 on any model with a price, so each paid call is one visible price. Local models may still make up to 4. **Why:** a user who sees charges they did not expect stops using the app. The per-chat spending cap stays as a second guard.
++
++## Windows fork 0.12.1022
++
++The Windows composer shows an accepted photo or video request while generation runs. Clear only the draft actually submitted. Recovery must preserve any newer draft. Show one localized status. In the Video workspace, installed Wan TI2V handles descriptions and uses an optional attachment as the first frame. Detect the actual runtime, model, encoder, adapters and decoders before offering the local preset. No upload is required.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
 index a6cbf4da39629f8a03c6b499e5094e36102d0751..c26bef3664fdbf1a22afacc00b95042f23150cb2 100644
 --- a/spec/brand/first-run-setup.md
@@ -2091,7 +2265,7 @@ index 399515eb9f42c5006287ed28ba1b96813ad22796..c38a43fa8906f47b6e0b5490fe73af79
  
  Issue #1635 proposed never auto-playing the old modal; v8 settles it by teaching in the chat itself, with nothing opening over it. The design is `nekko-designs/onboarding-nekko-guide-design-v8.html` (frames "First chat" and "Sent"). The iPhone and Android sections below still describe their three-step sheets.
 diff --git a/spec/context/mode-panel-and-saved-modes.md b/spec/context/mode-panel-and-saved-modes.md
-index 718b50f0cc381ea7a4887dd53010c7e76b64259d..e4bbf43f7b0dd0a907f6a9675667c95308d838fb 100644
+index 0aab3c8db8502f5c3c33a6ea2a4f3ad72d4437ea..8ce3b3f035d61706ba04819183e41eb97979d375 100644
 --- a/spec/context/mode-panel-and-saved-modes.md
 +++ b/spec/context/mode-panel-and-saved-modes.md
 @@ -52,7 +52,7 @@ Approach > **Skills** now also picks saved skills for the chat, and the **System
@@ -2103,8 +2277,20 @@ index 718b50f0cc381ea7a4887dd53010c7e76b64259d..e4bbf43f7b0dd0a907f6a9675667c953
  
  ### A chat keeps the mode it was put in (2026-12-15, #5026)
  
+diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
+index c9d4abf7873f3205689910c3a7cb210cb045dc52..f23931c891d0f351d5133bef87e6e5378d7775fe 100644
+--- a/spec/desktop/library-and-first-visit-guide.md
++++ b/spec/desktop/library-and-first-visit-guide.md
+@@ -191,3 +191,7 @@ The guide uses original inline artwork and reads no files or external resources.
+ - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
+ - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
+ - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.
++
++## Windows fork 0.12.1022
++
++Images includes stills generated in saved local chats, including the first turn of a Photo chat. Read references lazily, skip uploads, private chats, remote sessions, subagents and imported chats. Preview and save the original from the local session blob. Keep this view out of the persistent file index, filesystem actions and the Library cloud manifest. Deleting a chat removes its entries after the next scan.
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
-index 1f3593df8e038872290064bad9f9fbb40511a6fc..eac42c3847db9bffc301f1d361567cdae03e9d55 100644
+index 1f3593df8e038872290064bad9f9fbb40511a6fc..ca0d31e7dcaa3be2ad1223c1d2e4c873a4954102 100644
 --- a/spec/models/photo-and-video-models.md
 +++ b/spec/models/photo-and-video-models.md
 @@ -5,6 +5,16 @@ area: models
@@ -2113,9 +2299,9 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..eac42c3847db9bffc301f1d361567cda
  
 +## FeraVolt Windows desktop, local MOSS preset
 +
-+0.12.1021 exposes creation and editing on the installed MOSS profile. A single reference becomes SD's initial image at strength 0.68, with no second high-resolution pass. Preserve the selected output aspect ratio. Multiple references are converted by Swift Vision into a new scene description. Report that approximation in chat. Do not claim pixel or identity preservation. Reject reserved SD controls in a prompt. The optional Realism Enhancer and Ultra Real pair applies only when both weights exist and a photo-style request passes the style filter. A request for no LoRA must survive prompt planning.
++0.12.1022 exposes creation and editing on the installed MOSS profile. A single reference becomes SD's initial image at strength 0.68, with no second high-resolution pass. Preserve the selected output aspect ratio. For local edits, accept an optional bounded rectangle from Swift and feather the redrawn area into the original. Keep only unambiguous anchor faces with a matching pose and a verified composite. For multiple references, send the first frame to MOSS as well as the scene description from Swift Vision. Report that approximation in chat. For an explicit portrait and second-image background, skip sampling, use the MODNet alpha matte and fail clearly when no portrait can be separated. No model downloads at inference time. Do not claim pixel or identity preservation. Reject reserved SD controls in a prompt. The optional Realism Enhancer and Ultra Real pair applies only when both weights exist and a photo-style request passes the style filter. A request for no LoRA must survive prompt planning.
 +
-+Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers the exact Qizhen V4 8-step Q8_0 ACTCAL model if installed. Respect existing chat choices. Keep the 736 × 1104 target with HR on or off. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
++Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers the exact Qizhen V4 8-step Q8_0 ACTCAL model if installed. Respect existing chat choices. Keep the 736 × 1104 diffusion target with HR on or off. New MOSS configurations and plain chat creation start with 4× ClearReality, respecting 1× requests and saved photo settings. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
 +
 +The [preset](../../docs/feravolt.md#фото-с-moss) runs SD, selects up to two eligible YuNet detections by confidence, blends GPEN faces subject to an SFace check, runs GaterV3 once, then optionally ClearReality 4×. Never run a separate denoiser or a second face pass. The reply records the final size. Processing is local, uses fixed model paths and never downloads missing weights. Do not persist face crops or embeddings. Only the finished PNG and processing metadata including similarity scores go back to the chat. The existing chat storage and sync settings still apply.
 +

@@ -86,7 +86,9 @@ export interface ArtifactEntry {
    * another computer's file through Nekko Cloud (a read-only copy, #2748), or a copy of a file
    * someone shared with you, kept when its link opened (read-only, #4728).
    */
-  source: 'linked' | 'written' | 'folder' | 'cloud' | 'shared';
+  source: 'linked' | 'written' | 'folder' | 'cloud' | 'shared' | 'generated';
+  /** Local session blob only. Never a filesystem path or an upload candidate. */
+  picture?: string;
   /** For a `cloud` file: the computer it came from. */
   device?: string;
   /** For a `shared` file: the share it is a copy of. */
@@ -500,4 +502,23 @@ export function libraryEntryFor(
     version: null,
     listed: false,
   };
+}
+
+/** Keep generated pictures outside the file index, disk cache and Cloud manifest. */
+export function generatedPictures(chat: Pick<Session, 'id' | 'title' | 'messages' | 'incognito' | 'home' | 'parentSessionId' | 'imported'>): ArtifactEntry[] {
+  if (chat.incognito || chat.home || chat.parentSessionId || chat.imported) return [];
+  const entries: ArtifactEntry[] = [];
+  let prompt = '';
+  for (const m of chat.messages) {
+    if (m.role === 'user') prompt = m.content.trim().slice(0, 100);
+    if (m.role !== 'assistant' || !m.generated || m.generated.video) continue;
+    for (const [i, ref] of (m.images ?? []).entries()) {
+      if (!/^nekko-blob:[a-f0-9]{64}\.(png|jpe?g|webp)$/i.test(ref) && !/^data:image\/(png|jpe?g|webp);base64,/i.test(ref)) continue;
+      const id = [chat.id, m.id, i].map(encodeURIComponent).join('/');
+      entries.push({ kind: 'image', source: 'generated', picture: ref,
+        title: prompt || chat.title, path: 'chat-picture:/' + id, filename: 'photo-' + m.createdAt + '-' + (i + 1) + '.png',
+        sessionId: chat.id, sessionTitle: chat.title, at: m.createdAt });
+    }
+  }
+  return entries;
 }

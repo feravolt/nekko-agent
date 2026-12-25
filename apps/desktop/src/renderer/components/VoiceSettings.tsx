@@ -66,7 +66,8 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
     }
   };
   const [studio, setStudio] = useState(false);
-  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt }) => setStudio(stt)).catch(() => {}); }, []);
+  const [speech, setSpeech] = useState(false);
+  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
   const local = studio && !voice.modelPath && !voice.runtimePath;
   const rows = local ? [] : engineRows(status, voice);
   const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
@@ -77,7 +78,8 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
       {local && <li className="quiet-row min-h-(--q-row) gap-2" data-quiet-row>
-        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN</span>
+        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN
+          <span className="block text-xs text-ink-soft">Распознаёт речь. Отвечает выбранная модель чата. {speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
         <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? tx('Disable') : tx('Use')}</button>
       </li>}
       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
@@ -93,7 +95,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
         {row.installing && row.id === 'apple' && <span className="text-xs text-ink-soft">{tx('Downloading…')}</span>}
         {row.action === 'remove' && !row.installing && <button className="btn btn-quiet-danger" onClick={() => { if (window.confirm(row.id === 'apple' ? 'Release the Apple speech language pack? macOS may keep it for other apps.' : 'Remove the downloaded Nekko Voice runtime and model? Custom files are not deleted.')) void act(async () => { if (row.active) await update({ enabled: false }); await window.nekko.voiceUninstall(row.id); }); }}>{row.id === 'apple' ? tx('Remove') : tx('Uninstall')}</button>}
       </li>)}
-      {!rows.length && <li className="px-2 py-(--q-inline) text-xs text-ink-faint">{tx('Checking speech engines…')}</li>}
+      {!local && !rows.length && <li className="px-2 py-(--q-inline) text-xs text-ink-faint">{tx('Checking speech engines…')}</li>}
     </ul>
     {!compact && <div className="mt-(--q-group)">
       {status?.engine === 'whisper' && <><label className={row}>{tx('Speech model')}<input className={field} value={voice.modelPath ?? ''} placeholder={tx('Recommended Nekko Voice model')} onChange={e => void update({ modelPath: e.target.value || undefined })} /></label>

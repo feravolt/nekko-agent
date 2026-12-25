@@ -3,7 +3,7 @@ import { useStore } from './store.js';
 declare global {
   interface Window {
     nekkoStudio?: {
-      ready(): Promise<{ stt: boolean; tts: boolean }>;
+      ready(): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
       warm(): Promise<void>;
       film(id: string): Promise<Uint8Array<ArrayBuffer>>;
       hear(samples: number[]): Promise<string>;

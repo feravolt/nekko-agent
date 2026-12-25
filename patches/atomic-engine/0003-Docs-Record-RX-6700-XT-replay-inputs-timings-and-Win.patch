@@ -1,9 +1,21 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 6e79b8e1599e6edac025479d708ac71240bd81f2 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:57:34 +0600
-Subject: [PATCH] [Docs] Record RX 6700 XT replay inputs, timings and Windows
+Subject: [PATCH 3/7] Record RX 6700 XT replay inputs, timings and Windows
  build steps
 
+---
+ README.md                                     |  2 +-
+ docs/AMD_HIP.md                               |  3 +-
+ .../2026-12-20-rx6700xt-qwen4/README.md       | 95 +++++++++++++++++++
+ .../2026-12-20-rx6700xt-qwen4/prompts.json    |  6 ++
+ .../2026-12-20-rx6700xt-qwen4/runs.csv        | 17 ++++
+ docs/bench-results/README.md                  |  3 +-
+ docs/models/qwen4.md                          | 28 ++++++
+ 7 files changed, 151 insertions(+), 3 deletions(-)
+ create mode 100644 docs/bench-results/2026-12-20-rx6700xt-qwen4/README.md
+ create mode 100644 docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json
+ create mode 100644 docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv
 
 diff --git a/README.md b/README.md
 index 4add55cd1..34efc5ebb 100644

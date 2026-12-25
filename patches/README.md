@@ -4,16 +4,16 @@ The fork keeps its own application and two independently replayable engine serie
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [d25b2fc44](https://github.com/nekko-labs/nekko-agent/commit/d25b2fc441fe281b1ef7bc70b69f7a4993570735) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
-| Atomic Engine | [8c8cc0af7](https://github.com/AtomicBot-ai/atomic-engine/commit/8c8cc0af7e8c92f05922e3024f454c895c2de66e) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
-| stable-diffusion.cpp | [0a45f1ec4](https://github.com/leejet/stable-diffusion.cpp/commit/0a45f1ec4c4dde81ac8fe1b231bed42756498649) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
+| Nekko | [46b0ed7b6](https://github.com/nekko-labs/nekko-agent/commit/46b0ed7b66544cf83552b7b92f85e99297cfe274) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
+| stable-diffusion.cpp | [6446e84f5](https://github.com/leejet/stable-diffusion.cpp/commit/6446e84f54c8fe4b5b32464ff2cd87566e3691e5) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
-## Reproduce 0.12.1021
+## Reproduce 0.12.1022
 
 Check out the release tag. See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1021 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1022 -Pinned
 python -B patches/export.py --check
 ```
 
