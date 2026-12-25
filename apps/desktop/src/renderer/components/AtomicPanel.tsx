@@ -196,19 +196,19 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       </details>}
     </div>, document.body)}
   </div>;
-  const activity = available && workers.length > 0 && <details open={busy} className="my-2 text-sm" data-atomic-activity>
-    <summary>Рой · {workers.filter(w => w.status === 'done').length} из {workers.length}</summary>
-    {busy && <button type="button" className="btn btn-ghost" onClick={cancel}>Остановить Рой</button>}
-    {workers.map(w => <details key={w.role} open={w.status === 'running'} className="mt-2">
+  const activity = available && workers.length > 0 && <details className="min-w-0 max-w-full text-xs text-ink-soft" data-atomic-activity>
+    <summary>Рой {workers.filter(w => w.status === 'done').length}/{workers.length}{busy ? ' · работают' : workers.some(w => w.status === 'failed') ? ' · есть ошибки' : ''}</summary>
+
+    {workers.map(w => <details key={w.role} className="mt-2">
       <summary>{w.label} · {status[w.status]}</summary>
-      <p className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{kiloAgents[w.role].instruction}{'\n'}{w.answer}</p>
+      <p className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{w.answer || status[w.status]}</p>
     </details>)}
   </details>;
   const report = learning && (message || summary.used.length + summary.added.length + summary.updated.length > 0) &&
-    <details className="my-2 text-xs text-ink-soft" data-rsi-summary>
-      <summary>RSI · {message || ('В контексте ' + summary.used.length + ' · Новых ' + summary.added.length + ' · Обновлено ' + summary.updated.length)}</summary>
+    <details className="min-w-0 max-w-full text-xs text-ink-soft" data-rsi-summary>
+      <summary>Память · {message || [summary.used.length && 'взято ' + summary.used.length, summary.added.length && '+' + summary.added.length, summary.updated.length && 'обновлено ' + summary.updated.length].filter(Boolean).join(' · ')}</summary>
       {([['В контексте',summary.used],['Запомнила',summary.added],['Обновила',summary.updated]] as const).map(([title, lines]) =>
         lines.length > 0 && <div key={title}><strong>{title}</strong>{lines.map((v,i) => <p key={i}>{v}</p>)}</div>)}
     </details>;
-  return { control, activity, report, prepare, busy };
+  return { control, activity, report, prepare, busy, enabled: available && mode !== 'off' };
 }

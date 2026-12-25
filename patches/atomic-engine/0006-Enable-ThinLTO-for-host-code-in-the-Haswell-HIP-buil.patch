@@ -1,7 +1,7 @@
-From 5cc35c2641b0821bf652d241a968827390ead0f7 Mon Sep 17 00:00:00 2001
+From c8b85e7f43816f3a23d6a679bdcff516d5ab936d Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 18:36:48 +0600
-Subject: [PATCH] Enable ThinLTO for host code in the Haswell HIP build
+Subject: [PATCH 6/7] Enable ThinLTO for host code in the Haswell HIP build
 
 ---
  terminal/tools/hip/gfx1031.py | 12 ++++++++++--
@@ -43,6 +43,3 @@ index 007767f0c..2f47bc67d 100644
          "-DSTRATA_ENABLE_HIP=ON", "-DSTRATA_ENABLE_CUDA=OFF", "-DCMAKE_HIP_ARCHITECTURES=gfx1031",
          "-DSTRATA_BUILD_POLY=ON", "-DSTRATA_BUILD_TESTS=ON", "-DSTRATA_BUILD_SPLIT=OFF",
          f"-DCMAKE_C_COMPILER={llvm}/bin/clang.exe", f"-DCMAKE_CXX_COMPILER={llvm}/bin/clang++.exe",
--- 
-2.56.1.windows.2
-

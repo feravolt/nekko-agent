@@ -9,7 +9,7 @@
 A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
 Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
 
-[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/NekkoAgent-Setup-0.12.1021-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/SHA256SUMS.txt)
+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/NekkoAgent-Setup-0.12.1022-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/SHA256SUMS.txt)
 
 </div>
 
@@ -19,11 +19,30 @@ Start in a regular chat. Attach a portrait, ask for a red scarf, then combine th
 
 | Original | “Make the scarf red” | Second input | “Let her hold the vase” |
 |:--:|:--:|:--:|:--:|
-| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/combine.png) |
+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
 
-[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121021--local-inference-2026-12-25)
+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
 
-A single photo goes through the VAE. A set of two to four pictures goes through Swift Vision, which describes the requested scene for MOSS. Both methods redraw details. Expect variation in faces, text and fine geometry. Use **Enhance photo** for restoration without diffusion.
+For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
+
+## What runs locally
+
+Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
+
+| When | Model | Job |
+|---|---|---|
+| On startup, when configured | Multilingual E5 Small INT8 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
+| On startup, called on demand | Laya multilingual FP16 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
+| Chat and vision | Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The optional local swarm reuses Swift. Kilo uses online providers. |
+| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input. The selected chat model writes the answer. |
+| Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
+| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Swift Vision for multi-image prompts. |
+| Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
+| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
+| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
+| Music and sound | ACE-Step 1.5 Turbo Q8, optional YuE2, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
+
+Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
 
 ## Run it locally
 
@@ -42,7 +61,7 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 |---|---|
 | Agent | Russian defaults, bilingual local [assistant instructions](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
 | Text and vision | [Atomic Engine](patches/atomic-engine) with Swift-Qwen4 35B A3B IQ3_S, 128K context, MTP, Loop T2 and Q8_0 KV. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
-| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and optional 4× ClearReality |
+| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
 | Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
 | Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
 | Collaboration | Local RSI memory, optional Kilo swarm with five free routes checked at build time, and automatic local [prompt guidance](skills) for photo, motion and sound |
@@ -52,7 +71,7 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 
 ## Follow upstream
 
-[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) · [Verify your models](scripts/check-aio.py)
+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1022) · [Verify your models](scripts/check-aio.py)
 
 The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
 

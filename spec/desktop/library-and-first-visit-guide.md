@@ -191,3 +191,7 @@ The guide uses original inline artwork and reads no files or external resources.
 - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
 - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
 - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.
+
+## Windows fork 0.12.1022
+
+Images includes stills generated in saved local chats, including the first turn of a Photo chat. Read references lazily, skip uploads, private chats, remote sessions, subagents and imported chats. Preview and save the original from the local session blob. Keep this view out of the persistent file index, filesystem actions and the Library cloud manifest. Deleting a chat removes its entries after the next scan.

@@ -6,9 +6,9 @@ import { DEFAULT_IMAGE_CHAT_PARAMS, type Session } from '@nekko-agent/shared';
 import { MOSS_ID, selectPictureModel } from './mossProfile.js';
 
 describe('simple photo controls', () => {
-  it('keeps the MOSS grid, HR and opt-in 4x local to this model', () => {
+  it('keeps the MOSS grid, HR and default 4x local to this model', () => {
     const params = selectPictureModel(DEFAULT_IMAGE_CHAT_PARAMS, MOSS_ID, { steps: 28, cfgScale: 4.5 });
-    expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: false });
+    expect(params).toEqual({ modelId: MOSS_ID, width: 736, height: 1104, steps: 8, cfgScale: 1, seed: -1, enable_hr: true, upscale4x: true });
     const html = renderToStaticMarkup(<ImageModeControls session={{ id: 's', imageParams: { ...params, upscale4x: true } } as Session} onChange={() => {}} busy={false} />);
     expect(html).toContain('data-moss-options');
     expect(html).toContain('2944 × 4416');

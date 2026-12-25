@@ -238,9 +238,9 @@ impl ImageTurns {
         let clock = std::time::Instant::now();
         let generated = {
             let mut on_stage = |stage: &str| {
-                let kind = if stage.starts_with("step:") { "generating" } else { stage };
+                let kind = if !stage.is_ascii() || stage.starts_with("step:") { "generating" } else { stage };
                 say(
-                    json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() { stage.to_owned() } else { label(stage) } }),
+                    json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() || !stage.is_ascii() { stage.to_owned() } else { label(stage) } }),
                 );
             };
             tokio::select! {
@@ -273,9 +273,13 @@ impl ImageTurns {
                 let mut reply =
                     make(&result, &params, &started.seed, clock.elapsed().as_millis() as u64, nekko_js::now_ms());
                 if let Some(count) = result["moss"]["combined"].as_u64() {
-                    reply["content"] = json!(format!(
-                        "Новая сцена по описанию Swift Vision. Использовано фото: {count}. Точное сходство не гарантируется."
-                    ));
+                    reply["content"] = if result["moss"]["matte"] == true {
+                        json!("Сохранила человека с первого снимка и использовала второй снимок как фон.")
+                    } else {
+                        json!(format!(
+                            "Swift Vision · {count} фото. Основа — первый снимок. Проверьте сходство и мелкие детали."
+                        ))
+                    };
                 }
                 let id = reply["id"].clone();
                 (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))

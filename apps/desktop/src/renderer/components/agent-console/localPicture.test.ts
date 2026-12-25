@@ -4,7 +4,7 @@ import { localPicture } from './localPicture.js';
 describe('local pictures from the composer', () => {
   it('makes an ordinary chat request local without changing the chat', () => {
     expect(localPicture('Нарисуй фото кошки', false, false)).toMatchObject({
-      localAction: 'generate', params: { width: 736, height: 1104, enable_hr: true, upscale4x: false },
+      localAction: 'generate', params: { width: 736, height: 1104, enable_hr: true, upscale4x: true },
     });
     expect(localPicture('Сгенерируй фото лисы в 4 раза больше', false, false)?.params.upscale4x).toBe(true);
     expect(localPicture('Нарисуй ёжика', false, true)).toBeNull();

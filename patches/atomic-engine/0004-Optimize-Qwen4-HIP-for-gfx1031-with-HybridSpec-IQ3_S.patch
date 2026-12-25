@@ -1,9 +1,30 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From f5fbef46d64a789b93b99e33886be07bec97116a Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:04:04 +0600
-Subject: [PATCH] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S cache
- and AVX2 experts
+Subject: [PATCH 4/7] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S
+ cache and AVX2 experts
 
+---
+ docs/models/qwen4.md                       |  39 +++
+ engine/cmake/strata_poly.cmake             |   3 +
+ engine/include/strata/quant/iq3s_cache.hpp |  14 ++
+ engine/include/strata/spec/hybridspec.hpp  | 237 ++++++++++++++++++
+ engine/src/poly/cpu_experts.cpp            |  22 +-
+ engine/src/poly/cpu_experts.hpp            |   1 +
+ engine/src/poly/engine.cpp                 |  81 +++++-
+ engine/src/poly/engine.hpp                 |   3 +
+ engine/src/poly/main.cpp                   |  85 +++++--
+ engine/src/poly/qwen4.cpp                  |  23 +-
+ engine/src/quant/x86/dot_avx2.cpp          | 278 +++++++++++++++------
+ engine/tests/core/hybridspec_test.cpp      | 135 ++++++++++
+ engine/tests/quant/quant_selftest.cpp      |  10 +
+ terminal/data/settings-register.json       |  56 +++++
+ terminal/tools/hip/gfx1031.py              |  26 +-
+ terminal/tools/vision/own/image_prep.cpp   |   6 +
+ 16 files changed, 917 insertions(+), 102 deletions(-)
+ create mode 100644 engine/include/strata/quant/iq3s_cache.hpp
+ create mode 100644 engine/include/strata/spec/hybridspec.hpp
+ create mode 100644 engine/tests/core/hybridspec_test.cpp
 
 diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
 index ee2bc4d70..471664ac9 100644
@@ -56,10 +77,10 @@ index ee2bc4d70..471664ac9 100644
  
  The AtomicChat catalog keeps its existing names. For the other Qwen4 files use the matching family.
 diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
-index 46157acd4..af187766a 100644
+index 0bbf37a1c..a6a55c923 100644
 --- a/engine/cmake/strata_poly.cmake
 +++ b/engine/cmake/strata_poly.cmake
-@@ -564,6 +564,9 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+@@ -566,6 +566,9 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
                                                            ${_strata_gpu_include_directories})
    target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
    if(STRATA_ENABLE_HIP)
@@ -519,7 +540,7 @@ index 5554ef6ab..9a70bf5b8 100644
          return mirror_of_.empty() ? nullptr : mirror_of_[(size_t) il * (size_t) n_expert_ + (size_t) e];
      }
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index e1b58e3f9..edcd62e15 100644
+index f7764c142..fd647da38 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -8,6 +8,7 @@
@@ -530,7 +551,7 @@ index e1b58e3f9..edcd62e15 100644
  #include "spec_auto.hpp"
  #include "basinkv.hpp"
  #include "batch_df2_buckets.hpp"
-@@ -1029,6 +1030,8 @@ struct Session {
+@@ -1113,6 +1114,8 @@ struct Session {
      strata::poly::ContextSuffixAutomaton sam;
      strata::spec::DraftPolicy policy;
      Guesses shared_guesses;               // whether the block is asked in a round, and for how many (guesses.hpp)
@@ -539,7 +560,7 @@ index e1b58e3f9..edcd62e15 100644
      // --partial-window: the window tokens the block's guesses may fill, from 2 up while they are right (wide_cap.hpp).
      // One for the Session, so for every request and room of --serve: each answer starts at 2, and what it learned of
      // the machine (the hold, the means) stays.  The batch slots' step() rounds do not go through it.
-@@ -1658,7 +1661,7 @@ struct Session {
+@@ -1742,7 +1745,7 @@ struct Session {
              const char* v = std::getenv("STRATA_POLY_OMNI_TREE");
              return !(v != nullptr && v[0] == '0');
          }();
@@ -548,7 +569,7 @@ index e1b58e3f9..edcd62e15 100644
          if (look) {
              const size_t prev_n = repeats_synced.size();
              const bool prefix_ok =
-@@ -1767,7 +1770,7 @@ struct Session {
+@@ -1851,7 +1854,7 @@ struct Session {
              strata::poly::PolyTreeSpec omni_tree{};
              const int block_window = engine.guesses_at_once() ? most : mtp_window;
              const bool use_leviathan = leviathan && s.temperature > 0.f && !follow;
@@ -557,7 +578,7 @@ index e1b58e3f9..edcd62e15 100644
                                    Guesses::dcut_enabled();
              static const bool chain_cascade_on = [] {
                  const char* v = std::getenv("STRATA_POLY_CHAIN_CASCADE");
-@@ -2137,19 +2140,19 @@ struct Session {
+@@ -2221,19 +2224,19 @@ struct Session {
                  // block guesses, each guess from the one before, while a guess more pays (Guesses).
                  const bool blocks = engine.drafts() && room && !(k == widest - 1 && policy.lookup_rate(match) >= 0.9) &&
                                      (!offload_window || max_new - r.produced > 1);
@@ -580,7 +601,7 @@ index e1b58e3f9..edcd62e15 100644
                  const int64_t cold0 = wide.active() ? engine.stats().cpu_experts : 0;   // --partial-window only
                  int drafts_called = 0;
                  if (ask) {
-@@ -2193,7 +2196,7 @@ struct Session {
+@@ -2277,7 +2280,7 @@ struct Session {
                          }
                          n_d = avail;
                          (void) asked_at;
@@ -589,7 +610,7 @@ index e1b58e3f9..edcd62e15 100644
                          double ask_ms = 0.0;
                          int avail = 0;
                          if (use_prefetched) {
-@@ -2221,9 +2224,27 @@ struct Session {
+@@ -2305,9 +2308,27 @@ struct Session {
                              usable = (int) std::min<int64_t>(avail, std::max<int64_t>(0, max_new - r.produced - 1));
                          if (pricing.confidence && !curve.confidence(priced)) pricing.confidence = 0.;
                          if (price_text && learn && !engine.block_tree()) text_available = usable;
@@ -620,7 +641,7 @@ index e1b58e3f9..edcd62e15 100644
                          if (trace_tail && draft_trace.size() < 256) {
                              DraftTrace row{r.produced - 1, avail, n_d, {}, {}};
                              double joint = 1.0;
-@@ -2269,6 +2290,10 @@ struct Session {
+@@ -2353,6 +2374,10 @@ struct Session {
                          }
                      }
                      use = policy.choose(1 + n_d, k, match);
@@ -631,7 +652,7 @@ index e1b58e3f9..edcd62e15 100644
                      if (!use_leviathan && s.temperature <= 0.0f && engine.guesses_at_once() &&
                          !(grammar && grammar->active())) {
                          const strata::poly::PolyTreeSpec* bt = engine.block_tree();
-@@ -2455,6 +2480,11 @@ struct Session {
+@@ -2539,6 +2564,11 @@ struct Session {
                      if (text_available && !use.lookup)
                          text_calibration.observe(dp, text_available, 0, 0, t == d[0]);
                      const double cost = count(1, 1);
@@ -643,7 +664,7 @@ index e1b58e3f9..edcd62e15 100644
                      policy.observe(false, 1, 0, 0, cost);
                      if (fit_windows && cost > 0. && learn && bound > 1) {
                          const double ms = ms_since(round);
-@@ -2473,7 +2503,7 @@ struct Session {
+@@ -2557,7 +2587,7 @@ struct Session {
                  // When Block 1 produced a full confident block (use.t == most == 8, greedy T=0, linear),
                  // extend up to M=15 and verify in ONE zero-replay RO burst_window() (captured CUDA Graph on full-VRAM,
                  // 1-pass bit-plane LM head + cold-expert amortization on 8 GB offload). 100% lossless T=0!
@@ -652,7 +673,7 @@ index e1b58e3f9..edcd62e15 100644
                      s.temperature <= 0.0f && card_picks && use.t == most && most >= 8 && engine.can_burst_window() &&
                      engine.max_burst_window() >= 15) {
                      const int64_t ctx_room = engine.max_context() - draft_pos;
-@@ -2765,6 +2795,10 @@ struct Session {
+@@ -2849,6 +2879,10 @@ struct Session {
                      elapsed.at(use.t) += win_round_ms;
                  }
                  const bool win_recorded = engine.took_record();
@@ -663,7 +684,7 @@ index e1b58e3f9..edcd62e15 100644
                  if (fit_windows && learn && more && !win_recorded && !use.lookup && !active_tree) {
                      curve.add(use.t, right+1, win_round_ms);
                      if (choice.mode == SpecAuto::Mtp) mtp_widths.serial.add(use.t, right+1, win_round_ms);
-@@ -2811,6 +2845,7 @@ struct Session {
+@@ -2895,6 +2929,7 @@ struct Session {
                      prefetched_pos = engine.pos();
                  }
              }
@@ -671,7 +692,7 @@ index e1b58e3f9..edcd62e15 100644
              if (price_text)
                  std::fprintf(stderr, "strata-poly: auto-text checked=%u matched=%u extra=%u extra_hits=%u wider=%u shorter=%u\n",
                               text_calibration.checked,text_calibration.matched,text_calibration.extra,
-@@ -3024,10 +3059,13 @@ bool parse_gen(const std::string& line, long long& max_new, Sampling& s, int32_t
+@@ -3108,10 +3143,13 @@ bool parse_gen(const std::string& line, long long& max_new, Sampling& s, int32_t
          return !ids.empty();
      }
      if (geni) {
@@ -688,7 +709,7 @@ index e1b58e3f9..edcd62e15 100644
      }
      return parse_ids(p, ids);
  }
-@@ -6967,6 +7005,7 @@ void usage() {
+@@ -6993,6 +7031,7 @@ void usage() {
          "  --kv hybrid            prefer live FP16 to BasinKV conversion with the same memory guards\n"
          "  --spec-auto-dir DIR    calibration cache directory (default user cache, - for memory only)\n"
          "  --dflash2-auto         solo Qwen4: choose DFlash2 or native per prompt, keeping weights loaded\n"
@@ -696,7 +717,7 @@ index e1b58e3f9..edcd62e15 100644
          "  --dflash2-max-context N  inclusive input token cap for --dflash2-auto (default 32768)\n"
          "  --dflash2-min-free-mib N  start with N MiB free (default 6144, +2048 above 16K inputs)\n"
          "                         below 4096 MiB during decode, pause until the next prompt\n"
-@@ -7032,7 +7071,7 @@ void usage() {
+@@ -7058,7 +7097,7 @@ void usage() {
                   "                         (default 0 = off)\n"
                   "  --no-draft             do not run the block that guesses ahead\n"
  #if defined(STRATA_USE_HIP)
@@ -705,15 +726,15 @@ index e1b58e3f9..edcd62e15 100644
  #endif
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
                   "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
-@@ -8003,6 +8042,7 @@ int main(int argc, char** argv) {
+@@ -8092,6 +8131,7 @@ int main(int argc, char** argv) {
      bool want_serve = false;
      bool explicit_kv = false;
      bool df2_auto = false, df2_limits = false, df2_cap_set = false, df2_floor_set = false, explicit_basin = false;
 +    bool hybridspec = strata::spec::hybridspec_env_on();
      std::string spec_dir;
      strata::poly::DFlash2Auto df2_policy;
-     bool want_grammar = true;
-@@ -8331,6 +8371,7 @@ int main(int argc, char** argv) {
+     bool want_grammar = grammar_enabled();
+@@ -8415,6 +8455,7 @@ int main(int argc, char** argv) {
          else if (a == "--spec-auto") o.spec_auto = true;
          else if (a == "--spec-auto-dir") spec_dir = val();
          else if (a == "--dflash2-auto") df2_auto = true;
@@ -721,7 +742,7 @@ index e1b58e3f9..edcd62e15 100644
          else if (a == "--dflash2-max-context" || a == "--dflash2-min-free-mib") {
              const char* text = val();
              const char* end = text + std::strlen(text);
-@@ -8760,6 +8801,15 @@ int main(int argc, char** argv) {
+@@ -8844,6 +8885,15 @@ int main(int argc, char** argv) {
          if (!df2_cap_set) df2_policy.max_context = INT_MAX;
          lookup = 0;
      }
@@ -737,7 +758,7 @@ index e1b58e3f9..edcd62e15 100644
      if (df2_limits && !df2_auto && !o.spec_auto) {
          std::fprintf(stderr, "strata-poly: DFlash2 limits require --dflash2-auto or --spec-auto\n");
          return 2;
-@@ -9084,6 +9134,13 @@ int main(int argc, char** argv) {
+@@ -9168,6 +9218,13 @@ int main(int argc, char** argv) {
                                       "(--conversation-cache-mib N asks for one anyway)\n");
          }
          Session ss(engine, eos, cache, lookup);

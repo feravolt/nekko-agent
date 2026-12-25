@@ -10,6 +10,8 @@ import { FilePane } from '../components/FilePane.js';
 import { HairlineSkeleton } from '../components/HairlineSkeleton.js';
 import { LibraryArtwork, LibraryIntro, libraryIntroSeen, dismissLibraryIntro } from '../components/LibraryIntro.js';
 import { SlideToggle, type SlideOption } from '../components/library/SlideToggle.js';
+import { generatedPictures } from '../artifactsIndex.js';
+import { ChatPicture, ChatPictureViewer } from '../components/library/ChatPicture.js';
 import { LibraryFileThumbnail } from '../components/library/LibraryFileThumbnail.js';
 import { DesignCanvas } from '../components/library/DesignCanvas.js';
 import { ShareViewers, useViewing } from '../components/ShareViewers.js';
@@ -180,7 +182,7 @@ export function ArtifactsView() {
   const [linkMenu, setLinkMenu] = useState<{ path: string; x: number; y: number } | null>(null);
   const menuFor = (path: string) => (ev: React.MouseEvent) => { ev.preventDefault(); setLinkMenu({ path, x: ev.clientX, y: ev.clientY }); };
   // Someone else's shared file has no link of this computer's to copy or share, and no file of its own to open.
-  const menuOf = (e: ArtifactEntry) => (e.source === 'shared' ? undefined : menuFor(e.path));
+  const menuOf = (e: ArtifactEntry) => (e.picture || e.source === 'shared' ? undefined : menuFor(e.path));
   const closeIntro = () => { dismissLibraryIntro(); setShowIntro(false); };
   // The list from the previous visit: shown immediately for a zero-layout-shift
   // repeat visit, then kept as the floor while new batches arrive (#3043).
@@ -325,7 +327,29 @@ export function ArtifactsView() {
     }
     return m;
   }, [library?.remote]);
-  const everything = useMemo(() => (entries && (remote.length || shared.length) ? [...entries, ...remote, ...shared] : entries), [entries, remote, shared]);
+  const [pictures, setPictures] = useState<ArtifactEntry[]>([]);
+  const [viewPicture, setViewPicture] = useState<ArtifactEntry | null>(null);
+  const photoKey = JSON.stringify(sessions.filter(s => s.imageCount > 0 && !s.incognito && !s.parentSessionId
+    && !s.home && !s.imported && (includeArchived || !s.archivedAt)).map(s => [s.id, s.updatedAt]));
+  useEffect(() => {
+    let live = true;
+    const ids: [string, number][] = JSON.parse(photoKey);
+    setPictures([]);
+    setViewPicture(null);
+    void (async () => {
+      const found: ArtifactEntry[] = [];
+      for (let i = 0; live && i < ids.length; i += 4) {
+        const group = await Promise.all(ids.slice(i, i + 4).map(async ([id]) => {
+          const chat = await window.nekko.getSession(id, { pictures: 'refs' }).catch(() => null);
+          return chat ? generatedPictures(chat) : [];
+        }));
+        found.push(...group.flat());
+      }
+      if (live) setPictures(found);
+    })();
+    return () => { live = false; };
+  }, [photoKey]);
+  const everything = useMemo(() => entries && [...entries, ...pictures, ...remote, ...shared], [entries, pictures, remote, shared]);
 
   // The kinds that have files lead the slider; the setup answer's kind comes first.
   const kinds = useMemo(() => orderForProfile(groupArtifacts(everything ?? []), profile), [everything, profile]);
@@ -411,7 +435,7 @@ export function ArtifactsView() {
     setVersion(found.version ?? (found.entry.path === want.path ? null : want.path));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [everything]);
-  const select = (e: ArtifactEntry | null) => (layout === 'list' ? transition(() => pick(e), true) : pick(e));
+  const select = (e: ArtifactEntry | null) => e?.picture ? setViewPicture(e) : (layout === 'list' ? transition(() => pick(e), true) : pick(e));
   // Back to Library from a file: Escape outside a field, or the mouse's back button.
   const back = useRef(() => {});
   back.current = () => { if (selected && !showIntro) select(null); };
@@ -516,8 +540,8 @@ export function ArtifactsView() {
     const revision = e.at;
     return (
       <div key={e.path} role="listitem" className={`group rounded-lg ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`} onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
-        <button type="button" data-artifact-row className="flex w-full min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.path}>
-          <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />
+        <button type="button" data-artifact-row className="flex w-full min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
+          {e.picture ? <ChatPicture item={e} className="h-7 w-7 shrink-0 rounded-md object-cover" /> : <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium text-ink">{e.title}</span>
             {!listWide && <span className="block truncate text-2xs text-ink-faint">{meta(e)}</span>}
@@ -536,6 +560,7 @@ export function ArtifactsView() {
 
   // A file's cloud: at the end of its row, and in its preview's top-right corner.
   function sync(e: ArtifactEntry) {
+    if (e.picture) return null;
     const state = fileSync(library, e);
     return state ? <LibrarySyncGlyph state={state} device={e.device} /> : null;
   }
@@ -543,14 +568,14 @@ export function ArtifactsView() {
     const n = idOf(e.path);
     return (
     <div key={e.path} role="listitem" className="library-tile" data-library-tile onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
-      <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.path}>
-        <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />
+      <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
+        {e.picture ? <ChatPicture item={e} className="library-tile-preview object-cover" /> : <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />}
         <span className="library-tile-label" data-library-mover={`library-label-${n}`} data-library-mover-class="library-label">
           <span className="library-tile-title">{e.title}</span>
           <span className="library-tile-meta">{meta(e)}</span>
         </span>
       </button>
-      {layout === 'cards' && e.source !== 'shared' && (
+      {layout === 'cards' && !e.picture && e.source !== 'shared' && (
         <div className="library-tile-actions">
           <button type="button" className="btn btn-ghost gap-1.5 px-2 py-0.5 text-2xs text-ink-soft" onClick={() => window.nekko.openPath(e.path)} title={tx("Open with the system's default app")}>
             <ExternalIcon className="h-3 w-3" /> {tx('Open file')}
@@ -622,6 +647,7 @@ export function ArtifactsView() {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col" data-artifacts-view data-library-layout={layout}>
+      {viewPicture && <ChatPictureViewer item={viewPicture} close={() => setViewPicture(null)} />}
       {showIntro && <LibraryIntro onClose={closeIntro} />}
       <SharedFileLoader />
       <header className={`${full ? 'hidden' : selected ? 'hidden md:flex' : 'flex'} min-w-0 items-center gap-3 border-b border-line px-4 py-2`}>

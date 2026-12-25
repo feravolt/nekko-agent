@@ -26,6 +26,8 @@
 
 ## MOSS
 
+Для точной замены фона скачайте [MODNet FP32 для ONNX](https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx) (Apache-2.0). Сохраните как `detailers/matting/modnet.onnx`. Приложите портрет, затем пейзаж. Напишите «Объедини фото. Человек с первого, фон со второго». Этот режим обходит диффузию, оставляет лицо и одежду с исходного снимка и подгоняет второй снимок под размеры первого. Если маску построить нельзя, приложение сообщит об этом.
+
 Поместите [tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/main/tokenizer/tokenizer.json) в `images` рядом с GGUF. Сверьте хеш с манифестом.
 
 Для портретов и фотографий есть необязательная пара LoRA. Возьмите [Realism Enhancer v1](https://civitai.com/models/3023438?modelVersionId=3433342) и [Ultra Real MOSS V3](https://civitai.com/models/2462105?modelVersionId=3478360). Сохраните файлы в `loras` под точными именами из [манифеста](aio-gpt.sha256). Карточки найдены по SHA-256. [Afterlight v1](https://civitai.com/models/3016917?modelVersionId=3424873) оставлен для сравнения, автоматически не включается. Проверьте условия использования каждой модели.

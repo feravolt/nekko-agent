@@ -102,7 +102,7 @@ pub fn photo<'a>(session: &'a Value, attached: Option<&'a Value>) -> Result<&'a 
     Ok(url)
 }
 
-pub async fn finish(result: &mut Value, upscale: bool) -> Result<(), String> {
+pub async fn finish(result: &mut Value, upscale: bool, protect: Option<&Value>) -> Result<(), String> {
     let app = std::env::current_exe().map_err(|e| e.to_string())?;
     let root = app.parent().ok_or("Нет каталога движков Неко")?;
     let python = root.join("atomic/python/python.exe");
@@ -112,6 +112,14 @@ pub async fn finish(result: &mut Value, upscale: bool) -> Result<(), String> {
     }
     let png = result["data"][0]["b64_json"].take();
     let input = png.as_str().ok_or("SD не вернул изображение MOSS")?;
+    let envelope;
+    let input = if let Some(options) = protect {
+        envelope =
+            serde_json::to_string(&serde_json::json!({"frame":input,"protect":options})).map_err(|e| e.to_string())?;
+        envelope.as_str()
+    } else {
+        input
+    };
     let mut cmd = tokio::process::Command::new(python);
     cmd.args(["-I", "-B", "-X", "utf8"]).arg(script);
     if upscale {

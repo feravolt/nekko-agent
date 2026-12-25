@@ -20,7 +20,7 @@ export function localPicture(text: string, attached: boolean, photoMode: boolean
     || (attached && (/^(?:сделай(?:те)?|make)\s+(?:фон|его|её|ее|это|the background|it)\s/iu.test(prompt) || create.test(prompt))));
   if (!restore && !mix && !modify && (photoMode || attached || !create.test(prompt))) return null;
   if (!restore && /^(?:нарисуй|изобрази)\s+(?:график|диаграмму|схему|таблицу|в\s+коде|в\s+svg)(?:\s|$)/iu.test(prompt)) return null;
-  const upscale4x = !noEnlarge.test(prompt) && (restore || selected4x || enlarge.test(prompt));
+  const upscale4x = !noEnlarge.test(prompt) && (restore || selected4x || (!mix && !modify && !attached) || enlarge.test(prompt));
   const localAction = restore ? 'enhance' as const : mix ? 'combine' as const : modify ? 'edit' as const : 'generate' as const;
   return { localAction, params: { modelId: MOSS_ID, ...MOSS_DEFAULTS, upscale4x } };
 }

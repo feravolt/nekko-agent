@@ -3958,7 +3958,7 @@
   "Version {n}": "バージョン {n}",
   "Video": "動画",
   "Video generation": "動画生成",
-  "Video uses your selected chat model and approved tools. Direct AI video generation is not connected; editing requires suitable tools on your computer.": "動画では、選択中のチャットモデルと承認済みのツールを使います。AI による動画の直接生成には未対応です。編集には、コンピューターに適したツールが必要です。",
+  "Local video generation requires a compatible video model and supporting files.": "ローカルで動画を生成するには、対応する動画モデルと補助ファイルが必要です。",
   "videos as files": "動画はファイルとして",
   "View comment": "コメントを表示",
   "View on the web": "ウェブで見る",

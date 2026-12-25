@@ -1,6 +1,6 @@
 import { app, ipcMain } from 'electron';
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, globSync } from 'node:fs';
 import { mkdtemp, writeFile, readFile, rm, lstat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -22,7 +22,13 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   };
   ipcMain.handle('studio:ready', (event) => {
     allow(event);
-    return { stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
+    const wan = [join(bin, 'atomic/python/python.exe'), join(home, 'studio.py'), join(home, 'sd-cli.exe'),
+      join(home, 'media/rife/rife-ncnn-vulkan.exe'), join(process.env.SystemRoot ?? 'C:/Windows', 'ffmpeg.exe')].every(p => existsSync(p))
+      && ['video/wan22-ti2v-5b-turbo-*.gguf', 'text/umt5-xxl-encoder-*.gguf',
+        'loras/DR34ML4Y_TI2V_5B*.safetensors', 'vae/wan22-vae-*.safetensors',
+        'vae/lightvae-pro-*/start.onnx', 'vae/lightvae-pro-*/step.onnx',
+        'detailers/interpolation/rife-v4.6-*/flownet.param'].every(p => globSync(p, { cwd: 'C:/AI/MODELS' }).length > 0);
+    return { wan, stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
   });
 
   // Only sealed identifiers produced by the local worker, never arbitrary file paths.

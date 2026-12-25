@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AgentEvent } from '@nekko-agent/shared';
+import { russian } from '../../russian.js';
 import { HairlineSkeleton } from '../HairlineSkeleton.js';
+
+export function localStageLabel(label: string, ru = russian) {
+  if (!ru) return label;
+  const size = /^Generating a (\d+×\d+) image$/.exec(label);
+  if (size) return 'Создаю изображение ' + size[1];
+  if (label === 'Generating the image') return 'Создаю изображение';
+  if (label === 'Loading the image model') return 'Загружаю модель для фото';
+  if (label === 'Waiting for another picture or clip on this computer to finish') return 'Жду завершения предыдущей генерации';
+  return label;
+}
 
 /**
  * The reply being made in an image chat: a placeholder frame with the stage
@@ -32,7 +43,7 @@ export function ImageLiveTurn({ sessionId, streaming }: { sessionId: string; str
         <HairlineSkeleton image className="absolute inset-0" />
         {seconds}s
       </div>
-      <p className="pt-1 text-xs text-ink-soft">{label}…</p>
+      <p className="pt-1 text-xs text-ink-soft">{localStageLabel(label)}…</p>
     </div>
   );
 }
