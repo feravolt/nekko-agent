@@ -1,0 +1,107 @@
+From effadafd3433e18de2068eb993b999fe422b9838 Mon Sep 17 00:00:00 2001
+From: flnlx <210620153+flnlx@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 21:39:44 +0800
+Subject: [PATCH] fix(server): avoid regex stack overflow when parsing
+ sd_cpp_extra_args
+
+extract_and_remove_sd_cpp_extra_args() used std::regex with "(.*?)"
+over the whole prompt. libstdc++ implements std::regex recursively, so
+the recursion depth grows with the matched text. A request that embeds
+an image as base64 inside <sd_cpp_extra_args> (about 600 KB of prompt)
+recurses roughly 600k levels and blows the 8 MB thread stack, crashing
+sd-server with SIGSEGV right after the request is parsed - before the
+image is even decoded and regardless of the model or backend used.
+
+Even when the stack survives, the old code was O(n^2): a 100 KB prompt
+took 179.6 s before any sampling started.
+
+Replace it with a plain std::string::find scan. Semantics are unchanged
+(first tag content is extracted, every tag span is removed) but it now
+runs in O(n) time with O(1) stack usage.
+
+Verified on Qwen-Image-2.1-Turbo (RTX 3070): 620 KB, 666 KB and
+1066 KB /v1/images/edits requests return HTTP 200 in 4-7 s, where the
+old binary segfaulted every time.
+---
+ examples/server/routes_openai.cpp | 25 ++++++++++++++++++++-----
+ examples/server/routes_sdapi.cpp  | 25 ++++++++++++++++++++-----
+ 2 files changed, 40 insertions(+), 10 deletions(-)
+
+diff --git a/examples/server/routes_openai.cpp b/examples/server/routes_openai.cpp
+index b5307d1fb..22b86780e 100644
+--- a/examples/server/routes_openai.cpp
++++ b/examples/server/routes_openai.cpp
+@@ -8,14 +8,29 @@
+ #include "common/media_io.h"
+ #include "common/resource_owners.hpp"
+ 
++// Linear-time implementation. The previous std::regex based version was
++// O(n^2) in time and O(n) in stack depth (libstdc++ std::regex is recursive),
++// so a large prompt (e.g. an image embedded as base64 inside the extra args)
++// crashed the server with a stack overflow. Keep this allocation-light:
++// prompts can be hundreds of kilobytes.
+ static std::string extract_and_remove_sd_cpp_extra_args(std::string& text) {
+-    std::regex re("<sd_cpp_extra_args>(.*?)</sd_cpp_extra_args>");
+-    std::smatch match;
++    static const std::string open_tag  = "<sd_cpp_extra_args>";
++    static const std::string close_tag = "</sd_cpp_extra_args>";
+ 
+     std::string extracted;
+-    if (std::regex_search(text, match, re)) {
+-        extracted = match[1].str();
+-        text      = std::regex_replace(text, re, "");
++    bool        first = true;
++    size_t      pos   = 0;
++    while ((pos = text.find(open_tag, pos)) != std::string::npos) {
++        const size_t content_begin = pos + open_tag.size();
++        const size_t close_pos     = text.find(close_tag, content_begin);
++        if (close_pos == std::string::npos) {
++            break;  // unmatched tag: leave the text untouched
++        }
++        if (first) {
++            extracted = text.substr(content_begin, close_pos - content_begin);
++            first     = false;
++        }
++        text.erase(pos, close_pos + close_tag.size() - pos);
+     }
+     return extracted;
+ }
+diff --git a/examples/server/routes_sdapi.cpp b/examples/server/routes_sdapi.cpp
+index 799314764..277156d3b 100644
+--- a/examples/server/routes_sdapi.cpp
++++ b/examples/server/routes_sdapi.cpp
+@@ -17,14 +17,29 @@
+ 
+ namespace fs = std::filesystem;
+ 
++// Linear-time implementation. The previous std::regex based version was
++// O(n^2) in time and O(n) in stack depth (libstdc++ std::regex is recursive),
++// so a large prompt (e.g. an image embedded as base64 inside the extra args)
++// crashed the server with a stack overflow. Keep this allocation-light:
++// prompts can be hundreds of kilobytes.
+ static std::string extract_and_remove_sd_cpp_extra_args(std::string& text) {
+-    std::regex re("<sd_cpp_extra_args>(.*?)</sd_cpp_extra_args>");
+-    std::smatch match;
++    static const std::string open_tag  = "<sd_cpp_extra_args>";
++    static const std::string close_tag = "</sd_cpp_extra_args>";
+ 
+     std::string extracted;
+-    if (std::regex_search(text, match, re)) {
+-        extracted = match[1].str();
+-        text      = std::regex_replace(text, re, "");
++    bool        first = true;
++    size_t      pos   = 0;
++    while ((pos = text.find(open_tag, pos)) != std::string::npos) {
++        const size_t content_begin = pos + open_tag.size();
++        const size_t close_pos     = text.find(close_tag, content_begin);
++        if (close_pos == std::string::npos) {
++            break;  // unmatched tag: leave the text untouched
++        }
++        if (first) {
++            extracted = text.substr(content_begin, close_pos - content_begin);
++            first     = false;
++        }
++        text.erase(pos, close_pos + close_tag.size() - pos);
+     }
+     return extracted;
+ }

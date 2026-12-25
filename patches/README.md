@@ -1,0 +1,27 @@
+# FeraVolt AIO · patch map
+
+The fork keeps its own application and two independently replayable engine series. Use the source ZIPs for the exact patched engines, or start with the commits below. Engine checkouts and weights stay outside Git history.
+
+| Project | Upstream base | Ordered changes | Scope |
+|---|---|---|---|
+| Nekko | [d25b2fc44](https://github.com/nekko-labs/nekko-agent/commit/d25b2fc441fe281b1ef7bc70b69f7a4993570735) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Atomic Engine | [8c8cc0af7](https://github.com/AtomicBot-ai/atomic-engine/commit/8c8cc0af7e8c92f05922e3024f454c895c2de66e) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
+| stable-diffusion.cpp | [0a45f1ec4](https://github.com/leejet/stable-diffusion.cpp/commit/0a45f1ec4c4dde81ac8fe1b231bed42756498649) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
+
+## Reproduce 0.12.1021
+
+Check out the release tag. See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
+
+```powershell
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1021 -Pinned
+python -B patches/export.py --check
+```
+
+## Move to a new base
+
+1. Fetch and review all three upstream branches and relevant open pull requests. Use a fresh worktree to merge the new application base. Resolve conflicts in source files first.
+2. For each engine, use a clean checkout at its new base and apply the patches in `series` order. Drop changes already upstream. Retest and export any revised engine patches with `git format-patch`. Update its `base-commit`, the expected commit and tree in [build-gfx1031.ps1](../scripts/build-gfx1031.ps1), and the archive revision in [archive-gfx1031.py](../scripts/archive-gfx1031.py).
+3. Update [base-commit](base-commit) and commit the application changes. Run `python -B patches/export.py --write`. Export reads committed content. Review and commit the refreshed diffs and series. Run `python -B patches/export.py --check` with both engine checkouts present. Expect three successful replay messages. Replay uses temporary Git indexes.
+4. Run the application, hardware and model checks in the [guide](../docs/feravolt.md). An ordinary build refreshes the Kilo roster. Pin only when reproducing a known release. Verify hashes of the uploaded assets against the staged files.
+
+A clean replay proves the source trees match. Each new base still needs runtime tests. The [release channel](https://github.com/feravolt/nekko-agent/releases) belongs to this fork.

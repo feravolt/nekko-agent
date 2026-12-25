@@ -21,7 +21,7 @@ index 0000000000000000000000000000000000000000..7dddd38b93536621b54fbbb2e36b35b1
 +limitations under the License.
 diff --git a/apps/desktop/src/atomic/bridge.ts b/apps/desktop/src/atomic/bridge.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b3d55a56b35785f38f1e2054c11be824de72233
+index 0000000000000000000000000000000000000000..64f2a1bd43c416c85d2739c63a7ad35f72e49711
 --- /dev/null
 +++ b/apps/desktop/src/atomic/bridge.ts
 @@ -0,0 +1,13 @@
@@ -29,7 +29,7 @@ index 0000000000000000000000000000000000000000..2b3d55a56b35785f38f1e2054c11be82
 +export type PeerJob = {
 +  id: string;
 +  sessionId: string;
-+  kind: 'local' | 'cloud' | 'review';
++  kind: 'local' | 'cloud' | 'review' | 'embed';
 +  role: number;
 +  input: string;
 +  rules?: string[];
@@ -122,10 +122,10 @@ index 0000000000000000000000000000000000000000..954de090cc963ab420703638c59f909d
 +}))
 diff --git a/apps/desktop/src/atomic/rsi.ts b/apps/desktop/src/atomic/rsi.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..708fed8ff8e9819955755d124765e86064d8aaa6
+index 0000000000000000000000000000000000000000..4def556d731db275b6c2012e85c597e47055a8d0
 --- /dev/null
 +++ b/apps/desktop/src/atomic/rsi.ts
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,315 @@
 +// Adapted for Nekko Agent from Atomic Chat (Apache-2.0). See LICENSE.atomic-chat.
 +// A closed vocabulary is the entire cloud projection. Neither a model-written
 +// summary nor any strings copied out of a stored record can cross this boundary.
@@ -373,7 +373,7 @@ index 0000000000000000000000000000000000000000..708fed8ff8e9819955755d124765e860
 +      .map((t) => t.slice(0, 5))
 +  )
 +}
-+export function relevantNotes(notes: Note[], question: string) {
++export function relevantNotes(notes: Note[], question: string, similarity?: Map<Note, number>) {
 +  const keywords = terms(question)
 +  const applicable = relevantRules(question)
 +  return notes
@@ -390,13 +390,48 @@ index 0000000000000000000000000000000000000000..708fed8ff8e9819955755d124765e860
 +      return {
 +        note,
 +        score:
-+          overlap * 5 + (note.rule && applicable.has(note.rule) ? 4 : 0) + base,
++          overlap * 5 + (note.rule && applicable.has(note.rule) ? 4 : 0) + base +
++          Math.max(0, (similarity?.get(note) ?? 0) - 0.8) * 80,
 +      }
 +    })
 +    .filter((row) => row.score > 0)
 +    .sort((a, b) => b.score - a.score)
 +    .slice(0, 6)
 +    .map((row) => row.note)
++}
++
++// Cache passages only within this chat. Never persist vectors or put them in a peer prompt.
++export async function semanticNotes(
++  notes: Note[], question: string, cache: Map<string, number[]>,
++  embed: (texts: string[]) => Promise<number[][]>
++) {
++  if (!notes.length) return []
++  const passages = notes.map(n => 'passage: ' + n.key + ' ' + n.text)
++  const current = new Set(passages)
++  for (const key of cache.keys()) if (!current.has(key)) cache.delete(key)
++  const pending = ['query: ' + question.slice(0, 1600), ...passages.filter(p => !cache.has(p))]
++  let query: number[] = []
++  try {
++    for (let start = 0; start < pending.length; start += 24) {
++      const batch = pending.slice(start, start + 24)
++      const rows = await embed(batch)
++      if (rows.length !== batch.length || !rows.every(v => v.length === 384 && v.every(Number.isFinite)))
++        throw Error('Invalid E5 response')
++      rows.forEach((v, i) => {
++        if (start + i === 0) query = v
++        else cache.set(batch[i], v)
++      })
++    }
++    const similarity = new Map<Note, number>()
++    notes.forEach((note, i) => {
++      const vector = cache.get(passages[i])!
++      similarity.set(note, query.reduce((sum, v, j) => sum + v * vector[j], 0))
++    })
++    return relevantNotes(notes, question, similarity)
++  } catch {
++    // E5 may still be starting or this installation may have only Swift.
++    return relevantNotes(notes, question)
++  }
 +}
 +
 +export function localAdvice(notes: Note[]) {
@@ -408,14 +443,33 @@ index 0000000000000000000000000000000000000000..708fed8ff8e9819955755d124765e860
 +}
 diff --git a/apps/desktop/src/atomic/swarm.test.ts b/apps/desktop/src/atomic/swarm.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..e18634309d248d1fc8411d5195f3433ca11cbf44
+index 0000000000000000000000000000000000000000..dd45b0db6da5b825d787f44051a34dd2cfcf52c7
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.test.ts
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,82 @@
 +import { describe, expect, it, vi } from 'vitest';
-+import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, type Note } from './rsi.js';
++import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from './rsi.js';
 +import { swarm } from './swarm.js';
 +import type { PeerBridge, PeerJob } from './bridge.js';
++
++it('recalls across languages, reuses only current passages and falls back when E5 is absent', async () => {
++  const car: Note = {kind:'solution', key:'ремонт', text:'Машину обслуживает механик.'};
++  const dog: Note = {kind:'mistake', key:'собака', text:'Собака боится шума.'};
++  const cache = new Map<string, number[]>();
++  const embed = vi.fn(async (texts: string[]) => texts.map(s => {
++    const v = new Array<number>(384).fill(0);
++    v[s.includes('собака') ? 1 : 0] = 1;
++    return v;
++  }));
++  const question = 'How do I fix a car?';
++  expect(await semanticNotes([dog,car], question, cache, embed)).toEqual([car]);
++  expect(await semanticNotes([car], question, cache, embed)).toEqual([car]);
++  expect(embed.mock.calls[1][0]).toEqual(['query: ' + question]);
++  expect(cache.size).toBe(1);
++  expect(await semanticNotes([car], 'ремонт', cache, async () => {throw Error('offline');})).toEqual([car]);
++  expect(await semanticNotes([], 'test', cache, embed)).toEqual([]);
++  expect(embed).toHaveBeenCalledTimes(2);
++});
 +
 +const question = 'Я предпочитаю русский язык. Проверь источники.';
 +const preference: Note = { kind: 'preference', key: 'language', text: 'Предпочитаю русский язык.' };
@@ -477,10 +531,10 @@ index 0000000000000000000000000000000000000000..e18634309d248d1fc8411d5195f3433c
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4104bb893be973bfc5a24198f1af017e814ef4b4
+index 0000000000000000000000000000000000000000..0999d2eab5169328cfdae1aa6f24412467f48bff
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,56 @@
 +import type { PeerBridge, PeerJob } from './bridge.js';
 +import { kiloAgents } from './kilo.js';
 +import { cloudRules, localAdvice, relevantNotes, type Note } from './rsi.js';
@@ -496,6 +550,7 @@ index 0000000000000000000000000000000000000000..4104bb893be973bfc5a24198f1af017e
 +export async function swarm(
 +  bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
 +  notes: Note[], signal: AbortSignal, report: (rows: Worker[]) => void,
++  recalled?: Note[],
 +) {
 +  const workers: Worker[] = selected.map(role => ({
 +    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'Swift-Qwen4'),
@@ -507,7 +562,7 @@ index 0000000000000000000000000000000000000000..4104bb893be973bfc5a24198f1af017e
 +    if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
 +    const job: PeerJob = {
 +      id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : 'local',
-+      input: cloud ? question : [localAdvice(relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
++      input: cloud ? question : [localAdvice(recalled ?? relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
 +      rules: cloud ? cloudRules(notes, question) : [],
 +    };
 +    const cancel = () => bridge.cancel(job.id);
@@ -538,10 +593,10 @@ index 0000000000000000000000000000000000000000..4104bb893be973bfc5a24198f1af017e
 +}
 diff --git a/apps/desktop/src/main/atomicPeers.ts b/apps/desktop/src/main/atomicPeers.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..80b687287aa38d925124e52d58958a4435d839cf
+index 0000000000000000000000000000000000000000..6062d4b6e22423d9a011d4f69c680b84719b573d
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.ts
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,103 @@
 +import type { AppSettings, Session } from '@nekko-agent/shared';
 +import { IpcChannels } from '@nekko-agent/shared';
 +import { ipcMain } from 'electron';
@@ -551,7 +606,7 @@ index 0000000000000000000000000000000000000000..80b687287aa38d925124e52d58958a44
 +import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 +
 +export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
-+  if (!['local','cloud','review'].includes(job.kind) || !Number.isInteger(job.role) ||
++  if (!['local','cloud','review','embed'].includes(job.kind) || !Number.isInteger(job.role) ||
 +      !kiloAgents[job.role] || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
 +    throw new Error('Invalid peer request');
 +  }
@@ -560,8 +615,16 @@ index 0000000000000000000000000000000000000000..80b687287aa38d925124e52d58958a44
 +  const cloud = job.kind === 'cloud';
 +  if (!chat || chat.incognito || chat.parentSessionId || chat.imported || chat.home?.deviceId ||
 +      (chat.privacy?.mode ?? settings.privacyMode ?? 'off') !== 'off' ||
-+      (cloud ? chat.offline : chat.cloudOnly) || (job.kind === 'review' && chat.memory === 'off')) {
++      (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
 +    throw new Error('Режим приватности чата не разрешает этот запрос.');
++  }
++  if (job.kind === 'embed') {
++    signal.throwIfAborted();
++    const input: unknown = JSON.parse(job.input);
++    if (!Array.isArray(input) || input.length > 32 || !input.every(s => typeof s === 'string')) throw new Error('Invalid E5 batch');
++    // Direct daemon IPC. No HTTP port, provider fallback, output deltas or history.
++    const result = await service.call<{data: {embedding: number[]}[]}>('decide:embed', {input});
++    return JSON.stringify(result.data.map(row => row.embedding));
 +  }
 +  const peer = kiloAgents[job.role];
 +  const headers: Record<string,string> = { 'Content-Type':'application/json' };
@@ -638,7 +701,7 @@ index 0000000000000000000000000000000000000000..80b687287aa38d925124e52d58958a44
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index 1e82ed60bb853088817c27a6702175d7f1a5288b..d6b14073ea62505e0306fccb30bacbd26ffc1836 100644
+index 1e82ed60bb853088817c27a6702175d7f1a5288b..4ee58dbb9f72550b2a33e249eac2d50369fec850 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
 @@ -1,5 +1,6 @@
@@ -656,6 +719,15 @@ index 1e82ed60bb853088817c27a6702175d7f1a5288b..d6b14073ea62505e0306fccb30bacbd2
  import { createScreenAccess } from './screenAccess.js';
  import { setScreenGate } from './windowCapture.js';
  import { SCREEN_ACCESS_NEEDED_EVENT, SCREEN_ACCESS_REQUEST_CHANNEL, SCREEN_ACCESS_SETTINGS_CHANNEL, SCREEN_ACCESS_SETTINGS_URL, SCREEN_ACCESS_STATE_CHANNEL } from '../screenAccess.js';
+@@ -139,7 +141,7 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env:
+ }
+ 
+ const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
+-app.setName('Nekko Agent');
++app.setName('FeraVolt AIO');
+ // Before any window or notification, which would otherwise carry Electron's default.
+ if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
+ registerDevLaunch(app);
 @@ -552,6 +554,8 @@ function registerDisplayWindows(dataDir: string): void {
      settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
    });
@@ -701,15 +773,15 @@ index 55a759d6169c589df142899131563203b750cc0b..aaa75b7073878d3e95717e3bfea5f2e3
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b1590f48333b569bac134479454c55edc36d171
+index 0000000000000000000000000000000000000000..5e3a41ba49d7942ac115ddcdc5513f0092b88a07
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,214 @@
 +import React, { useEffect, useRef, useState } from 'react';
 +import { createPortal } from 'react-dom';
 +import type { Session } from '@nekko-agent/shared';
 +import { KILO, kiloAgents } from '../../atomic/kilo.js';
-+import { cloudAdvice, localAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, type Note } from '../../atomic/rsi.js';
++import { cloudAdvice, localAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from '../../atomic/rsi.js';
 +import { roles, swarm, type Worker } from '../../atomic/swarm.js';
 +import { useStore } from '../store.js';
 +
@@ -740,7 +812,9 @@ index 0000000000000000000000000000000000000000..2b1590f48333b569bac134479454c55e
 +  const active = useRef<AbortController | null>(null);
 +  const epoch = useRef(0);
 +  const reviews = useRef(new Set<string>());
++  const vectors = useRef(new Map<string, number[]>());
 +  function stopReviews() {
++    vectors.current = new Map();
 +    for (const id of reviews.current) bridge?.cancel(id);
 +    reviews.current.clear();
 +    setMessage('');
@@ -800,7 +874,16 @@ index 0000000000000000000000000000000000000000..2b1590f48333b569bac134479454c55e
 +    const generation = epoch.current;
 +    const local = brain.providerId === 'nekko-engine';
 +    const records = learning ? readNotes(key) : [];
-+    const relevant = relevantNotes(records, question);
++    const cache = vectors.current;
++    const relevant = local && records.length ? await semanticNotes(records, question, cache, async texts => {
++      if (cache !== vectors.current) throw Error('Чат изменился.');
++      const id = crypto.randomUUID();
++      reviews.current.add(id);
++      try {
++        return JSON.parse(await bridge.run({ id, sessionId, kind:'embed', role:0, input:JSON.stringify(texts) }, () => {}));
++      } finally { reviews.current.delete(id); }
++    }) : relevantNotes(records, question);
++    if (epoch.current !== generation || cache !== vectors.current) throw Error('Чат изменился.');
 +    const advice = local ? localAdvice(relevant) : cloudAdvice(records, question);
 +    const used = local ? relevant.map(n => n.text) : advice.split('\n').filter(Boolean);
 +    const previous = [...chat.messages].reverse().find(m => m.role === 'assistant');
@@ -813,7 +896,7 @@ index 0000000000000000000000000000000000000000..2b1590f48333b569bac134479454c55e
 +      active.current = controller;
 +      setBusy(true); setOpen(false); setMessage('');
 +      try {
-+        candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers);
++        candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers, relevant);
 +      } finally {
 +        active.current = null;
 +        setBusy(false);
@@ -909,14 +992,14 @@ index 0000000000000000000000000000000000000000..2b1590f48333b569bac134479454c55e
 +  return { control, activity, report, prepare, busy };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d30440b56 100644
+index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c8c80b207 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -55,6 +55,10 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
  import { voiceTalk } from '../voiceTalk.js';
  import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
  import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
-+import { russian } from '../russian.js';
++import { engineText, russian } from '../russian.js';
 +import { localMedia } from './agent-console/localMedia.js';
 +import { localPicture } from './agent-console/localPicture.js';
 +import { isMoss } from './agent-console/mossProfile.js';
@@ -956,6 +1039,15 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
      finalizingReply.current = true;
      streamingRef.current = false;
      setStreaming(false);
+@@ -2101,7 +2110,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+       // A model with no known set cannot be asked: offer one that surely edits rather than ignore the photo.
+       // A video model takes a photo as its first frame.
+       const can = setup?.capabilities ?? [];
+-      if (images.length && !can.includes('edit') && !can.includes('video')) {
++      if (images.length && !isMoss(params.modelId) && !can.includes('edit') && !can.includes('video')) {
+         setEditOffer(true);
+         return false;
+       }
 @@ -2244,6 +2253,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try { return await sendNarration(override, admitted); }
        catch (e) { turnFailed(e); return false; }
@@ -964,7 +1056,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
      const firstDraft = override === undefined && session?.messages.length === 0 && !session.omittedMessages && !imageMode;
      if (firstDraft) {
        if (firstDraftAttempts.has(sessionId)) return false;
-@@ -2318,6 +2328,37 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2318,6 +2328,49 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
      }
      const input = override ?? draft;
@@ -976,12 +1068,24 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
 +        useStore.getState().pushToast('info', 'Дождитесь завершения текущего ответа.');
 +        return false;
 +      }
-+      if (freshPaths.length || pendingVideos.length || pendingImages.length > 1) {
-+        useStore.getState().pushToast('info', 'Для обработки прикрепите одно фото в формате PNG, JPEG или WebP.');
++      const edit = direct.localAction === 'edit' || direct.localAction === 'combine';
++      if (direct.localAction === 'combine' && pendingImages.length < 2) {
++        useStore.getState().pushToast('info', 'Прикрепите от двух до четырёх фото для общей сцены.');
++        return false;
++      }
++      if (freshPaths.length || pendingVideos.length || pendingImages.length > (edit ? MAX_EDIT_PHOTOS : 1)) {
++        useStore.getState().pushToast('info', edit ? 'Для редактирования прикрепите до четырёх фото PNG, JPEG или WebP.' : 'Для обработки прикрепите одно фото в формате PNG, JPEG или WebP.');
 +        return false;
 +      }
 +      const text = input.trim();
 +      const images = pendingImages.length ? pendingImages : undefined;
++      if (edit) {
++        const last = images?.[0] ?? session.messages.slice().reverse().find(m => m.images?.length)?.images?.[0];
++        if (last?.startsWith('data:image/')) {
++          const size = editSize(await photoSize(last), direct.params);
++          Object.assign(direct.params, size);
++        }
++      }
 +      const sent = { text: draft, images: pendingImages, videos: pendingVideos, paths: freshPaths };
 +      captureSendOrigin();
 +      beginTurn(true);
@@ -1002,7 +1106,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
      if (imageMode) return input.trim() ? sendImage(input.trim(), override === undefined, admitted) : false;
      // Run on > Fleet (#5130): a blank chat's first prompt goes to a computer that can handle it, as a new chat there, or waits in Fleet's queue.
      const onFleet = !!useFleet.getState().chosen[sessionId];
-@@ -2387,6 +2428,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2387,6 +2440,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // the reason is shown once per turn that actually moves providers.
        useStore.getState().pushToast('info', pick.reason);
      }
@@ -1011,7 +1115,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
      captureSendOrigin();
      // What the composer held, for a send refused before its turn saved it (refusedDraft).
      const kept = override === undefined ? { text: input, images, videos, paths: freshPaths } : null;
-@@ -2395,6 +2438,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2395,6 +2450,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        sessionId,
        providerId: brain.providerId,
        modelId: brain.modelId,
@@ -1019,7 +1123,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
        text: applyWorkflow(text),
        ...(images.length ? { images } : {}),
        ...(videos.length ? { videos } : {}),
-@@ -2437,6 +2481,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2437,6 +2493,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        }
      }
  
@@ -1027,7 +1131,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
      const currentSettings = useStore.getState().settings;
      if (session && !session.incognito && override === undefined && !skills.length && !images.length && !videos.length
        && !sendablePaths.length && currentSettings && input.trim() && text === typed
-@@ -2771,7 +2816,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2771,7 +2828,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try {
          const photo = typeof source !== 'string' && isHeicPhoto(source)
            ? await readComposerImage(source, readImage, window.nekko.normalizeHeic) : source;
@@ -1039,7 +1143,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
        }
        catch (e) { toast('error', (e as Error).message); }
      }
-@@ -2781,7 +2829,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2781,7 +2841,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        if (next.length > MAX_EDIT_PHOTOS) toast('info', `A picture can be edited from up to ${MAX_EDIT_PHOTOS} photos; the first ${MAX_EDIT_PHOTOS} are kept.`);
        return next.slice(0, MAX_EDIT_PHOTOS);
      });
@@ -1048,7 +1152,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
    const editPicture = useCallback((src: string) => { void addPhotos([src]); }, [addPhotos]);
    // Redo per part: the daemon reads one part again (or switches its version), rejoins the recording and answers with the reply.
    const [redoing, setRedoing] = useState<string | null>(null);
-@@ -3425,7 +3473,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3425,7 +3485,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // Fresh files the chat still has: one removed elsewhere meanwhile is gone.
    const sendablePaths = freshPaths.filter((p) => session?.attachedPaths?.includes(p) ?? true);
    const hasComposerPayload = !!draft.trim() || pendingImages.length > 0 || pendingVideos.length > 0 || sendablePaths.length > 0 || activeSkills.length > 0;
@@ -1057,7 +1161,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
    // An empty box has nothing to send: its last slot is Talk, beside the microphone, until something is typed or attached.
    // Photo and Voice chats give no spoken reply, and a blank chat bound for Fleet moves to another computer when it is sent.
    const composerEmpty = !hasComposerPayload && !composerStops;
-@@ -3692,7 +3740,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3692,7 +3752,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The nudge when a chat nears its window: what starting fresh would save.
    const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
@@ -1067,7 +1171,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
    const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
  
    // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
-@@ -3713,8 +3762,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3713,8 +3774,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        bundle={ctx}
        skill={skillTokens}
        draft={draft}
@@ -1078,7 +1182,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
        reported={reportedCtx}
        alignRight
      />
-@@ -3857,6 +3906,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3857,6 +3918,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const pickerModelId = primary?.modelId ?? modelId;
    const modelControls = (
      <div className="flex min-w-0 shrink items-center gap-2 rounded-lg">
@@ -1086,7 +1190,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
      {(showModel || needsModel) && <ModelPicker
        providers={providers}
        filterProviders={modelProviderFilter}
-@@ -3910,7 +3960,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3910,7 +3972,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    </>}
                    {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
                    {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
@@ -1095,7 +1199,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
                    <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                      {promptSuggestions}
                      {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title={tx('Every message is translated into the other language. Click to stop.')} aria-label={tx('Translating {languages}. Stop', { languages: interpretLabel(session.interpret) })}
-@@ -4082,6 +4132,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4082,6 +4144,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  {imageMode
                    ? <ImageLiveTurn sessionId={sessionId} streaming={streaming} />
                    : <LiveTurn sessionId={sessionId} held={held} prs={prs} priorPrUrls={priorPrUrls} onImageClick={setLightbox} pendingCallId={approval?.call.id} worker={workerName} />}
@@ -1104,7 +1208,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
                  <LiveReplyStatus
                    sessionId={sessionId}
                    backgroundTasks={claudeBackground}
-@@ -4241,7 +4293,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4241,7 +4305,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      sessionId={sessionId}
                      marks={marks}
                      baseUsed={ctxUsed}
@@ -1113,7 +1217,16 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
                      session={session}
                      streaming={streaming}
                      onCompacted={onCompacted}
-@@ -4412,6 +4464,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4361,7 +4425,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                 >
+                   <span className="composer-summary-model">{imageMode ? tx('Image') : modelId === AUTO_MODEL_ID ? tx('Fusion') : selectedModelInfo?.name ?? modelId ?? tx('Pick a model')}</span>
+                   <span className="composer-summary-meta">
+-                    {!imageMode && ` \u00b7 ${CHAT_MODE_LABEL[session?.mode ?? settings?.defaultChatMode ?? 'guardrails']}`}
++                    {!imageMode && ` \u00b7 ${engineText(CHAT_MODE_LABEL[session?.mode ?? settings?.defaultChatMode ?? 'guardrails'])}`}
+                     {session?.offline && ` · ${tx('Offline')}`}
+                     {session?.incognito && <>{' · '}<span className="text-warning-text" data-incognito-summary>{tx('Incognito')}</span></>}
+                   </span>
+@@ -4412,6 +4476,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
              )}
  
              {/* Queued follow-ups expand inside the same surface as the input. */}
@@ -1123,7 +1236,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d
              <div className={`collapse-wrap ${queued.length > 0 ? '' : 'collapsed'}`} aria-hidden={queued.length === 0}>
                <div className="min-h-0 overflow-hidden">
                  <div className="composer-queue border-b border-line bg-surface-2 px-3 py-2" data-composer-queue>
-@@ -4582,6 +4637,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4582,6 +4649,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          </button>
                        </div>
                      ))}
@@ -1205,17 +1318,22 @@ index 9f698678198733d078a9a085b651d158434147e7..f80a5c8126e2a5ed9369dd31f102044e
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
 diff --git a/crates/nekkod/src/image_turns.rs b/crates/nekkod/src/image_turns.rs
-index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1170958a53f0ce229ab916eb66c9f6c08a9704ef 100644
+index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..31a22a9eb2b1108426c75d491c638b23af1ad8dd 100644
 --- a/crates/nekkod/src/image_turns.rs
 +++ b/crates/nekkod/src/image_turns.rs
-@@ -95,12 +95,34 @@ impl ImageTurns {
+@@ -95,12 +95,44 @@ impl ImageTurns {
              fail("That chat no longer exists.");
              return Ok(Value::Null);
          };
 -        if session.get("chatType").and_then(Value::as_str) != Some("image") {
 +        let inline = opts.get("localAction").and_then(Value::as_str);
 +        let enhance = inline == Some("enhance");
-+        let studio = inline.filter(|a| matches!(*a, "film" | "music" | "sfx"));
++        let edit = matches!(inline, Some("edit" | "combine"));
++        let animate = inline == Some("animate");
++        let studio = if animate { Some("film") } else { inline.filter(|a| matches!(*a, "film" | "music" | "sfx")) };
++        if inline == Some("combine") && opts["images"].as_array().is_none_or(|a| a.len() < 2) {
++            return Err("Для объединения прикрепите от двух до четырёх снимков.".into());
++        }
 +        let photo_chat = session.get("chatType").and_then(Value::as_str) == Some("image");
 +        if inline.is_none() && !photo_chat {
              return Err("Choose an image chat before generating an image.".into());
@@ -1229,16 +1347,21 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1170958a53f0ce229ab916eb66c9f6c0
 +                Some("music") => "generate_music",
 +                Some(_) => "generate_sfx",
 +                None if enhance => "enhance_image",
++                None if edit => "edit_image",
 +                None => "generate_image",
 +            };
 +            if session["disabledTools"].as_array().is_some_and(|tools| tools.iter().any(|t| t == tool)) {
 +                return Err("Этот инструмент отключён в чате.".into());
 +            }
-+            if !enhance && studio != Some("film") && opts.get("images").is_some() {
++            if !enhance && !edit && studio != Some("film") && opts.get("images").is_some() {
 +                return Err("Для обработки вложения выберите улучшение фото.".into());
 +            }
 +        }
-+        let source = if enhance { Some(crate::moss::photo(&session, opts.get("images"))?.to_owned()) } else { None };
++        let source = if enhance || animate || (edit && opts.get("images").is_none()) {
++            Some(crate::moss::photo(&session, opts.get("images"))?.to_owned())
++        } else {
++            None
++        };
 +        if !enhance
 +            && studio.is_none()
 +            && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible)
@@ -1246,18 +1369,22 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1170958a53f0ce229ab916eb66c9f6c0
              return Err("Choose an installed local image-generation model.".into());
          }
          // `assertHostExecution(sessionId, 'Image generation')`.
-@@ -119,6 +141,7 @@ impl ImageTurns {
+@@ -119,13 +151,31 @@ impl ImageTurns {
              c
          };
          let _running = Running(self, session_id.clone());
+-        let started = match v::start_image_turn(&mut session, opts, nekko_js::now_ms(), random_seed()) {
 +        let saved_options = ["chatType", "modelId", "imageParams"].map(|k| (k, session.get(k).cloned()));
-         let started = match v::start_image_turn(&mut session, opts, nekko_js::now_ms(), random_seed()) {
++        let mut started = match v::start_image_turn(&mut session, opts, nekko_js::now_ms(), random_seed()) {
              Ok(s) => s,
              Err(e) => {
-@@ -126,6 +149,20 @@ impl ImageTurns {
+                 fail(&e);
                  return Ok(Value::Null);
              }
          };
++        if edit && let Some(photo) = &source {
++            started.request["refImages"] = json!([photo]);
++        }
 +        if inline.is_some()
 +            && let Some(s) = session.as_object_mut()
 +        {
@@ -1275,7 +1402,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1170958a53f0ce229ab916eb66c9f6c0
          let incognito = js::truthy(session.get("incognito"));
          // The chat's settings are the turn's now, which a merging save would undo.
          if !incognito {
-@@ -147,11 +184,15 @@ impl ImageTurns {
+@@ -147,11 +197,15 @@ impl ImageTurns {
          }
          // A video model makes a clip at its own size (the chat's shape at about 832x480).
          let model_id = started.request.get("modelId").map(nekko_js::display).unwrap_or_default();
@@ -1293,7 +1420,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1170958a53f0ce229ab916eb66c9f6c0
              let message = CANNOT_EDIT;
              if let Some(Value::Array(list)) = session.get_mut("messages") {
                  list.push(v::image_failure(false, message, nekko_js::now_ms()));
-@@ -179,21 +220,41 @@ impl ImageTurns {
+@@ -179,25 +233,50 @@ impl ImageTurns {
          let label =
              |stage: &str| if video { v::clip_stage_label(stage, &size) } else { v::image_stage_label(stage, &size) };
          say(
@@ -1313,11 +1440,11 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1170958a53f0ce229ab916eb66c9f6c0
 -                r = server.media_job(&started.request, video, &mut on_stage) => Some(r),
 +                r = async {
 +                    if let Some(kind) = studio {
-+                        let photo = if opts.get("images").is_some() {
++                        let photo = if animate { source.as_deref() } else if opts.get("images").is_some() {
 +                            Some(crate::moss::photo(&Value::Null, opts.get("images"))?)
 +                        } else { None };
 +                        server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, incognito, &mut on_stage).await
-+                    } else if let Some(photo) = source {
++                    } else if enhance && let Some(photo) = source {
 +                        server.enhance_image(&photo, params["upscale4x"] == true).await
 +                    } else {
 +                        server.media_job(&started.request, video, &mut on_stage).await
@@ -1337,12 +1464,30 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1170958a53f0ce229ab916eb66c9f6c0
 +            }
              Some(Ok(result)) if !stopped => {
                  let make = if video { v::video_reply } else { v::image_reply };
-                 let reply =
+-                let reply =
++                let mut reply =
+                     make(&result, &params, &started.seed, clock.elapsed().as_millis() as u64, nekko_js::now_ms());
++                if let Some(count) = result["moss"]["combined"].as_u64() {
++                    reply["content"] = json!(format!(
++                        "Новая сцена по описанию Swift Vision. Использовано фото: {count}. Точное сходство не гарантируется."
++                    ));
++                }
+                 let id = reply["id"].clone();
+                 (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
+             }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 3292cea75b1e6168254b4bc85b0b3899600d5c63..709c5ffd66dbd156a1670fdaff1829017b43d6a9 100644
+index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4acb38cf5 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
-@@ -1951,8 +1951,17 @@ impl Turns {
+@@ -1881,6 +1881,7 @@ impl Turns {
+             "allowBrowserControl": spec.get("allowBrowserControl").cloned().unwrap_or(json!(false)),
+             "mcpTools": mcp_tools,
+             "decide": !sandbox && facts.get("decide") == Some(&Value::Bool(true)),
++            "localDecision": facts.get("decideWith").and_then(Value::as_str) == Some("local"),
+             "noTools": js::truthy(opts.get("noTools")),
+         });
+         let mut tools = turn::turn_tools(&tool_input);
+@@ -1951,8 +1952,17 @@ impl Turns {
          // cache (#4764). Ordered before the split too: `run_code`'s index
          // follows the order of the tools it wraps.
          turn::plan::cache_order(&mut tools);
@@ -1361,7 +1506,22 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..709c5ffd66dbd156a1670fdaff182901
              tools = nekko_codemode::offer(direct, &wrapped);
              turn::plan::cache_order(&mut tools);
              (!wrapped.is_empty()).then(|| {
-@@ -2129,6 +2138,27 @@ impl Turns {
+@@ -2095,6 +2105,14 @@ impl Turns {
+             "promptProfile": facts.pointer("/promptProfile/profile").cloned().unwrap_or(Value::Null),
+             "optimizedPrompt": facts.pointer("/promptProfile/optimized") == Some(&Value::Bool(true)) && !external && !sandbox && optimized_workflow,
+         }));
++        if !external
++            && facts.get("provider").is_some_and(|p| {
++                turn::providers::runs_a_local_model(p) && crate::admission::offline_provider_allowed(p)
++            })
++        {
++            system.push_str("\n\n");
++            system.push_str(include_str!("local-assistant.txt"));
++        }
+         if swarm_lead && !tools.iter().any(|tool| turn::catalog::name(tool) == "spawn_agent") {
+             system.push_str("\n\nSwarm lead: delegation is unavailable on this turn. Report the blocker instead of doing the work yourself.");
+         }
+@@ -2129,6 +2147,27 @@ impl Turns {
          keep_turn_context(&mut session_value, messages_before, parts);
          // Attach fresh role data to this request's user message only. A spawn
          // resume has no new input; use its latest user message for this run.
@@ -1389,7 +1549,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..709c5ffd66dbd156a1670fdaff182901
          let role_context = dynamic_role.and_then(|data| {
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
-@@ -2310,9 +2340,12 @@ impl Turns {
+@@ -2310,9 +2349,12 @@ impl Turns {
          let thinking = config.kind != ProviderKind::Llamacpp
              || config.managed_cache_prompt != Some(true)
              || facts.get("thinking") != Some(&json!(false));
@@ -1403,7 +1563,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..709c5ffd66dbd156a1670fdaff182901
              let accounts = shared.stores.accounts.clone();
              ProviderClient::with_headers(
                  provider,
-@@ -2323,6 +2356,7 @@ impl Turns {
+@@ -2323,6 +2365,7 @@ impl Turns {
          } else {
              ProviderClient::new(provider)
          };
@@ -1411,7 +1571,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..709c5ffd66dbd156a1670fdaff182901
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
          let role_guard = role_guard.map(|(worker, projected_children)| orchestrate_state::LiveRole {
-@@ -4959,7 +4993,9 @@ impl TurnTools {
+@@ -4959,7 +5002,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
@@ -1423,7 +1583,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..709c5ffd66dbd156a1670fdaff182901
              let cloud = (!local_only && self.turns.dispatch_for(&self.shared.session_id).is_some())
                  .then_some(&side as &dyn crate::media_tools::CloudSide);
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
-index ffddc5ee9958125b26298d9b232fa97f0051e2f2..b57b0cbb6b6d8b1de48c0712ecbbc47d9b947f18 100644
+index ffddc5ee9958125b26298d9b232fa97f0051e2f2..8e740aa3c15761c59b6c8da459b3cece58e8883b 100644
 --- a/packages/shared/src/chat.ts
 +++ b/packages/shared/src/chat.ts
 @@ -481,6 +481,7 @@ export interface VoicePackStatus {
@@ -1458,7 +1618,7 @@ index ffddc5ee9958125b26298d9b232fa97f0051e2f2..b57b0cbb6b6d8b1de48c0712ecbbc47d
  
  export interface ImageTurnOptions {
 +  /** Desktop only. Keep this conversation's text model, chat type and presets. */
-+  localAction?: 'generate' | 'enhance' | 'film' | 'music' | 'sfx';
++  localAction?: 'generate' | 'enhance' | 'edit' | 'combine' | 'animate' | 'film' | 'music' | 'sfx';
    sessionId: string;
    prompt: string;
    params: ImageChatParams & { modelId: string };
