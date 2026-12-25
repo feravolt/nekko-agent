@@ -8,8 +8,17 @@ vi.hoisted(() => {
 import { ContextGauge, effortRungs } from './ChatMetrics.js';
 import { firstChatGreeting, startersFor } from '../firstPromptIntroGate.js';
 import { greetingForChat } from './CleanStartGreeting.js';
+import { engineText } from '../russian.js';
 
 describe('Russian desktop', () => {
+  it('localizes the model picker, offline restriction and permission options', () => {
+    expect(engineText('Nekko Agent engine')).toBe('Локальный движок Неко');
+    expect(engineText('Free')).toBe('Бесплатно');
+    expect(engineText('Offline chats stay on this computer')).toContain('Только локально');
+    expect(engineText('Quality first')).toBe('Качество');
+    expect(engineText('Always ask')).toBe('Всегда спрашивать');
+    expect(engineText('This PC')).toBe('Этот ПК');
+  });
   it('localizes built-in prompts and preserves the name verbatim', () => {
     expect(firstChatGreeting('New chat $&')).toBe('Над чем поработаем, New chat $&?');
     expect(startersFor({})[0]).toBe('Что ты умеешь делать на моём компьютере?');

@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-vi.hoisted(() => { Object.assign(globalThis, { window: {}, localStorage: { getItem: () => null } }); });
+vi.hoisted(() => { Object.assign(globalThis, { window: { nekkoChrome: { systemLanguages: ['en'] } }, localStorage: { getItem: () => null } }); });
 vi.mock('../../store.js', async (original) => {
   const actual = await original<typeof import('../../store.js')>();
   return { ...actual, useStore: Object.assign((selector: (s: ReturnType<typeof actual.useStore.getState>) => unknown) => selector(actual.useStore.getState()), actual.useStore) };
@@ -104,11 +104,11 @@ describe('local models and provider headings', () => {
     const out = renderToStaticMarkup(<ModelPicker expanded open providers={providers} providerId="eng" modelId={null} models={models} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
     expect(out).toContain('data-model-name="true">Qwen3 8B<');
     expect(out).toContain('D:/models/Qwen3-8B-Q4_K_M.gguf');
-    expect(out).toContain('Бесплатно');
+    expect(out).toContain('Free');
     expect(out).toContain('data-model-name="true">Muse-Glimmer-30B<');
     expect(out).toContain('>lmstudio/lmstudio-community</span>');
     expect(out).not.toContain('data-model-name="true">lmstudio/');
-    expect(out).toMatch(/text-sm font-semibold text-ink"><span data-provider-heading="true">Локальный движок Неко/);
+    expect(out).toMatch(/text-sm font-semibold text-ink"><span data-provider-heading="true">Nekko Agent engine/);
   });
   it('lists a connected computer’s Model Server under Local, name first', () => {
     // An openai-compat provider on loopback: only computerId says it is someone's machine, not a cloud.
