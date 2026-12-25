@@ -130,6 +130,7 @@ export const voiceTalk = {
       const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
       if (signal.aborted) return 'ended';
       if (!status.installed) return 'setup';
+      void window.nekkoStudio?.warm().catch(() => {});
       for (;;) {
         const said = await listen(signal);
         const reply = await ask(sessionId, said, send, signal);

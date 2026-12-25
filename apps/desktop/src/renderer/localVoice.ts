@@ -4,6 +4,7 @@ declare global {
   interface Window {
     nekkoStudio?: {
       ready(): Promise<{ stt: boolean; tts: boolean }>;
+      warm(): Promise<void>;
       hear(samples: number[]): Promise<string>;
       say(text: string): Promise<string>;
     };

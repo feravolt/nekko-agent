@@ -5,6 +5,12 @@ area: agents
 
 # Media tools for chat agents: pictures and clips from any chat
 
+## Local film, music and sound requests in the FeraVolt Windows build
+
+A direct Russian or English creation request in an ordinary desktop chat routes to a bounded local job. Keep questions as text. The host accepts only the declared action and model pairs. The paired phone protocol must reject them. For animation, pass one attached still to Wan. Swift receives only the request text, then releases idle GPU models before the media job. Respect pinned models and other traffic. Stop cancels the worker and its child processes. Show progress, play and save the MP4 or MP3 inline and keep the chat's original provider. Media bytes stay out of subsequent model prompts. Chat history can contain the file and is subject to the user's sync settings.
+
+Implemented with Wan, full VAE input, LightVAE Pro output, face restoration, RIFE, YuE2, SA3, Kokoro and single-face Wav2Lip. Verified with local Windows test clips, music and effects. Singing with supplied words, especially in Russian, remains experimental. No promise of frame-perfect lip synchronization.
+
 ## Local photos in the FeraVolt Windows build
 
 Implemented for Windows desktop in 0.12.1016. Users can create or restore pictures in a text chat and continue talking to the same model. Explicit creation and restoration prompts go directly to the local image handler. Attaching a single image offers a choice of 1× or 4× in a blank composer. Both buttons fill the draft and wait for Send. A successful turn adds an image to the chat without changing its mode or selected text model.

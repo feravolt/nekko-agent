@@ -11,7 +11,6 @@ import secrets
 import subprocess
 import sys
 import tempfile
-import time
 import wave
 from pathlib import Path
 
@@ -96,13 +95,18 @@ def plan(request):
         return p
     if kind == 'music':
         p['style'] = p['style'] or text[:1000]
+        quoted = re.search(r'(?:текст(?:ом)?|слова(?:ми)?|lyrics)\s*[:—-]?\s*[«“"]([^»”"]+)[»”"]', text, re.I)
+        if quoted:
+            p['lyrics'] = quoted[1][:4000]
     if re.search(r'без (?:слов|вокала)|инструментальн|instrumental|no vocals', text, re.I):
         p['lyrics'] = ''
     if kind == 'film':
         dialog = re.search(r'(?:говорит|произносит|скажет|озвучь|says?|speaks?|narrates?)\s*[:—-]?\s*[«“"]([^»”"]+)[»”"]', text, re.I)
         if dialog:
             p['speech'] = dialog[1][:500]
-        if re.search(r'без (?:голоса|речи|слов)|no speech|no voice', text, re.I):
+        if not props and re.search(r'музык|саундтрек|music|soundtrack', text, re.I):
+            p['style'] = text[:500]
+        if re.search(r'без (?:музыки и )?(?:голоса|речи|слов)|no speech|no voice', text, re.I):
             p['speech'] = ''
         if re.search(r'без музык|no music|without music', text, re.I):
             p['style'] = ''
@@ -110,8 +114,7 @@ def plan(request):
             p['sfx'] = ''
         if re.search(r'без звука|немое видео|silent video|no audio|mute video', text, re.I):
             p['style'] = p['speech'] = p['sfx'] = ''
-        if not props and re.search(r'музык|саундтрек|music|soundtrack', text, re.I):
-            p['style'] = text[:500]
+
         p['lips'] = bool(p['speech'] and (props.get('lips') is True or dialog)
                          and not re.search(r'за кадром|закадров|voice.?over|off.?screen', text, re.I))
     p['language'] = 'ru' if re.search('[А-Яа-яЁё]', p['speech'] or p['lyrics'] or text) else 'en'
@@ -135,18 +138,25 @@ def sfx(p, work):
 def music(p, work):
     emit(stage='YuE2 · создаю музыку')
     dest = work / 'music.wav'
-    count = p['seconds'] * 25
+    lyrics = p['lyrics']
+    # Very short semantic windows tend to omit the requested words or change language.
+    count = (max(16, p['seconds']) if lyrics else p['seconds']) * 25
     style = p['style']
-    if not p['lyrics']:
+    guidance = []
+    if lyrics:
+        if not lyrics.startswith('['):
+            lyrics = '[Verse]\n' + lyrics
+        lang = 'Russian' if p['language'] == 'ru' else 'English'
+        style = f'{lang}, {lang} lyrics, {style}, clear lead vocal, no intro, lyrics start immediately'
+        guidance = ['--request-option', 'guidance_scale=2.2', '--request-option', 'lyrics_guidance_scale=3.2']
+    else:
         style += ', instrumental, no vocals'
-    elif p['language'] == 'ru':
-        style = 'Russian vocals, ' + style
     run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'yue2', '--model',
          ROOT / 'music/yue2', '--backend', 'vulkan', '--threads', 8,
          '--session-option', 'yue2.model_gguf='+model('music/yue2/yue2-3b-*.gguf').name,
          '--session-option', 'yue2.vae_gguf='+model('music/yue2/yue2-vae-*.gguf').name,
-         '--lyrics', p['lyrics'] or '[Instrumental]', '--request-option', 'style='+style,
-         '--request-option', 'cot=off', '--request-option', f'semantic_min_tokens={count-2}',
+         '--lyrics', lyrics, '--request-option', 'style='+style, *guidance,
+         '--request-option', 'cot=off', '--request-option', f'semantic_min_tokens={count-5}',
          '--request-option', f'semantic_max_tokens={count}', '--out', dest], work, 'YuE2')
     return dest
 
@@ -330,10 +340,11 @@ def movie(p, work, photo, voice, tracks):
             filters.append(f'[{i}:a]aresample=48000,volume={gain}[s{i}]')
         sources = ''.join(f'[s{i+1}]' for i in range(len(tracks)))
         filters.append(f'{sources}amix=inputs={len(tracks)}:duration=longest:normalize=0,alimiter=limit=0.94,apad[a]')
-        args.extend(['-filter_complex', ';'.join(filters), '-map', '0:v', '-map', '[a]', '-c:a', 'aac', '-b:a', '192k'])
+        args.extend(['-filter_complex', ';'.join(filters), '-map', '0:v', '-map', '[a]', '-c:a', 'aac', '-ac', 2, '-b:a', '192k'])
     out = work / 'movie.mp4'
     ff(work, *args, '-t', p['seconds'], '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
-       '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out)
+       '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
+       '-color_trc', 'bt709', '-movflags', '+faststart', out)
     note = ' · Wav2Lip' if matched else (' · нет однозначного лица для синхронизации' if p['lips'] else '')
     return out, 'Wan 2.2 · 720p · 24 кадра/с'+note
 

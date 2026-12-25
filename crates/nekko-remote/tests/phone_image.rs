@@ -3,6 +3,20 @@ use nekko_remote::{phone, phone_image};
 use serde_json::{Value, json};
 
 #[test]
+fn studio_routes_are_paired_and_desktop_only() {
+    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/yue2")] {
+        let mut opts = json!({
+            "sessionId": "s_local", "localAction": action, "prompt": "ocean",
+            "params": {"modelId": model, "width": 832, "height": 512, "cfgScale": 1, "steps": 4, "seed": -1}
+        });
+        assert_eq!(phone_image::host_request_problem(&opts), None);
+        assert_eq!(phone_image::request_problem(&opts).as_deref(), Some("localAction"));
+        opts["params"]["modelId"] = json!("studio/other");
+        assert_eq!(phone_image::host_request_problem(&opts).as_deref(), Some("localAction"));
+    }
+}
+
+#[test]
 fn phone_image_matches_ts_golden() {
     let cases: Value = serde_json::from_str(include_str!("golden/phone-image.json")).unwrap();
     for case in cases["requests"].as_array().unwrap() {

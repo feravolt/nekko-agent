@@ -5,6 +5,8 @@ area: models
 
 # System models: dictation on Apple's recognizer or Whisper
 
+The Windows FeraVolt build detects an existing multilingual Whisper Large v3 Turbo model and Kokoro RU/EN. A custom recognizer path still takes precedence. The user starts dictation or Talk explicitly, and can stop it. Local recognition feeds text to the selected chat. During a reply and its playback Talk closes the microphone. Read aloud can speak one assistant message without opening a microphone. Test recognition with real PCM, synthesis in both languages, stop on lock and interruption. Microphone hardware and acoustic feedback require a manual check on the intended device.
+
 The block also holds the optional model that reads scans and photos: see [Attached files](../chat/attached-files-and-what-the-model-reads.md#scans-and-photos-ocr).
 
 **Intent.** Dictation should work the moment someone clicks the microphone, with no download where the operating system already has a speech model. Speech recognizers are models too, but the OS or Nekko Voice runs them rather than the engine, so they get their own **System models** block on the Models page with install, remove and "use for dictation" instead of a Load button. Audio never leaves the computer.

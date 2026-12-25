@@ -89,6 +89,13 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     });
     return proc;
   }
+  ipcMain.handle('studio:warm', event => {
+    allow(event);
+    if (!worker && existsSync(script) && existsSync(python)) {
+      worker = start();
+      idle = setTimeout(stop, 300_000);
+    }
+  });
   ipcMain.handle('studio:say', (event, text: string) => {
     allow(event);
     if (typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');

@@ -14,6 +14,26 @@
 
 Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
 
+### Видео, музыка и голос в обычном чате
+
+Версия 0.12.1019 для Windows. Начните сообщение с команды на русском или английском. Текстовый чат сохраняет выбранную модель. Вложение для видео должно быть одним неподвижным изображением. Кнопка «Оживить фото» подставляет начало запроса, которое можно дополнить перед отправкой.
+
+- «Создай видео на 4 секунды. Девушка в саду говорит «Привет, как дела?». Женский голос, бодрый темп, щебет птиц и тихая музыка».
+- «Оживи фото. Волны накатывают на берег, камера медленно приближается. Без звука».
+- «Сочини музыку на 30 секунд. Джазовое трио, контрабас и щётки, без вокала».
+- «Напиши песню на русском со словами «Я вижу твой свет»». Для точной реплики в видео используйте речь. Вокал YuE2 экспериментальный, возможны смена языка и расхождения со словами.
+- «Сгенерируй звук прибоя на 5 секунд» или «Generate a sound effect of footsteps on gravel».
+
+Локальная Swift разбирает текст, выбирает сцену и нужные звуки, голос и скорость. Если разбор недоступен, подпись сообщает об этом. Фраза «за кадром» отключает движение губ. При нескольких лицах или без уверенного обнаружения в кадре остаётся только звуковая дорожка. Для короткой реплики длительность ролика может вырасти до целого числа секунд. Слишком длинную реплику нужно сократить. Нажмите «Стоп» во время работы для отмены. Воспроизведение и сохранение MP4 или MP3 доступны под ответом. Сам файл входит в историю этого чата. Используйте локальный чат без синхронизации, чтобы сохранить данные только на ПК.
+
+Видео занимает 1–10 с (обычно 4), музыка 4–90 с (24), шумы 1–20 с (5). Промежуточные кадры занимают место во временной папке Windows. Видео с быстрым движением и сложными лицами стоит проверить перед использованием.
+
+- Wan 2.2 TI2V 5B Turbo GGUF, UMT5 XXL, DR34ML4Y TI2V 5B ×1.0, Euler Simple, четыре шага, shift 3, Cache-DiT с порогом 0.04, прогревом 1 и блоками 16/2. Полный Wan VAE кодирует исходную картинку. LightVAE Pro декодирует выход по частям.
+- Размер 832×480 или 480×832. YuNet, GPEN и SFace фильтруют лица, затем GaterV3 и при наличии единственного говорящего лица Wav2Lip. ClearReality 4× и обрезка под 1280×720 или 720×1280. RIFE v4.6 повышает 12 до 24 кадров/с. FFmpeg собирает H.264 и при наличии звука AAC. Отдельные звуки и музыка сохраняются в MP3.
+- В папке C:\AI\MODELS используются video, text, loras, vae, detailers, upscalers, audio/sfx, music/yue2, audio/stt/ggml-large-v3-turbo-q8_0.bin и audio/tts/kokoro-ru-v2 с локальным runtime и проверенным gateway.py. Требуется установленный C:\Windows\ffmpeg.exe с libx264, AAC и libmp3lame. Модели, пользовательский Python-комплект Kokoro и FFmpeg в установщик не входят. Для каждой модели действуют её условия использования.
+
+Нажмите значок звуковой волны рядом с пустым полем сообщения. При первом запуске включите Whisper Large v3 Turbo и разрешите микрофон. Значок микрофона служит для диктовки. В разговоре приложение слушает одну реплику, закрывает микрофон на время ответа и чтения, затем снова слушает. Распознавание использует ROCm с повтором на ЦП при ошибке. Kokoro загружается на ЦП при старте разговора и выгружается через пять минут простоя. Для чтения отдельного ответа наведите на него указатель и выберите «Прочитать вслух». Доступ к микрофону для этого не требуется. Звук остаётся локальным. Распознанный текст уходит выбранному в чате провайдеру, включая облачного, если он включён.
+
 ### Изображения в обычном чате
 
 - Напишите «Нарисуй фото рыжего кота в зелёном шарфе». Ответ с изображением появится в том же чате. Добавьте «4×» для увеличения.
@@ -67,6 +87,8 @@ python -B patches/export.py --check
 node --test apps/desktop/scripts/russian-copy.node-test.mjs
 cargo test --locked -p nekko-engine --test image_families
 target/release/atomic/python/python.exe -I -B -X utf8 scripts/test-moss.py
+target/release/atomic/python/python.exe -I -B -X utf8 scripts/test-studio.py
+cargo test --locked -p nekko-remote --test phone_image
 npm.cmd exec -w @nekko-agent/desktop -- vitest run ImageModeControls PhotoModelSetup EditModelOffer SavedConfigurations
 npm.cmd exec -w @nekko-agent/desktop -- vitest run src/renderer/texts.test.ts src/renderer/components/russian.test.tsx src/renderer/components/ChatMetrics.test.tsx src/renderer/components/ComposerEffortPicker.test.tsx src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
 $model = (Get-ChildItem C:\AI\MODELS\text\Swift-Qwen4\*-00001-of-00002.gguf).FullName

@@ -48,6 +48,19 @@ describe('Talk', () => {
   const send = vi.fn(async (text: string) => { h.messages.push(msg('u1', 'user', text)); return true; });
   const say = async () => { h.segment!([1]); await flush(); };
 
+  it('warms Kokoro and sends the locally recognized words to this chat', async () => {
+    const warm = vi.fn(async () => {});
+    const hear = vi.fn(async () => 'Проверка голоса');
+    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '' };
+    void voiceTalk.start('s1', send);
+    await flush();
+    expect(warm).toHaveBeenCalledOnce();
+    await say();
+    expect(hear).toHaveBeenCalledWith([1]);
+    expect(send).toHaveBeenCalledWith('Проверка голоса');
+    expect(phase()).toBe('waiting');
+  });
+
   it('listens, sends, reads the reply aloud with the microphone closed, then listens again', async () => {
     let read!: () => void;
     h.speak.mockImplementationOnce(() => new Promise<void>((r) => { read = r; }));
