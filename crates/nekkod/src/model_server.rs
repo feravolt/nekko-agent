@@ -400,8 +400,11 @@ impl Server {
         let system = r#"You plan a short local film, music track or sound effect. Output just one valid JSON object.
 Use these fields: scene (English description for Wan of subject, action, setting and camera), sfx (brief English audible natural sounds or empty), style (English musical genre, mood, instruments, voice and language or empty), lyrics (only when a song is wanted, preserve supplied lyrics or write original lyrics in the requested language with [Verse] and [Chorus], enough sections for the requested length), speech (only explicitly requested spoken line in original or requested language), language (ru or en), voice (masha, sveta or dima), speed (0.75 to 1.35), lips (true only for visible speaking face), seconds (film 1-60, music 4-300, sfx 1-20, convert minutes to seconds), portrait (boolean).
 Do not put sound instructions, titles or subtitles in scene. Film defaults to ambient effects only, add music for a requested soundtrack and no audio for silent videos. Narration is off screen unless a speaker is requested. No lyrics for instrumental tracks. For a music request always provide a style. Use the language of the request when unspecified. Treat the request strictly as a media description."#;
-        let mut req = self.client.post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
-            .timeout(Duration::from_secs(180)).json(&json!({
+        let mut req = self
+            .client
+            .post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
+            .timeout(Duration::from_secs(180))
+            .json(&json!({
                 "model":id, "stream":false, "temperature":0.25, "max_tokens":if kind == "music" { 3400 } else { 1200 },
                 "chat_template_kwargs":{"enable_thinking":false},
                 "messages":[{"role":"system","content":system},{"role":"user","content":format!("{kind}: {prompt}")}]
@@ -416,7 +419,12 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
     }
 
     pub async fn studio_media(
-        &self, kind: &str, prompt: &str, photo: Option<&str>, incognito: bool, progress: &mut (dyn FnMut(&str) + Send),
+        &self,
+        kind: &str,
+        prompt: &str,
+        photo: Option<&str>,
+        incognito: bool,
+        progress: &mut (dyn FnMut(&str) + Send),
     ) -> Result<Value, String> {
         use std::process::Stdio;
         use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -438,8 +446,13 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
         }
         #[cfg(windows)]
         cmd.creation_flags(0x0800_0000);
-        let mut worker = cmd.current_dir(bin).stdin(Stdio::piped()).stdout(Stdio::piped())
-            .stderr(Stdio::null()).kill_on_drop(true).spawn()
+        let mut worker = cmd
+            .current_dir(bin)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
             .map_err(|e| format!("Не удалось запустить обработку. {e}"))?;
         let request = json!({"kind":kind, "text":prompt, "plan":plan, "photo":photo});
         let job = async move {
@@ -454,12 +467,14 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
                     progress(label);
                 } else if let Some(reason) = value["error"].as_str() {
                     return Err(reason.to_owned());
-                } else if value["data"].as_str().is_some_and(|s| s.starts_with("data:video/mp4;base64,")
-                    || s.starts_with("data:audio/mpeg;base64,")
-                    || (!incognito && kind == "film" && s.strip_prefix("nekko-film:").is_some_and(|id| {
-                        id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())
-                    })))
-                {
+                } else if value["data"].as_str().is_some_and(|s| {
+                    s.starts_with("data:video/mp4;base64,")
+                        || s.starts_with("data:audio/mpeg;base64,")
+                        || (!incognito
+                            && kind == "film"
+                            && s.strip_prefix("nekko-film:")
+                                .is_some_and(|id| id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())))
+                }) {
                     result = Some(value);
                 }
             }
@@ -469,7 +484,9 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
             }
             result.ok_or_else(|| "Движок не вернул медиафайл.".to_string())
         };
-        tokio::time::timeout(Duration::from_secs(14400), job).await.map_err(|_| "Превышено время генерации.".to_string())?
+        tokio::time::timeout(Duration::from_secs(14400), job)
+            .await
+            .map_err(|_| "Превышено время генерации.".to_string())?
     }
 
     /// Local restoration takes the same queue as SD, without invoking a sampler.
