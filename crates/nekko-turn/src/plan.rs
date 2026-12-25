@@ -140,7 +140,7 @@ pub fn turn_tools(input: &Value) -> Vec<Value> {
     if can_ask && !disabled.contains(crate::secret::REQUEST_SECRET) {
         tools.push(crate::secret::request_secret_tool());
     }
-    if truthy(input, "decide") && !offline && !disabled.contains(name(&c.decide)) {
+    if truthy(input, "decide") && (!offline || truthy(input, "localDecision")) && !disabled.contains(name(&c.decide)) {
         tools.push(c.decide.clone());
     }
     // Local picture models: nothing leaves the computer, so offline keeps them.
@@ -1016,6 +1016,17 @@ mod tests {
 
     fn names(input: serde_json::Value) -> Vec<String> {
         turn_tools(&input).iter().map(|t| name(t).to_string()).collect()
+    }
+
+    #[test]
+    fn offline_decisions_require_local_service_and_enabled_tool() {
+        let allowed = |input| names(input).iter().any(|n| n == "decide");
+        let mut input = serde_json::json!({"session":{}, "offline":true, "decide":true});
+        assert!(!allowed(input.clone()));
+        input["localDecision"] = serde_json::json!(true);
+        assert!(allowed(input.clone()));
+        input["session"]["disabledTools"] = serde_json::json!(["decide"]);
+        assert!(!allowed(input));
     }
 
     fn ordered(input: serde_json::Value) -> Vec<String> {

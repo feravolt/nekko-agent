@@ -2,7 +2,7 @@ export const atomicChannel = 'nekko:atomic-peer';
 export type PeerJob = {
   id: string;
   sessionId: string;
-  kind: 'local' | 'cloud' | 'review';
+  kind: 'local' | 'cloud' | 'review' | 'embed';
   role: number;
   input: string;
   rules?: string[];

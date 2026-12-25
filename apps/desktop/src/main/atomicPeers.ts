@@ -7,7 +7,7 @@ import { KILO, KILO_URL, kiloAgents } from '../atomic/kilo.js';
 import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 
 export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
-  if (!['local','cloud','review'].includes(job.kind) || !Number.isInteger(job.role) ||
+  if (!['local','cloud','review','embed'].includes(job.kind) || !Number.isInteger(job.role) ||
       !kiloAgents[job.role] || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
     throw new Error('Invalid peer request');
   }
@@ -16,8 +16,16 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   const cloud = job.kind === 'cloud';
   if (!chat || chat.incognito || chat.parentSessionId || chat.imported || chat.home?.deviceId ||
       (chat.privacy?.mode ?? settings.privacyMode ?? 'off') !== 'off' ||
-      (cloud ? chat.offline : chat.cloudOnly) || (job.kind === 'review' && chat.memory === 'off')) {
+      (cloud ? chat.offline : chat.cloudOnly) || (['review','embed'].includes(job.kind) && chat.memory === 'off')) {
     throw new Error('Режим приватности чата не разрешает этот запрос.');
+  }
+  if (job.kind === 'embed') {
+    signal.throwIfAborted();
+    const input: unknown = JSON.parse(job.input);
+    if (!Array.isArray(input) || input.length > 32 || !input.every(s => typeof s === 'string')) throw new Error('Invalid E5 batch');
+    // Direct daemon IPC. No HTTP port, provider fallback, output deltas or history.
+    const result = await service.call<{data: {embedding: number[]}[]}>('decide:embed', {input});
+    return JSON.stringify(result.data.map(row => row.embedding));
   }
   const peer = kiloAgents[job.role];
   const headers: Record<string,string> = { 'Content-Type':'application/json' };

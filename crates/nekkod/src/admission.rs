@@ -613,10 +613,12 @@ async fn admit(
         .get("disabledTools")
         .and_then(Value::as_array)
         .is_some_and(|d| d.iter().any(|t| t.as_str() == Some("decide")));
-    let decide_with = if offline || disabled_decide || sandbox {
+    let decide_with = if disabled_decide || sandbox {
         Value::Null
     } else if ctx.engine.decide.status()["loaded"] == json!(true) {
         json!("local")
+    } else if offline {
+        Value::Null
     } else if nekko_js::truthy(settings.get("typesafeApiKey"))
         || std::env::var("TYPESAFE_API_KEY").is_ok_and(|k| !k.is_empty())
     {

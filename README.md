@@ -1,74 +1,60 @@
-# Nekko Agent
+<div align="center">
 
-**[nekkoagent.com](https://nekkoagent.com)** · The personal, local AI agent you can trust: private local AI and a built-in model server in one free, open-source app.
+<img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
 
-![Nekko Agent](docs/brand/nekko-banner-1280x640.png)
+# FeraVolt AIO
 
-Run powerful AI models on your own computer, or bring in supported online providers when you want them. Chat, cowork and code in one app, or use the same engine from the Local Web UI, CLI or MCP.
+**Full Local · Uncensored GPT / Agent + Media**
 
-Free and open source. MIT licensed. No account needed for local AI. Local work can run offline after setup.
+A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
+Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
 
-[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/NekkoAgent-Setup-0.12.1021-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/SHA256SUMS.txt)
 
-[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
+</div>
 
-## Highlights
+## From a photo to a film
 
-- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
-- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
-- **Code, review, approve.** Read, search and edit across the project folders you pick. Inspect changes line by line and keep or undo native text-tool edits ([what file recovery covers](docs/file-recovery.md)).
-- **See every request.** The Context Inspector shows the files, instructions, memory and token counts in each request. [Privacy Shield](docs/privacy-shield.md) can replace supported sensitive values with placeholders before text goes to a cloud model.
-- **Automate repeat work.** Schedule tasks or run them on supported triggers, with run history and output.
-- **Delegate and follow progress.** Split independent jobs into sub-agents. Connect GitHub, Linear, Slack, Discord, Gmail and Drive.
-- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
-- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. See [CLI and MCP](docs/CLI.md).
-- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
+Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
 
-![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
+| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
+|:--:|:--:|:--:|:--:|
+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/combine.png) |
 
-## Install
+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1021/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121021--local-inference-2026-12-25)
 
-Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
+A single photo goes through the VAE. A set of two to four pictures goes through Swift Vision, which describes the requested scene for MOSS. Both methods redraw details. Expect variation in faces, text and fine geometry. Use **Enhance photo** for restoration without diffusion.
 
-## Run from source
+## Run it locally
 
-### Prerequisites
+1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
+2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Swift, its draft vocabulary, T2 adapter and optional vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
+3. **Restart** and choose **Только локально** for offline work. Swift is the default on a fresh configured installation. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
+4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
 
-- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
-- [Rust through rustup](https://rustup.rs) (includes Cargo)
+Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
 
-Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
+## What this fork adds
 
-```bash
-node --version       # 22.12.0 or newer
-npm --version
-rustc --version
-cargo --version
-```
+Nekko provides the chat, workspace tools, approvals, skills, MCP, local server and optional cloud providers. These are the changes in the FeraVolt Windows profile.
 
-### Build and launch
+| Area | FeraVolt additions |
+|---|---|
+| Agent | Russian defaults, bilingual local [assistant instructions](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
+| Text and vision | [Atomic Engine](patches/atomic-engine) with Swift-Qwen4 35B A3B IQ3_S, 128K context, MTP, Loop T2 and Q8_0 KV. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
+| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and optional 4× ClearReality |
+| Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
+| Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
+| Collaboration | Local RSI memory, optional Kilo swarm with five free routes checked at build time, and automatic local [prompt guidance](skills) for photo, motion and sound |
+| Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
 
-```bash
-git clone https://github.com/nekko-labs/nekko-agent
-cd nekko-agent
-npm install
-npm run local        # build the desktop app and launch it
-```
+**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
 
-Or run the Local Web UI at `http://localhost:1440`:
+## Follow upstream
 
-```bash
-npm run build:nekkod # build the engine on a fresh checkout
-npm run web
-```
+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) · [Verify your models](scripts/check-aio.py)
 
-Or with Docker:
-
-```bash
-docker compose up    # same, in a container
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
+The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
 
 ## License
 

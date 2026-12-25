@@ -119,7 +119,7 @@ fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
             && key == "localAction"
             && matches!(
                 (value[key].as_str(), value["params"]["modelId"].as_str()),
-                (Some("film"), Some("studio/wan22"))
+                (Some("film" | "animate"), Some("studio/wan22"))
                     | (Some("music"), Some("studio/yue2"))
                     | (Some("sfx"), Some("studio/sa3"))
             )
@@ -128,7 +128,7 @@ fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
         }
         if !phone
             && key == "localAction"
-            && matches!(value[key].as_str(), Some("generate" | "enhance"))
+            && matches!(value[key].as_str(), Some("generate" | "enhance" | "edit" | "combine"))
             && value["params"]["modelId"]
                 .as_str()
                 .is_some_and(|s| s.eq_ignore_ascii_case("moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL"))

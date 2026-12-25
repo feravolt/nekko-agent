@@ -10,6 +10,8 @@ Thank you to everyone who built and maintains these.
 
 | Name | Used for | Version | License | License file | Source |
 | --- | --- | --- | --- | --- | --- |
+| Multilingual E5 small | Optional local CPU embeddings for Windows RSI, downloaded separately | 614241f / 761b726 | MIT | vendor/model-licenses/e5-MIT.txt | [Microsoft E5 tokenizer](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx) · [Xenova ONNX UINT8](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx) |
+| Laya multilingual | Optional local decisions on Windows, downloaded separately | e4e9ddf | Apache-2.0 | vendor/model-licenses/laya-Apache-2.0.txt | [Convai Innovations](https://huggingface.co/convaiinnovations/laya-multilingual/tree/e4e9ddf) |
 | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
 | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
 | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |

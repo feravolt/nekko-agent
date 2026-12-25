@@ -1,4 +1,4 @@
-//! The installer carries its name ("Nekko Agent Setup") and its version as a
+//! The installer carries its name ("FeraVolt AIO Setup") and its version as a
 //! FileVersion string, which some readers (.NET's FileVersionInfo, PowerShell's
 //! Get-Item) need before they read any string.
 #![cfg(windows)]
@@ -12,9 +12,9 @@ fn contains(hay: &[u8], needle: &[u8]) -> bool {
 }
 
 #[test]
-fn the_exe_names_itself_nekko_agent_setup() {
+fn the_exe_names_itself_feravolt_setup() {
     let exe = std::fs::read(env!("CARGO_BIN_EXE_nekko-setup")).expect("reading nekko-setup.exe");
-    assert!(contains(&exe, &utf16("Nekko Agent Setup")), "FileDescription is missing");
+    assert!(contains(&exe, &utf16("FeraVolt AIO Setup")), "FileDescription is missing");
     assert!(contains(&exe, &utf16("FileVersion")), "the FileVersion string is missing");
     assert!(contains(&exe, &utf16(env!("CARGO_PKG_VERSION"))), "the version is not the crate's");
 }

@@ -15,7 +15,7 @@ const brand = readFileSync(here('../src/renderer/components/BrandMark.tsx'), 'ut
 const head = brand.match(/BRAND_HEAD\s*=\s*'([^']+)'/)?.[1];
 if (!head) throw new Error('BRAND_HEAD not found in BrandMark.tsx');
 
-const browser = await chromium.launch({ channel: 'msedge' });
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'msedge' });
 const page = await browser.newPage();
 const layers = await page.evaluate((PATH) => {
   // Cell size near `step` that puts both ear tips (9.351 either side of centre) on cell centres.
@@ -60,6 +60,7 @@ export const CHUNKY_CELLS: readonly (readonly [number, number])[] = ${JSON.strin
 export const MID_PATH = '${layers.mid}';
 export const FINE_PATH = '${layers.fine}';
 `);
+if (process.argv.includes('--desktop-only')) process.exit(0);
 // The iPhone app plays the same splash (apps/ios/App/Views/Splash.swift).
 writeFileSync(here('../../ios/App/Views/SplashCells.swift'), swiftCells(head, layers));
 // And the Android app (apps/android/.../lock/Splash.kt), from the same layers.

@@ -17,6 +17,7 @@
 //! Loading and inference block (seconds and milliseconds of ONNX Runtime work), so both run on
 //! the blocking pool and never on the socket's task.
 
+use nekko_decide::embedding::{Embedder, MODEL};
 use nekko_decide::{DecisionModel, Ep, LoadOptions, Precision};
 use nekko_infer::{BoxFuture, Decisions};
 use serde_json::{Value, json};
@@ -25,6 +26,7 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Default)]
 pub struct DecideService {
+    encoder: std::sync::OnceLock<Arc<Mutex<Embedder>>>,
     model: Mutex<Option<Arc<DecisionModel>>>,
     /// The directory being loaded, while a load runs.
     loading: Mutex<Option<String>>,
@@ -68,6 +70,36 @@ fn load_options(args: &[Value]) -> Result<(PathBuf, LoadOptions), String> {
 }
 
 impl DecideService {
+    pub fn load_embeddings(&self, dir: &std::path::Path) -> Result<(), String> {
+        let encoder = Embedder::open(dir)?;
+        self.encoder.set(Arc::new(Mutex::new(encoder))).map_err(|_| "E5 already loaded".to_owned())
+    }
+
+    async fn embed(&self, body: Value) -> Result<Value, (u16, String)> {
+        let encoder = self.encoder.get().cloned().ok_or((409, "E5 is not loaded".to_string()))?;
+        let invalid = || (400, "Expected 1 to 32 strings of at most 8192 bytes and 384 float dimensions".to_string());
+        let input = match &body["input"] {
+            Value::Array(a) => a.as_slice(),
+            v @ Value::String(_) => std::slice::from_ref(v),
+            _ => return Err(invalid()),
+        };
+        if !(1..=32).contains(&input.len())
+            || input.iter().any(|v| v.as_str().is_none_or(|s| s.is_empty() || s.len() > 8192))
+            || body.get("encoding_format").is_some_and(|f| f != "float")
+            || body.get("dimensions").is_some_and(|n| n != 384)
+        {
+            return Err(invalid());
+        }
+        let texts: Vec<_> = input.iter().filter_map(Value::as_str).map(str::to_owned).collect();
+        tokio::task::spawn_blocking(move || {
+            let rows: Vec<_> = texts.iter().map(String::as_str).collect();
+            let (vectors, tokens) = lock(&encoder).embed(&rows).map_err(|e| (500, e))?;
+            let data: Vec<_> = vectors.into_iter().enumerate().map(|(index, embedding)|
+                json!({"object":"embedding", "index":index, "embedding":embedding})).collect();
+            Ok(json!({"object":"list","model":MODEL,"data":data,"usage":{"prompt_tokens":tokens,"total_tokens":tokens}}))
+        }).await.map_err(|_| (500, "E5 worker failed".to_owned()))?
+    }
+
     pub fn new() -> Arc<Self> {
         Arc::new(Self::default())
     }
@@ -77,6 +109,9 @@ impl DecideService {
             Some(m) => m.status(),
             None => json!({ "loaded": false }),
         };
+        if self.encoder.get().is_some() {
+            status["embeddings"] = json!({"model":MODEL, "ep":"cpu", "precision":"int8", "dimensions":384});
+        }
         if let Some(dir) = lock(&self.loading).as_ref() {
             status["loading"] = json!(dir);
         }
@@ -134,6 +169,15 @@ impl DecideService {
 pub struct RouterDecisions(pub Arc<DecideService>);
 
 impl Decisions for RouterDecisions {
+    fn embeddings(&self, model: &str, body: &[u8]) -> Option<BoxFuture<Result<Value, (u16, String)>>> {
+        if model != MODEL {
+            return None;
+        }
+        let service = self.0.clone();
+        let request = serde_json::from_slice(body).unwrap_or(Value::Null);
+        Some(Box::pin(async move { service.embed(request).await }))
+    }
+
     fn decide(&self, body: Value) -> BoxFuture<Result<Value, (u16, String)>> {
         let service = self.0.clone();
         Box::pin(async move { service.run(body).await })
@@ -141,11 +185,12 @@ impl Decisions for RouterDecisions {
 }
 
 /// The `decide:*` channels [`route`] serves.
-pub const CHANNELS: &[&str] = &["decide:load", "decide:unload", "decide:status", "decide:run"];
+pub const CHANNELS: &[&str] = &["decide:embed", "decide:load", "decide:unload", "decide:status", "decide:run"];
 
 /// The `decide:*` channels.
 pub async fn route(service: &DecideService, channel: &str, args: &[Value]) -> Option<Result<Value, String>> {
     Some(match channel {
+        "decide:embed" => service.embed(args.first().cloned().unwrap_or(Value::Null)).await.map_err(|(_, m)| m),
         "decide:load" => service.load(args).await,
         "decide:unload" => Ok(service.unload()),
         "decide:status" => Ok(service.status()),

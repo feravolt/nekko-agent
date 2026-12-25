@@ -17,5 +17,9 @@ describe('local video and audio routing', () => {
   });
   it('animates a supplied frame', () => {
     expect(localMedia('Оживи фото', true)?.params.modelId).toBe('studio/wan22');
+    for (const text of ['Оживи фото из чата', 'Сделай видео из этого фото', 'Видео по фото, камера отъезжает', 'Animate this image']) {
+      expect(localMedia(text, false)?.localAction).toBe('animate');
+    }
+    expect(localMedia('Сделай видео', true)?.localAction).toBe('animate');
   });
 });

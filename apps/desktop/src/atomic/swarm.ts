@@ -13,6 +13,7 @@ export const roles = ['Аналитик', 'Исполнитель', 'Рецен�
 export async function swarm(
   bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
   notes: Note[], signal: AbortSignal, report: (rows: Worker[]) => void,
+  recalled?: Note[],
 ) {
   const workers: Worker[] = selected.map(role => ({
     role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'Swift-Qwen4'),
@@ -24,7 +25,7 @@ export async function swarm(
     if (signal.aborted) { worker.status = 'cancelled'; publish(); return; }
     const job: PeerJob = {
       id: crypto.randomUUID(), sessionId, role: worker.role, kind: cloud ? 'cloud' : 'local',
-      input: cloud ? question : [localAdvice(relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
+      input: cloud ? question : [localAdvice(recalled ?? relevantNotes(notes, question)), question].filter(Boolean).join('\n\n'),
       rules: cloud ? cloudRules(notes, question) : [],
     };
     const cancel = () => bridge.cancel(job.id);

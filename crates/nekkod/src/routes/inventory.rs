@@ -564,6 +564,7 @@ pub const MACHINE: &[&str] = &[
     "connections:events",
     "connections:status",
     "daemon:info",
+    "decide:embed",
     "decide:load",
     "decide:run",
     "decide:status",

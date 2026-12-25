@@ -2,6 +2,8 @@
 
 Pick a model when the chat should stay on it. Turn on **Fusion** when replies and subagents may use other configured providers. A saved local subagent preference does **not** turn Fusion on.
 
+In FeraVolt AIO, **Только локально** (Local only) keeps messages on your computer. The disabled Fusion switch explains this restriction. Choose the Fusion configuration in chat settings if you want to allow configured cloud providers. Incognito chats stay with one model.
+
 ## Choose a routing strategy
 
 1. Open the chat's model picker. Under the Cloud and Local models is the **Fusion** row; turn its switch on.

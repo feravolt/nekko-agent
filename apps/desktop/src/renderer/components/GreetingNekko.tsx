@@ -117,7 +117,7 @@ export const PeekNekkoArt = React.forwardRef<SVGSVGElement, { className: string;
           below the edge and be cut off there, not paint over the composer. */}
       <svg data-part="peek-face" y="-12" width="32" height="37" viewBox="0 -12 32 37" overflow="hidden">
         <g data-part="peek-head" transform={hop ? `translate(0 ${-hop})` : undefined}>
-          <path d="M4 5H6V7H8V9H11V10H21V9H24V7H26V5H28V19H27V22H25V24H22V26H10V24H7V22H5V19H4Z" fill="var(--nekko-face, var(--surface))" stroke="var(--nekko-line, var(--ink))" strokeWidth="2" />
+          <path d="M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z" fill="var(--nekko-face, var(--surface))" stroke="var(--nekko-line, var(--ink))" strokeWidth="2" />
           {face === 'alert' ? <g data-nekko-face="alert">
             <path d="M10 14H14V15H10Z M10 17H14V18H10Z M10 15H11V17H10Z M13 15H14V17H13Z M19 14H23V15H19Z M19 17H23V18H19Z M19 15H20V17H19Z M22 15H23V17H22Z M15 22H17V24H15Z" fill="var(--nekko-eyes, var(--ink))" />
             <path data-part="peek-bang" d="M29 -7H32V-2H29Z M29 -1H32V2H29Z" fill="var(--warning)" />

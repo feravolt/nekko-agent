@@ -2,7 +2,7 @@ import React from 'react';
 import { msg, tx, useTexts } from '../../texts.js';
 import './account.css';
 
-const CAT = 'M4 5H6V7H8V9H11V10H21V9H24V7H26V5H28V19H27V22H25V24H22V26H10V24H7V22H5V19H4Z';
+const CAT = 'M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z';
 function Cat({ x, y, scale, happy = false }: { x: number; y: number; scale: number; happy?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`} shapeRendering="crispEdges">

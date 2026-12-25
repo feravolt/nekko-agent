@@ -60,6 +60,10 @@ pub trait Policy: Send + Sync + 'static {
 /// A trait rather than a dependency so this crate stays free of ONNX Runtime: the router only
 /// moves JSON, and the daemon decides what answers it.
 pub trait Decisions: Send + Sync + 'static {
+    /// Optional resident CPU encoder. Other embedding models still go to the supervisor.
+    fn embeddings(&self, _model: &str, _body: &[u8]) -> Option<BoxFuture<Result<Value, (u16, String)>>> {
+        None
+    }
     /// Answer a Jev-shaped body (`{model?, state, questions}`), or say why not as an HTTP
     /// status and a sentence (409 when no decision model is loaded).
     fn decide(&self, body: Value) -> BoxFuture<Result<Value, (u16, String)>>;
@@ -408,6 +412,15 @@ async fn route(s: Shared, req: Request) -> Response {
         Err(_) => return error(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large."),
     };
     let requested = pick_model(&body);
+    if *endpoint == "embeddings"
+        && parts.method == axum::http::Method::POST
+        && let Some(run) = s.decisions.as_ref().and_then(|d| d.embeddings(requested.as_deref().unwrap_or(""), &body))
+    {
+        return match run.await {
+            Ok(value) => axum::Json(value).into_response(),
+            Err((status, message)) => error(StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY), message),
+        };
+    }
     let child = match resolve(&s, requested, image).await {
         Ok(c) => c,
         Err((status, message)) => {

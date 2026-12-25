@@ -12,7 +12,7 @@ export function PixelHead({ eyes = true, mouth = true, pupilOffset }: { eyes?: b
   const eyeTransform = pupilOffset ? `translate(${pupilOffset.x} ${pupilOffset.y})` : undefined;
   return (
     <g data-part="pixel-head" strokeLinejoin="miter">
-      <path d="M4 5H6V7H8V9H11V10H21V9H24V7H26V5H28V19H27V22H25V24H22V26H10V24H7V22H5V19H4Z" fill="#16161c" stroke="#f3e8ee" strokeWidth="2" />
+      <path d="M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z" fill="#16161c" stroke="#f3e8ee" strokeWidth="2" />
       {eyes && <g data-part="pixel-eyes" fill="#ffffff" transform={eyeTransform}>
         <path className="pixel-eyes-open" d="M11 15H13V18H11Z M20 15H22V18H20Z" />
         <path className="pixel-eyes-happy" d="M9 17H10V15H11V14H12V15H13V17H12V16H10V17Z M19 17H20V15H21V14H22V15H23V17H22V16H20V17Z" />

@@ -97,7 +97,12 @@ impl ImageTurns {
         };
         let inline = opts.get("localAction").and_then(Value::as_str);
         let enhance = inline == Some("enhance");
-        let studio = inline.filter(|a| matches!(*a, "film" | "music" | "sfx"));
+        let edit = matches!(inline, Some("edit" | "combine"));
+        let animate = inline == Some("animate");
+        let studio = if animate { Some("film") } else { inline.filter(|a| matches!(*a, "film" | "music" | "sfx")) };
+        if inline == Some("combine") && opts["images"].as_array().is_none_or(|a| a.len() < 2) {
+            return Err("Для объединения прикрепите от двух до четырёх снимков.".into());
+        }
         let photo_chat = session.get("chatType").and_then(Value::as_str) == Some("image");
         if inline.is_none() && !photo_chat {
             return Err("Choose an image chat before generating an image.".into());
@@ -109,16 +114,21 @@ impl ImageTurns {
                 Some("music") => "generate_music",
                 Some(_) => "generate_sfx",
                 None if enhance => "enhance_image",
+                None if edit => "edit_image",
                 None => "generate_image",
             };
             if session["disabledTools"].as_array().is_some_and(|tools| tools.iter().any(|t| t == tool)) {
                 return Err("Этот инструмент отключён в чате.".into());
             }
-            if !enhance && studio != Some("film") && opts.get("images").is_some() {
+            if !enhance && !edit && studio != Some("film") && opts.get("images").is_some() {
                 return Err("Для обработки вложения выберите улучшение фото.".into());
             }
         }
-        let source = if enhance { Some(crate::moss::photo(&session, opts.get("images"))?.to_owned()) } else { None };
+        let source = if enhance || animate || (edit && opts.get("images").is_none()) {
+            Some(crate::moss::photo(&session, opts.get("images"))?.to_owned())
+        } else {
+            None
+        };
         if !enhance
             && studio.is_none()
             && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible)
@@ -142,13 +152,16 @@ impl ImageTurns {
         };
         let _running = Running(self, session_id.clone());
         let saved_options = ["chatType", "modelId", "imageParams"].map(|k| (k, session.get(k).cloned()));
-        let started = match v::start_image_turn(&mut session, opts, nekko_js::now_ms(), random_seed()) {
+        let mut started = match v::start_image_turn(&mut session, opts, nekko_js::now_ms(), random_seed()) {
             Ok(s) => s,
             Err(e) => {
                 fail(&e);
                 return Ok(Value::Null);
             }
         };
+        if edit && let Some(photo) = &source {
+            started.request["refImages"] = json!([photo]);
+        }
         if inline.is_some()
             && let Some(s) = session.as_object_mut()
         {
@@ -233,11 +246,11 @@ impl ImageTurns {
             tokio::select! {
                 r = async {
                     if let Some(kind) = studio {
-                        let photo = if opts.get("images").is_some() {
+                        let photo = if animate { source.as_deref() } else if opts.get("images").is_some() {
                             Some(crate::moss::photo(&Value::Null, opts.get("images"))?)
                         } else { None };
                         server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, incognito, &mut on_stage).await
-                    } else if let Some(photo) = source {
+                    } else if enhance && let Some(photo) = source {
                         server.enhance_image(&photo, params["upscale4x"] == true).await
                     } else {
                         server.media_job(&started.request, video, &mut on_stage).await
@@ -257,8 +270,13 @@ impl ImageTurns {
             }
             Some(Ok(result)) if !stopped => {
                 let make = if video { v::video_reply } else { v::image_reply };
-                let reply =
+                let mut reply =
                     make(&result, &params, &started.seed, clock.elapsed().as_millis() as u64, nekko_js::now_ms());
+                if let Some(count) = result["moss"]["combined"].as_u64() {
+                    reply["content"] = json!(format!(
+                        "Новая сцена по описанию Swift Vision. Использовано фото: {count}. Точное сходство не гарантируется."
+                    ));
+                }
                 let id = reply["id"].clone();
                 (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
             }

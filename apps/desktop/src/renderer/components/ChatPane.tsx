@@ -55,7 +55,7 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
 import { voiceTalk } from '../voiceTalk.js';
 import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
 import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
-import { russian } from '../russian.js';
+import { engineText, russian } from '../russian.js';
 import { localMedia } from './agent-console/localMedia.js';
 import { localPicture } from './agent-console/localPicture.js';
 import { isMoss } from './agent-console/mossProfile.js';
@@ -2110,7 +2110,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       // A model with no known set cannot be asked: offer one that surely edits rather than ignore the photo.
       // A video model takes a photo as its first frame.
       const can = setup?.capabilities ?? [];
-      if (images.length && !can.includes('edit') && !can.includes('video')) {
+      if (images.length && !isMoss(params.modelId) && !can.includes('edit') && !can.includes('video')) {
         setEditOffer(true);
         return false;
       }
@@ -2336,12 +2336,24 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         useStore.getState().pushToast('info', 'Дождитесь завершения текущего ответа.');
         return false;
       }
-      if (freshPaths.length || pendingVideos.length || pendingImages.length > 1) {
-        useStore.getState().pushToast('info', 'Для обработки прикрепите одно фото в формате PNG, JPEG или WebP.');
+      const edit = direct.localAction === 'edit' || direct.localAction === 'combine';
+      if (direct.localAction === 'combine' && pendingImages.length < 2) {
+        useStore.getState().pushToast('info', 'Прикрепите от двух до четырёх фото для общей сцены.');
+        return false;
+      }
+      if (freshPaths.length || pendingVideos.length || pendingImages.length > (edit ? MAX_EDIT_PHOTOS : 1)) {
+        useStore.getState().pushToast('info', edit ? 'Для редактирования прикрепите до четырёх фото PNG, JPEG или WebP.' : 'Для обработки прикрепите одно фото в формате PNG, JPEG или WebP.');
         return false;
       }
       const text = input.trim();
       const images = pendingImages.length ? pendingImages : undefined;
+      if (edit) {
+        const last = images?.[0] ?? session.messages.slice().reverse().find(m => m.images?.length)?.images?.[0];
+        if (last?.startsWith('data:image/')) {
+          const size = editSize(await photoSize(last), direct.params);
+          Object.assign(direct.params, size);
+        }
+      }
       const sent = { text: draft, images: pendingImages, videos: pendingVideos, paths: freshPaths };
       captureSendOrigin();
       beginTurn(true);
@@ -4413,7 +4425,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                 >
                   <span className="composer-summary-model">{imageMode ? tx('Image') : modelId === AUTO_MODEL_ID ? tx('Fusion') : selectedModelInfo?.name ?? modelId ?? tx('Pick a model')}</span>
                   <span className="composer-summary-meta">
-                    {!imageMode && ` \u00b7 ${CHAT_MODE_LABEL[session?.mode ?? settings?.defaultChatMode ?? 'guardrails']}`}
+                    {!imageMode && ` \u00b7 ${engineText(CHAT_MODE_LABEL[session?.mode ?? settings?.defaultChatMode ?? 'guardrails'])}`}
                     {session?.offline && ` · ${tx('Offline')}`}
                     {session?.incognito && <>{' · '}<span className="text-warning-text" data-incognito-summary>{tx('Incognito')}</span></>}
                   </span>

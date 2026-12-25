@@ -89,6 +89,14 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1021 · Local inference (2026-12-25)
+
+Windows x64, Haswell AVX2, RX 6700 XT 12 GB. The median of 11 warm single-text E5 calls through local IPC was 7.63 ms with the signed VNNI export and 5.49 ms with the Xenova UINT8 export. Selection was based on both latency and the car translation pair's cosine (0.7944 and 0.8102 respectively). Runs overlapped compilation, so the comparison is indicative. The final isolated run measured 5.07 ms. Two positive bilingual examples do not validate the threshold for every topic.
+
+At seed 281238 with MOSS at 544 × 816 and eight steps, warm sampling took 9.22 s without LoRA and 13.30 s with Realism Enhancer 0.55 and Ultra Real 0.40. The profile trades time for perceived detail on a portrait. Direct generation at 736 × 1104 with HR and both LoRAs took 45.6374673 s before finishing.
+
+One isolated [desktop daemon run](../scripts/test-aio-cpu.py) with the local models measured 36.95 s for a single image edit, 94.5 s for a two-picture scene and 84.32 s for one second of silent portrait video from the last chat image. Includes handovers and finishing. Packaging overlapped these measurements. These are absolute times for new workflows without an upstream baseline.
+
 ### FeraVolt Windows 0.12.1020 · Video filters and ACE-Step (2026-12-25)
 
 On the RX 6700 XT with DirectML and an 832×480 sailboat frame, two warm GaterV3 passes took 0.723 and 0.7361 s with the previous tiling, then 0.4325 and 0.4193 s with two padded halves. The larger receptive context changed RGB samples by 1.0293227497 levels on average, maximum 26. Two warm ClearReality FP32 passes took 0.6961 and 0.6849 s before, then 0.2855 and 0.2825 s after, with identical output pixels on that frame. Reusing tile shapes reduces overlapping work. No claim of universal pixel equivalence.

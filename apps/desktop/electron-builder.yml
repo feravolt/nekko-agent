@@ -1,5 +1,5 @@
 appId: dev.nekkolabs.nekkoagent
-productName: Nekko Agent
+productName: FeraVolt AIO
 # electron-builder 26 derives this from the npm package name (@nekko-agent/desktop
 # → "@nekko-agentdesktop") and then rejects the @ as unsafe, so pin it. Spelled
 # without the space in "Nekko Agent" on purpose: this is the on-disk binary
@@ -45,6 +45,7 @@ publish:
   owner: feravolt
   repo: nekko-agent
 win:
+  icon: build/feravolt.ico
   target:
     - nsis
   artifactName: NekkoAgent-${version}-${arch}.${ext}
@@ -56,14 +57,14 @@ nsis:
   oneClick: true
   perMachine: false
   runAfterFinish: true
-  installerIcon: build/icon.ico
-  uninstallerIcon: build/icon.ico
+  installerIcon: build/feravolt.ico
+  uninstallerIcon: build/feravolt.ico
   # Start Menu folder + desktop shortcut, and the Add/Remove Programs entry.
   menuCategory: true
   createStartMenuShortcut: true
   createDesktopShortcut: always
-  shortcutName: Nekko Agent
-  uninstallDisplayName: Nekko Agent
+  shortcutName: FeraVolt AIO
+  uninstallDisplayName: FeraVolt AIO
   # Custom uninstall hook lives at build/installer.nsh, electron-builder picks
   # it up automatically (its customUnInstall macro offers to remove user data).
   # installerSidebar.bmp / installerHeader.bmp in build/ are only shown by the

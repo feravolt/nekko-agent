@@ -7,6 +7,8 @@ area: models
 
 ## FeraVolt Windows desktop, local MOSS preset
 
+0.12.1021 exposes creation and editing on the installed MOSS profile. A single reference becomes SD's initial image at strength 0.68, with no second high-resolution pass. Preserve the selected output aspect ratio. Multiple references are converted by Swift Vision into a new scene description. Report that approximation in chat. Do not claim pixel or identity preservation. Reject reserved SD controls in a prompt. The optional Realism Enhancer and Ultra Real pair applies only when both weights exist and a photo-style request passes the style filter. A request for no LoRA must survive prompt planning.
+
 Implemented and tested on RX 6700 XT with local weights. A new Photo chat prefers the exact Qizhen V4 8-step Q8_0 ACTCAL model if installed. Respect existing chat choices. Keep the 736 × 1104 target with HR on or off. Only this preset accepts a 16-pixel grid and the desktop switches `enable_hr` and `upscale4x`. Preserve the signed phone protocol. Other model families keep their existing settings.
 
 The [preset](../../docs/feravolt.md#фото-с-moss) runs SD, selects up to two eligible YuNet detections by confidence, blends GPEN faces subject to an SFace check, runs GaterV3 once, then optionally ClearReality 4×. Never run a separate denoiser or a second face pass. The reply records the final size. Processing is local, uses fixed model paths and never downloads missing weights. Do not persist face crops or embeddings. Only the finished PNG and processing metadata including similarity scores go back to the chat. The existing chat storage and sync settings still apply.

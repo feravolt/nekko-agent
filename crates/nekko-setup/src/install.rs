@@ -23,7 +23,7 @@ pub struct Failure {
     pub summary: String,
     /// What to do about it, shown after the summary.
     pub hint: String,
-    /// Everything else, written to the log the "Open log" link opens.
+    /// Everything else, written to the log the "Журнал" link opens.
     pub detail: String,
 }
 
@@ -35,8 +35,8 @@ impl Failure {
     /// An unexpected error: the generic sentence, and the error chain as detail.
     pub fn unexpected(err: &anyhow::Error) -> Self {
         Self::new(
-            "Nekko Agent could not be installed.",
-            "Try again, or download it again from nekkoagent.com.",
+            "Не удалось установить FeraVolt AIO.",
+            "Повторите попытку или скачайте установщик из релизов FeraVolt.",
             format!("{err:#}"),
         )
     }
@@ -69,7 +69,7 @@ pub trait Installer: Send + 'static {
 #[derive(Clone, Debug)]
 pub enum Msg {
     Progress(f32, Step),
-    /// A copy is open: wait for the person to press "Close and update".
+    /// A copy is open: wait for the person to press "Закрыть и обновить".
     NeedsClose,
     Done,
     Failed(Failure),
@@ -109,8 +109,8 @@ pub fn spawn_worker<S: Sink>(
                         Ok(Cmd::CloseAndContinue) => {
                             if let Err(err) = installer.close_running() {
                                 sink.send(Msg::Failed(Failure::new(
-                                    "Nekko Agent did not close.",
-                                    "Quit it yourself, then try again.",
+                                    "Не удалось закрыть FeraVolt AIO.",
+                                    "Закройте приложение и повторите попытку.",
                                     format!("{err:#}"),
                                 )));
                                 continue;

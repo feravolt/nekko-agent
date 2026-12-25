@@ -718,7 +718,7 @@ export interface GeneratedImageMeta {
 
 export interface ImageTurnOptions {
   /** Desktop only. Keep this conversation's text model, chat type and presets. */
-  localAction?: 'generate' | 'enhance' | 'film' | 'music' | 'sfx';
+  localAction?: 'generate' | 'enhance' | 'edit' | 'combine' | 'animate' | 'film' | 'music' | 'sfx';
   sessionId: string;
   prompt: string;
   params: ImageChatParams & { modelId: string };

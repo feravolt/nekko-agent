@@ -183,8 +183,8 @@ export function NavRail({ profilesOn }: { profilesOn: boolean }) {
                 there is no title bar to carry it (web and phone builds), so the
                 name is never shown twice. */}
             {!hasAppChrome && <div className="mb-3 flex h-9 items-center gap-2 px-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center text-ink"><BrandMark size={24} title="Nekko Agent" /></span>
-              <span className="rail-label text-base font-semibold tracking-tight">Nekko Agent</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center text-ink"><BrandMark size={24} title="FeraVolt AIO" /></span>
+              <span className="rail-label text-base font-semibold tracking-tight">FeraVolt AIO</span>
             </div>}
             {rows.map((row) => {
               const { head } = row;

@@ -797,6 +797,9 @@ pub fn diffusion_args(
         let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
         paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
         paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
+        if moss_photo_pair().is_some() {
+            args.extend(["--lora-model-dir".into(), MOSS_LORAS.into(), "--lora-apply-mode".into(), "forward".into()]);
+        }
         let mut tokenizer = file.with_file_name("tokenizer.json");
         if !tokenizer.is_file()
             && let Some(local) = std::env::var_os("LOCALAPPDATA")
@@ -991,10 +994,47 @@ pub fn explain_load_error(log: &[String]) -> String {
 /// At most this many pictures to edit from, as the Photo composer allows.
 pub const MAX_REF_IMAGES: usize = 4;
 /// Their data URLs together, under the engine router's 25 MB request limit.
-const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
+pub const MAX_REF_BYTES: usize = 20 * 1024 * 1024;
 const REF_PROBLEM: &str = "Attach up to 4 pictures to edit, each a PNG, JPEG or WebP image, 20 MB in all.";
 
 pub const MOSS_QIZHEN: &str = "moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL";
+
+const MOSS_LORAS: &str = "C:/AI/MODELS/loras";
+
+fn moss_photo_pair() -> Option<Value> {
+    let realism = format!("{MOSS_LORAS}/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors");
+    let ultra = format!("{MOSS_LORAS}/ultra_real_moss_v3.safetensors");
+    (cfg!(windows) && std::path::Path::new(&realism).is_file() && std::path::Path::new(&ultra).is_file())
+        .then(|| json!([{"path":realism, "multiplier":0.55}, {"path":ultra, "multiplier":0.4}]))
+}
+
+fn photo_style(prompt: &str) -> bool {
+    let s = prompt.to_lowercase();
+    ![
+        "без lora",
+        "без лор",
+        "no lora",
+        "without lora",
+        "аниме",
+        "anime",
+        "иллюстрац",
+        "illustration",
+        "акварел",
+        "watercolor",
+        "мультяш",
+        "cartoon",
+        "oil painting",
+        "рисунок",
+        "sketch",
+        "логотип",
+        "logo",
+    ]
+    .iter()
+    .any(|key| s.contains(key))
+        && ["фото", "портрет", "реалистич", "photo", "portrait", "realistic", "dslr", "film still"]
+            .iter()
+            .any(|key| s.contains(key))
+}
 
 pub fn is_moss_qizhen(id: &str) -> bool {
     id.eq_ignore_ascii_case(MOSS_QIZHEN)
@@ -1068,7 +1108,20 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
         native["clip_skip"] = json!(-1);
         native["cache_mode"] = json!("cache-dit");
         native["cache_option"] = json!("threshold=0.08,warmup=4,Fn=16,Bn=2");
-        if request["enable_hr"] != false {
+        if refs.is_empty()
+            && request["stylePrompt"].as_str().or(prompt).is_some_and(photo_style)
+            && let Some(pair) = moss_photo_pair()
+        {
+            native["lora"] = pair;
+        }
+        if refs.len() > 1 {
+            return Err("Для объединения снимков нужна локальная модель Swift Vision.".into());
+        }
+        if let Some(photo) = refs.first() {
+            native["init_image"] = photo.clone();
+            native["strength"] = json!(0.68);
+            native["hires"] = json!({"enabled": false});
+        } else if request["enable_hr"] != false {
             // The requested size is the final SD frame, before the optional 4x pass.
             let base = |key: &str| {
                 let pixels = request[key].as_f64().unwrap_or_default() as u32;
@@ -1083,7 +1136,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
             native["hires"] = json!({"enabled": false});
         }
     }
-    if !refs.is_empty() {
+    if !moss && !refs.is_empty() {
         native["ref_images"] = Value::Array(refs);
     }
     let extra = nekko_js::stringify(&native);

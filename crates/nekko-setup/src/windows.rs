@@ -38,11 +38,13 @@ use crate::payload::{self, Located};
 use crate::ui::Texts;
 
 const APP_EXE: &str = "NekkoAgent.exe";
-const DISPLAY_NAME: &str = "Nekko Agent";
+const DISPLAY_NAME: &str = "FeraVolt AIO";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub fn texts() -> Texts {
-    Texts { preparing: "Getting ready…", copying: "Copying files… {n}%", finishing: "Adding to the Start menu…" }
+    Texts {
+        preparing: "Подготовка…", copying: "Копирование файлов… {n} %", finishing: "Создание ярлыков…"
+    }
 }
 
 pub struct Windows {
@@ -76,8 +78,8 @@ impl Windows {
     fn install_inner(&mut self, progress: Progress) -> Result<(), Failure> {
         let Some(at) = self.payload.clone() else {
             return Err(Failure::new(
-                "This installer is incomplete.",
-                "Download it again from nekkoagent.com.",
+                "Установщик повреждён.",
+                "Скачайте его снова из релизов FeraVolt на GitHub.",
                 format!("{} carries no installer", self.setup.display()),
             ));
         };
@@ -121,8 +123,8 @@ impl Windows {
         crate::log::write(&format!("installer exited with {status}"));
         if !status.success() {
             return Err(Failure::new(
-                "Nekko Agent could not be installed.",
-                "Try again, or restart your PC and try again.",
+                "Не удалось установить FeraVolt AIO.",
+                "Повторите попытку или перезагрузите компьютер.",
                 format!("the NSIS installer exited with {status}"),
             ));
         }
@@ -200,11 +202,11 @@ fn check_space(needed: u64) -> Result<(), Failure> {
             .components()
             .next()
             .map(|c| c.as_os_str().to_string_lossy().into_owned())
-            .unwrap_or_else(|| "this drive".into());
+            .unwrap_or_else(|| "этом диске".into());
         let short_mb = (needed - free).div_ceil(1 << 20).div_ceil(50) * 50;
         return Err(Failure::new(
-            format!("Not enough space on {drive}."),
-            format!("Free up {short_mb} MB and try again."),
+            format!("Недостаточно места на {drive}."),
+            format!("Освободите {short_mb} МБ и повторите попытку."),
             format!("{free} bytes free, {needed} needed"),
         ));
     }

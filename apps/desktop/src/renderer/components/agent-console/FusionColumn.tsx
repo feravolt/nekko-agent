@@ -1,3 +1,4 @@
+import { engineText } from '../../russian.js';
 import React, { useEffect, useRef, useState } from 'react';
 import type { FusionRole, FusionSettings, FusionSide, FusionStrategy, ModelInfo, ProviderConfig } from '@nekko-agent/shared';
 import { FUSION_APPROACHES, fusionApproach, fusionExclusionPatch, fusionIncludes, fusionLead, fusionStrength, isChatModel, suggestedFusionExclusions } from '@nekko-agent/shared';
@@ -83,7 +84,7 @@ export function fusionStatus(entries: Entry[], fusion: FusionSettings | undefine
  * or incognito one) says so and offers the rest.
  */
 export function FusionColumn({
-  mode, homeLabel, next, unavailable, loading = false, onClearPrimary, onToggle, onAllowAll, fusion, onFusion, subagents, onSubagents, showSubagents, subagentNote, catalog, onOpenModels,
+  mode, homeLabel, next, unavailable: reason, loading = false, onClearPrimary, onToggle, onAllowAll, fusion, onFusion, subagents, onSubagents, showSubagents, subagentNote, catalog, onOpenModels,
 }: {
   mode: 'off' | 'provider' | 'all';
   /** The chat's provider, named for a Fusion chat that stays on it. */
@@ -111,6 +112,7 @@ export function FusionColumn({
   const [view, setView] = useState<'main' | 'models'>('main');
   const entries = fusionEntries(catalog, fusion);
   const status = fusionStatus(entries, fusion, subagents);
+  const unavailable = reason && engineText(reason);
   const approach = fusionApproach(fusion);
   const setApproach = (strategy: FusionStrategy) => onFusion({ ...fusion, strategy });
   // A saved Local first becomes Balanced with Lead on Local, so the two never disagree.
@@ -125,7 +127,7 @@ export function FusionColumn({
     <section aria-label="Fusion" className="min-w-0 px-1 pb-1" data-fusion-column data-fusion-mode={mode}>
       <h3 className="quiet-group-label-dense flex shrink-0 items-center gap-1.5 px-3 pb-2">
         <FusionIcon className={`h-3.5 w-3.5 shrink-0 ${on ? 'text-accent' : ''}`} />Fusion
-        {!on && <span className="ml-auto font-normal text-2xs text-info" data-fusion-recommended>Recommended</span>}
+        {!on && !unavailable && <span className="ml-auto font-normal text-2xs text-info" data-fusion-recommended>Recommended</span>}
       </h3>
       <div className="flex min-w-0 items-center gap-2 px-3 pb-1">
         <span className="min-w-0 flex-1 text-base font-semibold text-ink">{on ? 'Nekko decides' : 'Let Nekko decide'}</span>
@@ -151,10 +153,10 @@ export function FusionColumn({
               <button key={a.id} type="button" role="radio" aria-checked={picked} onClick={() => setApproach(a.id)}
                 className={`min-w-0 rounded-lg px-2.5 py-1.5 text-left transition-colors fusion-approach ${picked ? 'bg-accent-soft' : ''}`}>
                 <span className={`flex items-center gap-1.5 text-xs font-medium ${picked ? 'text-accent' : 'text-ink'}`}>
-                  <span className="min-w-0 flex-1 truncate">{a.label}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{engineText(a.label)}</span>
                   {picked && <CheckIcon className="h-3 w-3 shrink-0" aria-hidden="true" />}
                 </span>
-                <span className="block text-2xs leading-snug text-ink-faint">{a.description}</span>
+                <span className="block text-2xs leading-snug text-ink-faint">{engineText(a.description)}</span>
               </button>
             );
           })}
