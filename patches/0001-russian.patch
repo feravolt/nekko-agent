@@ -5216,7 +5216,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Add or change": "Добавить или изменить"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
-index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..db9766b73df01a38cda0ab922d5b98b9236cf58c 100644
+index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a5355809e1eef9 100644
 --- a/apps/desktop/src/renderer/onboardingMessages.ts
 +++ b/apps/desktop/src/renderer/onboardingMessages.ts
 @@ -3,16 +3,16 @@ import { useLanguage, type Language } from './i18n.js';
@@ -5331,11 +5331,11 @@ index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..db9766b73df01a38cda0ab922d5b98b9
 +  start: text('Let’s go', 'Vamos', 'C’est parti', 'Los geht’s', 'Vamos lá', 'はじめる', '开始', "Начать"),
 +  hi: text('Hi!', '¡Hola!', 'Salut !', 'Hallo!', 'Olá!', 'こんにちは！', '你好！', "Привет!"),
 +  welcome: text('Hi, I’m Nekko.', 'Hola, soy Nekko.', 'Bonjour, je suis Nekko.', 'Hallo, ich bin Nekko.', 'Olá, eu sou o Nekko.', 'こんにちは、Nekko です。', '你好，我是 Nekko。', "Привет, я Nekko!"),
-+  welcomeBody: text('I’m the agent that lives on your computer. Give me about a minute and I’ll get myself ready for you.', 'Soy el agente que vive en tu computadora. Dame un minuto y me preparo para ti.', 'Je suis l’agent qui vit sur votre ordinateur. Donnez-moi environ une minute et je me prépare pour vous.', 'Ich bin der Agent auf deinem Computer. Gib mir etwa eine Minute, dann mache ich mich für dich bereit.', 'Sou o agente que vive no seu computador. Me dê cerca de um minuto e eu me preparo para você.', 'あなたのコンピューターで動くエージェントです。1分ほどで準備を整えます。', '我是运行在你电脑上的智能体。给我大约一分钟，我就为你准备好。', "Я ИИ-агент на Вашем компьютере. Первичная настройка займёт около минуты."),
++  welcomeBody: text('I’m the agent that lives on your computer. Give me about a minute and I’ll get myself ready for you.', 'Soy el agente que vive en tu computadora. Dame un minuto y me preparo para ti.', 'Je suis l’agent qui vit sur votre ordinateur. Donnez-moi environ une minute et je me prépare pour vous.', 'Ich bin der Agent auf deinem Computer. Gib mir etwa eine Minute, dann mache ich mich für dich bereit.', 'Sou o agente que vive no seu computador. Me dê cerca de um minuto e eu me preparo para você.', 'あなたのコンピューターで動くエージェントです。1分ほどで準備を整えます。', '我是运行在你电脑上的智能体。给我大约一分钟，我就为你准备好。', "Я работаю на Вашем компьютере. Давайте настроим всё за минуту."),
 +  name: text('What should I call you?', '¿Cómo quieres que te llame?', 'Comment dois-je vous appeler ?', 'Wie soll ich dich nennen?', 'Como devo chamar você?', 'お名前を教えてください', '我该怎么称呼你？', "Как к Вам обращаться?"),
 +  namePlaceholder: text('Your name (optional)', 'Tu nombre (opcional)', 'Votre prénom (facultatif)', 'Dein Name (optional)', 'Seu nome (opcional)', 'お名前（任意）', '你的名字（可选）', "Ваше имя (необязательно)"),
 +  email: text("What's your email?", '¿Cuál es tu correo electrónico?', 'Quelle est votre adresse e-mail ?', 'Wie lautet deine E-Mail-Adresse?', 'Qual é o seu e-mail?', 'メールアドレスを教えてください', '你的电子邮件地址是什么？', "Какой у Вас адрес электронной почты?"),
-+  privacy: text('Privacy policy', 'Política de privacidad', 'politique de confidentialité', 'Datenschutzerklärung', 'Política de privacidade', 'プライバシーポリシー', '隐私政策', "Политика конфиденциальности"),
++  privacy: text('Privacy policy', 'Política de privacidad', 'politique de confidentialité', 'Datenschutzerklärung', 'Política de privacidade', 'プライバシーポリシー', '隐私政策', "политикой конфиденциальности"),
 +  emailSavedLocally: text("Saved your email here, but it didn't reach Nekko Cloud: {error}", 'Guardamos tu correo aquí, pero no llegó a Nekko Cloud: {error}', 'Votre adresse a été enregistrée ici, mais Nekko Cloud ne l’a pas reçue : {error}', 'Deine E-Mail-Adresse wurde hier gespeichert, hat Nekko Cloud aber nicht erreicht: {error}', 'Seu e-mail foi salvo aqui, mas não chegou ao Nekko Cloud: {error}', 'メールアドレスはこの端末に保存されましたが、Nekko Cloud に届きませんでした：{error}', '电子邮件地址已保存在此设备，但未能发送到 Nekko Cloud：{error}', "Адрес сохранён на этом устройстве, но отправить его в Nekko Cloud не удалось. {error}"),
 +  look: text('Make it yours', 'Dale tu estilo', 'À votre image', 'Mach es zu deinem', 'Deixe do seu jeito', '好みの外観に', '自定义外观', "Настройка"),
 +  providers: text('Connect a model', 'Conecta un modelo', 'Connecter un modèle', 'Ein Modell verbinden', 'Conecte um modelo', 'モデルを接続', '连接模型', "Подключите модель"),
@@ -5344,7 +5344,7 @@ index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..db9766b73df01a38cda0ab922d5b98b9
 +  'step.you': text('You', 'Tú', 'Vous', 'Du', 'Você', 'あなた', '你', "Вы"),
 +  'step.look': text('Make it yours', 'Dale tu estilo', 'À votre image', 'Mach es zu deinem', 'Deixe do seu jeito', '好みに合わせる', '个性化', "Настройка"),
 +  termsLead: text('By clicking “Let’s go” you agree to the ', 'Al hacer clic en «Vamos» aceptas los ', 'En cliquant sur « C’est parti », vous acceptez les ', 'Mit einem Klick auf „Los geht’s“ stimmst du den ', 'Ao clicar em “Vamos lá”, você concorda com os ', '「はじめる」をクリックすると、', '点击“开始”即表示你同意', "Нажимая «Начать», Вы соглашаетесь с "),
-+  termsOfService: text('Terms of service', 'Términos del servicio', 'conditions d’utilisation', 'Nutzungsbedingungen', 'Termos de serviço', '利用規約', '服务条款', "Условия использования"),
++  termsOfService: text('Terms of service', 'Términos del servicio', 'conditions d’utilisation', 'Nutzungsbedingungen', 'Termos de serviço', '利用規約', '服务条款', "условиями использования"),
 +  termsAnd: text(' and ', ' y la ', ' et la ', ' und der ', ' e a ', ' と', '和', " и "),
 +  termsEnd: text('.', '.', '.', ' zu.', '.', 'に同意したことになります。', '。', "."),
 +  updatesTitle: text('Be first to use major updates and exclusive discounts.', 'Sé el primero en usar las grandes novedades y los descuentos exclusivos.', 'Soyez le premier à profiter des grandes nouveautés et des offres exclusives.', 'Sei der Erste bei großen Updates und exklusiven Rabatten.', 'Seja o primeiro a usar as grandes novidades e os descontos exclusivos.', '大きなアップデートや限定割引をいち早くお届けします。', '第一时间体验重大更新和专属优惠。', "Узнавайте первыми о крупных обновлениях и специальных скидках."),
