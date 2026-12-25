@@ -1,14 +1,14 @@
 import { app, ipcMain } from 'electron';
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, rm, lstat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
-export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean) {
+export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean, dataDir: string) {
   if (process.platform !== 'win32') return;
   const bin = !app.isPackaged && process.env.NEKKOD_PATH ? dirname(process.env.NEKKOD_PATH) : join(process.resourcesPath, 'bin');
   const home = join(bin, 'diffusion');
@@ -23,6 +23,17 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   ipcMain.handle('studio:ready', (event) => {
     allow(event);
     return { stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
+  });
+
+  // Only sealed identifiers produced by the local worker, never arbitrary file paths.
+  ipcMain.handle('studio:film', async (event, id: string) => {
+    allow(event);
+    if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) throw new Error('Invalid film id');
+    const dir = join(dataDir, 'studio-films');
+    const path = join(dir, id + '.mp4');
+    const info = await lstat(path);
+    if (!(await lstat(dir)).isDirectory() || !info.isFile() || info.size > 384 * 1024 * 1024) throw new Error('Invalid film');
+    return readFile(path);
   });
 
   let recognizing = false;

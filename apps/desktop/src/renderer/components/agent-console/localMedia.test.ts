@@ -6,6 +6,8 @@ describe('local video and audio routing', () => {
     ['Создай видео с музыкой и шумом моря', 'film'], ['Видео: рассвет', 'film'],
     ['Create a short music video', 'film'], ['Сделай вертикальный ролик на 5 секунд', 'film'],
     ['Напиши песню на русском', 'music'], ['Generate an instrumental track', 'music'],
+    ['Сделай минутное видео', 'film'], ['Compose a 5-minute song', 'music'],
+    ['Создай пятиминутную песню', 'music'], ['Generate a 60-second video', 'film'],
     ['Сочини музыку', 'music'], ['Сгенерируй звук дождя', 'sfx'], ['Make a sound effect', 'sfx'],
   ])('selects the engine for %s', (text, action) => {
     expect(localMedia(text, false)?.localAction).toBe(action);

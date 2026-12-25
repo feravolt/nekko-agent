@@ -306,17 +306,17 @@ impl OpenAiCompatProvider {
         // A curated no-key provider, not Kilo's full catalog (which includes
         // paid endpoints). Listing it should not contact the cloud on startup.
         if self.config.id == "kilo-free" && self.base().trim_end_matches('/') == "https://ai-gateway.kilo.ai/api/v1" {
-            return Ok([
-                ("upstage/solar-mini-4-5-free", "№1 Solar Mini 4.5", 524288),
-                ("reflection/beam-contributor", "№2 Beam 1.0", 1048576),
-                ("nvidia/nemotron-3.5-super-vl:free", "№3 Nemotron 3.5 Super VL", 1000000),
-            ]
+            let roster: Vec<Value> = serde_json::from_str(include_str!(
+                "../../../../apps/desktop/src/atomic/kilo-models.json"
+            )).map_err(|e| ProviderError::new(format!("Kilo catalog: {e}")))?;
+            return Ok(roster
             .into_iter()
-            .map(|(id, name, context)| ModelInfo {
-                id: id.into(),
-                name: name.into(),
+            .enumerate()
+            .map(|(index, row)| ModelInfo {
+                id: row["id"].as_str().unwrap_or_default().to_owned(),
+                name: format!("№{} {}", index + 1, row["name"].as_str().unwrap_or_default()),
                 provider_id: self.config.id.clone(),
-                context_length: Some(context),
+                context_length: row["contextLength"].as_u64(),
                 ..Default::default()
             })
             .collect());

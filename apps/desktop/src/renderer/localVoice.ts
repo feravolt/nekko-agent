@@ -5,6 +5,7 @@ declare global {
     nekkoStudio?: {
       ready(): Promise<{ stt: boolean; tts: boolean }>;
       warm(): Promise<void>;
+      film(id: string): Promise<Uint8Array<ArrayBuffer>>;
       hear(samples: number[]): Promise<string>;
       say(text: string): Promise<string>;
     };

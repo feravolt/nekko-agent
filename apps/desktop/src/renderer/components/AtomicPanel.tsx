@@ -23,7 +23,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const bridge = typeof window === 'undefined' ? undefined : window.nekkoChrome?.atomic;
   const [profile, setProfile] = useState('');
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<number[]>([0,1,2]);
+  const [selected, setSelected] = useState<number[]>(() => kiloAgents.map((_, i) => i));
   const [mode, setMode] = useState<'off'|'local'|'cloud'>('off');
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [busy, setBusy] = useState(false);
@@ -166,7 +166,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       </label>
       {mode !== 'off' && kiloAgents.map((a,i) => <label className="mt-2 flex items-center gap-2" key={a.id}>
         <input type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e => setSelected(e.target.checked ? [...selected,i] : selected.filter(n => n !== i))}/>
-        {mode === 'local' ? roles[i] : a.name}
+        {mode === 'local' ? roles[i] : <span>{a.name}<span className="block text-2xs text-ink-faint">{roles[i]} · {a.score != null ? 'AA Intelligence Index ' + a.score.toFixed(1) : 'HLE ' + ((a.hle ?? 0) * 100).toFixed(1) + '%'}</span></span>}
       </label>)}
       {mode === 'cloud' && <p className="mt-2 text-xs text-ink-soft">Текст текущего вопроса получат выбранные модели Kilo. Провайдеры могут использовать его для обучения. Файлы и история не отправляются.</p>}
       {canLearn && <details className="mt-3" data-version={revision}><summary>Память RSI · {notes.length}</summary>

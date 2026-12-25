@@ -554,7 +554,7 @@ function registerDisplayWindows(dataDir: string): void {
     settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
   });
   setScreenGate((sessionId) => screenAccess.need(sessionId));
-  registerLocalVoice(trusted);
+  registerLocalVoice(trusted, dataDir);
   registerPeers(() => engine, trusted);
   ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
   ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });

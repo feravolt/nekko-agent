@@ -1,34 +1,28 @@
-// Adapted for Nekko Agent from Atomic Chat (Apache-2.0). See LICENSE.atomic-chat.
-// Display ranks cover only the selected free models scored in the
-// 2026-12-21 Artificial Analysis Intelligence Index. Do not rank an unscored model.
+// Adapted from Atomic Chat (Apache-2.0). See LICENSE.atomic-chat.
+import roster from './kilo-models.json'
+
 export const KILO = 'kilo-free'
 export const KILO_URL = 'https://ai-gateway.kilo.ai/api/v1'
-export const kiloAgents = [
-  {
-    id: 'upstage/solar-mini-4-5-free',
-    name: '№1 Solar Mini 4.5',
-    score: 23,
-    contextLength: 524288,
-    role: 'analyst',
-    instruction:
-      'Analyze the problem, its constraints and assumptions. Give a precise solution.',
-  },
-  {
-    id: 'reflection/beam-contributor',
-    name: '№2 Beam 1.0',
-    score: 15,
-    contextLength: 1048576,
-    role: 'solver',
-    instruction:
-      'Propose an independent practical solution, with a concrete example if helpful.',
-  },
-  {
-    id: 'nvidia/nemotron-3.5-super-vl:free',
-    name: '№3 Nemotron 3.5 Super VL',
-    score: 13,
-    contextLength: 1000000,
-    role: 'reviewer',
-    instruction:
-      'Check the premise, edge cases and likely errors. Independently verify the result.',
-  },
-] as const
+const tasks = [
+  ['analyst', 'Analyze the problem, its constraints and assumptions. Give a precise solution.'],
+  ['solver', 'Propose an independent practical solution, with a concrete example if helpful.'],
+  ['reviewer', 'Check the premise, edge cases and likely errors. Independently verify the result.'],
+  ['researcher', 'Identify missing evidence, factual uncertainty and ways to verify important claims.'],
+  ['tester', 'Find counterexamples and suggest practical tests that distinguish a correct solution.'],
+]
+// A future roster can have only index scores or only HLE results. Keep the
+// renderer type stable even if one whole JSON column currently contains null.
+type KiloModel = {
+  id: string
+  name: string
+  slug: string
+  contextLength: number
+  score: number | null
+  hle: number | null
+}
+export const kiloAgents = roster.map((model: KiloModel, i) => ({
+  ...model,
+  name: '№' + (i + 1) + ' ' + model.name,
+  role: tasks[i][0],
+  instruction: tasks[i][1],
+}))

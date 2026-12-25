@@ -91,6 +91,7 @@ impl Rect {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Sub {
     Plain(String),
+    Guide(String),
     Error { summary: String, hint: String, link: String },
 }
 
@@ -120,6 +121,7 @@ pub struct Frame {
 pub struct Scene {
     chrome: Chrome,
     options: usvg::Options<'static>,
+    cyrillic: bool,
 }
 
 impl Scene {
@@ -127,8 +129,27 @@ impl Scene {
         let mut db = usvg::fontdb::Database::new();
         db.load_font_data(GEIST_REGULAR.to_vec());
         db.load_font_data(GEIST_SEMIBOLD.to_vec());
-        let options = usvg::Options { font_family: "Geist".into(), fontdb: Arc::new(db), ..usvg::Options::default() };
-        Self { chrome, options }
+        // The bundled Geist subset is Latin only. Use the system face for
+        // Russian setup text without redistributing Windows fonts.
+        let cyrillic = chrome == Chrome::Windows && std::env::var_os("SystemRoot").is_some_and(|root| {
+            let fonts = std::path::Path::new(&root).join("Fonts");
+            let Ok(regular) = std::fs::read(fonts.join("segoeui.ttf")) else { return false };
+            let Ok(semibold) = std::fs::read(fonts.join("seguisb.ttf")) else { return false };
+            db.load_font_data(regular);
+            db.load_font_data(semibold);
+            true
+        });
+        let family = if cyrillic { "Segoe UI" } else { "Geist" };
+        let options = usvg::Options { font_family: family.into(), fontdb: Arc::new(db), ..usvg::Options::default() };
+        Self { chrome, options, cyrillic }
+    }
+
+    pub fn ready_action(&self) -> Action {
+        if self.cyrillic {
+            Action { button: "Открыть".into(), sub: Sub::Guide("AIO GPT · Скачать модели и настроить папки".into()) }
+        } else {
+            Action { button: "Open".into(), sub: Sub::Guide("AIO GPT · Download models and set up folders".into()) }
+        }
     }
 
     /// The backdrop and the brand, at `scale` device pixels per logical pixel.
@@ -169,8 +190,12 @@ impl Scene {
         Rect { x: (W - w) / 2.0, y: FOOT_Y, w, h: BUTTON_H }
     }
 
-    /// Where the failure card's link sits, so a click on it can be found.
+    /// Where the guide or failure card's link sits, so a click on it can be found.
     pub fn link_rect(&self, sub: &Sub) -> Option<Rect> {
+        if let Sub::Guide(text) = sub {
+            let w = self.measure(text, 13.0, 400);
+            return Some(Rect { x: (W - w) / 2.0, y: SUB_BASELINE - 13.0, w, h: 18.0 });
+        }
         let Sub::Error { summary, hint, link } = sub else { return None };
         let lead = self.measure(&format!("{summary} {hint} "), 13.0, 400);
         let link_w = self.measure(link, 13.0, 400);
@@ -259,6 +284,15 @@ impl Scene {
                 escape(&action.button)
             );
             match &action.sub {
+                Sub::Guide(text) => {
+                    let fill = if f.hover == Some(Hit::Link) { INK } else { SOFT };
+                    let _ = write!(
+                        s,
+                        r#"<text x="{}" y="{SUB_BASELINE}" font-size="13" text-anchor="middle" fill="{fill}" text-decoration="underline">{}</text>"#,
+                        W / 2.0,
+                        escape(text)
+                    );
+                }
                 Sub::Plain(text) => {
                     let _ = write!(
                         s,

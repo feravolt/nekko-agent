@@ -27,7 +27,6 @@ pub struct Texts {
     pub finishing: &'static str,
 }
 
-pub const READY: &str = "Nekko is ready. Let's make something great!";
 
 impl Texts {
     fn label(&self, step: Step, fraction: f32) -> String {
@@ -305,7 +304,7 @@ impl App {
                 self.state = State::Ready;
                 self.target = 1.0;
                 self.step = Step::Finishing;
-                self.frame.action = Some(Action { button: "Open".into(), sub: Sub::Plain(READY.into()) });
+                self.frame.action = Some(self.scene.ready_action());
             }
             Msg::Failed(failure) => {
                 self.state = State::Failed;
@@ -334,6 +333,12 @@ impl App {
                 }
             }
             Hit::Close => self.close(event_loop),
+            Hit::Link if self.state == State::Ready => {
+                let command = if cfg!(windows) { "explorer.exe" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+                let _ = std::process::Command::new(command)
+                    .arg("https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md")
+                    .spawn();
+            }
             Hit::Link => open_path(&crate::log::path()),
             Hit::Button => match self.state {
                 State::NeedsClose => {

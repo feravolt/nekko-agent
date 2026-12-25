@@ -341,7 +341,7 @@ export class EngineProcess {
     // process of the same user (`ps eww`), the agent's commands included.
     // Stdin then stays open; closing it is the shutdown signal.
     const child = spawn(runtime?.path ?? daemon, ['--config-stdin'], {
-      env: process.env,
+      env: { ...process.env, NEKKO_FILMS_DIR: join(this.opts.dataDir, 'studio-films') },
       // stderr is piped rather than inherited only to keep its last lines
       // (`lastEngineError`); every line is passed on to ours unchanged.
       stdio: ['pipe', 'pipe', 'pipe'],

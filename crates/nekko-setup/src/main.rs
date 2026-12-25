@@ -201,7 +201,7 @@ fn snapshot(dir: &std::path::Path) -> anyhow::Result<()> {
     std::fs::create_dir_all(dir)?;
     let base =
         Frame { hover: None, pressed: None, progress: None, action: None, reveal: 0.0, check: 0.0, dimmed: false };
-    let ready = Action { button: "Open".into(), sub: Sub::Plain(ui::READY.into()) };
+    let ready = Scene::new(Chrome::current()).ready_action();
     let states: Vec<(&str, Chrome, Frame)> = vec![
         (
             "01-installing-windows",

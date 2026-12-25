@@ -137,7 +137,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined
 export function shouldAutoOpenOnboarding(settings: AppSettings | null | undefined): boolean {
   if (!settings || settings.onboarding?.completedAt) return false;
   if (settings.onboarding?.step) return true;
-  return !settings.providers?.some((p) => p.id !== ENGINE_PROVIDER_ID);
+  // Windows seeds Kilo before the first settings read. Preserve existing
+  // workspaces with local model folders and any manually added providers.
+  return !settings.providers?.some((p) => {
+    if (p.id === ENGINE_PROVIDER_ID) return false;
+    if (p.id === 'kilo-free' && p.baseUrl === 'https://ai-gateway.kilo.ai/api/v1') {
+      return !!settings.engine?.modelFolders?.length;
+    }
+    return true;
+  });
 }
 
 /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */

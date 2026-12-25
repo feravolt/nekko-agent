@@ -75,6 +75,38 @@ def number(v, default, low, high):
         return default
 
 
+def duration(text, proposed, kind):
+    limits = {'film': (4, 1, 60), 'music': (24, 4, 300), 'sfx': (5, 1, 20)}
+    # Do not read times in quoted lyrics as generation instructions.
+    description = re.split(r'[«“"]|\[(?:verse|chorus)\]', text, maxsplit=1, flags=re.I)[0]
+    clock = re.search(r'(?<![\d:])(\d{1,2}):([0-5]\d)(?![\d:])', description)
+    if clock and clock[0] not in ('16:09', '9:16'):
+        proposed = 60 * int(clock[1]) + int(clock[2])
+    else:
+        words = {'одну': 1, 'одна': 1, 'one': 1, 'a': 1, 'две': 2, 'два': 2, 'two': 2,
+                 'три': 3, 'three': 3, 'четыре': 4, 'four': 4, 'пять': 5, 'five': 5, 'полторы': 1.5}
+        unit = r'мин(?:ут[а-я]*)?|m(?:in(?:utes?)?)?|с(?:ек[а-я]*)?|s(?:ec(?:onds?)?)?'
+        pattern = r'(?<![\w.,])(\d{1,4}(?:[.,]\d+)?|' + '|'.join(words) + r')[\s-]*(' + unit + r')(?:н[а-яё]*)?\b'
+        values = {}
+        for match in re.finditer(pattern, description.lower()):
+            value, label = match.groups()
+            multiplier = 60 if label.startswith(('m', 'м')) else 1
+            values.setdefault(multiplier, multiplier * (words[value] if value in words else float(value.replace(',', '.'))))
+        if values:
+            proposed = sum(values.values())
+        elif compound := re.search(r'(одно|двух|тр[её]х|четыр[её]х|пяти)минутн', description.lower().replace('ё', 'е')):
+            proposed = 60 * ('одно', 'двух', 'трех', 'четырех', 'пяти').index(compound[1]) + 60
+        elif re.search(r'на минуту|минутн(?:ый|ое|ую)|one.minute|minute.long', description, re.I):
+            proposed = 60
+    return round(number(proposed, *limits[kind]))
+
+
+def segments(seconds):
+    # Balanced whole seconds avoid a one-frame tail. Each boundary has a shared anchor.
+    count = math.ceil(seconds / 3)
+    return [seconds // count + (i < seconds % count) for i in range(count)]
+
+
 def plan(request):
     kind, text = request['kind'], request['text'].strip()
     supplied = request.get('plan')
@@ -82,14 +114,14 @@ def plan(request):
     p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
          for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
     p['kind'] = kind
+    p['yue'] = bool(re.search(r'\byue\s*2\b', text, re.I))
+    p['ace'] = bool(re.search(r'\bace[ -]?step', text, re.I))
     p['planned'] = bool(props)
     p['scene'] = p['scene'] or text[:1000]
     p['speed'] = number(props.get('speed'), 1, .75, 1.35)
     p['portrait'] = props.get('portrait') is True or bool(re.search(r'вертикальн|9[:×]16|portrait video', text, re.I))
     p['seed'] = secrets.randbelow(2147483646) + 1
-    bounds = {'film': (4, 1, 10), 'music': (24, 4, 90), 'sfx': (5, 1, 20)}
-    explicit = re.search(r'(?<![\d.])(\d{1,3})\s*(?:с(?:ек[а-я]*)?|s(?:ec(?:onds?)?)?)\b', text, re.I)
-    p['seconds'] = round(number(explicit[1] if explicit else props.get('seconds'), *bounds[kind]))
+    p['seconds'] = duration(text, props.get('seconds'), kind)
     if kind == 'sfx':
         p['sfx'] = p['sfx'] or p['scene']
         return p
@@ -98,6 +130,8 @@ def plan(request):
         quoted = re.search(r'(?:текст(?:ом)?|слова(?:ми)?|lyrics)\s*[:—-]?\s*[«“"]([^»”"]+)[»”"]', text, re.I)
         if quoted:
             p['lyrics'] = quoted[1][:4000]
+        elif supplied_lyrics := re.search(r'(?:^|\s)(?:слова|текст песни|lyrics)\s*:\s*(.+)|((?:\[verse(?: \d+)?\]|\[chorus\]).+)', text, re.I | re.S):
+            p['lyrics'] = (supplied_lyrics[1] or supplied_lyrics[2]).strip()[:4000]
     if re.search(r'без (?:слов|вокала)|инструментальн|instrumental|no vocals', text, re.I):
         p['lyrics'] = ''
     if kind == 'film':
@@ -135,7 +169,80 @@ def sfx(p, work):
     return out
 
 
+ACE = ROOT / 'music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf'
+
+
+def vocal_score(work, song, lyrics):
+    # No transcription prompt or forced language. A translated or instrumental
+    # take should not pass on the strength of the caption alone.
+    whisper = HERE / 'whisper-cli.exe'
+    stt = next(ROOT.glob('audio/stt/ggml-large-v3-turbo-q8_0.bin'), None)
+    if not whisper.exists() or not stt:
+        return None
+    emit(stage='Whisper · проверяю русский вокал')
+    clip = work / 'check.wav'
+    ff(work, '-i', song, '-t', 45, '-ar', 16000, '-ac', 1, '-c:a', 'pcm_s16le', clip)
+    prefix = work / 'lyrics'
+    prefix.with_suffix('.txt').unlink(missing_ok=True)
+    run([whisper, '-m', stt, '-l', 'auto', '-t', 8, '-nt', '-otxt', '-of', prefix, '-f', clip],
+        work, 'Whisper', timeout=180)
+    recognized = prefix.with_suffix('.txt').read_text(encoding='utf-8-sig')
+    return lyric_match(lyrics, recognized)
+
+
+def lyric_match(lyrics, recognized):
+    from collections import Counter
+    def words(text):
+        return re.findall('[а-я]+', text.lower().replace('ё', 'е'))
+    target = Counter(words(lyrics))
+    actual = Counter(words(recognized))
+    hits = sum((target & actual).values())
+    return hits / max(1, min(sum(target.values()), max(8, sum(actual.values()))))
+
+
 def music(p, work):
+    lyrics = p['lyrics'].strip()
+    ru = bool(re.search('[А-Яа-яЁё]', lyrics))
+    if not ACE.is_file():
+        if ru or p['seconds'] > 90 or p['ace']:
+            raise FileNotFoundError('Для русского вокала и длинных треков нужен ACE-Step 1.5 Turbo Q8. Откройте AIO GPT в настройках движков.')
+        return 'YuE2', yue(p, work)
+    if p['yue'] and not ru and p['seconds'] <= 90:
+        return 'YuE2', yue(p, work)
+    language = 'ru' if ru else 'en'
+    style = p['style']
+    if lyrics:
+        if not lyrics.startswith('['):
+            lyrics = '[Verse]\n' + lyrics
+        name = 'Russian' if ru else 'English'
+        style = f'{name} song, clear articulate lead vocals in {name}, {style}, close microphone, no instrumental intro'
+    else:
+        style += ', instrumental, no vocals'
+    best, score = None, -1
+    for attempt in range(2):
+        emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
+        dest = work / f'music{attempt}.wav'
+        run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
+             '--model', ACE, '--backend', 'vulkan', '--threads', 8, '--task-route', 'text2music',
+             '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
+             '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
+             '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest], work, 'ACE-Step')
+        if not ru:
+            return 'ACE-Step Turbo Q8', dest
+        try:
+            match = vocal_score(work, dest, lyrics)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired):
+            match = None
+        if match is None:
+            return 'ACE-Step Turbo Q8 · вокал не проверен', best or dest
+        if match > score:
+            score, best = match, dest
+        if score >= .55:
+            return 'ACE-Step Turbo Q8', best
+    return 'ACE-Step Turbo Q8 · проверьте совпадение вокала с текстом', best
+
+
+def yue(p, work):
     emit(stage='YuE2 · создаю музыку')
     dest = work / 'music.wav'
     lyrics = p['lyrics']
@@ -170,12 +277,12 @@ def speech(p, work):
     with wave.open(str(out)) as f:
         duration = f.getnframes() / f.getframerate()
     if duration > p['seconds']:
-        p['seconds'] = min(10, math.ceil(duration))
-        if duration > 13:
-            raise ValueError('Реплика длиннее ролика. Пожалуйста, сократите текст до двух коротких фраз.')
-        if duration > 10:
+        p['seconds'] = min(60, math.ceil(duration))
+        if duration > 75:
+            raise ValueError('Реплика длиннее ролика. Пожалуйста, сократите текст до минуты.')
+        if duration > 60:
             fitted = work / 'voice-fit.wav'
-            ff(work, '-i', out, '-af', f'atempo={duration/9.95}', fitted)
+            ff(work, '-i', out, '-af', f'atempo={duration/59.95}', fitted)
             out = fitted
     return out
 
@@ -190,7 +297,10 @@ def wan(p, work, photo):
     frames = p['seconds'] * BASE_FPS + 1
     first, mask, base = '', '', 'init'
     if photo:
-        with Image.open(io.BytesIO(base64.b64decode(photo.split(',', 1)[1], validate=True)),
+        # Wan's first latent encodes one still, later latents encode groups of four
+        # frames. Feeding a temporal latent back as a still amplifies contrast.
+        source = photo if isinstance(photo, bytes) else base64.b64decode(photo.split(',', 1)[1], validate=True)
+        with Image.open(io.BytesIO(source),
                         formats=['JPEG', 'PNG', 'WEBP']) as image:
             if image.width * image.height > 48_000_000 or getattr(image, 'is_animated', False):
                 raise ValueError('Нужен один неподвижный кадр до 48 Мп.')
@@ -199,9 +309,11 @@ def wan(p, work, photo):
         first = '''
     first_frame = image::load("first.png")
     pixels = tensor::unsqueeze(image::to_f32(first_frame, channels = 3), axis = 2)
+    first_latent = vae_to_dit_latents(vae, vae_encode(vae, pixels, rng = rng))'''
+    if first:
+        first += '''
     shape = tensor::shape(init)
     mask_blank = tensor::full([shape[0], shape[1], shape[2], 1, 1], 1)
-    first_latent = vae_to_dit_latents(vae, vae_encode(vae, pixels, rng = rng))
     base = tensor::replace_slice(init, first_latent, axis = 2, start = 0)
     video_mask = tensor::index_fill(mask_blank, axis = 2, indices = [0], value = 0)'''
         mask, base = ', base = base, denoise_mask = video_mask, mask_input = true', 'base'
@@ -237,23 +349,43 @@ def session(path):
     return ort.InferenceSession(str(path), opts, providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
 
 
-def decode(work, frames):
-    start = session(model('vae/lightvae-pro-*/start.onnx'))
-    step = session(model('vae/lightvae-pro-*/step.onnx'))
+def limit_drift(latent, ceiling):
+    # Conditioned extensions can accumulate excess contrast. Use the first
+    # shot's range as a ceiling for later groups, without amplifying quiet shots.
+    # Group zero is a single still and has a different variance.
+    temporal = latent[:, :, 1:]
+    spread = temporal.std(axis=(1, 3, 4), keepdims=True)
+    if ceiling is None:
+        return max(.5, float(spread.max()) * 1.04)
+    temporal *= ceiling / np.maximum(spread, ceiling)
+    return ceiling
+
+
+def decode(work, frames, previous):
     latent = np.load(work / 'raw.npy')
+    if not np.isfinite(latent).all():
+        raise FloatingPointError('Wan')
+    ceiling = limit_drift(latent, previous[2] if previous else None)
+    start = None if previous else session(model('vae/lightvae-pro-*/start.onnx'))
+    step = session(model('vae/lightvae-pro-*/step.onnx'))
     state, count = [], 0
-    for i in range(latent.shape[2]):
+    if previous:
+        state, png, _ = previous
+        (work / '0.png').write_bytes(png)
+        count = 1
+    for i in range(count, latent.shape[2]):
         emit(stage=f'LightVAE Pro · {i+1}/{latent.shape[2]}')
         feed = {'latent': np.ascontiguousarray(latent[:, :, i:i+1])}
         feed.update({'cache'+str(n): v for n, v in enumerate(state)})
         pixels, *state = (step if i else start).run(None, feed)
         if not np.isfinite(pixels).all():
-            raise RuntimeError('Ошибка декодирования кадра.')
+            raise FloatingPointError('LightVAE')
         for rgb in pixels[0].transpose(1, 2, 3, 0):
             moss.as_image((rgb+1)*127.5).save(work / f'{count}.png', compress_level=1)
             count += 1
     if count != frames:
         raise RuntimeError('LightVAE вернул неполную последовательность.')
+    return state, (work / f'{frames-1}.png').read_bytes(), ceiling
 
 
 def mel(work, voice):
@@ -289,7 +421,23 @@ def lipsync(net, image, face, mel_chunk):
     image.paste(rgb.resize(crop.size), box, mask.resize(crop.size))
 
 
-def detail(p, work, voice, frames):
+def video_filter(image, network, scale):
+    # All tiles use the same padded shape. Two halves eliminate redundant border work.
+    w, h = image.size
+    tw, th = (w // 2, h) if w > h else (w, h // 2)
+    pad = 64 if scale == 1 else 32
+    pixels = np.pad(np.asarray(image), ((pad, pad), (pad, pad), (0, 0)), mode='reflect')
+    dest = Image.new('RGB', (w * scale, h * scale))
+    for y in range(0, h, th):
+        for x in range(0, w, tw):
+            tile = pixels[y:y+th+2*pad, x:x+tw+2*pad].astype(np.float32) / 255
+            border = pad * scale
+            out = network(tile)[0][0, :, border:-border, border:-border].transpose(1, 2, 0)
+            dest.paste(moss.as_image(out * 255), (x * scale, y * scale))
+    return dest
+
+
+def detail(p, work, voice, frames, offset):
     audio = mel(work, voice) if voice and p['lips'] else None
     net = session(model('detailers/lipsync/wav2lip_gan_96*.onnx')) if audio is not None else None
     stats = {'providers': {}, '_models': {}}
@@ -302,24 +450,31 @@ def detail(p, work, voice, frames):
         with Image.open(work / f'{i}.png') as src:
             image = src.convert('RGB')
         image = moss.restore_faces(image, stats)
-        image = moss.tiled(image, moss.cached_network(moss.GATER, stats), 1, *moss.tile_shape(image.size, 1))
-        idx = int(i * 80 / BASE_FPS)
+        image = video_filter(image, moss.cached_network(moss.GATER, stats), 1)
+        idx = offset * 80 + int(i * 80 / BASE_FPS)
         if net and idx < audio.shape[1]:
             faces = moss.detect(image, stats, speaker=True)
             if len(faces) == 1:
                 part = audio[:, idx:idx+16]
                 lipsync(net, image, faces[0], np.pad(part, ((0, 0), (0, 16-part.shape[1])), mode='edge'))
                 matched += 1
-        image = moss.tiled(image, moss.cached_network(moss.CLEAR, stats), 4, *moss.tile_shape(image.size, 4))
+        image = video_filter(image, moss.cached_network(moss.CLEAR, stats), 4)
         ImageOps.fit(image, size, method=Image.Resampling.LANCZOS).save(dest / f'{i:08d}.png', compress_level=1)
     return matched
 
 
-def movie(p, work, photo, voice, tracks):
-    frames = wan(p, work, photo)
-    decode(work, frames)
+def render_part(p, work, photo, voice, offset, output_file, previous):
+    for attempt in range(2):
+        frames = wan(dict(p, seed=(p['seed'] + attempt * 104729) % 2147483647), work, photo)
+        try:
+            state = decode(work, frames, previous)
+            break
+        except FloatingPointError as err:
+            if attempt:
+                raise
+            emit(stage=f'{err} · повторяю фрагмент из-за ошибки вычисления')
     gc.collect()
-    matched = detail(p, work, voice, frames)
+    matched = detail(p, work, voice, frames, offset)
     gc.collect()
     emit(stage='RIFE · интерполяция до 24 кадров/с')
     dest = work / 'smooth'
@@ -333,6 +488,41 @@ def movie(p, work, photo, voice, tracks):
         raise RuntimeError('RIFE не закончил интерполяцию.')
     emit(stage='Собираю MP4')
     args = ['-framerate', 24, '-start_number', int(output[0].stem), '-i', dest/'%08d.png']
+    # The last interpolated frame is the next segment's first frame.
+    ff(work, *args, '-frames:v', count-1, '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
+       '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
+       '-color_trc', 'bt709', output_file)
+    return matched, state[1], state
+
+
+def movie(p, work, photo, voice, tracks):
+    durations = segments(p['seconds'])
+    files = []
+    offset = matched = 0
+    previous = None
+    index = 0
+    while index < len(durations):
+        seconds = durations[index]
+        emit(stage=f'Фрагмент {index+1}/{len(durations)} · {offset} из {p["seconds"]} с')
+        output_file = work / f'part{index:02}.mp4'
+        # Only one segment of lossless frames resides on disk at a time.
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            part = dict(p, seconds=seconds, seed=(p['seed'] + index) % 2147483647)
+            try:
+                hits, photo, previous = render_part(part, Path(tmp), photo, voice, offset, output_file, previous)
+            except FloatingPointError as err:
+                if seconds == 1:
+                    raise RuntimeError(f'{err} вернул повреждённый кадр после повторной попытки.') from err
+                # Keep the last valid anchor and completed scenes. Shorter attention
+                # windows also reduce peak memory on cards with a small VRAM budget.
+                durations[index:index+1] = [seconds-1, 1]
+                continue
+        index += 1
+        matched += hits
+        offset += seconds
+        files.append(f"file '{output_file.name}'\n")
+    (work / 'parts.txt').write_text(''.join(files), encoding='ascii')
+    args = ['-f', 'concat', '-safe', 1, '-i', 'parts.txt']
     if tracks:
         filters = []
         for i, (_, path, gain) in enumerate(tracks, 1):
@@ -342,9 +532,7 @@ def movie(p, work, photo, voice, tracks):
         filters.append(f'{sources}amix=inputs={len(tracks)}:duration=longest:normalize=0,alimiter=limit=0.94,apad[a]')
         args.extend(['-filter_complex', ';'.join(filters), '-map', '0:v', '-map', '[a]', '-c:a', 'aac', '-ac', 2, '-b:a', '192k'])
     out = work / 'movie.mp4'
-    ff(work, *args, '-t', p['seconds'], '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
-       '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
-       '-color_trc', 'bt709', '-movflags', '+faststart', out)
+    ff(work, *args, '-t', p['seconds'], '-c:v', 'copy', '-movflags', '+faststart', out)
     note = ' · Wav2Lip' if matched else (' · нет однозначного лица для синхронизации' if p['lips'] else '')
     return out, 'Wan 2.2 · 720p · 24 кадра/с'+note
 
@@ -356,7 +544,8 @@ def create(request, work):
         voice = speech(p, work)
         tracks.append(('Kokoro', voice, 1.0))
     if p['kind'] in ('music', 'film') and p['style']:
-        tracks.append(('YuE2', music(p, work), .28 if voice else .85))
+        engine, track = music(p, work)
+        tracks.append((engine, track, .28 if voice else .85))
     if p['kind'] in ('sfx', 'film') and p['sfx']:
         tracks.append(('SA3', sfx(p, work), .44 if tracks else 1.0))
     labels = [label for label, _, _ in tracks]
@@ -368,12 +557,24 @@ def create(request, work):
         out = work / 'sound.mp3'
         ff(work, '-i', tracks[0][1], '-t', p['seconds'], '-c:a', 'libmp3lame', '-b:a', '224k', out)
         mime = 'audio/mpeg'
-    if not 1000 < out.stat().st_size <= 20 * 1024 * 1024:
+    if not 1000 < out.stat().st_size <= (384 if p['kind'] == 'film' else 20) * 1024 * 1024:
         raise ValueError('Не удалось сохранить результат. Выберите более короткую длительность.')
-    data = base64.b64encode(out.read_bytes()).decode('ascii')
+    library = os.environ.get('NEKKO_FILMS_DIR')
+    if library and mime == 'video/mp4' and out.stat().st_size > 12 * 1024 * 1024:
+        directory = Path(library)
+        directory.mkdir(parents=True, exist_ok=True)
+        name = secrets.token_hex(32)
+        with (directory / (name + '.mp4')).open('xb') as stream:
+            with out.open('rb') as src:
+                import shutil
+                shutil.copyfileobj(src, stream, length=2**20)
+        url = 'nekko-film:' + name
+    else:
+        data = base64.b64encode(out.read_bytes()).decode('ascii')
+        url = f'data:{mime};base64,{data}'
     if not p['planned']:
         labels.append('без разбора Swift')
-    return dict(name='Nekko-'+p['kind']+out.suffix, data=f'data:{mime};base64,{data}', caption=' · '.join(labels))
+    return dict(name='Nekko-'+p['kind']+out.suffix, data=url, caption=' · '.join(labels))
 
 
 if __name__ == '__main__':

@@ -396,9 +396,24 @@ function ReadReply({ text }: { text: string }) {
 }
 
 function LocalPlayer({ media }: { media: NonNullable<ChatMessage['localMedia']> }) {
-  const data = media.data;
+  const ref = typeof media.data === 'string' && /^nekko-film:[0-9a-f]{64}$/.test(media.data) ? media.data.slice(11) : '';
+  const [clip, setClip] = useState<{ id: string; url: string }>();
+  useEffect(() => {
+    if (!ref || !window.nekkoStudio) return;
+    let live = true;
+    let url = '';
+    void window.nekkoStudio.film(ref).then(bytes => {
+      if (!live) return;
+      url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+      setClip({ id: ref, url });
+    }).catch(() => { if (live) setClip({ id: ref, url: '' }); });
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [ref]);
+  if (ref && clip?.id !== ref) return <p role="status">Открываю видео…</p>;
+  if (ref && !clip?.url) return <p>Файл видео недоступен на этом компьютере.</p>;
+  const data = ref ? clip!.url : media.data;
   if (typeof data !== 'string') return null;
-  const video = data.startsWith('data:video/mp4;base64,');
+  const video = !!ref || data.startsWith('data:video/mp4;base64,');
   if (!video && !data.startsWith('data:audio/mpeg;base64,')) return null;
   return <div data-local-media className="flex w-full max-w-[640px] flex-col gap-2">
     {video ? <video controls preload="metadata" src={data} className="max-h-[60vh] w-full rounded-lg" aria-label={media.caption} />

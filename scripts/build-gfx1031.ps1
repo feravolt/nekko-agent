@@ -20,6 +20,7 @@ $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
 $sdPin='0a45f1ec4c4dde81ac8fe1b231bed42756498649'
 if (!$Pinned) {
+    python -B scripts/refresh-kilo.py
     $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
     $atomic=Get-SourceRevision $atomicURL refs/heads/main
     $sd=Get-SourceRevision $sdURL refs/heads/master

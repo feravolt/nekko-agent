@@ -3,6 +3,7 @@ import type { EngineBuild, EngineInstallPreview, EngineSettings, EngineStatus } 
 import { useStore } from '../../store.js';
 import { useVisibleInterval } from '../../visibleInterval.js';
 import { ChevronIcon } from '../../icons.js';
+import { AioModels } from '../AioModels.js';
 import { GfDownloadIcon } from '../../gentleface-icons.js';
 import { StatusDot } from '../primitives/index.js';
 import { formatBytes } from '../runtimes/verdict.js';
@@ -50,6 +51,7 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
       {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name })}</span>}
     </summary>
     <div className="fold-panel-body">
+      <AioModels categories />
       <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
       {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
     </div>
