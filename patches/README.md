@@ -4,7 +4,7 @@ The fork keeps its own application and two independently replayable engine serie
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [46b0ed7b6](https://github.com/nekko-labs/nekko-agent/commit/46b0ed7b66544cf83552b7b92f85e99297cfe274) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Nekko | [e270d734a](https://github.com/nekko-labs/nekko-agent/commit/e270d734ac3ae029d18a5b675bdb77ee23afb1bc) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
 | Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
 | stable-diffusion.cpp | [6446e84f5](https://github.com/leejet/stable-diffusion.cpp/commit/6446e84f54c8fe4b5b32464ff2cd87566e3691e5) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
