@@ -238,7 +238,7 @@ pub struct Language {
 }
 
 /// The languages Nekko ships. A plugin adds others; it doesn't replace these.
-pub const SHIPPED_LANGUAGES: &[&str] = &["en", "es", "fr", "de", "pt", "ja", "zh"];
+pub const SHIPPED_LANGUAGES: &[&str] = &["en", "ru", "es", "fr", "de", "pt", "ja", "zh"];
 
 /// A panel or dock monitor drawn in the sandboxed frame.
 #[derive(Clone, Debug, PartialEq, Serialize)]

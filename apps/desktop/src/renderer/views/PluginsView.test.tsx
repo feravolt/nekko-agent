@@ -92,7 +92,7 @@ describe('the Plugins page (#5461)', () => {
     act(() => takeLanguagePacks([{ plugin: 'nekko.italiano', name: 'Italiano', id: 'it', label: 'Italiano', texts: { Languages: 'Lingue' } }]));
     await show(() => useStore.getState().openPlugins('languages'));
     const rows = () => [...host.querySelectorAll('[data-language-option]')].map((e) => e.getAttribute('data-language-option'));
-    expect(rows()).toEqual(['system', 'en', 'es', 'fr', 'de', 'pt', 'ja', 'zh', 'it']);
+    expect(rows()).toEqual(['system', 'en', 'ru', 'es', 'fr', 'de', 'pt', 'ja', 'zh', 'it']);
     expect((host.querySelector('#language-system') as HTMLInputElement).checked).toBe(true);
     await click(host.querySelector('#language-it'));
     expect(saved).toHaveBeenCalledWith({ language: 'it' });
