@@ -2600,6 +2600,18 @@ index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81
  /// Wait before the first automatic check, as main waited.
  const AUTO_CHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(4);
  
+diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
+index 6159e0d6b6c78f986a0fc05bdf4285e2ff8d14d1..0fe01da3209997ca59030d5d23895e21082c97fd 100644
+--- a/crates/nekkod/src/routes/inventory.rs
++++ b/crates/nekkod/src/routes/inventory.rs
+@@ -762,6 +762,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+     ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
+     ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
+     ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
++    ("enhance_image", Level::Profile, "own chat: moss::photo reads only its session image and accepts no tool path"),
+     ("media_models", Level::Profile, "Caller::Agent for cloud models; local models are this computer's"),
+     ("generate_video", Level::Profile, "Caller::Agent for cloud clips"),
+     // The chat itself.
 diff --git a/crates/nekkod/tests/daemon/native.rs b/crates/nekkod/tests/daemon/native.rs
 index b5302fe0175fd165306e9a58cda189c4719c193b..6879eda5ec8eabd0e7b401c10c620ea36e10149d 100644
 --- a/crates/nekkod/tests/daemon/native.rs
