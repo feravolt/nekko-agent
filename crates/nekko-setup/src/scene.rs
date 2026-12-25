@@ -131,14 +131,15 @@ impl Scene {
         db.load_font_data(GEIST_SEMIBOLD.to_vec());
         // The bundled Geist subset is Latin only. Use the system face for
         // Russian setup text without redistributing Windows fonts.
-        let cyrillic = chrome == Chrome::Windows && std::env::var_os("SystemRoot").is_some_and(|root| {
-            let fonts = std::path::Path::new(&root).join("Fonts");
-            let Ok(regular) = std::fs::read(fonts.join("segoeui.ttf")) else { return false };
-            let Ok(semibold) = std::fs::read(fonts.join("seguisb.ttf")) else { return false };
-            db.load_font_data(regular);
-            db.load_font_data(semibold);
-            true
-        });
+        let cyrillic = chrome == Chrome::Windows
+            && std::env::var_os("SystemRoot").is_some_and(|root| {
+                let fonts = std::path::Path::new(&root).join("Fonts");
+                let Ok(regular) = std::fs::read(fonts.join("segoeui.ttf")) else { return false };
+                let Ok(semibold) = std::fs::read(fonts.join("seguisb.ttf")) else { return false };
+                db.load_font_data(regular);
+                db.load_font_data(semibold);
+                true
+            });
         let family = if cyrillic { "Segoe UI" } else { "Geist" };
         let options = usvg::Options { font_family: family.into(), fontdb: Arc::new(db), ..usvg::Options::default() };
         Self { chrome, options, cyrillic }
@@ -146,7 +147,9 @@ impl Scene {
 
     pub fn ready_action(&self) -> Action {
         if self.cyrillic {
-            Action { button: "Открыть".into(), sub: Sub::Guide("AIO GPT · Скачать модели и настроить папки".into()) }
+            Action {
+                button: "Открыть".into(), sub: Sub::Guide("AIO GPT · Скачать модели и настроить папки".into())
+            }
         } else {
             Action { button: "Open".into(), sub: Sub::Guide("AIO GPT · Download models and set up folders".into()) }
         }
