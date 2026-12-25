@@ -762,6 +762,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
     ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
     ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
     ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
+    ("enhance_image", Level::Profile, "own chat: moss::photo reads only its session image and accepts no tool path"),
     ("media_models", Level::Profile, "Caller::Agent for cloud models; local models are this computer's"),
     ("generate_video", Level::Profile, "Caller::Agent for cloud clips"),
     // The chat itself.
