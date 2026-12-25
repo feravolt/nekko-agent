@@ -1,16 +1,22 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 2c00fbbc404e1e5896313dc320f43cfc85192c75..5a5fb7d2b50341dfc058d4321736239ac24a2ff0 100644
+index 2c00fbbc404e1e5896313dc320f43cfc85192c75..c8cee173587c37136f73bbaa69f5122838e1b066 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
-@@ -78,6 +78,7 @@ Thank you to everyone who built and maintains these.
+@@ -76,8 +76,13 @@ Thank you to everyone who built and maintains these.
+ | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
+ | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
++| whisper.cpp HIP | Speech recognition with the user's multilingual Large v3 Turbo weights, Windows x64 | v1.9.6 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) |
++| audio.cpp | YuE2 music on Vulkan, model-free Windows runtime | v0.9.9 | Apache-2.0 | - | [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) |
++| sa3.cpp | Local sound effects on Vulkan, model-free Windows runtime | v0.2.7 | MIT | - | [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp/releases/tag/v0.2.7) |
++| rife-ncnn-vulkan | Interpolates video frames with user-supplied RIFE weights | 20221029 | MIT | - | [nihui/rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029) |
  | whisper.cpp and Whisper Tiny.en | Nekko Voice. Downloaded on first use, with its own notice beside it. | v1.9.2 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) |
  | OvisOCR3 | Reads the text in scans and photos. Downloaded only if you install it, with its own notice beside it, in the [GGUF conversion](https://huggingface.co/michalland/OvisOCR3-GGUF) by michalland. | 7be644a | Apache-2.0 | - | [ATH-MaaS/OvisOCR3](https://huggingface.co/ATH-MaaS/OvisOCR3) |
 +| ONNX Runtime DirectML | Local MOSS processing on Windows. DirectML comes from Windows. Microsoft’s license and third-party notices ship under diffusion/onnxruntime. | 1.24.4 | MIT | - | [Microsoft](https://pypi.org/project/onnxruntime-directml/1.24.4/) |
  | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
  | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
  | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
-@@ -95,6 +96,10 @@ Thank you to everyone who built and maintains these.
+@@ -95,6 +100,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -147,10 +153,10 @@ index 0000000000000000000000000000000000000000..cd5c4153f83d150ad77e26e689c694eb
 +    sys.exit(main())
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f92793692605
+index 0000000000000000000000000000000000000000..03529dbaf3abaebfe6e2fdbda311655928bc2d84
 --- /dev/null
 +++ b/apps/desktop/diffusion/moss.py
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,249 @@
 +"""One local MOSS frame in, one finished frame out. No model downloads."""
 +import base64
 +import io
@@ -215,13 +221,13 @@ index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f927
 +                self.device = False
 +
 +
-+def select_faces(candidates, size):
++def select_faces(candidates, size, *, speaker=False):
 +    """Global NMS across overlapping crops. Size is the longer side of the box."""
 +    scale = math.sqrt(math.prod(size) / (640 * 864))
 +    selected = []
 +    for score, box, points in sorted(candidates, key=lambda f: -f[0]):
 +        x, y, w, h = box
-+        if score < DETECTION or not 32 * scale <= max(w, h) <= 128 * scale:
++        if score < DETECTION or max(w, h) < 32 * scale or (not speaker and max(w, h) > 128 * scale):
 +            continue
 +        for _, (a, b, u, v), _ in selected:
 +            area = max(0, min(x+w, a+u)-max(x, a)) * max(0, min(y+h, b+v)-max(y, b))
@@ -234,8 +240,8 @@ index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f927
 +    return selected
 +
 +
-+def detect(image, stats):
-+    model = Network(YUNET, stats)
++def detect(image, stats, *, speaker=False):
++    model = cached_network(YUNET, stats)
 +    ratio = 960 / max(image.size)
 +    resized = image.resize(tuple(max(1, round(n * ratio)) for n in image.size), Image.Resampling.LANCZOS)
 +    candidates = []
@@ -257,7 +263,7 @@ index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f927
 +                    points = ((marks + grid) * s + (left, top)) / ratio
 +                    box = tuple(center - wh / 2) + tuple(wh)
 +                    candidates.append((float(scores[i]), box, points))
-+    return select_faces(candidates, image.size)
++    return select_faces(candidates, image.size, speaker=speaker)
 +
 +
 +def alignment(template, points):
@@ -287,14 +293,24 @@ index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f927
 +    return Image.fromarray(np.rint(rgb.clip(0, 255)).astype(np.uint8))
 +
 +
-+def restore_faces(image, stats):
-+    faces = detect(image, stats)
++def cached_network(path, stats):
++    # Video jobs keep one set of sessions until the last frame.
++    if '_models' not in stats:
++        return Network(path, stats)
++    cache = stats['_models']
++    if path not in cache:
++        cache[path] = Network(path, stats)
++    return cache[path]
++
++
++def restore_faces(image, stats, detected=None):
++    faces = detect(image, stats) if detected is None else select_faces(detected, image.size)
 +    stats['selected'] = len(faces)
 +    stats['accepted'] = 0
 +    stats['similarities'] = []
 +    if not faces:
 +        return image
-+    gpen, sface = Network(GPEN, stats), Network(SFACE, stats)
++    gpen, sface = cached_network(GPEN, stats), cached_network(SFACE, stats)
 +    mask = Image.new('L', (512, 512))
 +    ImageDraw.Draw(mask).ellipse((65, 44, 447, 472), fill=255)
 +    mask = mask.filter(ImageFilter.GaussianBlur(19))
@@ -390,6 +406,452 @@ index 0000000000000000000000000000000000000000..df587127f063584a558f0d8c2cd4f927
 +    except Exception as exc:
 +        print(json.dumps({'error': f'Не удалось обработать кадр MOSS. {str(exc)[:360]}'}))
 +        sys.exit(1)
+diff --git a/apps/desktop/diffusion/speech.py b/apps/desktop/diffusion/speech.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700d2a32e26
+--- /dev/null
++++ b/apps/desktop/diffusion/speech.py
+@@ -0,0 +1,44 @@
++"""Kokoro speech for a local movie or a persistent desktop JSON-lines pipe."""
++import base64
++import hashlib
++import json
++import os
++import re
++import sys
++from pathlib import Path
++
++ROOT = Path('C:/AI/MODELS/audio/tts/kokoro-ru-v2')
++GATEWAY = 'e74ce16e321d66ee039106fd965cd2f283f0f9efcc92857f67d5e2dfcf4f2b1b'
++
++
++def load():
++    if hashlib.sha256((ROOT / 'gateway.py').read_bytes()).hexdigest() != GATEWAY:
++        raise ValueError('Проверьте версию Kokoro.')
++    os.chdir(ROOT)
++    import gateway
++    config = json.loads((ROOT / 'audio.json').read_text(encoding='utf-8-sig'))
++    config.update(model_directory=str(ROOT), tts_threads=8, frontend_threads=3)
++    return gateway.SpeechEngine(config)
++
++
++def synth(engine, job):
++    text = job['text'].strip()
++    if not 0 < len(text) <= 2000:
++        raise ValueError('Недопустимая длина реплики.')
++    lang = 'ru' if re.search('[А-Яа-яЁё]', text) else 'en'
++    data, _, _ = engine.speech(dict(input=text, voice=job.get('voice', 'masha'), language=lang,
++                                    response_format='wav', speed=max(.75, min(1.35, float(job.get('speed', 1))))))
++    return data
++
++
++if __name__ == '__main__':
++    engine = load()
++    if len(sys.argv) == 2:
++        Path(sys.argv[1]).write_bytes(synth(engine, json.load(sys.stdin)))
++    else:
++        for line in sys.stdin:
++            try:
++                data = synth(engine, json.loads(line))
++                print(json.dumps(dict(wav=base64.b64encode(data).decode('ascii'))), flush=True)
++            except Exception:
++                print(json.dumps(dict(error='Kokoro')), flush=True)
+diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cbdbafce22
+--- /dev/null
++++ b/apps/desktop/diffusion/studio.py
+@@ -0,0 +1,390 @@
++"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
++import base64
++import ctypes
++import gc
++import io
++import json
++import math
++import os
++import re
++import secrets
++import subprocess
++import sys
++import tempfile
++import wave
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++import moss
++from moss import Image, ImageOps, np, ort, ROOT
++
++RUNTIME = HERE / "media"
++SPEECH = ROOT / "audio/tts/kokoro-ru-v2"
++FFMPEG = Path(os.environ["SystemRoot"]) / "ffmpeg.exe"
++BASE_FPS = 12
++
++
++def contain_children():
++    """Close the job with this worker, including when the user presses Stop."""
++    k = ctypes.WinDLL('kernel32', use_last_error=True)
++    k.CreateJobObjectW.restype = ctypes.c_void_p
++    job = ctypes.c_void_p(k.CreateJobObjectW(None, None))
++    info = (ctypes.c_uint32 * 36)()
++    info[4] = 0x2000
++    if not job or not k.SetInformationJobObject(job, 9, info, ctypes.sizeof(info)) or not k.AssignProcessToJobObject(job, ctypes.c_void_p(-1)):
++        raise ctypes.WinError(ctypes.get_last_error())
++
++
++def emit(**data):
++    print(json.dumps(data, ensure_ascii=False), flush=True)
++
++
++def run(command, work, name, *, data=None, capture=False, timeout=1500):
++    if not Path(command[0]).is_file():
++        raise FileNotFoundError(f'Не найден {Path(command[0]).name}. Проверьте комплект локальных движков.')
++    with (work / 'engine.log').open('wb') as log:
++        result = subprocess.run(list(map(str, command)), cwd=work, input=data,
++                                stdout=subprocess.PIPE if capture else log, stderr=log,
++                                timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW)
++    if result.returncode:
++        if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
++            print((work / 'engine.log').read_bytes()[-1500:].decode(errors='replace'), file=sys.stderr)
++        raise RuntimeError(f'{name} завершился с ошибкой {result.returncode}. Проверьте модели и свободную видеопамять.')
++    return result.stdout
++
++
++def model(pattern):
++    paths = sorted(ROOT.glob(pattern))
++    if len(paths) != 1 or not paths[0].is_file():
++        raise FileNotFoundError(f'Нужен один файл {pattern} в C:\\AI\\MODELS.')
++    return paths[0]
++
++
++def textval(obj, name, limit=1200):
++    v = obj.get(name)
++    if not isinstance(v, str) or v.strip().lower() in ('none', 'null', 'false'):
++        return ''
++    return v.strip().replace('\x00', '')[:limit]
++
++
++def number(v, default, low, high):
++    try:
++        return min(high, max(low, float(v)))
++    except (ValueError, TypeError):
++        return default
++
++
++def plan(request):
++    kind, text = request['kind'], request['text'].strip()
++    supplied = request.get('plan')
++    props = supplied if isinstance(supplied, dict) else {}
++    p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
++         for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
++    p['kind'] = kind
++    p['planned'] = bool(props)
++    p['scene'] = p['scene'] or text[:1000]
++    p['speed'] = number(props.get('speed'), 1, .75, 1.35)
++    p['portrait'] = props.get('portrait') is True or bool(re.search(r'вертикальн|9[:×]16|portrait video', text, re.I))
++    p['seed'] = secrets.randbelow(2147483646) + 1
++    bounds = {'film': (4, 1, 10), 'music': (24, 4, 90), 'sfx': (5, 1, 20)}
++    explicit = re.search(r'(?<![\d.])(\d{1,3})\s*(?:с(?:ек[а-я]*)?|s(?:ec(?:onds?)?)?)\b', text, re.I)
++    p['seconds'] = round(number(explicit[1] if explicit else props.get('seconds'), *bounds[kind]))
++    if kind == 'sfx':
++        p['sfx'] = p['sfx'] or p['scene']
++        return p
++    if kind == 'music':
++        p['style'] = p['style'] or text[:1000]
++        quoted = re.search(r'(?:текст(?:ом)?|слова(?:ми)?|lyrics)\s*[:—-]?\s*[«“"]([^»”"]+)[»”"]', text, re.I)
++        if quoted:
++            p['lyrics'] = quoted[1][:4000]
++    if re.search(r'без (?:слов|вокала)|инструментальн|instrumental|no vocals', text, re.I):
++        p['lyrics'] = ''
++    if kind == 'film':
++        dialog = re.search(r'(?:говорит|произносит|скажет|озвучь|says?|speaks?|narrates?)\s*[:—-]?\s*[«“"]([^»”"]+)[»”"]', text, re.I)
++        if dialog:
++            p['speech'] = dialog[1][:500]
++        if not props and re.search(r'музык|саундтрек|music|soundtrack', text, re.I):
++            p['style'] = text[:500]
++        if re.search(r'без (?:музыки и )?(?:голоса|речи|слов)|no speech|no voice', text, re.I):
++            p['speech'] = ''
++        if re.search(r'без музык|no music|without music', text, re.I):
++            p['style'] = ''
++        if re.search(r'без (?:эффектов|шумов)|no sfx', text, re.I):
++            p['sfx'] = ''
++        if re.search(r'без звука|немое видео|silent video|no audio|mute video', text, re.I):
++            p['style'] = p['speech'] = p['sfx'] = ''
++
++        p['lips'] = bool(p['speech'] and (props.get('lips') is True or dialog)
++                         and not re.search(r'за кадром|закадров|voice.?over|off.?screen', text, re.I))
++    p['language'] = 'ru' if re.search('[А-Яа-яЁё]', p['speech'] or p['lyrics'] or text) else 'en'
++    if p['voice'] not in ('masha', 'dima', 'sveta'):
++        p['voice'] = 'dima' if re.search(r'мужск|male voice|man says', text, re.I) else 'masha'
++    return p
++
++
++def sfx(p, work):
++    emit(stage='SA3 · звуковые эффекты')
++    out = work / 'fx.wav'
++    args = [RUNTIME / 'sa3/sa3-generate.exe']
++    for arg, pattern in [('tok', '*vocab*'), ('t5', '*encoder*'), ('cond', '*conditioner*'),
++                         ('dit', '*-dit-*'), ('same', '*-same-*')]:
++        args.extend(['--'+arg, model('audio/sfx/'+pattern+'.gguf')])
++    run([*args, '--prompt', p['sfx'], '--duration', p['seconds'], '--steps', 8, '--threads', 8,
++         '--seed', p['seed'], '--out', out], work, 'SA3')
++    return out
++
++
++def music(p, work):
++    emit(stage='YuE2 · создаю музыку')
++    dest = work / 'music.wav'
++    lyrics = p['lyrics']
++    # Very short semantic windows tend to omit the requested words or change language.
++    count = (max(16, p['seconds']) if lyrics else p['seconds']) * 25
++    style = p['style']
++    guidance = []
++    if lyrics:
++        if not lyrics.startswith('['):
++            lyrics = '[Verse]\n' + lyrics
++        lang = 'Russian' if p['language'] == 'ru' else 'English'
++        style = f'{lang}, {lang} lyrics, {style}, clear lead vocal, no intro, lyrics start immediately'
++        guidance = ['--request-option', 'guidance_scale=2.2', '--request-option', 'lyrics_guidance_scale=3.2']
++    else:
++        style += ', instrumental, no vocals'
++    run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'yue2', '--model',
++         ROOT / 'music/yue2', '--backend', 'vulkan', '--threads', 8,
++         '--session-option', 'yue2.model_gguf='+model('music/yue2/yue2-3b-*.gguf').name,
++         '--session-option', 'yue2.vae_gguf='+model('music/yue2/yue2-vae-*.gguf').name,
++         '--lyrics', lyrics, '--request-option', 'style='+style, *guidance,
++         '--request-option', 'cot=off', '--request-option', f'semantic_min_tokens={count-5}',
++         '--request-option', f'semantic_max_tokens={count}', '--out', dest], work, 'YuE2')
++    return dest
++
++
++def speech(p, work):
++    emit(stage='Kokoro · синтез речи')
++    out = work / 'voice.wav'
++    request = dict(text=p['speech'], language=p['language'], voice=p['voice'], speed=p['speed'])
++    run([SPEECH / 'runtime/python.exe', '-I', '-B', '-X', 'utf8', HERE / 'speech.py', str(out)],
++        work, 'Kokoro', data=json.dumps(request).encode('utf8'), timeout=180)
++    with wave.open(str(out)) as f:
++        duration = f.getnframes() / f.getframerate()
++    if duration > p['seconds']:
++        p['seconds'] = min(10, math.ceil(duration))
++        if duration > 13:
++            raise ValueError('Реплика длиннее ролика. Пожалуйста, сократите текст до двух коротких фраз.')
++        if duration > 10:
++            fitted = work / 'voice-fit.wav'
++            ff(work, '-i', out, '-af', f'atempo={duration/9.95}', fitted)
++            out = fitted
++    return out
++
++
++def ff(work, *args, capture=False):
++    return run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-nostdin', '-y', *args], work, 'FFmpeg', capture=capture)
++
++
++def wan(p, work, photo):
++    emit(stage='Wan 2.2 TI2V · 480p')
++    width, height = (480, 832) if p['portrait'] else (832, 480)
++    frames = p['seconds'] * BASE_FPS + 1
++    first, mask, base = '', '', 'init'
++    if photo:
++        with Image.open(io.BytesIO(base64.b64decode(photo.split(',', 1)[1], validate=True)),
++                        formats=['JPEG', 'PNG', 'WEBP']) as image:
++            if image.width * image.height > 48_000_000 or getattr(image, 'is_animated', False):
++                raise ValueError('Нужен один неподвижный кадр до 48 Мп.')
++            ImageOps.fit(ImageOps.exif_transpose(image).convert('RGB'), (width, height),
++                         method=Image.Resampling.LANCZOS).save(work / 'first.png')
++        first = '''
++    first_frame = image::load("first.png")
++    pixels = tensor::unsqueeze(image::to_f32(first_frame, channels = 3), axis = 2)
++    shape = tensor::shape(init)
++    mask_blank = tensor::full([shape[0], shape[1], shape[2], 1, 1], 1)
++    first_latent = vae_to_dit_latents(vae, vae_encode(vae, pixels, rng = rng))
++    base = tensor::replace_slice(init, first_latent, axis = 2, start = 0)
++    video_mask = tensor::index_fill(mask_blank, axis = 2, indices = [0], value = 0)'''
++        mask, base = ', base = base, denoise_mask = video_mask, mask_input = true', 'base'
++    t5 = model('text/umt5-xxl-encoder-*.gguf').as_posix()
++    script = f'''var {{ prompt = "" }}
++fn main() {{
++    base_model = load_dit("{model('video/wan22-ti2v-5b-turbo-*.gguf').as_posix()}", family = "wan2_2_ti2v")
++    loras = load_loras(["{model('loras/DR34ML4Y_TI2V_5B*.safetensors').as_posix()}"])
++    model = apply_loras(base_model, loras, weights = [1.0])
++    text = load_text_encoder("{t5}", family = "wan2_2_ti2v", t5_path = "{t5}")
++    vae = load_vae("{model('vae/wan22-vae-*.safetensors').as_posix()}", family = "wan2_2_ti2v", params_backend = "cpu")
++    rng = make_rng("cuda", seed = {p['seed']})
++    init = tensor::zeros(latent_shape(vae, width = {width}, height = {height}, frames = {frames})){first}
++    positive = encode_prompt(text, prompt, width = {width}, height = {height})
++    pos = predictor(model, positive)
++    sigmas = make_sigmas(pos, latent = {base}, steps = 4, scheduler = "simple", flow_shift = 3.0)
++    start = add_noise(pos, {base}, tensor::randn_like(init, rng = rng), sigma = sigmas[0])
++    latent = sample(start, sigmas, predict = pos, method = "euler", rng = rng{mask}, cache = cache(mode = "cache_dit", residual_diff_threshold = 0.04, max_warmup_steps = 1, fn_compute_blocks = 16, bn_compute_blocks = 2))
++    return {{raw = dit_to_vae_latents(vae, latent)}}
++}}
++'''
++    (work / 'wan.dgl').write_text(script, encoding='utf8')
++    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
++         '--tensor', 'raw', 'raw.npy', '-t', 8], work, 'Wan')
++    return frames
++
++
++def session(path):
++    opts = ort.SessionOptions()
++    opts.enable_mem_pattern = False
++    opts.intra_op_num_threads = 4
++    opts.add_session_config_entry('session.intra_op.allow_spinning', '0')
++    return ort.InferenceSession(str(path), opts, providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
++
++
++def decode(work, frames):
++    start = session(model('vae/lightvae-pro-*/start.onnx'))
++    step = session(model('vae/lightvae-pro-*/step.onnx'))
++    latent = np.load(work / 'raw.npy')
++    state, count = [], 0
++    for i in range(latent.shape[2]):
++        emit(stage=f'LightVAE Pro · {i+1}/{latent.shape[2]}')
++        feed = {'latent': np.ascontiguousarray(latent[:, :, i:i+1])}
++        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
++        pixels, *state = (step if i else start).run(None, feed)
++        if not np.isfinite(pixels).all():
++            raise RuntimeError('Ошибка декодирования кадра.')
++        for rgb in pixels[0].transpose(1, 2, 3, 0):
++            moss.as_image((rgb+1)*127.5).save(work / f'{count}.png', compress_level=1)
++            count += 1
++    if count != frames:
++        raise RuntimeError('LightVAE вернул неполную последовательность.')
++
++
++def mel(work, voice):
++    data = ff(work, '-i', voice, '-ar', 16000, '-ac', 1, '-f', 'f32le', 'pipe:1', capture=True)
++    signal = np.frombuffer(data, dtype='<f4')
++    samples = np.pad(np.r_[signal[0], signal[1:] - .97 * signal[:-1]], 400, mode='reflect')
++    blocks = np.lib.stride_tricks.sliding_window_view(samples, 800)[::200]
++    spectrum = np.abs(np.fft.rfft(blocks * np.hanning(801)[:-1])).T
++    logstep = math.log(6.4) / 27
++    bands = np.linspace(55 * .015, 15 + math.log(7.6)/logstep, 82)
++    edges = np.where(bands < 15, bands / .015, 1000 * np.exp(logstep*(bands-15)))
++    ramps = (np.fft.rfftfreq(800, 1/16000) - edges[:, None])
++    lower = ramps[:-2] / np.diff(edges)[:-1, None]
++    upper = -ramps[2:] / np.diff(edges)[1:, None]
++    weights = np.minimum(lower, upper).clip(0) * (2 / (edges[2:] - edges[:-2]))[:, None]
++    db = 20*np.log10(np.maximum(1e-5, weights @ spectrum)) - 20
++    return (8*(db+100)/100-4).clip(-4, 4).astype(np.float32)
++
++
++def lipsync(net, image, face, mel_chunk):
++    x, y, w, h = face[1]
++    box = (max(0, round(x)), max(0, round(y)), min(image.width, round(x+w)), min(image.height, round(y+h*1.10)))
++    crop = image.crop(box)
++    bgr = np.asarray(crop.resize((96, 96)))[:, :, ::-1].astype(np.float32) / 255
++    masked = bgr.copy()
++    masked[48:] = 0
++    target = np.concatenate([masked, bgr], axis=2).transpose(2, 0, 1)[None]
++    result = net.run(None, {'source': mel_chunk[None, None], 'target': target})[0][0]
++    rgb = moss.as_image(result[::-1].transpose(1, 2, 0) * 255)
++    mask = Image.new('L', (96, 96))
++    moss.ImageDraw.Draw(mask).ellipse((10, 49, 86, 93), fill=255)
++    mask = mask.filter(moss.ImageFilter.GaussianBlur(5))
++    image.paste(rgb.resize(crop.size), box, mask.resize(crop.size))
++
++
++def detail(p, work, voice, frames):
++    audio = mel(work, voice) if voice and p['lips'] else None
++    net = session(model('detailers/lipsync/wav2lip_gan_96*.onnx')) if audio is not None else None
++    stats = {'providers': {}, '_models': {}}
++    size = (720, 1280) if p['portrait'] else (1280, 720)
++    matched = 0
++    dest = work / 'detail'
++    dest.mkdir()
++    for i in range(frames):
++        emit(stage=f'Детализация и увеличение · {i+1}/{frames}')
++        with Image.open(work / f'{i}.png') as src:
++            image = src.convert('RGB')
++        image = moss.restore_faces(image, stats)
++        image = moss.tiled(image, moss.cached_network(moss.GATER, stats), 1, *moss.tile_shape(image.size, 1))
++        idx = int(i * 80 / BASE_FPS)
++        if net and idx < audio.shape[1]:
++            faces = moss.detect(image, stats, speaker=True)
++            if len(faces) == 1:
++                part = audio[:, idx:idx+16]
++                lipsync(net, image, faces[0], np.pad(part, ((0, 0), (0, 16-part.shape[1])), mode='edge'))
++                matched += 1
++        image = moss.tiled(image, moss.cached_network(moss.CLEAR, stats), 4, *moss.tile_shape(image.size, 4))
++        ImageOps.fit(image, size, method=Image.Resampling.LANCZOS).save(dest / f'{i:08d}.png', compress_level=1)
++    return matched
++
++
++def movie(p, work, photo, voice, tracks):
++    frames = wan(p, work, photo)
++    decode(work, frames)
++    gc.collect()
++    matched = detail(p, work, voice, frames)
++    gc.collect()
++    emit(stage='RIFE · интерполяция до 24 кадров/с')
++    dest = work / 'smooth'
++    dest.mkdir()
++    count = 2 * frames - 1
++    run([RUNTIME / 'rife/rife-ncnn-vulkan.exe', '-i', 'detail', '-o', dest,
++         '-m', model('detailers/interpolation/rife-v4.6-*/flownet.param').parent,
++         '-n', count, '-g', 0, '-f', '%08d.png'], work, 'RIFE')
++    output = sorted(dest.glob('*.png'))
++    if len(output) != count:
++        raise RuntimeError('RIFE не закончил интерполяцию.')
++    emit(stage='Собираю MP4')
++    args = ['-framerate', 24, '-start_number', int(output[0].stem), '-i', dest/'%08d.png']
++    if tracks:
++        filters = []
++        for i, (_, path, gain) in enumerate(tracks, 1):
++            args.extend(['-i', path])
++            filters.append(f'[{i}:a]aresample=48000,volume={gain}[s{i}]')
++        sources = ''.join(f'[s{i+1}]' for i in range(len(tracks)))
++        filters.append(f'{sources}amix=inputs={len(tracks)}:duration=longest:normalize=0,alimiter=limit=0.94,apad[a]')
++        args.extend(['-filter_complex', ';'.join(filters), '-map', '0:v', '-map', '[a]', '-c:a', 'aac', '-ac', 2, '-b:a', '192k'])
++    out = work / 'movie.mp4'
++    ff(work, *args, '-t', p['seconds'], '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
++       '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
++       '-color_trc', 'bt709', '-movflags', '+faststart', out)
++    note = ' · Wav2Lip' if matched else (' · нет однозначного лица для синхронизации' if p['lips'] else '')
++    return out, 'Wan 2.2 · 720p · 24 кадра/с'+note
++
++
++def create(request, work):
++    p = plan(request)
++    tracks, voice = [], None
++    if p['kind'] == 'film' and p['speech']:
++        voice = speech(p, work)
++        tracks.append(('Kokoro', voice, 1.0))
++    if p['kind'] in ('music', 'film') and p['style']:
++        tracks.append(('YuE2', music(p, work), .28 if voice else .85))
++    if p['kind'] in ('sfx', 'film') and p['sfx']:
++        tracks.append(('SA3', sfx(p, work), .44 if tracks else 1.0))
++    labels = [label for label, _, _ in tracks]
++    if p['kind'] == 'film':
++        out, info = movie(p, work, request.get('photo'), voice, tracks)
++        labels.insert(0, info)
++        mime = 'video/mp4'
++    else:
++        out = work / 'sound.mp3'
++        ff(work, '-i', tracks[0][1], '-t', p['seconds'], '-c:a', 'libmp3lame', '-b:a', '224k', out)
++        mime = 'audio/mpeg'
++    if not 1000 < out.stat().st_size <= 20 * 1024 * 1024:
++        raise ValueError('Не удалось сохранить результат. Выберите более короткую длительность.')
++    data = base64.b64encode(out.read_bytes()).decode('ascii')
++    if not p['planned']:
++        labels.append('без разбора Swift')
++    return dict(name='Nekko-'+p['kind']+out.suffix, data=f'data:{mime};base64,{data}', caption=' · '.join(labels))
++
++
++if __name__ == '__main__':
++    try:
++        contain_children()
++        with tempfile.TemporaryDirectory(prefix='nekko-studio-') as folder:
++            result = create(json.load(sys.stdin), Path(folder))
++        emit(**result)
++    except Exception as exc:
++        if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
++            raise
++        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError))
++             else 'Не удалось обработать медиа. Проверьте файлы моделей.')
++        sys.exit(1)
 diff --git a/apps/desktop/e2e/scenarios/skills-marketplace.tsx b/apps/desktop/e2e/scenarios/skills-marketplace.tsx
 index 80d085de1b68200d710895a4c06b6bd7aa87ffd1..c9ccac958edac1677ddd2aaaa8b8e2e4cdcf3a94 100644
 --- a/apps/desktop/e2e/scenarios/skills-marketplace.tsx
@@ -434,7 +896,7 @@ index 782f66963e4cc6653800dcd1ade9998a91efa058..615aaaeb2678032b5d8c6daf3f06d707
  win:
    target:
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index 1a3177b7dc6cd7a8be9a73988d95ce42eda7237b..2bc5fee2d2a6a9e132cb3b18ae31234a52362ea7 100644
+index f9836990caa3e305dc4cb6f08b18c00d55fa618c..88e1c5a50ae44e6ac320c9cac7137856df66077e 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
 @@ -16,7 +16,7 @@
@@ -458,6 +920,220 @@ index 5de8fac1fef6281684cdf640fda51372972178c4..19748d7126def3bf2985c5040d95658c
    { code: 'es', label: 'Español', badge: 'ES' },
    { code: 'fr', label: 'Français', badge: 'FR' },
    { code: 'de', label: 'Deutsch', badge: 'DE' },
+diff --git a/apps/desktop/src/main/engine-process.ts b/apps/desktop/src/main/engine-process.ts
+index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..8a8a9e30ad46266282ffa6bba63d429da44ff268 100644
+--- a/apps/desktop/src/main/engine-process.ts
++++ b/apps/desktop/src/main/engine-process.ts
+@@ -201,7 +201,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
+   mkdirSync(runtime, { recursive: true });
+   const dispose = () => {
+     try {
+-      rmSync(runtime, { recursive: true, force: true, maxRetries: 2 });
++      // Windows can leave the executable delete-pending briefly after the child closes.
++      // Retry the directory itself if the recursive removal raced the last handle.
++      try {
++        rmSync(runtime, { recursive: true, force: true, maxRetries: 2 });
++      } catch (err) {
++        if ((err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
++        rmSync(runtime, { recursive: true, force: true, maxRetries: 2 });
++      }
+     } catch (err) {
+       console.warn('engine: could not remove the Windows dev daemon copy:', err);
+     }
+diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..832a339aaf1204a4ae14af9e47b614fae3d2e700
+--- /dev/null
++++ b/apps/desktop/src/main/localVoice.ts
+@@ -0,0 +1,111 @@
++import { app, ipcMain } from 'electron';
++import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
++import { existsSync } from 'node:fs';
++import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
++import { dirname, join } from 'node:path';
++import { createInterface } from 'node:readline';
++import { promisify } from 'node:util';
++
++const run = promisify(execFile);
++
++export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean) {
++  if (process.platform !== 'win32') return;
++  const bin = !app.isPackaged && process.env.NEKKOD_PATH ? dirname(process.env.NEKKOD_PATH) : join(process.resourcesPath, 'bin');
++  const home = join(bin, 'diffusion');
++  const cli = join(home, 'whisper-cli.exe');
++  const model = 'C:/AI/MODELS/audio/stt/ggml-large-v3-turbo-q8_0.bin';
++  const speech = 'C:/AI/MODELS/audio/tts/kokoro-ru-v2';
++  const python = join(speech, 'runtime/python.exe');
++  const script = join(home, 'speech.py');
++  const allow = (event: Electron.IpcMainInvokeEvent) => {
++    if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
++  };
++  ipcMain.handle('studio:ready', (event) => {
++    allow(event);
++    return { stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
++  });
++
++  let recognizing = false;
++  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
++    allow(event);
++    if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
++    const data = Buffer.from(input);
++    if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 16) !== 'WAVEfmt ' ||
++        data.readUInt32LE(16) !== 16 || data.readUInt16LE(20) !== 1 || data.readUInt16LE(22) !== 1 ||
++        data.readUInt32LE(24) !== 16000 || data.readUInt16LE(34) !== 16 || data.toString('ascii', 36, 40) !== 'data' ||
++        data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
++    recognizing = true;
++    let dir: string | undefined;
++    try {
++      dir = await mkdtemp(join(app.getPath('temp'), 'nekko-hear-'));
++      const wav = join(dir, 'sample.wav');
++      const output = join(dir, 'transcript');
++      await writeFile(wav, data);
++      const args = ['-m', model, '-l', 'auto', '-t', '8', '-nt', '-np', '-otxt', '-of', output, '-f', wav];
++      const options = { cwd: home, windowsHide: true, timeout: 90000 };
++      try {
++        await run(cli, args, options);
++      } catch {
++        // The graphics card may be occupied by a long video or a pinned model.
++        await run(cli, [...args, '-ng'], options);
++      }
++      return (await readFile(output + '.txt', 'utf8')).trim();
++    } catch {
++      throw new Error('Whisper не смог распознать речь.');
++    } finally {
++      recognizing = false;
++      if (dir) await rm(dir, { recursive: true, force: true });
++    }
++  });
++
++  let worker: ChildProcessWithoutNullStreams | undefined;
++  let idle: ReturnType<typeof setTimeout> | undefined;
++  let pending: { resolve: (data: string) => void; reject: (error: Error) => void } | undefined;
++  const stop = () => {
++    clearTimeout(idle);
++    worker?.kill();
++    worker = undefined;
++    pending?.reject(new Error('Kokoro не смог прочитать сообщение.'));
++    pending = undefined;
++  };
++  app.on('before-quit', stop);
++  function start() {
++    const proc = spawn(python, ['-I', '-B', '-X', 'utf8', '-u', script], { cwd: speech, windowsHide: true });
++    proc.stderr.resume();
++    const closed = () => { if (worker === proc) stop(); };
++    proc.once('error', closed);
++    proc.stdin.on('error', closed);
++    proc.once('exit', closed);
++    createInterface({ input: proc.stdout }).on('line', line => {
++      if (proc !== worker || !pending || !line.startsWith('{')) return;
++      try {
++        const { wav } = JSON.parse(line);
++        if (typeof wav !== 'string' || wav.length > 24_000_000 || !wav.startsWith('UklGR')) return stop();
++        pending.resolve('data:audio/wav;base64,' + wav);
++        pending = undefined;
++        clearTimeout(idle);
++        idle = setTimeout(stop, 300_000);
++      } catch { stop(); }
++    });
++    return proc;
++  }
++  ipcMain.handle('studio:warm', event => {
++    allow(event);
++    if (!worker && existsSync(script) && existsSync(python)) {
++      worker = start();
++      idle = setTimeout(stop, 300_000);
++    }
++  });
++  ipcMain.handle('studio:say', (event, text: string) => {
++    allow(event);
++    if (typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
++    if (pending) stop();
++    worker ??= start();
++    clearTimeout(idle);
++    idle = setTimeout(stop, 90_000);
++    return new Promise<string>((resolve, reject) => {
++      pending = { resolve, reject };
++      worker!.stdin.write(JSON.stringify({ text }) + '\n');
++    });
++  });
++}
+diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
+index 2ea1e18806f12cf1a7047cefa1b864566089bfc5..31f2e601bf63e14bd6cd99c0cc39c3cdf849522c 100644
+--- a/apps/desktop/src/renderer/clickLabels.json
++++ b/apps/desktop/src/renderer/clickLabels.json
+@@ -365,7 +365,6 @@
+   "Starting the preview server",
+   "Status bar",
+   "Stop",
+-  "Stop talking",
+   "Stopped on an error",
+   "Strategy",
+   "Sub-agents",
+@@ -376,7 +375,6 @@
+   "Sync",
+   "System automations",
+   "Tag name",
+-  "Talk",
+   "Telegram bot token",
+   "The agent is asking a question",
+   "This chat",
+diff --git a/apps/desktop/src/renderer/components/DictationButton.tsx b/apps/desktop/src/renderer/components/DictationButton.tsx
+index bc229f0449d9c25314bd7fa6f70b94fd4401742e..a979b83977a9c852837584b6a4f00ed09af3a44e 100644
+--- a/apps/desktop/src/renderer/components/DictationButton.tsx
++++ b/apps/desktop/src/renderer/components/DictationButton.tsx
+@@ -1,4 +1,5 @@
+ import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
++import { russian } from '../russian.js';
+ import { VoiceSettings } from './VoiceSettings.js';
+ import { useStore } from '../store.js';
+ import { voiceListener, type VoiceTarget } from '../voiceActions.js';
+@@ -7,7 +8,12 @@ import { GfAudioLinesIcon } from '../gentleface-icons.js';
+ 
+ const VoiceIntro = lazy(() => import('./VoiceIntro.js'));
+ 
+-const TALK_STATUS: Record<TalkPhase, string> = {
++const TALK_STATUS: Record<TalkPhase, string> = russian ? {
++  starting: 'Проверяю голосовые модели…',
++  listening: 'Слушаю…',
++  waiting: 'Жду ответа…',
++  speaking: 'Читаю ответ…',
++} : {
+   starting: 'Checking local speech…',
+   listening: 'Listening…',
+   waiting: 'Waiting for the reply…',
+@@ -68,20 +74,20 @@ export function DictationButton({ offerTalk = false, onTalk, ...props }: VoiceTa
+       </div>}
+       {talking ? (
+         <button type="button" className="action-target composer-bar-button grid shrink-0 place-items-center rounded-full text-(--danger)"
+-          onClick={() => voiceTalk.stop(sessionId)} aria-pressed="true" aria-label="Stop talking" title="End the conversation. A reply already on its way still arrives in the chat.">
++          onClick={() => voiceTalk.stop(sessionId)} aria-pressed="true" aria-label={russian ? 'Завершить разговор' : 'Stop talking'} title={russian ? 'Завершить разговор. Ответ появится в чате.' : 'End the conversation. A reply already on its way still arrives in the chat.'}>
+           <GfAudioLinesIcon className="h-[17px] w-[17px]" />
+         </button>
+       ) : (
+         <button type="button" className={`action-target composer-bar-button grid shrink-0 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40 ${snap.listening ? 'text-(--danger)' : 'text-ink-soft'}`}
+           onClick={() => void toggle()} disabled={snap.busy === 'starting'} aria-pressed={snap.listening}
+-          aria-label={snap.listening ? 'Stop listening' : 'Start listening'} title="Dictate: always-on local dictation · Say ‘Nekko…’ for app commands">
++          aria-label={russian ? (snap.listening ? 'Выключить диктовку' : 'Диктовать') : (snap.listening ? 'Stop listening' : 'Start listening')} title={russian ? 'Диктовка · Неко распознаёт речь на этом компьютере' : 'Dictate: always-on local dictation · Say ‘Nekko…’ for app commands'}>
+           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+             <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" />
+           </svg>
+         </button>
+       )}
+       {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(null)} onTurnOn={() => void (intro === 'talk' ? converse() : listen())} /></Suspense>}
+-      {setup && <div className="absolute bottom-full right-0 z-40 mb-2 w-80 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-float)"><VoiceSettings compact /><button className="mt-2 text-xs" onClick={() => setSetup(false)}>Close setup</button></div>}
++      {setup && <div className="absolute bottom-full right-0 z-40 mb-2 w-80 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-float)"><VoiceSettings compact /><button className="mt-2 text-xs" onClick={() => setSetup(false)}>{russian ? 'Закрыть настройки' : 'Close setup'}</button></div>}
+       {(pending || error) && <div className="absolute bottom-full right-0 z-40 mb-2 w-72 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-float)">
+         {pending && <div>
+           <p className="text-xs">{pending.message}</p>
+@@ -98,7 +104,7 @@ export function DictationButton({ offerTalk = false, onTalk, ...props }: VoiceTa
+     {offerTalk && !talking && (
+       <button type="button" data-composer-action="talk" className="composer-swap action-target composer-bar-button grid shrink-0 place-items-center rounded-full text-ink-soft hover:bg-surface-2"
+         onClick={() => { if (!voice?.introSeen) setIntro('talk'); else void converse(); }}
+-        aria-label="Talk" title="Talk: say it, and hear the reply read aloud">
++        aria-label={russian ? 'Голосовой режим' : 'Talk'} title={russian ? 'Голосовой режим · задайте вопрос и услышьте ответ' : 'Talk: say it, and hear the reply read aloud'}>
+         <GfAudioLinesIcon className="h-[17px] w-[17px]" />
+       </button>
+     )}
 diff --git a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
 index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..b30ab751c1202a9300295fd56bd08159fb2f104a 100644
 --- a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
@@ -496,6 +1172,42 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..b30ab751c1202a9300295fd56bd08159
      {open && <MediaAgentIntro kind={kind} onClose={close} />}
    </>;
  }
+diff --git a/apps/desktop/src/renderer/components/VoiceSettings.tsx b/apps/desktop/src/renderer/components/VoiceSettings.tsx
+index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..200ff4489bf41c60bcb00814180441b19ac3a667 100644
+--- a/apps/desktop/src/renderer/components/VoiceSettings.tsx
++++ b/apps/desktop/src/renderer/components/VoiceSettings.tsx
+@@ -65,7 +65,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+       setError((e as Error).message);
+     }
+   };
+-  const rows = engineRows(status, voice);
++  const [studio, setStudio] = useState(false);
++  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt }) => setStudio(stt)).catch(() => {}); }, []);
++  const local = studio && !voice.modelPath && !voice.runtimePath;
++  const rows = local ? [] : engineRows(status, voice);
+   const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
+   const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
+   const body = <>
+@@ -73,6 +76,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+     <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
+     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
+     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
++      {local && <li className="quiet-row min-h-(--q-row) gap-2" data-quiet-row>
++        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN</span>
++        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? tx('Disable') : tx('Use')}</button>
++      </li>}
+       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
+         <div className="min-w-0 flex-1">
+           <p className={`text-sm font-medium ${row.active ? 'text-accent' : ''}`}>{row.name}{row.active && <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}</p>
+@@ -94,7 +101,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+       <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Only whisper.cpp speech models are compatible. Custom models keep their own license; choose multilingual weights before using other languages.')}</p>
+       <label className={row}>{tx('Custom whisper-server path')}<input className={field} value={voice.runtimePath ?? ''} placeholder={tx('Use downloaded runtime')} onChange={e => void update({ runtimePath: e.target.value || undefined })} /></label>
+       </>}
+-      <label className={row}>{tx('Recognition language')}<input className={field} value={voice.language ?? 'en'} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
++      <label className={row}>{tx('Recognition language')}<input className={field} value={local ? 'auto · RU / EN' : (voice.language ?? 'en')} readOnly={local} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
+       <label className={row}>{tx('Microphone')}<select className={field} value={voice.deviceId ?? ''} onChange={e => void update({ deviceId: e.target.value || undefined })}><option value="">{tx('System default')}</option>{devices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || tx('Microphone')}</option>)}</select></label>
+       <div className="mt-(--q-inline) flex flex-wrap gap-2"><button className="btn btn-ghost py-1 text-xs" onClick={() => void test()}>{level === null ? tx('Test microphone / grant access') : tx('Stop microphone test')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('settings'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Open microphone privacy settings')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('status'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Check access')}</button></div>
+       <p className="mt-(--q-inline) text-xs text-ink-faint">{tx(permission)}. {tx('OS blocks must be changed in system settings. On Linux, check your desktop sound/privacy settings.')}</p>
 diff --git a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx b/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
 index 5f6f25f3a5beb2980e45ce5fcd4b6e317ef09a3c..7b1f1e05a44721ffe64fbcb8b86495fa6fd1a607 100644
 --- a/apps/desktop/src/renderer/components/agent-console/EditModelOffer.tsx
@@ -666,10 +1378,73 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..192950d865f31bae42c3f5f2f1845342
            </div>}
          </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-index 1fd71155ed8a35e4ede80be3d87b167d6d283639..f77df2e7a76183958550276aa50393272a19206c 100644
+index 1fd71155ed8a35e4ede80be3d87b167d6d283639..00376bc13d5fa6077ed6f2fd43d02447964fb2e9 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-@@ -542,7 +542,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
+@@ -18,6 +18,9 @@ import { DoneRow } from './TurnStatsLine.js';
+ import { ClaudeCodeSpeaker, useClaudeCodeReply } from './ClaudeCodeResponse.js';
+ import { missingPicture, PictureNotHere } from './PictureNotHere.js';
+ import { useMotionAllowed, useWordFade } from './streamText.js';
++import { beginReading } from '../../localVoice.js';
++import { speakLocally } from '../../speakLocally.js';
++import { useStore } from '../../store.js';
+ import { tx } from '../../texts.js';
+ 
+ /**
+@@ -155,6 +158,7 @@ export const MessageBubble = memo(function MessageBubble({
+               // A note between steps floats its actions over its corner rather than holding an empty line open below it.
+               <div className={`${voice === 'working' ? 'absolute right-0 top-0 rounded bg-surface px-1.5 py-0.5 touch:static touch:mt-1 touch:bg-transparent touch:p-0' : 'mt-1'} flex gap-3 text-2xs text-ink-faint opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 touch:opacity-70`} data-message-actions>
+                 <button onClick={copy} title={tx('Copy message')} className="inline-flex items-center gap-1 hover:text-ink">{copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}{copied ? tx('Copied') : tx('Copy')}</button>
++                {!message.localMedia && typeof window !== 'undefined' && window.nekkoStudio && <ReadReply text={message.content} />}
+                 {onRestart && (
+                   <button onClick={() => onRestart(message.id)} title="Keep the chat up to this reply and delete everything after it" className="hover:text-ink" data-message-restart>
+                     Restart from here
+@@ -170,6 +174,7 @@ export const MessageBubble = memo(function MessageBubble({
+       message.toolCalls.forEach((c) => parts.push(<ToolCard key={c.id} call={c} />));
+     }
+     if (message.images?.length) parts.push(<GeneratedImages key="images" message={message} entering={entering} onImageClick={onImageClick} onImageContextMenu={onImageContextMenu} onEditImage={onEditImage} />);
++    if (message.localMedia) parts.push(<LocalPlayer key="local-media" media={message.localMedia} />);
+     if (message.audio?.length || message.spoken?.convert || message.voiceOver) parts.push(<Narration key="audio" message={message} entering={entering} partRedo={partRedo} />);
+     if (message.transcript) parts.push(<TranscriptReply key="transcript" transcript={message.transcript} text={message.content} entering={entering} />);
+     return <>{parts}</>;
+@@ -374,6 +379,36 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
+   return bits.join(' \u00B7 ');
+ }
+ 
++function ReadReply({ text }: { text: string }) {
++  const [reader, setReader] = useState<AbortController | null>(null);
++  useEffect(() => () => reader?.abort(), [reader]);
++  const read = async () => {
++    if (reader) { reader.abort(); setReader(null); return; }
++    const current = beginReading();
++    setReader(current);
++    try { await speakLocally(text, current.signal); }
++    catch { if (!current.signal.aborted) useStore.getState().pushToast('error', 'Не удалось прочитать сообщение. Проверьте Kokoro.'); }
++    finally { setReader(old => old === current ? null : old); }
++  };
++  return <button type="button" data-read-reply aria-pressed={!!reader} onClick={() => void read()} className="hover:text-ink">
++    {reader ? tx('Stop') : tx('Read aloud')}
++  </button>;
++}
++
++function LocalPlayer({ media }: { media: NonNullable<ChatMessage['localMedia']> }) {
++  const data = media.data;
++  if (typeof data !== 'string') return null;
++  const video = data.startsWith('data:video/mp4;base64,');
++  if (!video && !data.startsWith('data:audio/mpeg;base64,')) return null;
++  return <div data-local-media className="flex w-full max-w-[640px] flex-col gap-2">
++    {video ? <video controls preload="metadata" src={data} className="max-h-[60vh] w-full rounded-lg" aria-label={media.caption} />
++      : <audio controls preload="metadata" src={data} className="w-full" aria-label={media.caption} />}
++    <a download={video ? 'Nekko.mp4' : 'Nekko.mp3'} href={data} className="self-start text-xs text-accent hover:underline">
++      {tx('Save')} {video ? 'MP4' : 'MP3'}
++    </a>
++  </div>;
++}
++
+ const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
+ 
+ /**
+@@ -542,7 +577,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
            Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
          </button>
        ))}
@@ -703,6 +1478,54 @@ index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a
          const next = await window.nekko.setSessionOptions(session.id, { imageParams: params });
          if (next) onReady(next);
        } catch (e) {
+diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..309dd50bf81600dc9936949c87756841fcc4e9ab
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts
+@@ -0,0 +1,19 @@
++import { describe, expect, it } from 'vitest';
++import { localMedia } from './localMedia.js';
++
++describe('local video and audio routing', () => {
++  it.each([
++    ['Создай видео с музыкой и шумом моря', 'film'], ['Видео: рассвет', 'film'],
++    ['Create a short music video', 'film'], ['Сделай вертикальный ролик на 5 секунд', 'film'],
++    ['Напиши песню на русском', 'music'], ['Generate an instrumental track', 'music'],
++    ['Сочини музыку', 'music'], ['Сгенерируй звук дождя', 'sfx'], ['Make a sound effect', 'sfx'],
++  ])('selects the engine for %s', (text, action) => {
++    expect(localMedia(text, false)?.localAction).toBe(action);
++  });
++  it.each(['Как создать видео?', 'Напиши текст песни', 'Сделай анализ музыки', 'Explain how to generate a video', 'Оживи'])('leaves %s as text', text => {
++    expect(localMedia(text, false)).toBeNull();
++  });
++  it('animates a supplied frame', () => {
++    expect(localMedia('Оживи фото', true)?.params.modelId).toBe('studio/wan22');
++  });
++});
+diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..727688df2f55acd29962255515f1c58448f02354
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
+@@ -0,0 +1,17 @@
++const models = { film: 'studio/wan22', music: 'studio/yue2', sfx: 'studio/sa3' };
++const want = /^(?:(?:создай|сгенерируй|сделай|сними|запиши|сочини|спой|напиши|синтезируй)(?:те)?(?:\s+мне)?|хочу|(?:create|make|generate|compose|sing|render|produce)(?:\s+me)?)\s+/iu;
++
++/** Only an explicit media command leaves the normal text path. */
++export function localMedia(raw: string, attached: boolean) {
++  const prompt = raw.trim().replace(/^(?:пожалуйста|please)[, ]+\s*/iu, '');
++  const rest = prompt.replace(want, '');
++  let kind: keyof typeof models;
++  if (attached && /^(?:оживи(?:те)?|анимируй(?:те)?|animate)(?=$|[\s,.!])/iu.test(prompt)) kind = 'film';
++  else if (rest === prompt && !/^(?:видео|музыка|песня|звук|video|music|song|sfx)\s*[:—]/iu.test(prompt)) return null;
++  else if (/^(?:(?:an?|the|коротк\S+|вертикальн\S+|горизонтальн\S+|музыкальн\S+|коротеньк\S+|short|portrait|vertical|music|\d+[- ](?:second|секунд)\S*)\s+){0,3}(?:видео(?:ролик)?|ролик|клип|анимацию|фильм|video|clip|movie|animation|film)(?=$|[\s:,.!—])/iu.test(rest)) kind = 'film';
++  else if (/^(?:(?:an?|the|коротк\S+|звуков\S+|sound|short)\s+){0,2}(?:звук[и]?|шум|эффект[ы]?|sound(?:\s+effects?)?|sfx|audio effect)(?=$|[\s:,.!—])/iu.test(rest)) kind = 'sfx';
++  else if (/^(?:(?:an?|the|short|new|original|instrumental|коротк\S+|русск\S+|английск\S+|инструментальн\S+|фонов\S+|нов\S+|весёл\S+|грустн\S+|рок|поп|рэп|rock|rap|pop|jazz)[ -]+){0,3}(?:музык[ау]|песн[юя]|трек|бит|мелодию|саундтрек|композицию|инструментал|song|music|track|melody|beat|soundtrack|instrumental)(?=$|[\s:,.!—])/iu.test(rest)
++    && !/^(?:напиши|сочини)\s+(?:песню|трек)\s+(?:текстом|в виде текста)/iu.test(prompt)) kind = 'music';
++  else return null;
++  return { localAction: kind, params: { modelId: models[kind], width: 832, height: 512, steps: 4, cfgScale: 1, seed: -1 } };
++}
 diff --git a/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts b/apps/desktop/src/renderer/components/agent-console/localPicture.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..b476532656227e377e1df2d8a4808fa8c1807372
@@ -985,6 +1808,170 @@ index d5fa02ecc22c6d2eaacc2506814c8318c3ad8173..ad8888a81c3f0852baf8b5335659f1bc
      expect(languageChoices()).toHaveLength(LANGUAGES.length);
      const schema = readFileSync(join(import.meta.dirname, '../../../../packages/shared/schemas/nekko-package-2.json'), 'utf8');
      const refused = /"enum":\s*(\[[^\]]*"zh"[^\]]*\])/.exec(schema)![1]!;
+diff --git a/apps/desktop/src/renderer/localVoice.ts b/apps/desktop/src/renderer/localVoice.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0acc76da39e2398fe5bd92d1d95421c3a69e96d
+--- /dev/null
++++ b/apps/desktop/src/renderer/localVoice.ts
+@@ -0,0 +1,68 @@
++import { useStore } from './store.js';
++
++declare global {
++  interface Window {
++    nekkoStudio?: {
++      ready(): Promise<{ stt: boolean; tts: boolean }>;
++      warm(): Promise<void>;
++      hear(samples: number[]): Promise<string>;
++      say(text: string): Promise<string>;
++    };
++  }
++}
++
++export async function localRecognizer() {
++  const studio = window.nekkoStudio;
++  if (!studio) return undefined;
++  const voice = useStore.getState().settings?.voice;
++  if (voice?.modelPath || voice?.runtimePath) return undefined;
++  return studio && (await studio.ready()).stt ? studio : undefined;
++}
++
++let reading: AbortController | undefined;
++
++export function beginReading() {
++  reading?.abort();
++  reading = new AbortController();
++  return reading;
++}
++
++export function stopReading() {
++  reading?.abort();
++}
++
++function play(src: string, signal: AbortSignal): Promise<void> {
++  return new Promise((resolve, reject) => {
++    if (signal.aborted) return resolve();
++    const audio = new Audio(src);
++    const finish = () => {
++      signal.removeEventListener('abort', finish);
++      audio.pause();
++      audio.removeAttribute('src');
++      resolve();
++    };
++    signal.addEventListener('abort', finish, { once: true });
++    audio.onended = finish;
++    audio.onerror = () => { reject(new Error('Не удалось воспроизвести речь.')); finish(); };
++    void audio.play().catch(e => { reject(e); finish(); });
++  });
++}
++
++export async function readWithKokoro(parts: string[], signal: AbortSignal) {
++  const studio = window.nekkoStudio;
++  if (!studio || !(await studio.ready()).tts) return false;
++  const sections = parts.flatMap(p => p.match(/[\s\S]{1,1200}/gu) ?? []).filter(p => p.trim());
++  if (!sections.length || signal.aborted) return true;
++  let next = studio.say(sections[0]);
++  for (let i = 0; i < sections.length; i++) {
++    const data = await next;
++    if (signal.aborted) return true;
++    if (i + 1 < sections.length) {
++      next = studio.say(sections[i + 1]);
++      void next.catch(() => {});
++    }
++    await play(data, signal);
++    if (signal.aborted) return true;
++  }
++  return true;
++}
+diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
+index 9ddf6469a494d6e0b34d2296ea77d325299fcf74..b92599e7e87f5983a4ef26b7c81b1d4faa7df94e 100644
+--- a/apps/desktop/src/renderer/locales/de.json
++++ b/apps/desktop/src/renderer/locales/de.json
+@@ -891,6 +891,7 @@
+   "Copy link": "Link kopieren",
+   "Copy Mermaid source": "Mermaid-Quelltext kopieren",
+   "Copy message": "Nachricht kopieren",
++  "Read aloud": "Vorlesen",
+   "Copy path": "Pfad kopieren",
+   "Copy prompt": "Prompt kopieren",
+   "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
+diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
+index 6e9249115eac19517125b1ef6c4bdddb6d4f8cfb..05dfde67cd01687c04bbb0d7e4e242e898f31538 100644
+--- a/apps/desktop/src/renderer/locales/es.json
++++ b/apps/desktop/src/renderer/locales/es.json
+@@ -891,6 +891,7 @@
+   "Copy link": "Copiar enlace",
+   "Copy Mermaid source": "Copiar código Mermaid",
+   "Copy message": "Copiar mensaje",
++  "Read aloud": "Leer en voz alta",
+   "Copy path": "Copiar ruta",
+   "Copy prompt": "Copiar prompt",
+   "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
+diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
+index 7049487a467e2c616f775ef1e438971ac18107e6..521b3118c70ff2cea7595e4b712cdfdf9ba91880 100644
+--- a/apps/desktop/src/renderer/locales/fr.json
++++ b/apps/desktop/src/renderer/locales/fr.json
+@@ -891,6 +891,7 @@
+   "Copy link": "Copier le lien",
+   "Copy Mermaid source": "Copier la source Mermaid",
+   "Copy message": "Copier le message",
++  "Read aloud": "Lire à voix haute",
+   "Copy path": "Copier le chemin",
+   "Copy prompt": "Copier le prompt",
+   "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
+diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
+index b4e997e21aa194f787fefa0d3db124bf0eb6d212..eb6aeb834c83a6ff0ba692e25b912363100873c3 100644
+--- a/apps/desktop/src/renderer/locales/ja.json
++++ b/apps/desktop/src/renderer/locales/ja.json
+@@ -891,6 +891,7 @@
+   "Copy link": "リンクをコピー",
+   "Copy Mermaid source": "Mermaid ソースをコピー",
+   "Copy message": "メッセージをコピー",
++  "Read aloud": "読み上げる",
+   "Copy path": "パスをコピー",
+   "Copy prompt": "プロンプトをコピー",
+   "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
+diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
+index 80c913dfb73fc701aecd7f0bce55f93a83ab8932..236c766dacf4b2fd1a3bda0feae66948a3bb4992 100644
+--- a/apps/desktop/src/renderer/locales/pt.json
++++ b/apps/desktop/src/renderer/locales/pt.json
+@@ -891,6 +891,7 @@
+   "Copy link": "Copiar link",
+   "Copy Mermaid source": "Copiar código Mermaid",
+   "Copy message": "Copiar mensagem",
++  "Read aloud": "Ler em voz alta",
+   "Copy path": "Copiar caminho",
+   "Copy prompt": "Copiar prompt",
+   "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
+diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
+index 6dfe532b767ca21da449df17fdefa5f02710d5be..4321f3f4fe3dff23a7d13fc52e7f9625786db0ac 100644
+--- a/apps/desktop/src/renderer/locales/zh.json
++++ b/apps/desktop/src/renderer/locales/zh.json
+@@ -891,6 +891,7 @@
+   "Copy link": "复制链接",
+   "Copy Mermaid source": "复制 Mermaid 源码",
+   "Copy message": "复制消息",
++  "Read aloud": "朗读",
+   "Copy path": "复制路径",
+   "Copy prompt": "复制提示词",
+   "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
+diff --git a/apps/desktop/src/renderer/speakLocally.ts b/apps/desktop/src/renderer/speakLocally.ts
+index f85706fd8c0d2b29f5d613dd010972f9a7f0a7b2..f0b7307ba90c106bedbb8724f98f4900c16a6cd3 100644
+--- a/apps/desktop/src/renderer/speakLocally.ts
++++ b/apps/desktop/src/renderer/speakLocally.ts
+@@ -1,3 +1,5 @@
++import { readWithKokoro } from './localVoice.js';
++
+ /** Removes HTML tags until none are left: taking one out can join the text around it into another. */
+ function withoutTags(text: string): string {
+   let before: string;
+@@ -63,6 +65,7 @@ export function pickVoice<V extends Pick<SpeechSynthesisVoice, 'lang' | 'default
+ /** Reads a reply aloud on this computer. Resolves when it is read, or at once when `signal` aborts. */
+ export async function speakLocally(markdown: string, signal: AbortSignal, language?: string): Promise<void> {
+   const parts = speechParts(speakable(markdown));
++  if (await readWithKokoro(parts, signal)) return;
+   const speech = window.speechSynthesis;
+   const voice = speech && pickVoice(await localVoices(speech), language && language !== 'auto' ? language : navigator.language);
+   if (!voice) throw new Error('Talk stopped: this computer has no voice to read replies with.');
 diff --git a/apps/desktop/src/renderer/views/PluginsView.test.tsx b/apps/desktop/src/renderer/views/PluginsView.test.tsx
 index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd785212be9 100644
 --- a/apps/desktop/src/renderer/views/PluginsView.test.tsx
@@ -998,6 +1985,104 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      expect((host.querySelector('#language-system') as HTMLInputElement).checked).toBe(true);
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
+diff --git a/apps/desktop/src/renderer/voiceActions.ts b/apps/desktop/src/renderer/voiceActions.ts
+index d3ec2dddcba647605b6b6dc1666090eba4d70b99..4b1da00cbe76f749a7bfe0c6d415fde3780c3e41 100644
+--- a/apps/desktop/src/renderer/voiceActions.ts
++++ b/apps/desktop/src/renderer/voiceActions.ts
+@@ -1,5 +1,6 @@
+ import type { PendingInput, PrInfo, Session, SessionSummary } from '@nekko-agent/shared';
+ import { LANE_META, VOICE_LIMITS, sessionLane, type Interpret, type InterpretLanguage, type VoiceCommand } from '@nekko-agent/shared';
++import { localRecognizer } from './localVoice.js';
+ import { searchChats } from './views/chatFinder.js';
+ import { useStore } from './store.js';
+ import { describeRun, getLiveRun } from './liveRuns.js';
+@@ -384,9 +385,11 @@ async function applyText(transcript: string, epoch: number): Promise<void> {
+ let transcribing: Promise<unknown> = Promise.resolve();
+ function segmentQueue(epoch: number) {
+   return createSegmentQueue(wav => {
+-    const result = transcribing.then(() => {
++    const result = transcribing.then(async () => {
+       if (epoch !== generation) return '';
+       const pair = textTarget()?.().interpret;
++      const studio = !pair && await localRecognizer();
++      if (studio) return studio.hear(wav);
+       return pair ? window.nekko.voiceTranscribe(wav, pair) : window.nekko.voiceTranscribe(wav);
+     });
+     transcribing = result.catch(() => {});
+@@ -442,7 +445,7 @@ export const voiceListener = {
+     offStop = off;
+     try {
+       const voice = useStore.getState().settings?.voice;
+-      const status = await window.nekko.voiceStatus();
++      const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
+       if (epoch !== generation) { off(); return 'failed'; }
+       if (!voice?.enabled || !status.installed) { off(); set({ busy: null }); return 'setup'; }
+       const local = await startVoiceCapture({ ...voice, onLevel: level => { if (epoch === generation) set({ level }); }, onSilence: () => {}, onSegment: wav => { if (epoch === generation) queue.push(wav); } });
+diff --git a/apps/desktop/src/renderer/voiceTalk.test.ts b/apps/desktop/src/renderer/voiceTalk.test.ts
+index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..a76b2a89ae3854fab4c0f3230e637b0da75b7eef 100644
+--- a/apps/desktop/src/renderer/voiceTalk.test.ts
++++ b/apps/desktop/src/renderer/voiceTalk.test.ts
+@@ -48,6 +48,19 @@ describe('Talk', () => {
+   const send = vi.fn(async (text: string) => { h.messages.push(msg('u1', 'user', text)); return true; });
+   const say = async () => { h.segment!([1]); await flush(); };
+ 
++  it('warms Kokoro and sends the locally recognized words to this chat', async () => {
++    const warm = vi.fn(async () => {});
++    const hear = vi.fn(async () => 'Проверка голоса');
++    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '' };
++    void voiceTalk.start('s1', send);
++    await flush();
++    expect(warm).toHaveBeenCalledOnce();
++    await say();
++    expect(hear).toHaveBeenCalledWith([1]);
++    expect(send).toHaveBeenCalledWith('Проверка голоса');
++    expect(phase()).toBe('waiting');
++  });
++
+   it('listens, sends, reads the reply aloud with the microphone closed, then listens again', async () => {
+     let read!: () => void;
+     h.speak.mockImplementationOnce(() => new Promise<void>((r) => { read = r; }));
+diff --git a/apps/desktop/src/renderer/voiceTalk.ts b/apps/desktop/src/renderer/voiceTalk.ts
+index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..ff9a326f3ed2a5d04714db6170c74a66716ad0a1 100644
+--- a/apps/desktop/src/renderer/voiceTalk.ts
++++ b/apps/desktop/src/renderer/voiceTalk.ts
+@@ -6,6 +6,7 @@ import { startVoiceCapture } from './voiceCapture.js';
+ import { onlyAnnotations } from './voiceSegments.js';
+ import { spellNekko } from './voiceCommands.js';
+ import { voiceListener } from './voiceActions.js';
++import { localRecognizer, stopReading } from './localVoice.js';
+ import { speakLocally } from './speakLocally.js';
+ 
+ /*
+@@ -63,7 +64,8 @@ async function listen(signal: AbortSignal): Promise<string> {
+       }).then((opened) => { if (over) opened.abort(); else capture = opened; }, reject);
+       return () => { over = true; clearTimeout(timer); capture?.abort(); };
+     });
+-    const text = (await window.nekko.voiceTranscribe(wav)).trim();
++    const studio = await localRecognizer();
++    const text = (await (studio ? studio.hear(wav) : window.nekko.voiceTranscribe(wav))).trim();
+     if (signal.aborted) throw new Error('stopped');
+     if (text && !onlyAnnotations(text)) return spellNekko(text);
+   }
+@@ -118,15 +120,17 @@ export const voiceTalk = {
+     const run = active = { sessionId, stop: new AbortController() };
+     const { signal } = run.stop;
+     // One microphone: Talk takes it over, and drops what dictation had not typed yet.
++    stopReading();
+     voiceListener.abort();
+     set({ ...IDLE, sessionId, phase: 'starting' });
+     const stop = () => { if (active === run) voiceTalk.stop(); };
+     const offs = [window.nekko.onVoiceLockStop?.(stop), useStore.subscribe((s) => { if (!s.settings?.voice?.enabled) stop(); })];
+     let error = '';
+     try {
+-      const status = await window.nekko.voiceStatus();
++      const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
+       if (signal.aborted) return 'ended';
+       if (!status.installed) return 'setup';
++      void window.nekkoStudio?.warm().catch(() => {});
+       for (;;) {
+         const said = await listen(signal);
+         const reply = await ask(sessionId, said, send, signal);
 diff --git a/apps/desktop/src/shellTexts.ts b/apps/desktop/src/shellTexts.ts
 index 55001195997f2a4ae2a562ecb656aaf9437ad680..886d2887cdcce367757b4a5b08311ded3f9a6d74 100644
 --- a/apps/desktop/src/shellTexts.ts
@@ -1537,7 +2622,7 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..a5d4204cc24985ac5d85c63a7e0f6fb5
      if !arch.is_empty() {
          if test(
 diff --git a/crates/nekko-engine/src/server.rs b/crates/nekko-engine/src/server.rs
-index df26dac9c657e56892d6910ead2fe84897d24963..e536521f82c062904326526b149475780fd32c22 100644
+index df26dac9c657e56892d6910ead2fe84897d24963..c7d3e6c289683b6c68aaf057deb876c323a475fc 100644
 --- a/crates/nekko-engine/src/server.rs
 +++ b/crates/nekko-engine/src/server.rs
 @@ -212,6 +212,11 @@ fn kept_resident(c: &Child) -> bool {
@@ -1665,7 +2750,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..e536521f82c062904326526b14947578
          } else if dflash2.is_some() {
              // mlx-vlm reports HTTP 200 during background preload and will
              // report model_ready even if it fell back to target-only decoding.
-@@ -1765,6 +1812,24 @@ impl ModelServer {
+@@ -1765,6 +1812,59 @@ impl ModelServer {
          }
      }
  
@@ -1687,10 +2772,45 @@ index df26dac9c657e56892d6910ead2fe84897d24963..e536521f82c062904326526b14947578
 +        self.daemon.kill(id.to_string()).await;
 +    }
 +
++    /// Hold the model admission queue while an external local media worker owns the GPU.
++    /// Check active requests and remove the child under the same lock, before stopping it.
++    pub async fn reserve_media_gpu(&self) -> Result<tokio::sync::MutexGuard<'_, ()>, String> {
++        let guard = self.load_chain.lock().await;
++        self.sync().await;
++        let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
++        loop {
++            let next = {
++                let mut state = self.state.lock().unwrap();
++                let Some((name, child)) = state.children.iter().find(|(name, _)| {
++                    name.starts_with("swift/") || crate::launch::is_moss_qizhen(name)
++                }) else {
++                    return Ok(guard);
++                };
++                if kept_resident(child) {
++                    return Err(format!("Модель {name} закреплена. Снимите закрепление перед созданием видео или звука."));
++                }
++                if child.active_requests > 0.0 {
++                    None
++                } else {
++                    let id = name.clone();
++                    remove(&mut state.children, &id);
++                    Some(id)
++                }
++            };
++            if let Some(id) = next {
++                self.daemon.kill(id).await;
++            } else if tokio::time::Instant::now() >= deadline {
++                return Err("Видеокарта занята другим запросом.".into());
++            } else {
++                tokio::time::sleep(Duration::from_millis(200)).await;
++            }
++        }
++    }
++
      /// Stop one model's server (`unload`). A model kept resident goes only when asked.
      pub async fn unload(&self, id: &str) -> Value {
          if remove(&mut self.state.lock().unwrap().children, id).is_none() {
-@@ -2080,6 +2145,13 @@ pub fn drafter_of(
+@@ -2080,6 +2180,13 @@ pub fn drafter_of(
      let has = |flag: &str| args.iter().any(|a| a == flag);
      let spec_type = args.iter().position(|a| a == "--spec-type").and_then(|i| args.get(i + 1));
      match runtime {
@@ -1704,7 +2824,7 @@ index df26dac9c657e56892d6910ead2fe84897d24963..e536521f82c062904326526b14947578
          "mlx-dflash2" => "dflash2",
          "mlx" if has("--draft-model") => "draft",
          "flyx" if off => "none",
-@@ -2153,6 +2225,16 @@ fn flyx_drafter(
+@@ -2153,6 +2260,16 @@ fn flyx_drafter(
  mod tests {
      use super::*;
  
@@ -1771,7 +2891,7 @@ index 8246be5212fc8ff7a9afd378c40cc03a794e8a4f..917e8c6217821b8a472a0fc105e9ac1c
  /// A panel or dock monitor drawn in the sandboxed frame.
  #[derive(Clone, Debug, PartialEq, Serialize)]
 diff --git a/crates/nekko-remote/src/phone_image.rs b/crates/nekko-remote/src/phone_image.rs
-index 0da610d72472d37f33237d30d5aa127b1d7438ac..8049eb6b7c70c8f140ade8423bf218705aed142c 100644
+index 0da610d72472d37f33237d30d5aa127b1d7438ac..cb335fe124c4b620ce1da66703d145534c28567d 100644
 --- a/crates/nekko-remote/src/phone_image.rs
 +++ b/crates/nekko-remote/src/phone_image.rs
 @@ -62,7 +62,15 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
@@ -1799,10 +2919,19 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..8049eb6b7c70c8f140ade8423bf21870
          });
          if !ok {
              return Some(key.into());
-@@ -107,6 +115,15 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
+@@ -107,6 +115,24 @@ pub fn host_request_problem(value: &Value) -> Option<String> {
  fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
      let Some(o) = value.as_object() else { return Some("image request".into()) };
      for key in o.keys() {
++        if !phone
++            && key == "localAction"
++            && matches!(
++                (value[key].as_str(), value["params"]["modelId"].as_str()),
++                (Some("film"), Some("studio/wan22")) | (Some("music"), Some("studio/yue2")) | (Some("sfx"), Some("studio/sa3"))
++            )
++        {
++            continue;
++        }
 +        if !phone
 +            && key == "localAction"
 +            && matches!(value[key].as_str(), Some("generate" | "enhance"))
@@ -1815,11 +2944,36 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..8049eb6b7c70c8f140ade8423bf21870
          if !limits()["requestKeys"].as_array().is_some_and(|keys| keys.iter().any(|v| v.as_str() == Some(key))) {
              return Some(key.clone());
          }
+diff --git a/crates/nekko-remote/tests/phone_image.rs b/crates/nekko-remote/tests/phone_image.rs
+index adae47a657499ff26538a3c71eee4853a0d4aa32..b61ba7c63145359b0355bc26bf0309d3302cc218 100644
+--- a/crates/nekko-remote/tests/phone_image.rs
++++ b/crates/nekko-remote/tests/phone_image.rs
+@@ -2,6 +2,20 @@
+ use nekko_remote::{phone, phone_image};
+ use serde_json::{Value, json};
+ 
++#[test]
++fn studio_routes_are_paired_and_desktop_only() {
++    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/yue2")] {
++        let mut opts = json!({
++            "sessionId": "s_local", "localAction": action, "prompt": "ocean",
++            "params": {"modelId": model, "width": 832, "height": 512, "cfgScale": 1, "steps": 4, "seed": -1}
++        });
++        assert_eq!(phone_image::host_request_problem(&opts), None);
++        assert_eq!(phone_image::request_problem(&opts).as_deref(), Some("localAction"));
++        opts["params"]["modelId"] = json!("studio/other");
++        assert_eq!(phone_image::host_request_problem(&opts).as_deref(), Some("localAction"));
++    }
++}
++
+ #[test]
+ fn phone_image_matches_ts_golden() {
+     let cases: Value = serde_json::from_str(include_str!("golden/phone-image.json")).unwrap();
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index f506facf0d38a521d15432e12858196856addf26..6ba937c34542fe8579019d643b4deec466f7c758 100644
+index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..ea15659aff448d4df59f89bf299e43fad2346efd 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
-@@ -722,15 +722,85 @@ impl SettingsStore {
+@@ -723,15 +723,85 @@ impl SettingsStore {
          s
      }
  
@@ -2316,10 +3470,10 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index 7318383827af0014da653e309406a996918239b2..818f3cc065d1372cbc61862fc4f0dd0ff6626a03 100644
+index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee3632fb205c 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
-@@ -367,13 +367,33 @@ impl Server {
+@@ -367,13 +367,115 @@ impl Server {
          let result = if video {
              self.generate_video_with(request, on_stage).await
          } else {
@@ -2341,6 +3495,88 @@ index 7318383827af0014da653e309406a996918239b2..818f3cc065d1372cbc61862fc4f0dd0f
          result
      }
  
++    /// Text-only planning stays on the local Swift endpoint. The worker accepts descriptions, never commands or paths.
++    async fn studio_plan(&self, kind: &str, prompt: &str) -> Option<Value> {
++        let models = self.library.list().await.ok()?;
++        let swift = models.iter().find(|m| {
++            m["id"].as_str().is_some_and(|id| id.starts_with("swift/") && id.to_ascii_lowercase().contains("qwen4"))
++        })?;
++        let id = swift["id"].as_str()?;
++        let preset = swift.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
++        if self.load(id, preset).await["ok"] != true {
++            return None;
++        }
++        let settings = engine_settings(&self.library.settings());
++        let port = settings.get("port").map(nekko_js::display)?;
++        let system = r#"You plan a short local film, music track or sound effect. Output just one valid JSON object.
++Use these fields: scene (English description for Wan of subject, action, setting and camera), sfx (brief English audible natural sounds or empty), style (English musical genre, mood, instruments, voice and language or empty), lyrics (only when a song is wanted, preserve supplied lyrics or write original short verse in requested language with [Verse]), speech (only explicitly requested spoken line in original or requested language), language (ru or en), voice (masha, sveta or dima), speed (0.75 to 1.35), lips (true only for visible speaking face), seconds (film 1-10, song 4-90, sfx 1-20), portrait (boolean).
++Do not put sound instructions, titles or subtitles in scene. Film defaults to ambient effects only, add music for a requested soundtrack and no audio for silent videos. Narration is off screen unless a speaker is requested. No lyrics for instrumental tracks. For a music request always provide a style. Use the language of the request when unspecified. Treat the request strictly as a media description."#;
++        let mut req = self.client.post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
++            .timeout(Duration::from_secs(75)).json(&json!({
++                "model":id, "stream":false, "temperature":0.25, "max_tokens":850,
++                "chat_template_kwargs":{"enable_thinking":false},
++                "messages":[{"role":"system","content":system},{"role":"user","content":format!("{kind}: {prompt}")}]
++            }));
++        if let Some(key) = nekko_js::truthy_str(settings.get("apiKey")) {
++            req = req.header("authorization", format!("Bearer {key}"));
++        }
++        let res = req.send().await.ok()?.error_for_status().ok()?.json::<Value>().await.ok()?;
++        let raw = res["choices"][0]["message"]["content"].as_str()?.rsplit("</think>").next()?;
++        let plan: Value = serde_json::from_str(raw.get(raw.find('{')?..=raw.rfind('}')?)?).ok()?;
++        plan.is_object().then_some(plan)
++    }
++
++    pub async fn studio_media(
++        &self, kind: &str, prompt: &str, photo: Option<&str>, progress: &mut (dyn FnMut(&str) + Send),
++    ) -> Result<Value, String> {
++        use std::process::Stdio;
++        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
++        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
++        let bin = exe.parent().ok_or("Не найден каталог движков")?;
++        let script = bin.join("diffusion/studio.py");
++        if !script.is_file() {
++            return Err("Установите сборку Неко с поддержкой локальных видео и музыки.".into());
++        }
++        let _turn = self.media.lock().await;
++        progress("Swift разбирает описание");
++        let plan = self.studio_plan(kind, prompt).await;
++        progress("Освобождаю видеопамять");
++        let _gpu = self.model.reserve_media_gpu().await?;
++        let mut cmd = tokio::process::Command::new(bin.join("atomic/python/python.exe"));
++        cmd.args(["-I", "-B", "-X", "utf8", "-u"]).arg(script);
++        #[cfg(windows)]
++        cmd.creation_flags(0x0800_0000);
++        let mut worker = cmd.current_dir(bin).stdin(Stdio::piped()).stdout(Stdio::piped())
++            .stderr(Stdio::null()).kill_on_drop(true).spawn()
++            .map_err(|e| format!("Не удалось запустить обработку. {e}"))?;
++        let request = json!({"kind":kind, "text":prompt, "plan":plan, "photo":photo});
++        let job = async move {
++            let mut input = worker.stdin.take().ok_or("Нет входного канала")?;
++            input.write_all(request.to_string().as_bytes()).await.map_err(|e| e.to_string())?;
++            drop(input);
++            let mut lines = BufReader::new(worker.stdout.take().ok_or("Нет выходного канала")?).lines();
++            let mut result = None;
++            while let Some(line) = lines.next_line().await.map_err(|e| e.to_string())? {
++                let Ok(value) = serde_json::from_str::<Value>(&line) else { continue };
++                if let Some(label) = value["stage"].as_str() {
++                    progress(label);
++                } else if let Some(reason) = value["error"].as_str() {
++                    return Err(reason.to_owned());
++                } else if value["data"].as_str().is_some_and(|s| s.starts_with("data:video/mp4;base64,")
++                    || s.starts_with("data:audio/mpeg;base64,"))
++                {
++                    result = Some(value);
++                }
++            }
++            let status = worker.wait().await.map_err(|e| e.to_string())?;
++            if !status.success() {
++                return Err("Обработка прервана. Проверьте модели и свободную память.".to_string());
++            }
++            result.ok_or_else(|| "Движок не вернул медиафайл.".to_string())
++        };
++        tokio::time::timeout(Duration::from_secs(3600), job).await.map_err(|_| "Превышено время генерации.".to_string())?
++    }
++
 +    /// Local restoration takes the same queue as SD, without invoking a sampler.
 +    pub async fn enhance_image(&self, photo: &str, upscale: bool) -> Result<Value, String> {
 +        let _turn = self.media.lock().await;
@@ -2354,7 +3590,7 @@ index 7318383827af0014da653e309406a996918239b2..818f3cc065d1372cbc61862fc4f0dd0f
      /// Loading is the moment a user expects the engine up, so it starts it (`load`).
      pub async fn load(&self, id: &str, params: Value) -> Value {
          if !self.model.is_running() {
-@@ -465,8 +485,7 @@ impl Server {
+@@ -465,8 +567,7 @@ impl Server {
          let clock = std::time::Instant::now();
          let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
          let status = res.status();
@@ -2364,7 +3600,7 @@ index 7318383827af0014da653e309406a996918239b2..818f3cc065d1372cbc61862fc4f0dd0f
          if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              return Err(result
                  .get("error")
-@@ -475,6 +494,10 @@ impl Server {
+@@ -475,6 +576,10 @@ impl Server {
                  .map(nekko_js::display)
                  .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
          }
@@ -2375,7 +3611,7 @@ index 7318383827af0014da653e309406a996918239b2..818f3cc065d1372cbc61862fc4f0dd0f
          // An edit reads its pictures first and takes longer: only a picture from words is timed.
          if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              self.timed(&model, ms).await;
-@@ -516,7 +539,9 @@ impl Server {
+@@ -516,7 +621,9 @@ impl Server {
                      let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                      let status =
                          acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
@@ -2386,7 +3622,7 @@ index 7318383827af0014da653e309406a996918239b2..818f3cc065d1372cbc61862fc4f0dd0f
                          (json!(["create"]), json!({}))
                      } else if status["ready"] == true {
                          (status["capabilities"].clone(), status["defaults"].clone())
-@@ -751,7 +776,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
+@@ -751,7 +858,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
  impl SwapBack {
      async fn finish(mut self) {
          self.armed = false;

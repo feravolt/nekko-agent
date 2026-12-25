@@ -112,22 +112,12 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..05c226f1a5cd08a3c8acfb13e62b111d
  # Agent workflow
  
  Conventions for any AI agent or human opening PRs in this repo. This file is
-diff --git a/docs/agent-workflows.md b/docs/agent-workflows.md
-index e398b8c8ed5f0229f3e3928dfffaafdf31744048..2547aa1abe8d3f06160d6e0148e5f87592cfe5f9 100644
---- a/docs/agent-workflows.md
-+++ b/docs/agent-workflows.md
-@@ -76,4 +76,4 @@ Retrieval deserves an independent choice: selecting where to search is different
- 
- ## Keeping devices together
- 
--On each computer sign into the same account, join encrypted sync and keep **Saved prompts, modes and skills** on under Sync (it is by default). Keep **Chats** on for the host's current chat settings as well. The workflow and its retry, fitting and history options travel with reusable settings. Prompt caching is still a separate provider setting. A conflicting saved configuration appears with “(conflict)” in its name; compare the two before removing either. In Configurations, hover or focus a saved name to delete it. Folder access and plugin installation are separate decisions on each computer.
-+On each computer sign into the same account, join encrypted sync and enable **Saved prompts, modes and skills** under Sync. Enable **Chats** for the host's current chat settings as well. The workflow and its retry, fitting and history options travel with reusable settings. Prompt caching is still a separate provider setting. A conflicting saved configuration appears with “(conflict)” in its name; compare the two before removing either. In Configurations, hover or focus a saved name to delete it. Folder access and plugin installation are separate decisions on each computer.
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e358b12894f0b7deccdb631c1e3d07f4fe2e33b
+index 0000000000000000000000000000000000000000..7a4b44435f5d6f3957a7a46ded82eed3d74b1fbc
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,111 @@
 +# Nekko Agent для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -143,6 +133,26 @@ index 0000000000000000000000000000000000000000..8e358b12894f0b7deccdb631c1e3d07f
 +Профиль использует контекст до 131072, MTP с окном 3, Loop T2, Q8_0 KV, пакет 2048, 8 потоков и резерв 660 МиБ. Для HybridSpec и DFlash 2 нужны совместимые файлы драфтера. Экспериментальный tq4 реализует блочное квантизование MSE с вращением Адамара для HIP Qwen4. При восстановлении данные распаковываются. Это не означает расхода четыре бита на каждый элемент рабочего кэша GPU или поддержки всех методов TurboQuant.
 +
 +Для MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf используется каталог C:\AI\MODELS\images. В соседних text и vae ожидаются Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf и flux2-vae-FP32-original-2026-11-17.safetensors. Сохраните [токенизатор OpenMOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/tree/main/tokenizer) рядом с моделью либо в %LOCALAPPDATA%\Nekko Agent\diffusion\moss. Текстовый кодировщик работает на CPU, диффузия на GPU. Включена автоматическая проверка Flash Attention.
++
++### Видео, музыка и голос в обычном чате
++
++Версия 0.12.1019 для Windows. Начните сообщение с команды на русском или английском. Текстовый чат сохраняет выбранную модель. Вложение для видео должно быть одним неподвижным изображением. Кнопка «Оживить фото» подставляет начало запроса, которое можно дополнить перед отправкой.
++
++- «Создай видео на 4 секунды. Девушка в саду говорит «Привет, как дела?». Женский голос, бодрый темп, щебет птиц и тихая музыка».
++- «Оживи фото. Волны накатывают на берег, камера медленно приближается. Без звука».
++- «Сочини музыку на 30 секунд. Джазовое трио, контрабас и щётки, без вокала».
++- «Напиши песню на русском со словами «Я вижу твой свет»». Для точной реплики в видео используйте речь. Вокал YuE2 экспериментальный, возможны смена языка и расхождения со словами.
++- «Сгенерируй звук прибоя на 5 секунд» или «Generate a sound effect of footsteps on gravel».
++
++Локальная Swift разбирает текст, выбирает сцену и нужные звуки, голос и скорость. Если разбор недоступен, подпись сообщает об этом. Фраза «за кадром» отключает движение губ. При нескольких лицах или без уверенного обнаружения в кадре остаётся только звуковая дорожка. Для короткой реплики длительность ролика может вырасти до целого числа секунд. Слишком длинную реплику нужно сократить. Нажмите «Стоп» во время работы для отмены. Воспроизведение и сохранение MP4 или MP3 доступны под ответом. Сам файл входит в историю этого чата. Используйте локальный чат без синхронизации, чтобы сохранить данные только на ПК.
++
++Видео занимает 1–10 с (обычно 4), музыка 4–90 с (24), шумы 1–20 с (5). Промежуточные кадры занимают место во временной папке Windows. Видео с быстрым движением и сложными лицами стоит проверить перед использованием.
++
++- Wan 2.2 TI2V 5B Turbo GGUF, UMT5 XXL, DR34ML4Y TI2V 5B ×1.0, Euler Simple, четыре шага, shift 3, Cache-DiT с порогом 0.04, прогревом 1 и блоками 16/2. Полный Wan VAE кодирует исходную картинку. LightVAE Pro декодирует выход по частям.
++- Размер 832×480 или 480×832. YuNet, GPEN и SFace фильтруют лица, затем GaterV3 и при наличии единственного говорящего лица Wav2Lip. ClearReality 4× и обрезка под 1280×720 или 720×1280. RIFE v4.6 повышает 12 до 24 кадров/с. FFmpeg собирает H.264 и при наличии звука AAC. Отдельные звуки и музыка сохраняются в MP3.
++- В папке C:\AI\MODELS используются video, text, loras, vae, detailers, upscalers, audio/sfx, music/yue2, audio/stt/ggml-large-v3-turbo-q8_0.bin и audio/tts/kokoro-ru-v2 с локальным runtime и проверенным gateway.py. Требуется установленный C:\Windows\ffmpeg.exe с libx264, AAC и libmp3lame. Модели, пользовательский Python-комплект Kokoro и FFmpeg в установщик не входят. Для каждой модели действуют её условия использования.
++
++Нажмите значок звуковой волны рядом с пустым полем сообщения. При первом запуске включите Whisper Large v3 Turbo и разрешите микрофон. Значок микрофона служит для диктовки. В разговоре приложение слушает одну реплику, закрывает микрофон на время ответа и чтения, затем снова слушает. Распознавание использует ROCm с повтором на ЦП при ошибке. Kokoro загружается на ЦП при старте разговора и выгружается через пять минут простоя. Для чтения отдельного ответа наведите на него указатель и выберите «Прочитать вслух». Доступ к микрофону для этого не требуется. Звук остаётся локальным. Распознанный текст уходит выбранному в чате провайдеру, включая облачного, если он включён.
 +
 +### Изображения в обычном чате
 +
@@ -197,6 +207,8 @@ index 0000000000000000000000000000000000000000..8e358b12894f0b7deccdb631c1e3d07f
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
 +cargo test --locked -p nekko-engine --test image_families
 +target/release/atomic/python/python.exe -I -B -X utf8 scripts/test-moss.py
++target/release/atomic/python/python.exe -I -B -X utf8 scripts/test-studio.py
++cargo test --locked -p nekko-remote --test phone_image
 +npm.cmd exec -w @nekko-agent/desktop -- vitest run ImageModeControls PhotoModelSetup EditModelOffer SavedConfigurations
 +npm.cmd exec -w @nekko-agent/desktop -- vitest run src/renderer/texts.test.ts src/renderer/components/russian.test.tsx src/renderer/components/ChatMetrics.test.tsx src/renderer/components/ComposerEffortPicker.test.tsx src/atomic/swarm.test.ts src/renderer/i18n.test.ts src/renderer/components/ChatPane.settings.test.ts src/renderer/components/engine/Engines.test.tsx src/renderer/components/ModePanel.test.tsx src/renderer/views/agentPanelView.test.ts
 +$model = (Get-ChildItem C:\AI\MODELS\text\Swift-Qwen4\*-00001-of-00002.gguf).FullName
@@ -218,13 +230,15 @@ index 0000000000000000000000000000000000000000..8e358b12894f0b7deccdb631c1e3d07f
 +
 +Два запуска каждого движка в порядке прежний, новый, новый, прежний. В каждом прогрев на 48 токенов и три русских запроса из docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json движка, до 96 токенов на ответ. MTP, Loop T2 и Q8_0 одинаковы, температура 0, seed 42. Суммарное число токенов после прогрева разделено на время генерации без обработки запроса. Прежний Atomic дал 55,58 токена/с, сборка форка 55,69. Последовательности токенов различались. На такой выборке устойчивый прирост не установлен.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index 44a05753faf3b17033cd6a11d807f56bde226eb2..d0e1974c367c67e327435eb972d0639b3cfe1bfa 100644
+index 44a05753faf3b17033cd6a11d807f56bde226eb2..404b09be4de3ff7b412f09715472820a5b4f28e1 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
-@@ -35,6 +35,10 @@ This is a capability guide, not a promise that every provider, platform or insta
+@@ -35,6 +35,12 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
++On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Play or save the reply in the chat. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
++
 +The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
 +
 +In the same Windows build, type **Draw a picture of a sunset** in a regular chat for a local MOSS reply. Attach one photo and choose **Enhance 1×** to keep its size or **Enhance 4×** to enlarge it, then send. **Enhance photo** without an attachment uses the last picture in that chat and defaults to 4×. Restoration skips diffusion. These direct requests run locally. Ask Swift **What is in the last photo?** to inspect a recent MOSS result. A new attachment takes precedence. If SD returns a solid frame, the desktop app automatically retries once with the same seed and settings. Keep the chat on Swift with cloud participants and sync disabled to keep the rest of the conversation on this computer.
@@ -233,7 +247,7 @@ index 44a05753faf3b17033cd6a11d807f56bde226eb2..d0e1974c367c67e327435eb972d0639b
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 8445dba2c831d447219a773dea95c0fe88735d22..8a31ca232b0784eded1b55401c9bfc9d81ed7a28 100644
+index c85e8f5c2e01f9294d2c4251a7b8951669c9f6e7..185d77596df0d4131e575f7de2d41184555b98e7 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -75,7 +75,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -255,13 +269,17 @@ index 8445dba2c831d447219a773dea95c0fe88735d22..8a31ca232b0784eded1b55401c9bfc9d
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 358d3d582c24a044f65971f641d39f91ecaee746..947f9eae1d1f9514eb24be38656104df2829c926 100644
+index 358d3d582c24a044f65971f641d39f91ecaee746..3376fc3d863bbf54b69643304ac125ed64410be2 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -89,6 +89,47 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -89,6 +89,51 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1019 · Voice and film baseline (2026-12-25)
++
++On RX 6700 XT with whisper.cpp 1.9.6 HIP gfx1031, eight CPU threads and Large v3 Turbo Q8_0, one CLI invocation per mono 16 kHz sample reported 3079.92 ms for Russian and 2353.23 ms for English including load. Kokoro with eight CPU threads and three frontend threads took 0.625 s and 0.4219999999995707 s respectively to synthesize these short samples after initialization. Talk starts Kokoro during listening and reuses it across turns. There is no measured before/after for the overlap or for microphone latency. An ordinary chat video request for two seconds produced a 1280×720 MP4 at 24 fps. These are baseline observations, not a throughput comparison.
++
 +### FeraVolt Windows 0.12.1018 · Local photo restoration and streaming (2026-12-25)
 +
 +On Windows with an RX 6700 XT, DirectML, 736 × 1104, the isolated GaterV3 pass took 3.913 s and 3.897 s on a portrait and a cat with 24 tiles (192 px, 32 px margin). Six tiles (368 px, 64 px margin) took 3.173 s and 3.174 s. The mean absolute channel differences on the 0–255 scale fell from 0.349728 to 0.067309 and from 0.320641 to 0.042021 against a 368 px run with a 96 px margin. This comparison shares tile boundaries and cannot establish perceptual quality. On the portrait ClearReality 4× alone took 1.176 s and 1.125 s before and 0.752 s and 0.757 s after, with a 32 px margin in both cases and identical output bytes. These short runs during compilation exclude model loading, generation and face detection. Larger tiles can require more peak memory.
@@ -308,10 +326,10 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..947f9eae1d1f9514eb24be38656104df
  Result: less scheduled work, not a measured wall-clock change
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d584fa9b17e5bce228ddccbfcf62354250d7ec6c
+index 0000000000000000000000000000000000000000..44005aae9a31b432dbac181fe40b3ca8f5a4251a
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,72 @@
 +"""Export the patched source trees and the two model-free Windows runtimes."""
 +from pathlib import Path
 +import copy
@@ -325,7 +343,7 @@ index 0000000000000000000000000000000000000000..d584fa9b17e5bce228ddccbfcf623542
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r1"}
++names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r2"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -355,8 +373,11 @@ index 0000000000000000000000000000000000000000..d584fa9b17e5bce228ddccbfcf623542
 +                    f.compress_type = zipfile.ZIP_DEFLATED
 +                    with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
 +                        shutil.copyfileobj(stream, dest)
-+        helper = "atomic/launch.py" if name == "atomic-engine" else "diffusion/moss.py"
-+        dst.write(root / "apps/desktop" / helper, f"{name}/nekko/{helper}")
++        helpers = ["apps/desktop/atomic/launch.py"] if name == "atomic-engine" else [
++            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py")
++        ] + ["scripts/build-media.py"]
++        for helper in helpers:
++            dst.write(root / helper, f"{name}/nekko/{helper.removeprefix('apps/desktop/')}")
 +    print(path, path.stat().st_size, flush=True)
 +
 +def binaries(name, tag):
@@ -397,10 +418,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9c640e56914e3a5dfa7cad832f3f85f18469eaf
+index 0000000000000000000000000000000000000000..637db2f707673a45c3dc5dfb4f72f9931a564117
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,148 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -528,6 +549,7 @@ index 0000000000000000000000000000000000000000..a9c640e56914e3a5dfa7cad832f3f85f
 +
 +cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
 +cmake --build $build --target sd-server sd-cli -j 3
++python -B scripts/build-media.py
 +$env:PATH=$oldPath
 +$env:CFLAGS=$null
 +$env:CXXFLAGS=$null
@@ -548,6 +570,78 @@ index 0000000000000000000000000000000000000000..a9c640e56914e3a5dfa7cad832f3f85f
 +    & ..\..\node_modules\.bin\electron-builder.cmd --win nsis --x64 --publish never "-c.extraMetadata.version=$Version" "-c.electronDist=../../node_modules/electron/dist" "-c.nsis.runAfterFinish=false"
 +    if($LASTEXITCODE){throw 'electron-builder failed'}
 +} finally {Pop-Location}
+diff --git a/scripts/build-media.py b/scripts/build-media.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..184603f5ea39cbe1689faffa50a0bc899cafca3a
+--- /dev/null
++++ b/scripts/build-media.py
+@@ -0,0 +1,66 @@
++"""Build the local speech recognizer and stage only the model-free media tools."""
++import hashlib
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import urllib.request
++import zipfile
++
++root = Path(__file__).resolve().parents[1]
++cache = root / '.scratch/media'
++cache.mkdir(parents=True, exist_ok=True)
++bin_dir = root / 'target/release/diffusion'
++media = bin_dir / 'media'
++base = 'https://github.com'
++sa3 = f'{base}/betweentwomidnights/sa3.cpp/releases/download/v0.2.7/sa3-v0.2.7-windows-x64-'
++
++
++def archive(name, url, checksum):
++    path = cache / (name + '.zip')
++    if not path.exists():
++        urllib.request.urlretrieve(url, path)
++    if hashlib.sha256(path.read_bytes()).hexdigest() != checksum:
++        raise RuntimeError(f'Unexpected archive checksum for {name}')
++    return zipfile.ZipFile(path)
++
++
++def stage(folder, package):
++    target = media / folder
++    target.mkdir(parents=True, exist_ok=True)
++    with package:
++        for item in package.namelist():
++            path = Path(item)
++            if not (path.suffix.lower() == '.dll' or path.name.startswith(('LICENSE', 'THIRD_PARTY_NOTICES')) or
++                    path.name in ('sa3-generate.exe', 'rife-ncnn-vulkan.exe', 'audiocpp_cli.exe', 'yue2.json')):
++                continue
++            dest = target / 'model_specs' if path.name == 'yue2.json' else target
++            dest.mkdir(exist_ok=True)
++            (dest / path.name).write_bytes(package.read(item))
++
++
++stage('audio', archive('audio', f'{base}/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-windows-x64-vulkan-portable.zip',
++                       '99e8a05111441e504b9c3df7a4f8c4a3d79abc3fd2c4ea14e50d09e11718295f'))
++stage('sa3', archive('sa3core', sa3+'core.zip', '7a3836038cbc8715ce02800e48f1321741a19426b7d4dd424e771df74cd2575f'))
++stage('sa3', archive('sa3', sa3+'vulkan.zip', 'ddce24d132e0c1093b260ce31d0dc59827aa7ec860d4471507beddb648e856fc'))
++stage('rife', archive('rife', f'{base}/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip',
++                      'd8e4d772d26cd8006ef0ad0bc82eb191b53c68677d1ae2f42506d74cbbbea606'))
++
++with archive('whisper', 'https://codeload.github.com/ggml-org/whisper.cpp/zip/refs/tags/v1.9.6',
++             'b30a7eb598a85356d85ef31e1116b2dd22edeeb45393262cc2ee40ba64745011') as source:
++    source.extractall(cache / 'sttsrc')
++lib = cache / 'sttsrc/whisper.cpp-1.9.6'
++rocm = Path(os.environ['ROCM_PATH']).as_posix()
++os.environ['PATH'] = rocm + '/lib/llvm/bin;' + os.environ['PATH']
++os.environ.update(CC='clang', CXX='clang++')
++subprocess.run(['cmake', '-S', lib, '-B', lib / 'build', '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
++                '-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG', '-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG',
++                '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Xlinker /defaultlib:libcmt -Xlinker /defaultlib:libvcruntime -Xlinker /defaultlib:libucrt',
++                '-DGGML_HIP=ON', '-DGGML_NATIVE=OFF', '-DGGML_OPENMP=OFF', '-DGGML_AVX2=ON', '-DGGML_FMA=ON', '-DGGML_F16C=ON',
++                '-DWHISPER_BUILD_TESTS=OFF', '-DWHISPER_BUILD_SERVER=OFF', '-DWHISPER_SDL2=OFF', '-DWHISPER_CURL=OFF',
++                '-DBUILD_SHARED_LIBS=OFF', '-DGPU_TARGETS=gfx1031', '-DAMDGPU_TARGETS=gfx1031', '-DCMAKE_HIP_ARCHITECTURES=gfx1031',
++                f'-DCMAKE_HIP_COMPILER_ROCM_ROOT={rocm}', f'-DCMAKE_PREFIX_PATH={rocm}',
++                f'-DCMAKE_HIP_COMPILER={rocm}/lib/llvm/bin/clang++.exe'], check=True)
++subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-j', '5'], check=True)
++shutil.copy2(lib / 'build/bin/whisper-cli.exe', bin_dir)
++shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 diff --git a/scripts/queue-repair.test.mjs b/scripts/queue-repair.test.mjs
 index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0161d08b9 100644
 --- a/scripts/queue-repair.test.mjs
@@ -615,10 +709,10 @@ index 0000000000000000000000000000000000000000..e2f98a3cd4c8d08e95385c1850722a7c
 +(dest / "version.txt").write_text("8c8cc0af7-gfx1031.4\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..5b83ab9b58d467ce66692723a6c748555a3cf201
+index 0000000000000000000000000000000000000000..e02b8b382b33362f10a0dba6e687118ceb129acf
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,57 @@
 +"""Stage both isolated gfx1031 runtimes and their redistribution notices."""
 +from pathlib import Path
 +import hashlib
@@ -636,7 +730,8 @@ index 0000000000000000000000000000000000000000..5b83ab9b58d467ce66692723a6c74855
 +output.mkdir(parents=True, exist_ok=True)
 +for name in ("sd-cli.exe", "sd-server.exe"):
 +    shutil.copy2(sd / "build-hip/bin" / name, output)
-+shutil.copy2(root / "apps/desktop/diffusion/moss.py", output)
++for helper in ("moss.py", "speech.py", "studio.py"):
++    shutil.copy2(root / "apps/desktop/diffusion" / helper, output)
 +# Use the same isolated CPython 3.13 as Atomic. Never download code at inference time.
 +url = ("https://files.pythonhosted.org/packages/60/53/"
 +       "2bd2696fac19cf8ca55496a0bcfe431f3aff9579eabbb0e231dc238acf6f/"
@@ -674,7 +769,7 @@ index 0000000000000000000000000000000000000000..5b83ab9b58d467ce66692723a6c74855
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("0a45f1ec4-gfx1031.1\n", encoding="ascii")
++(output / "version.txt").write_text("0a45f1ec4-gfx1031.2\n", encoding="ascii")
 diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9ce9fd579
@@ -833,14 +928,238 @@ index 0000000000000000000000000000000000000000..25e49b2e894d53ff6e29f5d20b818b0e
 +
 +if __name__ == '__main__':
 +    main()
+diff --git a/scripts/test-studio.py b/scripts/test-studio.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c73271b97ceff6d800dd4e205ca0f4c24d3d1eb0
+--- /dev/null
++++ b/scripts/test-studio.py
+@@ -0,0 +1,57 @@
++"""Run under the staged Python. No GPU, models, network or microphone required."""
++from pathlib import Path
++import sys
++import tempfile
++import unittest
++from unittest import mock
++
++sys.path.insert(0, str(Path(sys.executable).resolve().parents[2] / 'diffusion'))
++import studio
++from studio import plan, np
++
++
++class StudioTests(unittest.TestCase):
++    def test_quoted_speech_overrides_llm(self):
++        p = plan(dict(kind='film', text='Он говорит «Доброе утро!» за кадром. Без музыки.',
++                      plan=dict(lips=True, speech='hello', voice='dima', style='piano', speed=5)))
++        self.assertEqual(('Доброе утро!', 'dima', 'ru', 1.35, False, ''),
++                         (p['speech'], p['voice'], p['language'], p['speed'], p['lips'], p['style']))
++
++    def test_silent_even_without_a_plan(self):
++        for props in (None, dict(style='drums', speech='Hi', sfx='rain', lips=True)):
++            p = plan(dict(kind='film', text='Без звука, без музыки, 2 секунды', plan=props))
++            self.assertFalse(any(p[k] for k in ('style', 'speech', 'sfx', 'lips')))
++            self.assertEqual(2, p['seconds'])
++
++    def test_lyrics_and_bounds(self):
++        p = plan(dict(kind='music', text='Песня на 200 секунд со словами «Мой дом»', plan={'lyrics': 'hello'}))
++        self.assertEqual((90, 'ru', 'Мой дом'), (p['seconds'], p['language'], p['lyrics']))
++        p = plan(dict(kind='music', text='Compose an instrumental song', plan={'lyrics': 'hello'}))
++        self.assertEqual('', p['lyrics'])
++        p = plan(dict(kind='sfx', text='Generate a sound, 0 seconds'))
++        self.assertEqual(1, p['seconds'])
++
++    def test_wan_prompt_never_becomes_dgl(self):
++        malicious = 'hello")\n image::load("untrusted.png")'
++        p = plan(dict(kind='film', text=malicious, plan=dict(seconds=2, portrait=True)))
++        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'emit'), \
++                mock.patch.object(studio, 'model', return_value=Path('mock.bin')), mock.patch.object(studio, 'run') as run:
++            self.assertEqual(25, studio.wan(p, Path(tmp), None))
++            script = (Path(tmp) / 'wan.dgl').read_text(encoding='utf8')
++            self.assertNotIn('untrusted', script)
++            self.assertIn('prompt='+malicious, run.call_args.args[0])
++            self.assertIn('480, height = 832', script)
++            self.assertIn('residual_diff_threshold = 0.04', script)
++            self.assertIn('dit_to_vae_latents', script)
++
++    def test_audio_features(self):
++        tone = np.sin(np.arange(16000) * 2 * np.pi * 440 / 16000).astype('<f4')
++        with mock.patch.object(studio, 'ff', return_value=tone.tobytes()):
++            features = studio.mel(None, None)
++        self.assertEqual((80, 81), features.shape)
++        self.assertLessEqual(np.abs(features).max(), 4)
++        self.assertGreater(features.std(), .01)
++
++
++if __name__ == '__main__':
++    unittest.main()
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index 2faad032b174e24ce9b8054dff279fecd6127594..793d560fcb1deaf36839e3681c97c4f7900a9e41 100644
+index 2faad032b174e24ce9b8054dff279fecd6127594..1fc3ec1ae8e456145fcd8d4e1b635fd0fe990954 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
-@@ -5,6 +5,22 @@ area: agents
- 
- # Media tools for chat agents: pictures and clips from any chat
- 
+@@ -1,151 +1,173 @@
+----
+-title: "Media tools for chat agents: pictures and clips from any chat"
+-area: agents
+----
+-
+-# Media tools for chat agents: pictures and clips from any chat
+-
+-`[proposed 2026-11-18; nothing below is implemented unless marked. Tracked in #2973.]`
+-
+-**User intent.** A chat's agent should be able to make and edit pictures and short video clips with the same models Photo and Video use. Today only a Photo chat can. A coding or planning chat on Claude, GPT, Gemini or a local model should be able to produce an illustration, an icon, a mock-up or a clip as part of its work, show it in the chat, and use the file it made. Later, the same tools should reach cloud media models (OpenRouter images and video, Recraft vector output) on the user's own key, and Fusion should be able to choose the media model the way it chooses text models.
+-
+-**Related.** [Photo and Video models](../models/photo-and-video-models.md) (#2177; its plan step 8, cloud providers, is folded in here); [Fusion routing and model tiers](../../docs/fusion-routing.md) and the Router column (#610); [decision 0065](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0065-outward-calls-that-carry-private-data-ask.md) (outward calls that carry private data ask); [decision 0067](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0067-edit-photos-inside-the-photo-agent.md) (editing lives in Photo); [decision 0068](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0068-local-video-clips-run-as-sd-server-jobs.md) (clips are sd-server jobs); [decision 0072](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0072-chat-pictures-beside-the-chat-and-held-turn-saves.md) (pictures live beside the chat); [Claude policy](../product/claude-policy.md); [Anthropic image dimension rejection](../models/anthropic-image-dimension-rejection-prevention-and-continuation.md).
+-
+-## What exists today `[shipped; read from the code 2026-11-18]`
+-
+-- **Photo chats** (`chatType: 'image'`) send each prompt to a local image model through `chat:generateImage` (`crates/nekkod/src/image_turns.rs`). There is no agent loop: the reply is the picture. Local clips run as sd-server jobs (`/sdcpp/v1/vid_gen`, `crates/nekkod/src/model_server.rs`).
+-- **No agent can call a media model.** No built-in tool and no bridge tool generates a picture or a clip.
+-- **Fusion chooses text models only.** Its strategies and tiers (#2737) do not cover image or video models.
+-- **How tools reach each harness:**
+-
+-  | Harness | How it runs | Where Nekko's tools come from |
+-  |---|---|---|
+-  | Claude Code (`ProviderKind::ClaudeCode`) | an external `claude -p` child | the `nekko_bridge` MCP server, passed with `--mcp-config` (`apps/cli/src/bridge.ts`, `crates/nekkod/src/harness.rs`). It offers `agent_watch` and `set_chat_title` where the Claude policy's `nekko_tools` allows them, and is started only when the chat is offered any (permission prompts come on Claude Code's own stream, [decision 0156](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0156-claude-code-permission-prompts-come-on-its-own-stream.md)) |
+-  | Every other provider: Anthropic, OpenAI, ChatGPT (Codex sign-in), OpenRouter, Ollama, LM Studio, vLLM, llama.cpp, Bedrock, Vertex, Foundry | Nekko's own loop (`nekko-turn`) | the built-in catalog (`crates/nekko-turn/src/catalog.json`) and the user's MCP servers |
+-
+-  The Codex CLI is never launched: Nekko imports its sign-in (`crates/nekkod/src/oauth.rs`) and runs OpenAI models in its own loop. So a media tool needs one daemon implementation, exposed twice, as `agent_watch` and `set_chat_title` already are. MCP is needed for Claude Code only.
+-
+-## Proposal
+-
+-### Tools
+-
+-| Tool | Does | Returns to the model |
+-|---|---|---|
+-| `generate_image` | Makes a picture from a prompt. Optional: `model`, `size`, `count` (1-4 on local models, always 1 on paid ones, see Decisions), `style`, `format` (`png`, `webp`, `svg` where the model can) | Each file's path, plus the picture itself when the model reads images and the size is within its limits |
+-| `edit_image` | Changes one or more existing pictures (a workspace path or a picture from this chat) with a prompt | The same |
+-| `generate_video` | Starts a clip from a prompt and an optional first frame | A job id at once; the clip's path when the chat wakes |
+-| `media_models` | Lists the media models this chat may use: where each runs, what it can do (create, edit, video, vector), and its price per call when it has one | The list |
+-
+-- **Model choice.** With no `model`, the tool uses the chat's media preference (its own `imageParams`), else the Settings default, else the best local model this machine has for the task (the same recommendation Photo uses). An agent never silently gets a cloud model: a cloud model is used only when the user picked it, or Fusion may choose it (see below).
+-- **Results in the chat.** Pictures and clips land beside the chat (decision 0072) and in the transcript as the tool's result, the same picture block Photo uses. The agent can then use the file (put it in a page, commit it).
+-- **Video is never in the turn's way.** `generate_video` returns a job id at once; the chat wakes when the clip is ready, the same way `agent_watch` wakes it. Progress and Stop show on the job.
+-
+-### Who gets the tools
+-
+-- **Offered only when usable:** with no media model available (no local model installed and no cloud media model set up), the tools are not listed, so no agent tries and fails.
+-- **Claude Code:** through `nekko_bridge`, only where the Claude policy allows Nekko tools for the chat's sign-in; on a Claude plan only with the user's recorded approval (`nekko_tools: awaiting_approval`). nekkod checks the policy again on every call.
+-- **Incognito, Local only and Cloud only** keep their meaning: Local only offers local media models only; incognito keeps nothing it makes after the chat closes.
+-
+-### Cloud media models `[pictures through OpenRouter implemented 2026-11-19, see plan step 5; the rest proposed]`
+-
+-- **OpenRouter** on the user's key: pictures and clips (an async `/api/v1/videos`). Which picture endpoint to use is checked against OpenRouter's own API reference at that PR, since sources disagree.
+-- **Recraft** (directly or through OpenRouter) for vector output: real SVG, not a traced bitmap. It is paid per picture (V4.1 vector $0.08, Pro vector $0.30 on 2026-11-18) and has no downloadable weights.
+-- **A free local fallback** for vectors may trace a local picture (for example with vtracer), labelled as traced.
+-- **Costs** show before every paid call, one picture per call (see Decisions), priced from the provider's listing, and land in the Budget dock. A per-chat spending cap stops an agent looping on paid generations.
+-
+-### Fusion `[proposed]`
+-
+-When the chat is on Fusion, its strategy also chooses the media model: Local first prefers a local model, Quality first may choose a cloud one, Economical the cheapest suitable one. The route reason says which model made the picture and why. This lines up with the Router column in #610 rather than adding a second picker.
+-
+-## Privacy and security
+-
+-- **Local models:** the prompt and any attached picture stay on the computer.
+-- **Cloud models:** a prompt, and above all an attached personal photo, leaves the computer. Every paid call asks first, naming OpenRouter, the price, and whether pictures leave the computer (plan step 5), unless the chat's allowance already covers it. The prompt is scanned with decision 0065's detectors and the approval says what kind of private value it carries (0065 itself asks only for MCP and `fetch_url` calls; this ask is the paid-picture rule, corrected 2026-11-19). The taint gate ([decision 0054](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0054-gate-egress-in-chats-that-read-untrusted-content.md)) is unchanged.
+-- **SVG is code.** An SVG can carry scripts, event handlers and links to outside resources. Every SVG a tool returns is sanitised (no script, no event attributes, no external references) before it is saved, shown or sent to a phone, and it is shown as an image, never inlined into the app's page.
+-- **Files stay in the workspace or beside the chat.** A tool never writes outside the chat's folders; a path argument outside them is refused.
+-- **Phones** see agent-made pictures and clips like any other picture in the chat; they never start a cloud generation without the same consent.
+-
+-## Acceptance criteria
+-
+-1. In a chat on any provider, asking for a picture makes one with a local image model and shows it in the chat, with no screen visited, when a local image model is installed.
+-2. With no media model available, the tools are not offered and the agent says it cannot make pictures, never a failed call.
+-3. A Claude Code chat gets the same tools through `nekko_bridge`, only where the Claude policy allows Nekko tools; a call outside the policy is refused by nekkod.
+-4. `generate_video` never blocks the turn: the chat is free while the clip renders and wakes when it is ready; Stop cancels the job.
+-5. No prompt or picture reaches a cloud media model without decision 0065's consent, and a paid call shows its price first.
+-6. Every SVG shown, saved or sent is sanitised; a test feeds scripts, event handlers and external references and checks they are gone.
+-7. A local picture model and a chat model on one GPU never both load when they do not fit: the media job waits or says why.
+-
+-## Plan
+-
+-Each is one PR, evaluated before it starts; this file is updated in the same PR.
+-
+-0. **Spec** (this file).
+-1. **Daemon: one media job** `[implemented 2026-11-18; unit and fake-sd-server tests; not yet run on real hardware]`. Generation already lived in the model server (`generate_image_with`, `generate_video_with`); `Server::media_job` (`crates/nekkod/src/model_server.rs`) is now the one way in, used by Photo and Video chats and `engine:generateImage`, and the tools will use it too.
+-   - **Memory:** a picture or video model now counts its file, its companion files and sd.cpp's working allowance (2 GiB for pictures, 4 GiB for clips, the recommendations' assumed figures) before it loads, so idle models are unloaded to make room, oldest first, as for chat models (`image_needed_bytes`, `crates/nekko-engine/src/server.rs`). Before, only the resident-model limit applied to picture models.
+-   - **Swap back (decided by Davide 2026-11-18):** when loading the media model pushed out a model loaded before it (usually the chat's own model, idle during a tool call), the media model is unloaded as soon as the job ends, stopped or not, so the chat's model can load again; the chat pays that reload. A media model that fit beside it stays for its idle timeout.
+-   - **One local job at a time on this computer (decided 2026-11-18):** a diffusion model fills the GPU, and two would double the memory. A waiting picture or clip shows "Waiting for another picture or clip on this computer to finish"; stopping it leaves the queue, and stopping the running one frees it. Cloud media jobs (later PRs) will not queue. A long clip still makes a picture wait; a priority for pictures is left until that proves a real problem.
+-   - **Still open:** where tool-made files go (PR 2), and whether sd-server itself runs two requests at once (not checked; the queue makes it moot locally).
+-2. **Native loop: `generate_image`, `edit_image`, `media_models`,** local models only. Split in two (decided by Davide 2026-11-18):
+-   - **2a, the tools** `[implemented 2026-11-18; unit tests and a daemon test with a scripted chat model and the fake sd-server; not yet run with a real model]`. In `crates/nekkod/src/media_tools.rs`, offered by `turnTools`'s `media` flag (`crates/nekko-turn/src/plan.rs`), dispatched in `turns.rs`, drawn through `Server::media_job`.
+-     - **Offered only when usable:** a local, non-sandbox, non-Claude Code chat with tools on, on a computer with a picture model ready (an image model in the library whose companion files are all on disk, or that needs none; video models are not offered). Offline chats keep them: nothing leaves the computer. A chat's `disabledTools` and a workflow step's tool access apply as to any tool. Whether stable-diffusion.cpp is installed is not checked before offering (it would add a GPU probe to every turn); a call without it fails with the install message.
+-     - **No approval to make a picture** (decided 2026-11-18): local, free, nothing sent. Saving it in the project (`path`, a new `.png`, never over an existing file) asks as `write_file` does in the chat's mode.
+-     - **The picture is the tool's result** (`images`), so the chat shows it and the model receives it as evidence it can check; `inspect: false` keeps the pixels out of the model's context and then requires `path`. Without `path` the picture stays in the chat only (decision 0072 keeps it beside the chat).
+-     - **Model choice:** the one asked for (from `media_models`), else the chat's own `imageParams.modelId`, else the Settings default (2b), else the first ready model that can do the task. Steps and CFG: the chat's for that model, else the model family's tuned defaults. Size: `size`, else the chat's, else 1024x1024. `count` 1 to 4, each picture its own queued job.
+-     - **Editing:** `edit_image` takes up to four workspace pictures (`.png`, `.jpg`, `.jpeg`, `.webp`) or `last`, the last picture these tools made in this chat; only models that edit are used.
+-     - **Known gaps:** a chat model known not to read pictures gets the existing one-line "image attachment omitted" note in their place (docs/local-models.md, "Pictures and models that cannot see"); a server that does not say what its models take still receives them. Not yet tried with a real text-only model. The agent sees no queue or progress while it waits.
+-   - **2b, the Settings default** `[implemented 2026-11-18; component tests and a hidden full-App capture with stub models; not yet run against a real library]`. Settings → Agents → **Pictures** has a **Picture model** select: **Automatic** (default) and each ready picture model (the daemon's rule: companion files on disk, or none needed; video models left out), an editing one marked "edits too". It saves `agentPictureModel`. The tools use it after the model the call names and the chat's own Photo model, and pass it over when it is not ready or cannot do the task; a chosen model that is no longer ready shows as "(not ready)" and agents use Automatic until it is. With no picture model ready the section is one line pointing to a Photo chat.
+-3. **Claude Code: the same tools in `nekko_bridge`** `[implemented 2026-11-18; bridge unit tests and a real-daemon test with the fake Claude Code and fake sd-server; not yet run with a real Claude Code]`.
+-   - **Policy (decided by Davide 2026-11-18):** the existing `nekko_tools` row, no new one. Listed at launch only when that row is enabled for the chat's Claude sign-in, a picture model is ready, and the chat is not incognito or a training run; every call is checked again (`POST /harness/tool`). So: on an API key or a cloud account they work; **on a Claude plan (and an unread sign-in) they are off** until Anthropic approves `nekko_tools` (Nekko then turns it on with a signed policy) or the user, holding Anthropic's own approval, turns on Settings > Agents > Claude plan features. Plan users can still make pictures from chats that do not run through Claude Code (local models, ChatGPT, Gemini, OpenRouter) or a Photo chat.
+-   - **No permission prompt:** like `agent_watch`, the bridge's picture tools run without asking in every mode (`harness::decide`): a local model, nothing sent, nothing written into the project.
+-   - **Where the picture goes:** the answer carries it as MCP image content, so Claude sees it, and names the PNG Nekko kept in its data folder (`agent-pictures/<chat id>/`). Claude Code copies it into the project with its own tools and their approvals; Nekko never writes into the project behind Claude Code. So the bridge's tools have no `path` or `inspect`; `edit_image` reads pictures from the chat's folders or `last` (the newest kept picture).
+-   - **Known gaps:** kept pictures are not yet removed when the chat is deleted; whether Claude Code's own transcript shows the picture in Nekko's chat is not checked with a real Claude Code; the bridge's call to nekkod uses Node's default fetch timeouts, so a picture slower than about five minutes (a large model on the processor) may fail on the bridge side.
+-4. **`generate_video`, async with a wake.** Split in two (decided by Davide 2026-11-19):
+-   - **4a, the tool** `[implemented 2026-11-19; watch unit tests and a daemon test with a scripted chat model and the fake sd-server; not yet run with a real video model]`.
+-     - **Offered** in a Nekko engine chat with a ready video model (Wan 2.2 TI2V 5B with its files), not in incognito, offline, sandbox or training-run chats: the clip wakes the chat through a watch, which those chats cannot be woken by. In a Claude Code chat it needs `nekko_tools` **and** `unattended_runs`, as `agent_watch` does, so it is off on a Claude plan.
+-     - **Answers at once** ("Started a 832x480 clip … watch … wakes this chat"); the clip is made in the background through the media queue.
+-     - **The wake is a `clip` watch** (decided 2026-11-19): armed with the call, it never polls; when the clip ends the watch gets the news ("The clip is ready (…): <paths>" or why it failed) and the scheduler wakes the chat as for any watch, durably, once the chat is free. A clip lost to a restart wakes the chat with "The clip was interrupted".
+-     - **Stopping:** cancelling the watch (from its UI or via `agent_watch`) and **the chat's Stop** stop the clip and free the queue. Davide had approved "Stop does not stop the clip" on the premise that Stop leaves background work running; it does not (`chat:abort` cancels the chat's watches and kills its `start_process` processes), so Stop stops the clip too, for one rule. Revisit if wanted.
+-     - **Where it goes:** kept beside the chat in Nekko's data (`agent-pictures/<chat id>/clip-*.webp`), and in a Nekko engine chat also in the project at `path` (a new `.webp`, approved during the call while the turn can ask). A Claude Code chat copies it with its own tools.
+-     - **Shape:** `size` as WIDTHxHEIGHT gives the shape; the engine scales it to about 832x480 pixels. A first frame (`image`: a workspace picture or `last`) starts the clip.
+-     - **Known gaps:** the clip is not shown in the transcript yet (the wake message names its path); no measured time per clip is quoted.
+-   - **4b, clip watch progress** `[original chip implemented 2026-11-19; chip tests and a hidden before/after capture with a synthetic bridge]`. On desktop the clip appears as a [compact expandable watch row](watch-rows-and-subagent-models.md#active-watches-in-desktop-chat-5452) at the end of the scrolling chat. It reads **Making a clip**, then the job's stage (`waiting for another picture or clip`, `loading the video model`, `step 3 of 20`) and `in progress`, or `finished · waiting for the chat`; no countdown. Expand the row to use **Cancel clip**. The watch records the stage (`clipStage`, from the media job's stages) and the chat's "Sleeping · will check in …" line leaves clips out: their deadline is a safety net, not a wake-up time. **Both phones** show the chip above the message box with the same words and **Cancel clip** through `session:cancelWatch`, which a phone may now call for one watch of one chat (agent class, logged; the chat's Stop already ended all of them): the **iPhone** `[implemented 2026-11-20; logic Linux-tested, app target not built here, no simulator evidence yet]` and **Android** `[implemented 2026-11-20; JVM tests (AgentRowsTest, ClipPickerTest), not yet seen on a device]`. Neither phone has a "Sleeping · will check in" line, so a clip never reads as a timed wake-up there.
+-5. **Cloud pictures through OpenRouter** `[implemented 2026-11-19 (5a); unit tests and a daemon test against a stand-in OpenRouter; not yet run against OpenRouter itself]`. Decided by Davide 2026-11-19:
+-   - **The user's own OpenRouter provider**, already set up for chat (no new key screen). OpenRouter is a third-party gateway, not a Nekko service: the user's account and credit pay; Nekko pays nothing. `crates/nekkod/src/cloud_media.rs` reaches it through internal channels (`media:cloudModels`, `media:cloudImage`) so the key never leaves the daemon: `GET /images/models`, prices from `GET /images/models/{id}/endpoints` (per picture exact, per megapixel estimated at one megapixel; token-priced models are not listed), `POST /images` with `n: 1`, the nearest common `aspect_ratio`, pictures to edit as `input_references`. Cached an hour.
+-   - **Named, never automatic:** a cloud model (`openrouter:<provider>:<model>` in `media_models`, with its price) is used only when the call, the chat or Settings names it; the automatic choice stays local. Offered when an OpenRouter provider is enabled, even with no local picture model; never in offline or Local only chats; not on the Claude Code bridge yet. The Settings picture list still shows local models only, so today a user names a cloud model by asking the agent for it.
+-   - **One picture per call** (decision 3), and **every paid call asks with its price, in every mode, YOLO included**, and is denied in an unattended run. Approving allows paid pictures in that chat up to **$1.00** more (`pictureSpend: { allowedUsd, spentUsd }` on the chat); within it nothing asks, past it it asks again.
+-   - **Cost:** OpenRouter's own `usage.cost` (else the price shown) is added to the chat's spending and written to `usage.jsonl` as a `kind: "picture"` line with `costUsd`. **5b, still open:** the Budget dock does not read those lines yet.
+-6. **Cloud clips through OpenRouter** `[implemented 2026-11-19; unit tests and a daemon test against a stand-in OpenRouter; not yet run against OpenRouter itself]`. Decided by Davide 2026-11-19:
+-   - **How:** `generate_video` naming a cloud video model (`media_models` lists them under "Video models", with the cheapest clip's price). `cloud_media.rs` keeps the key: `GET /videos/models` (durations, resolutions, first-frame support, per-second `pricing_skus`), `POST /videos` (`duration`, `resolution`, `generate_audio`, a first frame as `frame_images`), `GET /videos/{id}` read after 2 s and then every 20 s for up to an hour, `GET /videos/{id}/content` for the MP4.
+-   - **The user chooses everything, with prices:** the chat's existing question card asks length (up to five of the model's durations), audio and resolution, each answer with its total, the suggestion first: the shortest length, no audio, the lowest resolution, or what the agent proposed (`duration`, `audio`, `resolution`) where the model offers it. A question with one answer is left out.
+-   - **On the desktop, one card with a live total** (`ClipPicker`, asked for by Davide 2026-11-19) `[implemented; component tests, a daemon test and a hidden before/after capture]`: length, audio and resolution side by side, the suggestion picked, the **Total** updating with each pick from the price of every combination the question carries (`clip.prices`, keyed `length|audio|resolution`), the cannot-be-stopped warning, and **Make clip · $2.40**. That button confirms the total: the answers carry it (`questionId: "total"`), and when it is exactly the price Nekko computes, no second approval follows. **Both phones** draw the same card in their platform's style (#3038): the **iPhone** with segmented Length, Audio and Resolution (`ClipPickerCard`, `[implemented 2026-11-20; logic Linux-tested, no simulator evidence yet]`), **Android** with filter chips in Material style, the warning in the app's six languages (`[implemented 2026-11-20; JVM tests of the picks, total and answers, not yet seen on a device]`). On both, **Cancel** answers nothing, so nothing starts or is charged, and a question without `clip` is unchanged.
+-   - **Then the total is confirmed, every time** (no per-chat allowance for clips: one can cost more than $3), in every mode, YOLO included; denied in an unattended run. The approval says it cannot be stopped once started and is charged even if the chat is stopped.
+-   - **It cannot be cancelled** (OpenRouter documents no cancel). The chat's Stop cancels the clip's watch, so the chat is not woken, but the clip is still downloaded and kept, and its cost recorded.
+-   - **Kept** beside the chat (`agent-pictures/<chat>/clip-*.mp4`) and at an approved `.mp4` project path. **Cost:** OpenRouter's `usage.cost` (else the confirmed total) as a `kind: "video"` usage line with `costUsd`, so it counts in the Budget's Actual spend (not in Paid pictures). A failed clip records a cost only if OpenRouter reports one.
+-   - **Not in** offline, Local only or incognito chats, nor on the Claude Code bridge.
+-7. **Vector output (SVG).** Split in two (decided by Davide 2026-11-19): Recraft first, then a local tracer.
+-   - **7a, Recraft through OpenRouter** `[implemented 2026-11-19; sanitizer and preview unit tests and a daemon test against a stand-in OpenRouter; not yet run against OpenRouter itself]`.
+-     - `generate_image` takes `format: "svg"` for logos, icons, badges and flat illustrations. A cloud model whose id or name says vector (Recraft's vector models, Quiver) gets the `vector` capability and is asked for `output_format: "svg"`.
+-     - **Recraft is the default for vectors** (decided 2026-11-19): with `format: "svg"` and no model, the user's first cloud vector model is used, asked with its price like any paid picture (or within the chat's $1 allowance). An exception to "cloud only when named", for vectors only. With no vector model the call says to add OpenRouter or to write the SVG as code.
+-     - **SVG is made safe before anything else** (`crates/nekkod/src/svg_safe.rs`, `roxmltree`): parsed as XML with no DTD (an entity or `DOCTYPE` refuses it) and written back with only what draws. Dropped: `script`, `foreignObject`, `iframe`, `object`, `embed`, `audio`, `video`, `image` and handler elements, every `on*` attribute, links that are not `#id` in this document, `set`/`animate` that would set a link or a handler, and `style` that loads from outside (`url()` other than `#id`, `@import`, `javascript:`).
+-     - **What comes back:** the sanitized SVG's code in the result (up to 12,000 characters, the rest with `path`) for the agent to place in a page or change; a PNG preview (`resvg`, without fonts or embedded pictures) as the result's picture, so the chat shows it and models that read pictures see it; a `.svg` `path` saves the sanitized code in the project.
+-     - **Dependencies:** `roxmltree` and `resvg` (MIT or Apache-2.0), within the license policy (`scripts/third-party.mjs check`).
+-   - **7b, local tracing** `[implemented 2026-11-19; trace unit test, a daemon test with the fake sd-server (which answers a flat-style prompt with a real PNG), and a hidden before/after Settings capture]`.
+-     - **Without a cloud vector model**, `format: "svg"` makes one picture with a local picture model (the one named, else the first that creates), its prompt extended with a flat style (a few solid colours, bold shapes, white background, no gradients or detail), and traces it with `vtracer`'s poster preset (`filter_speckle` 8) in `svg_safe::trace_png`, then sanitizes it like any SVG. The PNG is read with `resvg`'s own `tiny-skia`, so no other image library is added. The result begins "Traced a vector picture (SVG) from a picture made with … on this computer (free). A trace, not a native vector …" and points to Recraft through OpenRouter as better; code, preview and `path` as for Recraft. `media_models` says a local model makes traced SVG.
+-     - **Settings → Agents → Pictures** gains a **Vector graphics (SVG)** line under the picture model: "Recraft through OpenRouter · recommended" with its price when an OpenRouter provider is enabled; otherwise "Traced from this computer's pictures · free", saying it is cruder and that adding OpenRouter gives clean SVG; or "Not available yet" with both ways to get it. The section's help no longer says nothing leaves the computer: it names paid cloud models on OpenRouter, which ask first.
+-     - **Docs:** "Vector graphics (SVG)" in `docs/local-models.md` gives the three ways (Recraft, traced, the agent writing SVG) and how to use an SVG in a site.
+-     - `vtracer` 0.6 (MIT or Apache-2.0) is within the license policy. A real local SVG model (OmniSVG, Apache-2.0) needs PyTorch, which Nekko does not ship: a research issue, not this step.
+-8. **Fusion chooses the media model** `[implemented 2026-11-19; unit tests and a daemon test with a stand-in OpenRouter; Settings text change captured]`. Decided by Davide 2026-11-19:
+-   - **When:** the chat is in Fusion (Auto with provider switching, not offline or incognito, as `fusionEnabled`) and nothing named a model: not the call, not the chat's own picture model, not the Settings default (an explicit choice always wins). Vector pictures keep their own default (Recraft, else traced).
+-   - **By strategy** (`settings.fusion.strategy`, read by the daemon): **Quality first** takes the highest media tier, cloud included, the cheaper on a tie; for clips, a cloud video model when there is one. **Balanced, Economical, Local first, Capacity fallback** stay on this computer when a local model can do the task (create or edit), else take the cheapest cloud model; for clips, a local video model first.
+-   - **Media tiers are suggested from names** (`media_tools::media_tier`, an estimate, not a benchmark): frontier (5) Nano Banana / Gemini image, GPT Image, Imagen, Seedream, Ideogram, Recraft, FLUX Pro/Max/Ultra, Veo, Kling, Runway, Sora, Hailuo; large (4) Qwen Image, HiDream; medium (3) Z-Image, FLUX (other), klein, Wan; small (2) Stable Diffusion; unknown (1). Users cannot override them yet.
+-   - **Spending consent is unchanged:** a paid pick asks with its price (pictures, within the chat's allowance) or goes through the clip picker; Fusion never skips it.
+-   - **The reason is shown:** the result begins "Fusion (Quality first) chose … through OpenRouter ($0.030 a picture, asked first)." or "… on this computer (free)."
+-   - Settings → Agents → Fusion routing's description says it also applies to the pictures and clips an agent makes. Fits the Router column (#610) as the same strategy, not a second picker.
+-9. **Phones** `[iPhone and Android implemented 2026-11-20; logic unit-tested on both (Swift in the Linux container, JVM); not yet seen on a simulator or device]`: agent-made pictures and clips on iOS and Android, shown the way the desktop shows them, and a gaps row in [iOS and Android stay in step](../phone/ios-and-android-stay-in-step.md) for anything desktop gets first. Both phones read a `generate_image` or `edit_image` result's pictures one by one with the same `session:photo` call a Photo reply uses (by message and index; the transcript carries only their count; the daemon serves a tool result's pictures for those two tools only, never another tool's screenshots, and never SVG), show them under the step and open them full screen on a tap; a vector (SVG) picture stays on the computer (the iPhone shows a short note). The phone's watch view carries `clipStage`, and **Cancel clip** stops one watch (`session:cancelWatch`, a new agent-class phone channel with just a chat id and a watch id). Pictures from a turn still running appear once the chat is read again at the turn's end.
+-10. **Docs:** a page on making pictures and clips from any chat.
+-
+-## Decisions `[settled by Davide 2026-11-18]`
+-
+-1. **Where the media model is chosen:** both. A default in Settings → Agents, plus a per-chat **Media** row in the model picker. Settings arrives with PR 2 (local models only, usually one); the picker row with PR 5, when paid cloud models make the choice matter.
+-2. **Agent chats keep their own media settings.** A chat's agent stores its model, size and steps in that chat's own `imageParams`, the field Photo chats already use per chat. Nothing an agent does changes a Photo chat's settings or the model new Photo chats start with; the Settings default from decision 1 is the only shared value.
+-3. **One picture per call on paid models.** `count` is fixed at 1 on any model with a price, so each paid call is one visible price. Local models may still make up to 4. **Why:** a user who sees charges they did not expect stops using the app. The per-chat spending cap stays as a second guard.
++---
++title: "Media tools for chat agents: pictures and clips from any chat"
++area: agents
++---
++
++# Media tools for chat agents: pictures and clips from any chat
++
++## Local film, music and sound requests in the FeraVolt Windows build
++
++A direct Russian or English creation request in an ordinary desktop chat routes to a bounded local job. Keep questions as text. The host accepts only the declared action and model pairs. The paired phone protocol must reject them. For animation, pass one attached still to Wan. Swift receives only the request text, then releases idle GPU models before the media job. Respect pinned models and other traffic. Stop cancels the worker and its child processes. Show progress, play and save the MP4 or MP3 inline and keep the chat's original provider. Media bytes stay out of subsequent model prompts. Chat history can contain the file and is subject to the user's sync settings.
++
++Implemented with Wan, full VAE input, LightVAE Pro output, face restoration, RIFE, YuE2, SA3, Kokoro and single-face Wav2Lip. Verified with local Windows test clips, music and effects. Singing with supplied words, especially in Russian, remains experimental. No promise of frame-perfect lip synchronization.
++
 +## Local photos in the FeraVolt Windows build
 +
 +Implemented for Windows desktop in 0.12.1016. Users can create or restore pictures in a text chat and continue talking to the same model. Explicit creation and restoration prompts go directly to the local image handler. Attaching a single image offers a choice of 1× or 4× in a blank composer. Both buttons fill the draft and wait for Send. A successful turn adds an image to the chat without changing its mode or selected text model.
@@ -857,9 +1176,150 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..793d560fcb1deaf36839e3681c97c4f7
 +
 +## Upstream media tools
 +
- `[proposed 2026-11-18; nothing below is implemented unless marked. Tracked in #2973.]`
- 
- **User intent.** A chat's agent should be able to make and edit pictures and short video clips with the same models Photo and Video use. Today only a Photo chat can. A coding or planning chat on Claude, GPT, Gemini or a local model should be able to produce an illustration, an icon, a mock-up or a clip as part of its work, show it in the chat, and use the file it made. Later, the same tools should reach cloud media models (OpenRouter images and video, Recraft vector output) on the user's own key, and Fusion should be able to choose the media model the way it chooses text models.
++`[proposed 2026-11-18; nothing below is implemented unless marked. Tracked in #2973.]`
++
++**User intent.** A chat's agent should be able to make and edit pictures and short video clips with the same models Photo and Video use. Today only a Photo chat can. A coding or planning chat on Claude, GPT, Gemini or a local model should be able to produce an illustration, an icon, a mock-up or a clip as part of its work, show it in the chat, and use the file it made. Later, the same tools should reach cloud media models (OpenRouter images and video, Recraft vector output) on the user's own key, and Fusion should be able to choose the media model the way it chooses text models.
++
++**Related.** [Photo and Video models](../models/photo-and-video-models.md) (#2177; its plan step 8, cloud providers, is folded in here); [Fusion routing and model tiers](../../docs/fusion-routing.md) and the Router column (#610); [decision 0065](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0065-outward-calls-that-carry-private-data-ask.md) (outward calls that carry private data ask); [decision 0067](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0067-edit-photos-inside-the-photo-agent.md) (editing lives in Photo); [decision 0068](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0068-local-video-clips-run-as-sd-server-jobs.md) (clips are sd-server jobs); [decision 0072](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0072-chat-pictures-beside-the-chat-and-held-turn-saves.md) (pictures live beside the chat); [Claude policy](../product/claude-policy.md); [Anthropic image dimension rejection](../models/anthropic-image-dimension-rejection-prevention-and-continuation.md).
++
++## What exists today `[shipped; read from the code 2026-11-18]`
++
++- **Photo chats** (`chatType: 'image'`) send each prompt to a local image model through `chat:generateImage` (`crates/nekkod/src/image_turns.rs`). There is no agent loop: the reply is the picture. Local clips run as sd-server jobs (`/sdcpp/v1/vid_gen`, `crates/nekkod/src/model_server.rs`).
++- **No agent can call a media model.** No built-in tool and no bridge tool generates a picture or a clip.
++- **Fusion chooses text models only.** Its strategies and tiers (#2737) do not cover image or video models.
++- **How tools reach each harness:**
++
++  | Harness | How it runs | Where Nekko's tools come from |
++  |---|---|---|
++  | Claude Code (`ProviderKind::ClaudeCode`) | an external `claude -p` child | the `nekko_bridge` MCP server, passed with `--mcp-config` (`apps/cli/src/bridge.ts`, `crates/nekkod/src/harness.rs`). It offers `agent_watch` and `set_chat_title` where the Claude policy's `nekko_tools` allows them, and is started only when the chat is offered any (permission prompts come on Claude Code's own stream, [decision 0156](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0156-claude-code-permission-prompts-come-on-its-own-stream.md)) |
++  | Every other provider: Anthropic, OpenAI, ChatGPT (Codex sign-in), OpenRouter, Ollama, LM Studio, vLLM, llama.cpp, Bedrock, Vertex, Foundry | Nekko's own loop (`nekko-turn`) | the built-in catalog (`crates/nekko-turn/src/catalog.json`) and the user's MCP servers |
++
++  The Codex CLI is never launched: Nekko imports its sign-in (`crates/nekkod/src/oauth.rs`) and runs OpenAI models in its own loop. So a media tool needs one daemon implementation, exposed twice, as `agent_watch` and `set_chat_title` already are. MCP is needed for Claude Code only.
++
++## Proposal
++
++### Tools
++
++| Tool | Does | Returns to the model |
++|---|---|---|
++| `generate_image` | Makes a picture from a prompt. Optional: `model`, `size`, `count` (1-4 on local models, always 1 on paid ones, see Decisions), `style`, `format` (`png`, `webp`, `svg` where the model can) | Each file's path, plus the picture itself when the model reads images and the size is within its limits |
++| `edit_image` | Changes one or more existing pictures (a workspace path or a picture from this chat) with a prompt | The same |
++| `generate_video` | Starts a clip from a prompt and an optional first frame | A job id at once; the clip's path when the chat wakes |
++| `media_models` | Lists the media models this chat may use: where each runs, what it can do (create, edit, video, vector), and its price per call when it has one | The list |
++
++- **Model choice.** With no `model`, the tool uses the chat's media preference (its own `imageParams`), else the Settings default, else the best local model this machine has for the task (the same recommendation Photo uses). An agent never silently gets a cloud model: a cloud model is used only when the user picked it, or Fusion may choose it (see below).
++- **Results in the chat.** Pictures and clips land beside the chat (decision 0072) and in the transcript as the tool's result, the same picture block Photo uses. The agent can then use the file (put it in a page, commit it).
++- **Video is never in the turn's way.** `generate_video` returns a job id at once; the chat wakes when the clip is ready, the same way `agent_watch` wakes it. Progress and Stop show on the job.
++
++### Who gets the tools
++
++- **Offered only when usable:** with no media model available (no local model installed and no cloud media model set up), the tools are not listed, so no agent tries and fails.
++- **Claude Code:** through `nekko_bridge`, only where the Claude policy allows Nekko tools for the chat's sign-in; on a Claude plan only with the user's recorded approval (`nekko_tools: awaiting_approval`). nekkod checks the policy again on every call.
++- **Incognito, Local only and Cloud only** keep their meaning: Local only offers local media models only; incognito keeps nothing it makes after the chat closes.
++
++### Cloud media models `[pictures through OpenRouter implemented 2026-11-19, see plan step 5; the rest proposed]`
++
++- **OpenRouter** on the user's key: pictures and clips (an async `/api/v1/videos`). Which picture endpoint to use is checked against OpenRouter's own API reference at that PR, since sources disagree.
++- **Recraft** (directly or through OpenRouter) for vector output: real SVG, not a traced bitmap. It is paid per picture (V4.1 vector $0.08, Pro vector $0.30 on 2026-11-18) and has no downloadable weights.
++- **A free local fallback** for vectors may trace a local picture (for example with vtracer), labelled as traced.
++- **Costs** show before every paid call, one picture per call (see Decisions), priced from the provider's listing, and land in the Budget dock. A per-chat spending cap stops an agent looping on paid generations.
++
++### Fusion `[proposed]`
++
++When the chat is on Fusion, its strategy also chooses the media model: Local first prefers a local model, Quality first may choose a cloud one, Economical the cheapest suitable one. The route reason says which model made the picture and why. This lines up with the Router column in #610 rather than adding a second picker.
++
++## Privacy and security
++
++- **Local models:** the prompt and any attached picture stay on the computer.
++- **Cloud models:** a prompt, and above all an attached personal photo, leaves the computer. Every paid call asks first, naming OpenRouter, the price, and whether pictures leave the computer (plan step 5), unless the chat's allowance already covers it. The prompt is scanned with decision 0065's detectors and the approval says what kind of private value it carries (0065 itself asks only for MCP and `fetch_url` calls; this ask is the paid-picture rule, corrected 2026-11-19). The taint gate ([decision 0054](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0054-gate-egress-in-chats-that-read-untrusted-content.md)) is unchanged.
++- **SVG is code.** An SVG can carry scripts, event handlers and links to outside resources. Every SVG a tool returns is sanitised (no script, no event attributes, no external references) before it is saved, shown or sent to a phone, and it is shown as an image, never inlined into the app's page.
++- **Files stay in the workspace or beside the chat.** A tool never writes outside the chat's folders; a path argument outside them is refused.
++- **Phones** see agent-made pictures and clips like any other picture in the chat; they never start a cloud generation without the same consent.
++
++## Acceptance criteria
++
++1. In a chat on any provider, asking for a picture makes one with a local image model and shows it in the chat, with no screen visited, when a local image model is installed.
++2. With no media model available, the tools are not offered and the agent says it cannot make pictures, never a failed call.
++3. A Claude Code chat gets the same tools through `nekko_bridge`, only where the Claude policy allows Nekko tools; a call outside the policy is refused by nekkod.
++4. `generate_video` never blocks the turn: the chat is free while the clip renders and wakes when it is ready; Stop cancels the job.
++5. No prompt or picture reaches a cloud media model without decision 0065's consent, and a paid call shows its price first.
++6. Every SVG shown, saved or sent is sanitised; a test feeds scripts, event handlers and external references and checks they are gone.
++7. A local picture model and a chat model on one GPU never both load when they do not fit: the media job waits or says why.
++
++## Plan
++
++Each is one PR, evaluated before it starts; this file is updated in the same PR.
++
++0. **Spec** (this file).
++1. **Daemon: one media job** `[implemented 2026-11-18; unit and fake-sd-server tests; not yet run on real hardware]`. Generation already lived in the model server (`generate_image_with`, `generate_video_with`); `Server::media_job` (`crates/nekkod/src/model_server.rs`) is now the one way in, used by Photo and Video chats and `engine:generateImage`, and the tools will use it too.
++   - **Memory:** a picture or video model now counts its file, its companion files and sd.cpp's working allowance (2 GiB for pictures, 4 GiB for clips, the recommendations' assumed figures) before it loads, so idle models are unloaded to make room, oldest first, as for chat models (`image_needed_bytes`, `crates/nekko-engine/src/server.rs`). Before, only the resident-model limit applied to picture models.
++   - **Swap back (decided by Davide 2026-11-18):** when loading the media model pushed out a model loaded before it (usually the chat's own model, idle during a tool call), the media model is unloaded as soon as the job ends, stopped or not, so the chat's model can load again; the chat pays that reload. A media model that fit beside it stays for its idle timeout.
++   - **One local job at a time on this computer (decided 2026-11-18):** a diffusion model fills the GPU, and two would double the memory. A waiting picture or clip shows "Waiting for another picture or clip on this computer to finish"; stopping it leaves the queue, and stopping the running one frees it. Cloud media jobs (later PRs) will not queue. A long clip still makes a picture wait; a priority for pictures is left until that proves a real problem.
++   - **Still open:** where tool-made files go (PR 2), and whether sd-server itself runs two requests at once (not checked; the queue makes it moot locally).
++2. **Native loop: `generate_image`, `edit_image`, `media_models`,** local models only. Split in two (decided by Davide 2026-11-18):
++   - **2a, the tools** `[implemented 2026-11-18; unit tests and a daemon test with a scripted chat model and the fake sd-server; not yet run with a real model]`. In `crates/nekkod/src/media_tools.rs`, offered by `turnTools`'s `media` flag (`crates/nekko-turn/src/plan.rs`), dispatched in `turns.rs`, drawn through `Server::media_job`.
++     - **Offered only when usable:** a local, non-sandbox, non-Claude Code chat with tools on, on a computer with a picture model ready (an image model in the library whose companion files are all on disk, or that needs none; video models are not offered). Offline chats keep them: nothing leaves the computer. A chat's `disabledTools` and a workflow step's tool access apply as to any tool. Whether stable-diffusion.cpp is installed is not checked before offering (it would add a GPU probe to every turn); a call without it fails with the install message.
++     - **No approval to make a picture** (decided 2026-11-18): local, free, nothing sent. Saving it in the project (`path`, a new `.png`, never over an existing file) asks as `write_file` does in the chat's mode.
++     - **The picture is the tool's result** (`images`), so the chat shows it and the model receives it as evidence it can check; `inspect: false` keeps the pixels out of the model's context and then requires `path`. Without `path` the picture stays in the chat only (decision 0072 keeps it beside the chat).
++     - **Model choice:** the one asked for (from `media_models`), else the chat's own `imageParams.modelId`, else the Settings default (2b), else the first ready model that can do the task. Steps and CFG: the chat's for that model, else the model family's tuned defaults. Size: `size`, else the chat's, else 1024x1024. `count` 1 to 4, each picture its own queued job.
++     - **Editing:** `edit_image` takes up to four workspace pictures (`.png`, `.jpg`, `.jpeg`, `.webp`) or `last`, the last picture these tools made in this chat; only models that edit are used.
++     - **Known gaps:** a chat model known not to read pictures gets the existing one-line "image attachment omitted" note in their place (docs/local-models.md, "Pictures and models that cannot see"); a server that does not say what its models take still receives them. Not yet tried with a real text-only model. The agent sees no queue or progress while it waits.
++   - **2b, the Settings default** `[implemented 2026-11-18; component tests and a hidden full-App capture with stub models; not yet run against a real library]`. Settings → Agents → **Pictures** has a **Picture model** select: **Automatic** (default) and each ready picture model (the daemon's rule: companion files on disk, or none needed; video models left out), an editing one marked "edits too". It saves `agentPictureModel`. The tools use it after the model the call names and the chat's own Photo model, and pass it over when it is not ready or cannot do the task; a chosen model that is no longer ready shows as "(not ready)" and agents use Automatic until it is. With no picture model ready the section is one line pointing to a Photo chat.
++3. **Claude Code: the same tools in `nekko_bridge`** `[implemented 2026-11-18; bridge unit tests and a real-daemon test with the fake Claude Code and fake sd-server; not yet run with a real Claude Code]`.
++   - **Policy (decided by Davide 2026-11-18):** the existing `nekko_tools` row, no new one. Listed at launch only when that row is enabled for the chat's Claude sign-in, a picture model is ready, and the chat is not incognito or a training run; every call is checked again (`POST /harness/tool`). So: on an API key or a cloud account they work; **on a Claude plan (and an unread sign-in) they are off** until Anthropic approves `nekko_tools` (Nekko then turns it on with a signed policy) or the user, holding Anthropic's own approval, turns on Settings > Agents > Claude plan features. Plan users can still make pictures from chats that do not run through Claude Code (local models, ChatGPT, Gemini, OpenRouter) or a Photo chat.
++   - **No permission prompt:** like `agent_watch`, the bridge's picture tools run without asking in every mode (`harness::decide`): a local model, nothing sent, nothing written into the project.
++   - **Where the picture goes:** the answer carries it as MCP image content, so Claude sees it, and names the PNG Nekko kept in its data folder (`agent-pictures/<chat id>/`). Claude Code copies it into the project with its own tools and their approvals; Nekko never writes into the project behind Claude Code. So the bridge's tools have no `path` or `inspect`; `edit_image` reads pictures from the chat's folders or `last` (the newest kept picture).
++   - **Known gaps:** kept pictures are not yet removed when the chat is deleted; whether Claude Code's own transcript shows the picture in Nekko's chat is not checked with a real Claude Code; the bridge's call to nekkod uses Node's default fetch timeouts, so a picture slower than about five minutes (a large model on the processor) may fail on the bridge side.
++4. **`generate_video`, async with a wake.** Split in two (decided by Davide 2026-11-19):
++   - **4a, the tool** `[implemented 2026-11-19; watch unit tests and a daemon test with a scripted chat model and the fake sd-server; not yet run with a real video model]`.
++     - **Offered** in a Nekko engine chat with a ready video model (Wan 2.2 TI2V 5B with its files), not in incognito, offline, sandbox or training-run chats: the clip wakes the chat through a watch, which those chats cannot be woken by. In a Claude Code chat it needs `nekko_tools` **and** `unattended_runs`, as `agent_watch` does, so it is off on a Claude plan.
++     - **Answers at once** ("Started a 832x480 clip … watch … wakes this chat"); the clip is made in the background through the media queue.
++     - **The wake is a `clip` watch** (decided 2026-11-19): armed with the call, it never polls; when the clip ends the watch gets the news ("The clip is ready (…): <paths>" or why it failed) and the scheduler wakes the chat as for any watch, durably, once the chat is free. A clip lost to a restart wakes the chat with "The clip was interrupted".
++     - **Stopping:** cancelling the watch (from its UI or via `agent_watch`) and **the chat's Stop** stop the clip and free the queue. Davide had approved "Stop does not stop the clip" on the premise that Stop leaves background work running; it does not (`chat:abort` cancels the chat's watches and kills its `start_process` processes), so Stop stops the clip too, for one rule. Revisit if wanted.
++     - **Where it goes:** kept beside the chat in Nekko's data (`agent-pictures/<chat id>/clip-*.webp`), and in a Nekko engine chat also in the project at `path` (a new `.webp`, approved during the call while the turn can ask). A Claude Code chat copies it with its own tools.
++     - **Shape:** `size` as WIDTHxHEIGHT gives the shape; the engine scales it to about 832x480 pixels. A first frame (`image`: a workspace picture or `last`) starts the clip.
++     - **Known gaps:** the clip is not shown in the transcript yet (the wake message names its path); no measured time per clip is quoted.
++   - **4b, clip watch progress** `[original chip implemented 2026-11-19; chip tests and a hidden before/after capture with a synthetic bridge]`. On desktop the clip appears as a [compact expandable watch row](watch-rows-and-subagent-models.md#active-watches-in-desktop-chat-5452) at the end of the scrolling chat. It reads **Making a clip**, then the job's stage (`waiting for another picture or clip`, `loading the video model`, `step 3 of 20`) and `in progress`, or `finished · waiting for the chat`; no countdown. Expand the row to use **Cancel clip**. The watch records the stage (`clipStage`, from the media job's stages) and the chat's "Sleeping · will check in …" line leaves clips out: their deadline is a safety net, not a wake-up time. **Both phones** show the chip above the message box with the same words and **Cancel clip** through `session:cancelWatch`, which a phone may now call for one watch of one chat (agent class, logged; the chat's Stop already ended all of them): the **iPhone** `[implemented 2026-11-20; logic Linux-tested, app target not built here, no simulator evidence yet]` and **Android** `[implemented 2026-11-20; JVM tests (AgentRowsTest, ClipPickerTest), not yet seen on a device]`. Neither phone has a "Sleeping · will check in" line, so a clip never reads as a timed wake-up there.
++5. **Cloud pictures through OpenRouter** `[implemented 2026-11-19 (5a); unit tests and a daemon test against a stand-in OpenRouter; not yet run against OpenRouter itself]`. Decided by Davide 2026-11-19:
++   - **The user's own OpenRouter provider**, already set up for chat (no new key screen). OpenRouter is a third-party gateway, not a Nekko service: the user's account and credit pay; Nekko pays nothing. `crates/nekkod/src/cloud_media.rs` reaches it through internal channels (`media:cloudModels`, `media:cloudImage`) so the key never leaves the daemon: `GET /images/models`, prices from `GET /images/models/{id}/endpoints` (per picture exact, per megapixel estimated at one megapixel; token-priced models are not listed), `POST /images` with `n: 1`, the nearest common `aspect_ratio`, pictures to edit as `input_references`. Cached an hour.
++   - **Named, never automatic:** a cloud model (`openrouter:<provider>:<model>` in `media_models`, with its price) is used only when the call, the chat or Settings names it; the automatic choice stays local. Offered when an OpenRouter provider is enabled, even with no local picture model; never in offline or Local only chats; not on the Claude Code bridge yet. The Settings picture list still shows local models only, so today a user names a cloud model by asking the agent for it.
++   - **One picture per call** (decision 3), and **every paid call asks with its price, in every mode, YOLO included**, and is denied in an unattended run. Approving allows paid pictures in that chat up to **$1.00** more (`pictureSpend: { allowedUsd, spentUsd }` on the chat); within it nothing asks, past it it asks again.
++   - **Cost:** OpenRouter's own `usage.cost` (else the price shown) is added to the chat's spending and written to `usage.jsonl` as a `kind: "picture"` line with `costUsd`. **5b, still open:** the Budget dock does not read those lines yet.
++6. **Cloud clips through OpenRouter** `[implemented 2026-11-19; unit tests and a daemon test against a stand-in OpenRouter; not yet run against OpenRouter itself]`. Decided by Davide 2026-11-19:
++   - **How:** `generate_video` naming a cloud video model (`media_models` lists them under "Video models", with the cheapest clip's price). `cloud_media.rs` keeps the key: `GET /videos/models` (durations, resolutions, first-frame support, per-second `pricing_skus`), `POST /videos` (`duration`, `resolution`, `generate_audio`, a first frame as `frame_images`), `GET /videos/{id}` read after 2 s and then every 20 s for up to an hour, `GET /videos/{id}/content` for the MP4.
++   - **The user chooses everything, with prices:** the chat's existing question card asks length (up to five of the model's durations), audio and resolution, each answer with its total, the suggestion first: the shortest length, no audio, the lowest resolution, or what the agent proposed (`duration`, `audio`, `resolution`) where the model offers it. A question with one answer is left out.
++   - **On the desktop, one card with a live total** (`ClipPicker`, asked for by Davide 2026-11-19) `[implemented; component tests, a daemon test and a hidden before/after capture]`: length, audio and resolution side by side, the suggestion picked, the **Total** updating with each pick from the price of every combination the question carries (`clip.prices`, keyed `length|audio|resolution`), the cannot-be-stopped warning, and **Make clip · $2.40**. That button confirms the total: the answers carry it (`questionId: "total"`), and when it is exactly the price Nekko computes, no second approval follows. **Both phones** draw the same card in their platform's style (#3038): the **iPhone** with segmented Length, Audio and Resolution (`ClipPickerCard`, `[implemented 2026-11-20; logic Linux-tested, no simulator evidence yet]`), **Android** with filter chips in Material style, the warning in the app's six languages (`[implemented 2026-11-20; JVM tests of the picks, total and answers, not yet seen on a device]`). On both, **Cancel** answers nothing, so nothing starts or is charged, and a question without `clip` is unchanged.
++   - **Then the total is confirmed, every time** (no per-chat allowance for clips: one can cost more than $3), in every mode, YOLO included; denied in an unattended run. The approval says it cannot be stopped once started and is charged even if the chat is stopped.
++   - **It cannot be cancelled** (OpenRouter documents no cancel). The chat's Stop cancels the clip's watch, so the chat is not woken, but the clip is still downloaded and kept, and its cost recorded.
++   - **Kept** beside the chat (`agent-pictures/<chat>/clip-*.mp4`) and at an approved `.mp4` project path. **Cost:** OpenRouter's `usage.cost` (else the confirmed total) as a `kind: "video"` usage line with `costUsd`, so it counts in the Budget's Actual spend (not in Paid pictures). A failed clip records a cost only if OpenRouter reports one.
++   - **Not in** offline, Local only or incognito chats, nor on the Claude Code bridge.
++7. **Vector output (SVG).** Split in two (decided by Davide 2026-11-19): Recraft first, then a local tracer.
++   - **7a, Recraft through OpenRouter** `[implemented 2026-11-19; sanitizer and preview unit tests and a daemon test against a stand-in OpenRouter; not yet run against OpenRouter itself]`.
++     - `generate_image` takes `format: "svg"` for logos, icons, badges and flat illustrations. A cloud model whose id or name says vector (Recraft's vector models, Quiver) gets the `vector` capability and is asked for `output_format: "svg"`.
++     - **Recraft is the default for vectors** (decided 2026-11-19): with `format: "svg"` and no model, the user's first cloud vector model is used, asked with its price like any paid picture (or within the chat's $1 allowance). An exception to "cloud only when named", for vectors only. With no vector model the call says to add OpenRouter or to write the SVG as code.
++     - **SVG is made safe before anything else** (`crates/nekkod/src/svg_safe.rs`, `roxmltree`): parsed as XML with no DTD (an entity or `DOCTYPE` refuses it) and written back with only what draws. Dropped: `script`, `foreignObject`, `iframe`, `object`, `embed`, `audio`, `video`, `image` and handler elements, every `on*` attribute, links that are not `#id` in this document, `set`/`animate` that would set a link or a handler, and `style` that loads from outside (`url()` other than `#id`, `@import`, `javascript:`).
++     - **What comes back:** the sanitized SVG's code in the result (up to 12,000 characters, the rest with `path`) for the agent to place in a page or change; a PNG preview (`resvg`, without fonts or embedded pictures) as the result's picture, so the chat shows it and models that read pictures see it; a `.svg` `path` saves the sanitized code in the project.
++     - **Dependencies:** `roxmltree` and `resvg` (MIT or Apache-2.0), within the license policy (`scripts/third-party.mjs check`).
++   - **7b, local tracing** `[implemented 2026-11-19; trace unit test, a daemon test with the fake sd-server (which answers a flat-style prompt with a real PNG), and a hidden before/after Settings capture]`.
++     - **Without a cloud vector model**, `format: "svg"` makes one picture with a local picture model (the one named, else the first that creates), its prompt extended with a flat style (a few solid colours, bold shapes, white background, no gradients or detail), and traces it with `vtracer`'s poster preset (`filter_speckle` 8) in `svg_safe::trace_png`, then sanitizes it like any SVG. The PNG is read with `resvg`'s own `tiny-skia`, so no other image library is added. The result begins "Traced a vector picture (SVG) from a picture made with … on this computer (free). A trace, not a native vector …" and points to Recraft through OpenRouter as better; code, preview and `path` as for Recraft. `media_models` says a local model makes traced SVG.
++     - **Settings → Agents → Pictures** gains a **Vector graphics (SVG)** line under the picture model: "Recraft through OpenRouter · recommended" with its price when an OpenRouter provider is enabled; otherwise "Traced from this computer's pictures · free", saying it is cruder and that adding OpenRouter gives clean SVG; or "Not available yet" with both ways to get it. The section's help no longer says nothing leaves the computer: it names paid cloud models on OpenRouter, which ask first.
++     - **Docs:** "Vector graphics (SVG)" in `docs/local-models.md` gives the three ways (Recraft, traced, the agent writing SVG) and how to use an SVG in a site.
++     - `vtracer` 0.6 (MIT or Apache-2.0) is within the license policy. A real local SVG model (OmniSVG, Apache-2.0) needs PyTorch, which Nekko does not ship: a research issue, not this step.
++8. **Fusion chooses the media model** `[implemented 2026-11-19; unit tests and a daemon test with a stand-in OpenRouter; Settings text change captured]`. Decided by Davide 2026-11-19:
++   - **When:** the chat is in Fusion (Auto with provider switching, not offline or incognito, as `fusionEnabled`) and nothing named a model: not the call, not the chat's own picture model, not the Settings default (an explicit choice always wins). Vector pictures keep their own default (Recraft, else traced).
++   - **By strategy** (`settings.fusion.strategy`, read by the daemon): **Quality first** takes the highest media tier, cloud included, the cheaper on a tie; for clips, a cloud video model when there is one. **Balanced, Economical, Local first, Capacity fallback** stay on this computer when a local model can do the task (create or edit), else take the cheapest cloud model; for clips, a local video model first.
++   - **Media tiers are suggested from names** (`media_tools::media_tier`, an estimate, not a benchmark): frontier (5) Nano Banana / Gemini image, GPT Image, Imagen, Seedream, Ideogram, Recraft, FLUX Pro/Max/Ultra, Veo, Kling, Runway, Sora, Hailuo; large (4) Qwen Image, HiDream; medium (3) Z-Image, FLUX (other), klein, Wan; small (2) Stable Diffusion; unknown (1). Users cannot override them yet.
++   - **Spending consent is unchanged:** a paid pick asks with its price (pictures, within the chat's allowance) or goes through the clip picker; Fusion never skips it.
++   - **The reason is shown:** the result begins "Fusion (Quality first) chose … through OpenRouter ($0.030 a picture, asked first)." or "… on this computer (free)."
++   - Settings → Agents → Fusion routing's description says it also applies to the pictures and clips an agent makes. Fits the Router column (#610) as the same strategy, not a second picker.
++9. **Phones** `[iPhone and Android implemented 2026-11-20; logic unit-tested on both (Swift in the Linux container, JVM); not yet seen on a simulator or device]`: agent-made pictures and clips on iOS and Android, shown the way the desktop shows them, and a gaps row in [iOS and Android stay in step](../phone/ios-and-android-stay-in-step.md) for anything desktop gets first. Both phones read a `generate_image` or `edit_image` result's pictures one by one with the same `session:photo` call a Photo reply uses (by message and index; the transcript carries only their count; the daemon serves a tool result's pictures for those two tools only, never another tool's screenshots, and never SVG), show them under the step and open them full screen on a tap; a vector (SVG) picture stays on the computer (the iPhone shows a short note). The phone's watch view carries `clipStage`, and **Cancel clip** stops one watch (`session:cancelWatch`, a new agent-class phone channel with just a chat id and a watch id). Pictures from a turn still running appear once the chat is read again at the turn's end.
++10. **Docs:** a page on making pictures and clips from any chat.
++
++## Decisions `[settled by Davide 2026-11-18]`
++
++1. **Where the media model is chosen:** both. A default in Settings → Agents, plus a per-chat **Media** row in the model picker. Settings arrives with PR 2 (local models only, usually one); the picker row with PR 5, when paid cloud models make the choice matter.
++2. **Agent chats keep their own media settings.** A chat's agent stores its model, size and steps in that chat's own `imageParams`, the field Photo chats already use per chat. Nothing an agent does changes a Photo chat's settings or the model new Photo chats start with; the Settings default from decision 1 is the only shared value.
++3. **One picture per call on paid models.** `count` is fixed at 1 on any model with a price, so each paid call is one visible price. Local models may still make up to 4. **Why:** a user who sees charges they did not expect stops using the app. The per-chat spending cap stays as a second guard.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
 index a6cbf4da39629f8a03c6b499e5094e36102d0751..42b8842ae604912b8843acb58cd3c4b1f6aa531e 100644
 --- a/spec/brand/first-run-setup.md
@@ -947,6 +1407,19 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..f695e4d4107ae57b434e180e2526796b
  `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
+diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
+index 45ccde746c8dc1d5850103985c7552edf0d06bc6..53b6946776891277a360751a17bc3961509cb823 100644
+--- a/spec/models/system-speech-models.md
++++ b/spec/models/system-speech-models.md
+@@ -5,6 +5,8 @@ area: models
+ 
+ # System models: dictation on Apple's recognizer or Whisper
+ 
++The Windows FeraVolt build detects an existing multilingual Whisper Large v3 Turbo model and Kokoro RU/EN. A custom recognizer path still takes precedence. The user starts dictation or Talk explicitly, and can stop it. Local recognition feeds text to the selected chat. During a reply and its playback Talk closes the microphone. Read aloud can speak one assistant message without opening a microphone. Test recognition with real PCM, synthesis in both languages, stop on lock and interruption. Microphone hardware and acoustic feedback require a manual check on the intended device.
++
+ The block also holds the optional model that reads scans and photos: see [Attached files](../chat/attached-files-and-what-the-model-reads.md#scans-and-photos-ocr).
+ 
+ **Intent.** Dictation should work the moment someone clicks the microphone, with no download where the operating system already has a speech model. Speech recognizers are models too, but the OS or Nekko Voice runs them rather than the engine, so they get their own **System models** block on the Models page with install, remove and "use for dictation" instead of a Load button. Audio never leaves the computer.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
 index 523dfb8dd65500c30570064dfc75f6bfe80ea801..95d418ec7e40e5f7e32663a2d0ec21e32dbc773d 100644
 --- a/spec/platform/plugins.md

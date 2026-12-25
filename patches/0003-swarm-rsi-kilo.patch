@@ -596,10 +596,17 @@ index 0000000000000000000000000000000000000000..80b687287aa38d925124e52d58958a44
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index 1e82ed60bb853088817c27a6702175d7f1a5288b..745d7414bc20ac15e9804b034be309e24e13d87a 100644
+index 1e82ed60bb853088817c27a6702175d7f1a5288b..963775a4dd594368f739b02f94f2c565c90fc184 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
-@@ -42,6 +42,7 @@ import { runCeremonyWindow } from './webauthnWindow.js';
+@@ -1,5 +1,6 @@
+ // First, so every module below sees the real packaging state in dev.
+ import './devRuntime.js';
++import { registerLocalVoice } from './localVoice.js';
+ import { timeFirstWindow } from './launchTiming.js';
+ import { readThemeMirror, writeThemeMirror } from './themeMirror.js';
+ import { LANGUAGE_CHANNEL, packWords, setShellLanguage, tx } from '../shellTexts.js';
+@@ -42,6 +43,7 @@ import { runCeremonyWindow } from './webauthnWindow.js';
  import { configurePlatformAuthenticator } from './webauthnPlatform.js';
  import { WEBAUTHN_CEREMONY_CHANNEL } from '../webauthnCeremony.js';
  import { createDisplayWindows, type DisplayWindows, type SpacesApi } from './displayWindows.js';
@@ -607,16 +614,17 @@ index 1e82ed60bb853088817c27a6702175d7f1a5288b..745d7414bc20ac15e9804b034be309e2
  import { createScreenAccess } from './screenAccess.js';
  import { setScreenGate } from './windowCapture.js';
  import { SCREEN_ACCESS_NEEDED_EVENT, SCREEN_ACCESS_REQUEST_CHANNEL, SCREEN_ACCESS_SETTINGS_CHANNEL, SCREEN_ACCESS_SETTINGS_URL, SCREEN_ACCESS_STATE_CHANNEL } from '../screenAccess.js';
-@@ -552,6 +553,7 @@ function registerDisplayWindows(dataDir: string): void {
+@@ -552,6 +554,8 @@ function registerDisplayWindows(dataDir: string): void {
      settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
    });
    setScreenGate((sessionId) => screenAccess.need(sessionId));
++  registerLocalVoice(trusted);
 +  registerPeers(() => engine, trusted);
    ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
    ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });
    ipcMain.handle(SCREEN_ACCESS_SETTINGS_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.openSettings(); });
 diff --git a/apps/desktop/src/preload/index.ts b/apps/desktop/src/preload/index.ts
-index 55a759d6169c589df142899131563203b750cc0b..7774bcdc328ef080f8ed1074ac63b196971671fb 100644
+index 55a759d6169c589df142899131563203b750cc0b..7ec4f7697aedd856fb11fa2709bf8aa67d1f7fbd 100644
 --- a/apps/desktop/src/preload/index.ts
 +++ b/apps/desktop/src/preload/index.ts
 @@ -456,6 +456,16 @@ const chrome: WindowChromeBridge = {
@@ -636,6 +644,18 @@ index 55a759d6169c589df142899131563203b750cc0b..7774bcdc328ef080f8ed1074ac63b196
    systemLanguages: process.argv.find((a) => a.startsWith(SYSTEM_LANGUAGES_ARG))?.slice(SYSTEM_LANGUAGES_ARG.length).split(',').filter(Boolean) ?? [],
    titleBarHeight: TITLEBAR_HEIGHT,
    setTitleBarOverlay: (theme: TitleBarOverlayTheme) => ipcRenderer.send(TITLEBAR_OVERLAY_CHANNEL, theme),
+@@ -500,3 +510,11 @@ const chrome: WindowChromeBridge = {
+ };
+ 
+ contextBridge.exposeInMainWorld('nekkoChrome', chrome);
++if (process.isMainFrame && process.platform === 'win32') {
++  contextBridge.exposeInMainWorld('nekkoStudio', {
++    ready: () => ipcRenderer.invoke('studio:ready'),
++    warm: () => ipcRenderer.invoke('studio:warm'),
++    hear: (wav: number[]) => ipcRenderer.invoke('studio:hear', Uint8Array.from(wav)),
++    say: (text: string) => ipcRenderer.invoke('studio:say', text),
++  });
++}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
 index 0000000000000000000000000000000000000000..60d043c167cab76e801b83a5014b8468c150a7c8
@@ -846,20 +866,21 @@ index 0000000000000000000000000000000000000000..60d043c167cab76e801b83a5014b8468
 +  return { control, activity, report, prepare, busy };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d7f15aa76 100644
+index 04b1e1099b300af61c7e72556a10421be8b26e13..22259ceedd94c0ad43cf68ec125ecd1d30440b56 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
-@@ -55,6 +55,9 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
+@@ -55,6 +55,10 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
  import { voiceTalk } from '../voiceTalk.js';
  import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
  import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
 +import { russian } from '../russian.js';
++import { localMedia } from './agent-console/localMedia.js';
 +import { localPicture } from './agent-console/localPicture.js';
 +import { isMoss } from './agent-console/mossProfile.js';
  import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
  import type { AutoProviderPick, BootedSimulator, ProviderPool } from '@nekko-agent/shared';
  import { useShallow } from 'zustand/react/shallow';
-@@ -98,6 +101,7 @@ import {
+@@ -98,6 +102,7 @@ import {
  } from './agent-console/index.js';
  import type { PendingApproval } from './agent-console/index.js';
  import { subagentModelPatch } from './SubagentModelControl.js';
@@ -867,15 +888,32 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
  import { FusionColumn, fusionStarterSettings, type FusionCatalog } from './agent-console/FusionColumn.js';
  import { replyIconState } from './agent-console/ReplyStatus.js';
  import { LiveTurn, producedTokens, useProducedTokens } from './agent-console/LiveTurn.js';
-@@ -824,6 +828,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -824,6 +829,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const [voice] = useState(() => voiceComposer({ get: () => voiceDraft.current, set: setVoiceDraft, send: (text, admitted) => voiceSend.current(text, admitted), sent: () => voiceSent.current(), lastSent: () => latestSessionRef.current?.messages.filter((m) => m.role === 'user').at(-1)?.content.trim() ?? '' }));
    const [firstDraftSending, setFirstDraftSending] = useState<string | null>(null);
    const [streaming, setStreaming] = useState(false);
++  const [localStage, setLocalStage] = useState('');
 +  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile);
    // Mirrors for the long-lived agent-event listener, so a token does not set
    // state that is already set.
    const streamingRef = useRef(false);
-@@ -2244,6 +2249,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -1419,6 +1426,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   useEffect(() => {
+     const off = window.nekko.onAgentEvent((e: AgentEvent) => {
+       if (e.sessionId !== sessionId) return;
++      if (e.type === 'image_status') setLocalStage(e.label);
+       // A reply may start host-side (a queued follow-up, or a task-driven run):
+       // reflect it as streaming even though this pane didn't call send().
+       if (e.type === 'text' || e.type === 'reasoning' || e.type === 'tool_call' || e.type === 'image_status') {
+@@ -1549,6 +1557,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   const finalizingReply = useRef(false);
+   const endTurn = () => {
+     reportAgentWorking(sessionId, false);
++    setLocalStage('');
+     finalizingReply.current = true;
+     streamingRef.current = false;
+     setStreaming(false);
+@@ -2244,6 +2253,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try { return await sendNarration(override, admitted); }
        catch (e) { turnFailed(e); return false; }
      }
@@ -883,12 +921,12 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
      const firstDraft = override === undefined && session?.messages.length === 0 && !session.omittedMessages && !imageMode;
      if (firstDraft) {
        if (firstDraftAttempts.has(sessionId)) return false;
-@@ -2318,6 +2324,35 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2318,6 +2328,37 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
      }
      const input = override ?? draft;
-+    const direct = override === undefined && session && !videoMode && !voiceMode
-+      ? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
++    const direct = (override === undefined || !!admitted) && session && !videoMode && !voiceMode
++      ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
 +      : null;
 +    if (direct && session) {
 +      if (streamingRef.current || await checkEngineRun() === true) {
@@ -906,9 +944,11 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
 +      beginTurn(true);
 +      setSession((prev) => prev ? { ...prev, messages: [...prev.messages,
 +        { id: 'tmp', role: 'user', content: text, createdAt: Date.now(), ...(images ? { images } : {}) }] } : prev);
++      setLocalStage('Подготовка моделей');
 +      try {
 +        await window.nekko.generateImageTurn({ sessionId, prompt: text, ...direct, ...(images ? { images } : {}) });
 +      } catch (error) {
++        setLocalStage('');
 +        setSession((prev) => prev ? { ...prev, messages: prev.messages.filter(m => m.id !== 'tmp') } : prev);
 +        throw error;
 +      }
@@ -919,7 +959,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
      if (imageMode) return input.trim() ? sendImage(input.trim(), override === undefined, admitted) : false;
      // Run on > Fleet (#5130): a blank chat's first prompt goes to a computer that can handle it, as a new chat there, or waits in Fleet's queue.
      const onFleet = !!useFleet.getState().chosen[sessionId];
-@@ -2387,6 +2422,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2387,6 +2428,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // the reason is shown once per turn that actually moves providers.
        useStore.getState().pushToast('info', pick.reason);
      }
@@ -928,7 +968,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
      captureSendOrigin();
      // What the composer held, for a send refused before its turn saved it (refusedDraft).
      const kept = override === undefined ? { text: input, images, videos, paths: freshPaths } : null;
-@@ -2395,6 +2432,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2395,6 +2438,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        sessionId,
        providerId: brain.providerId,
        modelId: brain.modelId,
@@ -936,7 +976,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
        text: applyWorkflow(text),
        ...(images.length ? { images } : {}),
        ...(videos.length ? { videos } : {}),
-@@ -2437,6 +2475,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2437,6 +2481,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        }
      }
  
@@ -944,7 +984,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
      const currentSettings = useStore.getState().settings;
      if (session && !session.incognito && override === undefined && !skills.length && !images.length && !videos.length
        && !sendablePaths.length && currentSettings && input.trim() && text === typed
-@@ -2771,7 +2810,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2771,7 +2816,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try {
          const photo = typeof source !== 'string' && isHeicPhoto(source)
            ? await readComposerImage(source, readImage, window.nekko.normalizeHeic) : source;
@@ -956,7 +996,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
        }
        catch (e) { toast('error', (e as Error).message); }
      }
-@@ -2781,7 +2823,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2781,7 +2829,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        if (next.length > MAX_EDIT_PHOTOS) toast('info', `A picture can be edited from up to ${MAX_EDIT_PHOTOS} photos; the first ${MAX_EDIT_PHOTOS} are kept.`);
        return next.slice(0, MAX_EDIT_PHOTOS);
      });
@@ -965,7 +1005,16 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
    const editPicture = useCallback((src: string) => { void addPhotos([src]); }, [addPhotos]);
    // Redo per part: the daemon reads one part again (or switches its version), rejoins the recording and answers with the reply.
    const [redoing, setRedoing] = useState<string | null>(null);
-@@ -3692,7 +3734,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3425,7 +3473,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   // Fresh files the chat still has: one removed elsewhere meanwhile is gone.
+   const sendablePaths = freshPaths.filter((p) => session?.attachedPaths?.includes(p) ?? true);
+   const hasComposerPayload = !!draft.trim() || pendingImages.length > 0 || pendingVideos.length > 0 || sendablePaths.length > 0 || activeSkills.length > 0;
+-  const composerStops = stopAvailable && (!hasComposerPayload || imageMode);
++  const composerStops = stopAvailable && (!hasComposerPayload || imageMode || !!localStage);
+   // An empty box has nothing to send: its last slot is Talk, beside the microphone, until something is typed or attached.
+   // Photo and Voice chats give no spoken reply, and a blank chat bound for Fleet moves to another computer when it is sent.
+   const composerEmpty = !hasComposerPayload && !composerStops;
+@@ -3692,7 +3740,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The nudge when a chat nears its window: what starting fresh would save.
    const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
@@ -975,7 +1024,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
    const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
  
    // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
-@@ -3713,8 +3756,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3713,8 +3762,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        bundle={ctx}
        skill={skillTokens}
        draft={draft}
@@ -986,7 +1035,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
        reported={reportedCtx}
        alignRight
      />
-@@ -3857,6 +3900,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3857,6 +3906,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const pickerModelId = primary?.modelId ?? modelId;
    const modelControls = (
      <div className="flex min-w-0 shrink items-center gap-2 rounded-lg">
@@ -994,7 +1043,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
      {(showModel || needsModel) && <ModelPicker
        providers={providers}
        filterProviders={modelProviderFilter}
-@@ -3910,7 +3954,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3910,7 +3960,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    </>}
                    {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
                    {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
@@ -1003,7 +1052,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
                    <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                      {promptSuggestions}
                      {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title={tx('Every message is translated into the other language. Click to stop.')} aria-label={tx('Translating {languages}. Stop', { languages: interpretLabel(session.interpret) })}
-@@ -4082,6 +4126,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4082,6 +4132,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  {imageMode
                    ? <ImageLiveTurn sessionId={sessionId} streaming={streaming} />
                    : <LiveTurn sessionId={sessionId} held={held} prs={prs} priorPrUrls={priorPrUrls} onImageClick={setLightbox} pendingCallId={approval?.call.id} worker={workerName} />}
@@ -1012,7 +1061,7 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
                  <LiveReplyStatus
                    sessionId={sessionId}
                    backgroundTasks={claudeBackground}
-@@ -4241,7 +4287,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4241,7 +4293,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      sessionId={sessionId}
                      marks={marks}
                      baseUsed={ctxUsed}
@@ -1021,12 +1070,28 @@ index b3a4bdcda56e911bdcd361e2884e9086961cece4..74659e0796aea255e7b5c5616d09486d
                      session={session}
                      streaming={streaming}
                      onCompacted={onCompacted}
-@@ -4582,6 +4628,21 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4412,6 +4464,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+             )}
+ 
+             {/* Queued follow-ups expand inside the same surface as the input. */}
++            {localStage && !imageMode && (
++              <div className="flex items-center gap-2 px-3 py-2 text-xs text-ink-soft" role="status" aria-live="polite" data-local-stage>{localStage}…</div>
++            )}
+             <div className={`collapse-wrap ${queued.length > 0 ? '' : 'collapsed'}`} aria-hidden={queued.length === 0}>
+               <div className="min-h-0 overflow-hidden">
+                 <div className="composer-queue border-b border-line bg-surface-2 px-3 py-2" data-composer-queue>
+@@ -4582,6 +4637,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          </button>
                        </div>
                      ))}
 +                    {pendingImages.length === 1 && !pendingVideos.length && !freshPaths.length && !draft.trim() && !voiceMode && !videoMode && !remoteBlock && (
 +                      <div className="flex flex-wrap items-center gap-2" data-local-photo-actions>
++                        {typeof window !== 'undefined' && window.nekkoStudio && !imageMode && (
++                          <button type="button" className="ctl-toggle" disabled={streaming} data-local-animate
++                            onClick={() => { setDraft(russian ? 'Оживи фото. ' : 'Animate this photo. '); composerRef.current?.focus(); }}>
++                            {russian ? 'Оживить фото' : 'Animate photo'}
++                          </button>
++                        )}
 +                        {[false, true].map((upscale) => (
 +                          <button type="button" key={String(upscale)} className="ctl-toggle" disabled={streaming}
 +                            title={russian ? 'Добавить запрос на локальную обработку в поле сообщения' : 'Fill in a local photo enhancement request'}
@@ -1097,16 +1162,17 @@ index 9f698678198733d078a9a085b651d158434147e7..a6bbfdc77bc41315b4519c1753c915dd
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
 diff --git a/crates/nekkod/src/image_turns.rs b/crates/nekkod/src/image_turns.rs
-index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f7683ec3a4d12e6db44851de457e29c92282f40 100644
+index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..89d21c9cf9865e74bbaebef514fc18806bc58315 100644
 --- a/crates/nekkod/src/image_turns.rs
 +++ b/crates/nekkod/src/image_turns.rs
-@@ -95,12 +95,24 @@ impl ImageTurns {
+@@ -95,12 +95,31 @@ impl ImageTurns {
              fail("That chat no longer exists.");
              return Ok(Value::Null);
          };
 -        if session.get("chatType").and_then(Value::as_str) != Some("image") {
 +        let inline = opts.get("localAction").and_then(Value::as_str);
 +        let enhance = inline == Some("enhance");
++        let studio = inline.filter(|a| matches!(*a, "film" | "music" | "sfx"));
 +        let photo_chat = session.get("chatType").and_then(Value::as_str) == Some("image");
 +        if inline.is_none() && !photo_chat {
              return Err("Choose an image chat before generating an image.".into());
@@ -1115,20 +1181,26 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f7683ec3a4d12e6db44851de457e29c
 -        let model = ctx.library.find(model_id).await?;
 -        if !model.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
 +        if inline.is_some() {
-+            let tool = if enhance { "enhance_image" } else { "generate_image" };
++            let tool = match studio {
++                Some("film") => "generate_video",
++                Some("music") => "generate_music",
++                Some(_) => "generate_sfx",
++                None if enhance => "enhance_image",
++                None => "generate_image",
++            };
 +            if session["disabledTools"].as_array().is_some_and(|tools| tools.iter().any(|t| t == tool)) {
 +                return Err("Этот инструмент отключён в чате.".into());
 +            }
-+            if !enhance && opts.get("images").is_some() {
++            if !enhance && studio != Some("film") && opts.get("images").is_some() {
 +                return Err("Для обработки вложения выберите улучшение фото.".into());
 +            }
 +        }
 +        let source = if enhance { Some(crate::moss::photo(&session, opts.get("images"))?.to_owned()) } else { None };
-+        if !enhance && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
++        if !enhance && studio.is_none() && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible) {
              return Err("Choose an installed local image-generation model.".into());
          }
          // `assertHostExecution(sessionId, 'Image generation')`.
-@@ -119,6 +131,7 @@ impl ImageTurns {
+@@ -119,6 +138,7 @@ impl ImageTurns {
              c
          };
          let _running = Running(self, session_id.clone());
@@ -1136,7 +1208,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f7683ec3a4d12e6db44851de457e29c
          let started = match v::start_image_turn(&mut session, opts, nekko_js::now_ms(), random_seed()) {
              Ok(s) => s,
              Err(e) => {
-@@ -126,6 +139,20 @@ impl ImageTurns {
+@@ -126,6 +146,20 @@ impl ImageTurns {
                  return Ok(Value::Null);
              }
          };
@@ -1157,36 +1229,43 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f7683ec3a4d12e6db44851de457e29c
          let incognito = js::truthy(session.get("incognito"));
          // The chat's settings are the turn's now, which a merging save would undo.
          if !incognito {
-@@ -147,11 +174,11 @@ impl ImageTurns {
+@@ -147,11 +181,11 @@ impl ImageTurns {
          }
          // A video model makes a clip at its own size (the chat's shape at about 832x480).
          let model_id = started.request.get("modelId").map(nekko_js::display).unwrap_or_default();
 -        let can = server.capabilities(&model_id).await;
-+        let can = if enhance { vec![] } else { server.capabilities(&model_id).await };
++        let can = if enhance || studio.is_some() { vec![] } else { server.capabilities(&model_id).await };
          let video = can.iter().any(|c| c == "video");
          // Photos go only to a model that edits them or animates the first (decisions 0067
          // and 0069): the desktop asks first, but a phone reaches this turn directly.
 -        if started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
-+        if !enhance && started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
++        if !enhance && studio.is_none() && started.request.get("refImages").is_some() && !can.iter().any(|c| c == "edit" || c == "video") {
              let message = CANNOT_EDIT;
              if let Some(Value::Array(list)) = session.get_mut("messages") {
                  list.push(v::image_failure(false, message, nekko_js::now_ms()));
-@@ -179,7 +206,7 @@ impl ImageTurns {
+@@ -179,21 +213,39 @@ impl ImageTurns {
          let label =
              |stage: &str| if video { v::clip_stage_label(stage, &size) } else { v::image_stage_label(stage, &size) };
          say(
 -            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": label("generating") }),
-+            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": if enhance { "Улучшаю фото на этом компьютере".to_string() } else { label("generating") } }),
++            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": if studio.is_some() { "Подготавливаю локальные модели".to_string() } else if enhance { "Улучшаю фото на этом компьютере".to_string() } else { label("generating") } }),
          );
          let clock = std::time::Instant::now();
          let generated = {
-@@ -188,7 +215,13 @@ impl ImageTurns {
-                 say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": label(stage) }));
+             let mut on_stage = |stage: &str| {
+                 let kind = if stage.starts_with("step:") { "generating" } else { stage };
+-                say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": label(stage) }));
++                say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() { stage.to_owned() } else { label(stage) } }));
              };
              tokio::select! {
 -                r = server.media_job(&started.request, video, &mut on_stage) => Some(r),
 +                r = async {
-+                    if let Some(photo) = source {
++                    if let Some(kind) = studio {
++                        let photo = if opts.get("images").is_some() {
++                            Some(crate::moss::photo(&Value::Null, opts.get("images"))?)
++                        } else { None };
++                        server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, &mut on_stage).await
++                    } else if let Some(photo) = source {
 +                        server.enhance_image(&photo, params["upscale4x"] == true).await
 +                    } else {
 +                        server.media_job(&started.request, video, &mut on_stage).await
@@ -1195,8 +1274,20 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f7683ec3a4d12e6db44851de457e29c
                  _ = cancel.cancelled() => None,
              }
          };
+         let stopped = generated.is_none() || cancel.is_cancelled();
+         let (reply, ending) = match generated {
++            Some(Ok(result)) if !stopped && studio.is_some() => {
++                let now = nekko_js::now_ms();
++                let id = format!("msg_media_{now}");
++                let reply = json!({"id": id, "role":"assistant", "createdAt":now,
++                    "content":result["caption"], "localMedia":result});
++                (reply, json!({ "type":"done", "sessionId":session_id, "messageId":id }))
++            }
+             Some(Ok(result)) if !stopped => {
+                 let make = if video { v::video_reply } else { v::image_reply };
+                 let reply =
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 0efaa92140685bd72daff2c1ff13664f6bec32e9..b80db3940ac9e5fc7a282b5b9d3ba009e78d5914 100644
+index 3292cea75b1e6168254b4bc85b0b3899600d5c63..709c5ffd66dbd156a1670fdaff1829017b43d6a9 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
 @@ -1951,8 +1951,17 @@ impl Turns {
@@ -1280,10 +1371,18 @@ index 0efaa92140685bd72daff2c1ff13664f6bec32e9..b80db3940ac9e5fc7a282b5b9d3ba009
              let cloud = (!local_only && self.turns.dispatch_for(&self.shared.session_id).is_some())
                  .then_some(&side as &dyn crate::media_tools::CloudSide);
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
-index ffddc5ee9958125b26298d9b232fa97f0051e2f2..15e7413a3f948270bc5b74fae8e56c2568e917f1 100644
+index ffddc5ee9958125b26298d9b232fa97f0051e2f2..b57b0cbb6b6d8b1de48c0712ecbbc47d9b947f18 100644
 --- a/packages/shared/src/chat.ts
 +++ b/packages/shared/src/chat.ts
-@@ -684,6 +684,9 @@ export const DEFAULT_VOICE_CHAT_PARAMS: VoiceChatParams = {
+@@ -481,6 +481,7 @@ export interface VoicePackStatus {
+ }
+ 
+ export interface ChatMessage {
++  localMedia?: { data: string; name: string; caption: string };
+   turnStrategy?: TurnStrategy;
+   id: string;
+   role: Role;
+@@ -684,6 +685,9 @@ export const DEFAULT_VOICE_CHAT_PARAMS: VoiceChatParams = {
  
  /** An image-generation chat's settings, kept per chat. */
  export interface ImageChatParams {
@@ -1293,7 +1392,7 @@ index ffddc5ee9958125b26298d9b232fa97f0051e2f2..15e7413a3f948270bc5b74fae8e56c25
    /** An engine library model with `modality: 'image'`. */
    modelId?: string;
    width: number;
-@@ -697,6 +700,8 @@ export interface ImageChatParams {
+@@ -697,6 +701,8 @@ export interface ImageChatParams {
  export const DEFAULT_IMAGE_CHAT_PARAMS: ImageChatParams = { width: 1024, height: 1024, steps: 28, cfgScale: 4.5, seed: -1 };
  
  export interface GeneratedImageMeta {
@@ -1302,16 +1401,16 @@ index ffddc5ee9958125b26298d9b232fa97f0051e2f2..15e7413a3f948270bc5b74fae8e56c25
    modelId: string;
    width: number;
    height: number;
-@@ -711,6 +716,8 @@ export interface GeneratedImageMeta {
+@@ -711,6 +717,8 @@ export interface GeneratedImageMeta {
  }
  
  export interface ImageTurnOptions {
 +  /** Desktop only. Keep this conversation's text model, chat type and presets. */
-+  localAction?: 'generate' | 'enhance';
++  localAction?: 'generate' | 'enhance' | 'film' | 'music' | 'sfx';
    sessionId: string;
    prompt: string;
    params: ImageChatParams & { modelId: string };
-@@ -1543,6 +1550,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
+@@ -1543,6 +1551,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
  }
  
  export interface SendOptions {
