@@ -694,7 +694,7 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3bbaed797484b5155372bdba5a4ff7872e85709
+index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec969473b094
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
 @@ -0,0 +1,4517 @@
@@ -4215,6 +4215,7 @@ index 0000000000000000000000000000000000000000..c3bbaed797484b5155372bdba5a4ff78
 +  "Switching starts a new Claude Code conversation; history stays here.": "Переключение начинается Claude Code чата; история остается здесь.",
 +  "Switching…": "Переключение…",
 +  "Sync": "Синхронизация",
++  "Sync and Fleet": "Синхронизация и устройства",
 +  "Sync checked. Agent activity refreshed.": "Синхронизация.",
 +  "Sync didn't turn on": "Синк не включился",
 +  "Sync is off": "Синхронизация отключена",
@@ -4228,7 +4229,6 @@ index 0000000000000000000000000000000000000000..c3bbaed797484b5155372bdba5a4ff78
 +  "Sync settings": "Настройки синхронизации",
 +  "Sync this computer": "Синхронизировать этот компьютер",
 +  "Sync {title}": "Синхронизация {title}",
-+  "Sync, Fleet and more": "Синхронизация, парк устройств и многое другое",
 +  "Synced": "Синхронизировано",
 +  "Synced chats": "Синхронные разговоры",
 +  "Synced chats, Nekko Cloud machines, organizations and, soon, sharing artifacts and designs by link. For Enterprise, email hello@nekkoagent.com.": "Синхронизация чатов, машин в облаке Nekko, организаций и скоро — обмен артефактами и макетами по ссылке. Для Enterprise — пишите на hello@nekkoagent.com.",
