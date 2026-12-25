@@ -49,12 +49,14 @@ jobs:
       - run: cargo build --release --locked -p nekko-decide --tests --examples
       - name: Download the exports and check their SHA-256 sums
         env:
+          # Match the application catalog even when testing a fork.
+          EXPORT_REPO: nekko-labs/nekko-agent
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p models && cd models
-          gh release download decision-models-v1 --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
+          gh release download decision-models-v1 --repo "$EXPORT_REPO" --pattern SHA256SUMS
           for c in $CHECKPOINTS; do
             files="tokenizer.json tokenizer_config.json rl_agent_config.json config.json"
             for p in $PRECISIONS; do
@@ -62,7 +64,7 @@ jobs:
             done
             for f in $files; do
               grep -q " $c.$f\$" SHA256SUMS || continue
-              gh release download decision-models-v1 --repo "$GITHUB_REPOSITORY" --pattern "$c.$f"
+              gh release download decision-models-v1 --repo "$EXPORT_REPO" --pattern "$c.$f"
             done
           done
           : > want
