@@ -124,7 +124,7 @@ index e398b8c8ed5f0229f3e3928dfffaafdf31744048..2547aa1abe8d3f06160d6e0148e5f875
 +On each computer sign into the same account, join encrypted sync and enable **Saved prompts, modes and skills** under Sync. Enable **Chats** for the host's current chat settings as well. The workflow and its retry, fitting and history options travel with reusable settings. Prompt caching is still a separate provider setting. A conflicting saved configuration appears with “(conflict)” in its name; compare the two before removing either. In Configurations, hover or focus a saved name to delete it. Folder access and plugin installation are separate decisions on each computer.
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..009ce2cc6ba7fe7763505e8838ca9c2c700b6c7f
+index 0000000000000000000000000000000000000000..8e358b12894f0b7deccdb631c1e3d07f4fe2e33b
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,89 @@
@@ -134,7 +134,7 @@ index 0000000000000000000000000000000000000000..009ce2cc6ba7fe7763505e8838ca9c2c
 +
 +### Язык интерфейса
 +
-+В новом профиле выбран русский. Изменить язык можно в разделе «Настройки → Основные → Язык». Переведены приветствия, примеры запросов, подсказки, настройки и каталог плагинов. Счётчики учитывают склонение слов. Пример запроса можно отредактировать перед отправкой. Сообщения пользователя и ответы моделей остаются на исходном языке.
++В новом профиле выбран русский. Русский входит в приложение, поэтому расширение не может заменить его своим языковым пакетом с кодом `ru`. Изменить язык можно в разделе «Настройки → Основные → Язык». Переведены приветствия, примеры запросов, подсказки, настройки и каталог плагинов. Счётчики учитывают склонение слов. Пример запроса можно отредактировать перед отправкой. Сообщения пользователя и ответы моделей остаются на исходном языке.
 +
 +## Локальный запуск
 +
@@ -255,7 +255,7 @@ index 8445dba2c831d447219a773dea95c0fe88735d22..8a31ca232b0784eded1b55401c9bfc9d
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 358d3d582c24a044f65971f641d39f91ecaee746..1b6d6dec50eec91a4de3b36d13473f7e90159242 100644
+index 358d3d582c24a044f65971f641d39f91ecaee746..947f9eae1d1f9514eb24be38656104df2829c926 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -89,6 +89,47 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -266,7 +266,7 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..1b6d6dec50eec91a4de3b36d13473f7e
 +
 +On Windows with an RX 6700 XT, DirectML, 736 × 1104, the isolated GaterV3 pass took 3.913 s and 3.897 s on a portrait and a cat with 24 tiles (192 px, 32 px margin). Six tiles (368 px, 64 px margin) took 3.173 s and 3.174 s. The mean absolute channel differences on the 0–255 scale fell from 0.349728 to 0.067309 and from 0.320641 to 0.042021 against a 368 px run with a 96 px margin. This comparison shares tile boundaries and cannot establish perceptual quality. On the portrait ClearReality 4× alone took 1.176 s and 1.125 s before and 0.752 s and 0.757 s after, with a 32 px margin in both cases and identical output bytes. These short runs during compilation exclude model loading, generation and face detection. Larger tiles can require more peak memory.
 +
-+On the Xeon E5-1680 v3, CPython 3.13, a synthetic SSE microbenchmark encoded 17 fragments including Cyrillic, emoji and escapes 6,000 times per run. Across four interleaved runs each, median time for 102,000 frames was 193.634 ms with Python JSON and 40.679 ms with the native Atomic encoder. Frame bytes matched. This measures serialization only. The effect on completion latency and model throughput remains unmeasured.
++On the Xeon E5-1680 v3, CPython 3.13, a synthetic SSE microbenchmark encoded 17 fragments including Cyrillic, emoji and escapes 6,000 times per run. Across four interleaved runs each, median time for 102,000 frames was 193.634 ms with Python JSON and 40.679 ms with the native Atomic encoder. Frame bytes matched. This measures serialization only. A separate loopback comparison toggled native event batching off, on, on, off in the same r4 build with Swift, MTP, Loop T2 and Q8_0. After arithmetic, a short streaming prompt and 48 warm-up tokens, each run streamed three 128-token Russian stories at temperature 0 and seed 42. With the native encoder in both arms, 768 tokens took 14.95759 s without batching and 14.67164 s with batching (51.35 and 52.35 tokens/s including prompt work and HTTP). This small difference in a short run does not establish a sustained increase in model speed. The server honors `STRATA_FAST_SSE_BATCH=0` to compare locally.
 +
 +### FeraVolt Windows 0.12.1017 · MOSS reuse and recovery (2026-12-24)
 +
@@ -947,3 +947,15 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..f695e4d4107ae57b434e180e2526796b
  `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
+diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
+index 523dfb8dd65500c30570064dfc75f6bfe80ea801..95d418ec7e40e5f7e32663a2d0ec21e32dbc773d 100644
+--- a/spec/platform/plugins.md
++++ b/spec/platform/plugins.md
+@@ -284,6 +284,7 @@ MCP servers are **Connectors**, next to the built-in connectors (GitHub, Slack,
+   - Its repository's CI runs `community_check` (`crates/nekko-plugins/examples/`): people change only their own entries, a listed version never changes, the newest version doesn't go back, and each new release's files, fetched at its commit, are what the entry says. Nothing from a plugin is run. The repository's first files are in `scripts/community-catalog/`.
+   - Nekko Agent updates no plugin on its own, so the 12-hour wait #4704 asks for has nothing to hold back yet; automatic updates must bring it. Installs of community plugins are not counted yet, and an organisation's repository can't be listed.
+ - **Languages (2026-12-25, #5467) `[implemented on desktop; unit-tested]`:**
++  - The FeraVolt Windows build includes Russian (`ru`). The manifest validator and desktop selector both reserve this code so a plugin cannot replace the built-in labels.
+   - `contributes.languages: [{ id, label, file }]`, Style. `id` is a code of two or three letters that Nekko doesn't ship; `file` is one JSON file inside the package that maps the app's English texts to the language. It covers the page, the names of pages, the setup, the tray, the macOS menu bar and notifications ([the app's words](../desktop/app-words-in-other-languages.md)).
+   - The engine reads the file when a package is inspected (`nekko_plugins::language`): texts only, the same `{blanks}`, no hidden or direction-changing characters, at most 4 MB and 20,000 texts. The consent sheet says "A language for the app: Italiano".
+   - `plugins:languages` gives the languages of the plugins that are on, with their texts; two plugins with the same language: the first id wins. The desktop reads it when a plugin brings one (`languagePacks.ts`) and keeps a copy for the first page of the next run.
