@@ -1,4 +1,4 @@
-From 06eae6a39c9dead4d940e30f84df1a309ce0f462 Mon Sep 17 00:00:00 2001
+From cd8d1e393d955eb2aba260796717166cb8bc5355 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 19:40:55 +0600
 Subject: [PATCH] MOSS: cache middle transformer blocks between the requested
@@ -284,3 +284,6 @@ index f4998b2..686a9cb 100644
          dbcfg.max_warmup_steps            = cache_params.max_warmup_steps;
          dbcfg.max_cached_steps            = cache_params.max_cached_steps;
          dbcfg.max_continuous_cached_steps = cache_params.max_continuous_cached_steps;
+-- 
+2.56.1.windows.2
+

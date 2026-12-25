@@ -11,6 +11,7 @@ declare global {
     nekkoChrome?: {
       atomic?: import('../atomic/bridge.js').PeerBridge;
       reportNotificationVisibility: (report: import('../notificationVisibility.js').NotificationVisibilityReport) => void;
+      reportLanguage?: (lang: string, pack?: Readonly<Record<string, string>>) => void;
       deepLinksReady?: () => void;
       postBillingNotice?: (kind: string, id: string) => void;
       platform: string;

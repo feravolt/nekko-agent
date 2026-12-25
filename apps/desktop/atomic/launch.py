@@ -17,7 +17,7 @@ def configure(model, name, context, draft, kv, loop, work):
     args = ["--serve", "--model", str(model), "--max-context", str(context),
             "--threads", "8", "--lookup", "0", "--kv", kv,
             "--vram-reserve-mib", "660"]
-    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0"}
+    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0", "STRATA_FAST_SSE_BATCH": "1"}
     if not swift:
         draft, loop = "none", False
     if draft == "none":

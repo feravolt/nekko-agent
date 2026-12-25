@@ -1,8 +1,12 @@
 import { rememberLocale } from './russian.js';
 import { useStore } from './store.js';
+import { resolveLang } from './locale.js';
+export { resolveLang };
+import { isShipped, packOf, type Language, type ShippedLanguage } from '../languages.js';
+export { languageChoices, LANGUAGES, supportedLanguage, type Language } from '../languages.js';
 
-import { isLanguage, resolveLang, type Language } from './locale.js';
-export * from './locale.js';
+// An empty string survives the settings JSON transport and means follow the system.
+export const languagePatch = (value: Language | '') => ({ language: value });
 
 // English defines the keys each shipped locale must provide.
 export const en = {
@@ -184,7 +188,7 @@ const de: Dict = {
   'nav.connectors': 'Konnektoren',
   'nav.plugins': 'Plugins',
   'nav.git': 'Git',
-  'nav.memory': 'Speicher',
+  'nav.memory': 'Gedächtnis',
   'nav.code': 'Code',
   'nav.fleet': 'Flotte',
   'nav.settings': 'Einstellungen',
@@ -425,9 +429,23 @@ const ru: Dict = {
   'theme.system': "системная",
 };
 
-const DICTS: Record<Language, Dict> = { en, es, fr, de, pt, ja, zh, ru };
+const DICTS: Record<ShippedLanguage, Dict> = { en, es, fr, de, pt, ja, zh, ru };
+
+let lastChoice: { setting: unknown; system: unknown; lang: Language } | undefined;
+
+/** `resolveLang` for the many texts of one drawing: worked out again only when the setting or the computer's languages change. */
+export function currentLang(setting?: string): Language {
+  const system = (typeof window === 'undefined' ? undefined : window.nekkoChrome?.systemLanguages) ?? (typeof navigator === 'undefined' ? undefined : navigator.languages);
+  if (!lastChoice || lastChoice.setting !== setting || lastChoice.system !== system) lastChoice = { setting, system, lang: resolveLang(setting) };
+  return lastChoice.lang;
+}
+
+/** The plugins' languages changed: work the language out again. */
+export function forgetLanguage(): void { lastChoice = undefined; }
 
 export function useLanguage(): Language {
+  // A plugin's language arrives or leaves with its plugin.
+  useStore((s) => s.textsVersion);
   return resolveLang(useStore((s) => s.settings?.language));
 }
 
@@ -440,19 +458,19 @@ export function syncDocumentLanguage(onLanguage?: (lang: Language) => void) {
   };
   apply(useStore.getState().settings?.language);
   return useStore.subscribe((state, prev) => {
-    if (state.settings && (!prev.settings || state.settings.language !== prev.settings.language)) {
-      apply(state.settings.language);
-      // Only the legacy screens with module-level copy need a fresh renderer.
-      if (rememberLocale(state.settings.language ?? '')) location.reload();
-    }
+    if (state.settings?.language !== prev.settings?.language || state.packsVersion !== prev.packsVersion) apply(state.settings?.language);
+    if (state.settings && (!prev.settings || state.settings.language !== prev.settings.language) && rememberLocale(state.settings.language ?? '')) location.reload();
   });
 }
 
 export type MessageKey = keyof Dict;
 
 export function translate(lang: string, key: string): string {
-  const dict = isLanguage(lang) ? DICTS[lang] : en;
-  return Object.hasOwn(dict, key) ? dict[key as MessageKey] : key;
+  const dict = isShipped(lang) ? DICTS[lang] : en;
+  if (!Object.hasOwn(dict, key)) return key;
+  const text = dict[key as MessageKey];
+  // A plugin's language goes by the English, like `tx`.
+  return packOf(lang)?.texts[text] ?? text;
 }
 
 /** Hook: returns a `t(key)` bound to the user's current language. */

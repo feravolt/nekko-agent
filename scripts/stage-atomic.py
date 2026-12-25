@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import sysconfig
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
@@ -38,6 +39,8 @@ for sub in ("terminal/serve", "terminal/tools", "terminal/strata_control", "term
 shutil.copytree(build / "bin", dest / "bin", dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns("*test.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
 shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)
+stream = build / ("_fast_stream" + sysconfig.get_config_var("EXT_SUFFIX"))
+shutil.copy2(stream, dest / "terminal/serve")
 shutil.copy2(root / "apps/desktop/atomic/launch.py", dest)
 shutil.copy2(src / "LICENSE", dest)
-(dest / "version.txt").write_text("8c8cc0af7-gfx1031.3\n", encoding="ascii")
+(dest / "version.txt").write_text("8c8cc0af7-gfx1031.4\n", encoding="ascii")

@@ -29,6 +29,17 @@ class MossTests(TestCase):
                     self.assertEqual(restored.format, 'PNG')
                     self.assertFalse(restored.getexif())
 
+    def test_tile_cost_and_edges(self):
+        for size in [(736, 1104), (1104, 736)]:
+            self.assertEqual(moss.tile_shape(size, 1), (368, 64))
+            self.assertEqual(moss.tile_shape(size, 4), (368, 32))
+        for size in [(1, 17), (367, 1104), (512, 512)]:
+            self.assertEqual(moss.tile_shape(size, 1), (192, 32))
+        pixels = np.random.default_rng(7).integers(0, 255, (749, 742, 3), np.uint8)
+        echo = lambda x: [x.transpose(2, 0, 1)[None]]
+        result = moss.tiled(Image.fromarray(pixels), echo, 1, 368, 64)
+        self.assertTrue(np.array_equal(pixels, np.asarray(result)))
+
     def test_size_and_nms(self):
         boxes = [(.81, (5, 5, 70, 70), None), (.99, (0, 0, 31, 31), None),
                  (.94, (60, 60, 80, 80), None), (.98, (64, 64, 80, 80), None),

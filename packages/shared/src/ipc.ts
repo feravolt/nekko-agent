@@ -464,6 +464,7 @@ export const IpcChannels = {
   pluginsSetEnabled: 'plugins:setEnabled',
   pluginsRemove: 'plugins:remove',
   pluginsContributions: 'plugins:contributions',
+  pluginsLanguages: 'plugins:languages',
   pluginsLog: 'plugins:log',
   pluginsClaudeCode: 'plugins:claudeCode',
   pluginsCatalog: 'plugins:catalog',
@@ -750,6 +751,10 @@ export const IpcChannels = {
   fleetList: 'fleet:list',
   fleetStatus: 'fleet:status',
   fleetRunners: 'fleet:runners',
+  /** A phone asks this computer to show Fleet setup (#5794); answered with what was shown. */
+  fleetOpenSetup: 'fleet:openSetup',
+  /** Main tells the engine what it showed for a `fleet:setupAsked`: `(id, 'window' | 'notice' | 'muted')`. */
+  fleetSetupShown: 'fleet:setupShown',
   // Settings > Connections (crates/nekkod/src/connections.rs).
   connectionsStatus: 'connections:status',
   connectionsEvents: 'connections:events',
@@ -834,6 +839,8 @@ export const IpcEvents = {
   remoteSafetyExit: 'remote:safetyExit',
   /** Decision 0064: another Mac in an organization went offline mid-job, or a runner went into Error. */
   runnersFleetAlert: 'runners:fleetAlert',
+  /** A phone asked for Fleet setup here (`{ id, open }`): main opens it, or shows a notification when someone is at the computer. */
+  fleetSetupAsked: 'fleet:setupAsked',
   /** The to-dos or notes changed (a `TodoBook`), from the panel, an agent or a reminder rolling on. */
   todosUpdated: 'todos:updated',
   /** A to-do's reminder came due (`TodoReminder`): main shows a notification. */
@@ -1693,6 +1700,8 @@ export interface NekkoApi {
   searchScopedFiles(root: ScopedRoot, query: string, limit?: number): Promise<ScopedSearch>;
   readScopedFile(root: ScopedRoot, relPath: string, opts?: { maxBytes?: number }): Promise<ScopedFile>;
   readScopedFile(root: ScopedRoot, relPath: string, opts: { copy: true }): Promise<FileCopy>;
+  /** A file the agent linked in this chat, by its absolute path on the chat's computer. Nothing else can be read this way. */
+  readLinkedFile(sessionId: string, path: string): Promise<import('./files.js').LinkedFile>;
   /**
    * Save text only if the file still has `expectHash` (null: only if it does
    * not exist yet); otherwise `{ ok: false, error: 'conflict', hash }`.
@@ -1795,13 +1804,15 @@ export interface NekkoApi {
   listInstalledSkills(): Promise<import('./skills-market.js').InstalledSkillRecord[]>;
   listExternalSkills(): Promise<import('./skills.js').SkillDef[]>;
   skillTargets(): Promise<import('./skills-market.js').InstallTargetInfo[]>;
-  /** Plugins: the engine reads, checks and installs them; Settings › Plugins only shows what it answers. */
+  /** Plugins: the engine reads, checks and installs them; the Plugins page only shows what it answers. */
   listPlugins(): Promise<import('./plugins.js').InstalledPlugin[]>;
   inspectPlugin(pkg: import('./plugins.js').PluginPackageRef): Promise<import('./plugins.js').PluginInspection>;
   /** `approve` is the fingerprint the person was shown; without it a new plugin comes back as `needsApproval`. */
   installPlugin(pkg: import('./plugins.js').PluginPackageRef, approve?: string): Promise<import('./plugins.js').PluginInstallOutcome>;
   setPluginEnabled(id: string, enabled: boolean): Promise<import('./plugins.js').InstalledPlugin>;
   removePlugin(id: string): Promise<import('./plugins.js').InstalledPlugin>;
+  /** The languages the plugins that are on bring, with their texts (#5467). An older engine has none. */
+  pluginLanguages?(): Promise<import('./plugins.js').PluginLanguagePack[]>;
   pluginContributions(): Promise<import('./plugins.js').PluginContributions>;
   pluginLog(limit?: number): Promise<import('./plugins.js').PluginLogEvent[]>;
   /** The Claude Code plugins installed on the engine's computer, to add as Nekko plugins (#4331). */
@@ -2038,7 +2049,7 @@ export interface NekkoApi {
   /** Its Model Server, as the phone view reports it. Null with Read off over there. */
   computerEngineStatus(id: string): Promise<{ running: boolean; installed?: boolean; resident: unknown[] } | null>;
   /** What a connected computer's monitors read, through the computer's own gate (its phone views). */
-  computerRead(id: string, channel: 'activity:state' | 'providers:list' | 'limits:get' | 'usage:summary' | 'models:list' | 'workspace:addByPath', args?: unknown[]): Promise<unknown>;
+  computerRead(id: string, channel: 'activity:state' | 'tasks:list' | 'providers:list' | 'limits:get' | 'usage:summary' | 'models:list' | 'workspace:addByPath', args?: unknown[]): Promise<unknown>;
   /** How a connected computer's Model Server loads and keeps models; its gate refuses these while it keeps its own settings. */
   computerModelServer(id: string, channel: 'model:load' | 'model:unload' | 'engine:unloadAll' | 'engine:settings', args?: unknown[]): Promise<unknown>;
   /** A new chat on that computer, in one of its folders. */

@@ -15,6 +15,40 @@ Any PR that measures a performance change adds an entry here in the same PR (see
 AGENTS.md). Newest first, under the month. Keep to this shape:
 
 ```
+### #5856 Fleet's map with 2,401 computers (2026-12-25)
+Area: renderer
+Result: new surface, first measurement
+Conditions: Apple Silicon Mac, hidden Electron window with software rendering, 1300x900 at 2x, synthetic computers; script time of one redraw over 60 scroll steps. Compositing and GPU time are not in these numbers.
+
+| View | Computers drawn | Median | Worst |
+|---|---:|---:|---:|
+| As it opens | 700 | 0.9 ms | 1.3 ms |
+| Fit, all in view | 2,401 | 2.3 ms | 2.5 ms |
+
+Why: each kind, state and size is drawn once and stamped, and only what is in view is drawn. Answers from computers are collected for 50 ms, so a large fleet's arrival doesn't redraw the page once per computer.
+
+### #5789 follow-up. Speed contract: press the app rail's buttons without the pointer (2026-12-25)
+Area: perf harness
+Result: measurement fix (no app performance change)
+Conditions: Linux x64, headless Chromium, `--quick --only memory`, the browser's GPU process paused for 700 ms as Settings is pressed.
+
+| Metric | Before | After |
+|---|---|---|
+| Runs that timed out waiting for the Fixed grid setting | 2 of 19 | 0 of 10 |
+
+Why: the rail opens under the pointer and moves Settings 44 px down, away from it, so the rail closes again. A button measured while the rail is closed looks still, and the press can still land on the page. Waiting for the pointer to be over the button did not fix it either (1 failure in 26 runs). The harness now calls the button's own click. These presses are setup, never timed.
+
+### #5789 Speed contract: click a button of the app rail once it is still (2026-12-25)
+Area: perf harness
+Result: measurement fix (no app performance change)
+Conditions: Apple M5 Max, macOS, headless Google Chrome, 1440x960, production web build of main; the pointer in the middle of the page, then a click on Settings in the rail.
+
+| Metric | Before | After |
+|---|---|---|
+| Clicks that opened Settings | 1 of 6 | 6 of 6 |
+
+Why: the rail opens when the pointer reaches it and moves its buttons, Settings by 44 px. The press landed on the button and the release beside it. The harness now moves the pointer there and clicks once the button has stayed in place for 150 ms. These clicks are setup, never timed.
+
 ### #4880 Opt-in Cargo target slots (2026-12-14)
 Area: dev build
 Result: mixed (Cargo artifact reuse, no demonstrated wall-clock improvement)
@@ -55,6 +89,12 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1018 · Local photo restoration and streaming (2026-12-25)
+
+On Windows with an RX 6700 XT, DirectML, 736 × 1104, the isolated GaterV3 pass took 3.913 s and 3.897 s on a portrait and a cat with 24 tiles (192 px, 32 px margin). Six tiles (368 px, 64 px margin) took 3.173 s and 3.174 s. The mean absolute channel differences on the 0–255 scale fell from 0.349728 to 0.067309 and from 0.320641 to 0.042021 against a 368 px run with a 96 px margin. This comparison shares tile boundaries and cannot establish perceptual quality. On the portrait ClearReality 4× alone took 1.176 s and 1.125 s before and 0.752 s and 0.757 s after, with a 32 px margin in both cases and identical output bytes. These short runs during compilation exclude model loading, generation and face detection. Larger tiles can require more peak memory.
+
+On the Xeon E5-1680 v3, CPython 3.13, a synthetic SSE microbenchmark encoded 17 fragments including Cyrillic, emoji and escapes 6,000 times per run. Across four interleaved runs each, median time for 102,000 frames was 193.634 ms with Python JSON and 40.679 ms with the native Atomic encoder. Frame bytes matched. This measures serialization only. The effect on completion latency and model throughput remains unmeasured.
+
 ### FeraVolt Windows 0.12.1017 · MOSS reuse and recovery (2026-12-24)
 
 On Windows with an RX 6700 XT, 0.12.1016 generated a yellow car in 42.8 s and an orange cat in 36.1 s using the same SD process. A subsequent local question automatically loaded Swift in place of MOSS and received an answer in 31.3 s. A second, arithmetic question took 1.6 s with the same Swift process. These are different prompts and include model work. They do not isolate load time or establish a speedup.
@@ -90,6 +130,61 @@ Conditions: RX 6700 XT, Haswell, Windows x64, Atomic Engine 8c8cc0af7, Swift-Qwe
 | Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 
 Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
+### #5844 Run twelve iPhone capture recipes only on demand (2026-12-25)
+Area: CI runner
+Result: less scheduled work, not a measured wall-clock change
+Conditions: [Native iOS 51662495042, attempt 1](https://github.com/nekko-labs/nekko-agent/actions/runs/51662495042/attempts/1), hosted Macs, full suite. XCTest case times summed across three successful fixture jobs. After is selection tested locally, not a timed hosted run.
+
+| Metric | Before | After |
+|---|---|---|
+| Capture recipes selected in fixtures / chat / heavy | 5 / 5 / 2 | 0 / 0 / 0 |
+| Combined time of those cases | 712.986 s | Not scheduled |
+
+Why: these pictures are not compared in CI. Their checks run in other tests, including new assertions for artifact text, suggestion acceptance and the mic. Jobs overlap, so the sum is not time saved on the critical path. Check the next full run for job durations.
+
+### #5843 Share default computer settings and composer launches (2026-12-25)
+Area: iPhone UI tests
+Result: improvement in the matched local selection, not a hosted CI measurement
+Conditions: Apple M1 Max, macOS 27.2.1, Xcode 27.3 Debug, separate fresh iPhone 18 Pro simulators on iOS 27.2. One serial XCTest run each, without retries. Baseline `4daa84148`. All ComputerSettingsEvidenceUITests, plus ComposerConfigurationsEvidenceTests/testChat and the chip width check now inside it. Build and boot excluded.
+
+| Metric | Before | After |
+|---|---|---|
+| Launches | 15 | 10 |
+| Settings | 177.592 s | 127.713 s |
+| Composer | 79.357 s | 78.857 s |
+| Total XCTest time | 256.948 s | 206.570 s |
+
+Why: visit the default settings once instead of five times. Restoring Advanced in the composer costs another interaction, and the small difference there may be noise. Check hosted job times separately.
+
+### #5792 Native iOS uses the image's own iPhone simulator (2026-12-25)
+Area: CI runner
+Result: improvement in the simulator's boot; about 1 min 20 s sooner through the first UI test, and no difference shown for the whole job
+Conditions: Apple M1 Max, macOS 27.2.1, macOS 27.2 guest with 8 vCPUs and 5 GB, both jobs in copies of one saved VM. The pairing leg's real steps, light only, one run each (run 51696361888), both passed. The Mac was in use, with the live runner's VM beside them.
+
+| Metric | Before (new iPhone 18 Pro) | After (the image's, warmed before the save) |
+|---|---|---|
+| `simctl bootstatus`, elapsed | 2:01 | 0:19 |
+| Start of the simulator step to the end of the first UI test (notification warm-up) | 6:32 | 5:13 |
+| Whole simulator step | 15:17 | 14:51 |
+| Whole job | 24:40 | 24:39 |
+
+Why: a new simulator migrates its data on its first boot; the image's iPhone did that before the VM was saved. Part of the gain goes back right after the boot: the first UI test's runner took 104 s to start on the image's iPhone and 54 s on the new one, cause not known. The rest of the job is not a fair comparison, since a live CI job started beside the "after" run's pairing journey. Only our own runner's saved VMs gain; on a hosted Mac the image's iPhone was not booted before.
+
+### #5757 CI jobs start from a saved VM (2026-12-25)
+Area: CI runner
+Result: improvement in idle memory and time to take a job; no effect measured on Native iOS's own simulator boot
+Conditions: Apple M1 Max, macOS 27.2.1, macOS 27.2 guest with 8 vCPUs and 5 GB, real GitHub jobs through the real supervisor. The Mac was in use and often ran a second VM or a simulator (load average 5 to 187), so times are not comparable to the second. One cold run at load 217 is left out (107 s).
+
+| Metric | Before (normal boot) | After (restored) |
+|---|---|---|
+| Idle runner's memory, Balanced | about 5 GB (one VM kept ready) | 0 |
+| VM started to job running, s | 45.6, 42.6, 43.7 | 12.1, 12.1, 12.0, 24.1, 23.8, 11.4 |
+| New iPhone simulator, first boot, s | 204, 202 | 243 |
+| The image's own iPhone Pro, warmed before the save, s | not measured | 36 (a new one in the same VM: 313) |
+| Making the saved VM, min | n/a | 12.7, 15.5, 12.6 |
+| Saved memory file, GB | n/a | 2.0 |
+
+Why: the guest has already started macOS, signed in and loaded the runner when it is saved. A simulator's slow first start is its own data migration, so only a device that was started before the save skips it. The first version warmed the image's first iPhone, which is the iPhone Duo with an iOS runtime of its own; it now warms the newest iPhone Pro.
 
 ### #5704 Winter snow and aurora move on one shared tick (2026-12-24)
 Area: renderer
@@ -102,6 +197,20 @@ Conditions: Apple M1 Max, macOS 27.2.1, Playwright Chromium 1255 (new headless, 
 | GPU, snow and aurora (night) | 8.47%, 7.47%, 8.36% | 1.52%, 1.74%, 1.59% |
 
 Why: every flake moved on every frame, and each move redraws the whole window. The flakes and the aurora now move 12 times a second, together. Together is what counts: in a prototype at 12 a second with each flake on its own tick the GPU stayed at 7.23% and 7.04%. With no frosted panel on the page the GPU process reads 0% either way. Not measured in the app, where a ProMotion display runs at up to 120 frames a second.
+### #712 The app's words in other languages: opening a chat and typing (2026-12-24)
+Area: renderer
+Result: no difference seen when opening a chat; a small cost per key, removed.
+Conditions: Apple M5 Max, macOS, headless Google Chrome, production web builds, one release nekkod for all, a Mac in normal use. `node scripts/perf/run.mjs --only latency --no-gpu --report-only`. Before is `aba69c00a`, after is `72aa77273` (#5747), fixed is after plus `currentLang`. Two sets: before / after / after / before / after / before / before / after, then before / after / fixed / fixed / after / before.
+
+| Mean, ms (samples) | Before | After | Fixed |
+|---|---:|---:|---:|
+| Cold chat, frame painted, set 1 | 11.8 (132) | 11.2 (132) | - |
+| Cold chat, frame painted, set 2 | 11.0 (66) | 12.4 (66) | 11.4 (66) |
+| Key to paint in the message box, set 1 | 2.94 (600) | 3.10 (600) | - |
+| Key to paint in the message box, set 2 | 2.96 (300) | 3.01 (300) | 2.95 (300) |
+
+Why: the two sets disagree on cold chats, so what #5747 showed on Linux (1.5 ms at p95 in both pairs) was not reproduced, nor ruled out for a slower computer. Each text worked out the language again from the setting and the computer's list, and the message box draws again on each key. It is now worked out once and kept until either changes.
+
 ### #5661 ChatGPT reconnect: isolate chat rendering cost (2026-12-24)
 Area: renderer
 Result: a small local cold-paint increase in both pairs, not a reproduction of the larger Linux gap.
