@@ -17,7 +17,7 @@ def configure(model, name, context, draft, kv, loop, work):
     args = ["--serve", "--model", str(model), "--max-context", str(context),
             "--threads", "8", "--lookup", "0", "--kv", kv,
             "--vram-reserve-mib", "660"]
-    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0", "STRATA_FAST_SSE_BATCH": "1"}
+    env = {"STRATA_PLE_THREADS": "8", "HIP_VISIBLE_DEVICES": "0"}
     if not swift:
         draft, loop = "none", False
     if draft == "none":
@@ -69,6 +69,8 @@ def main():
     if not a.model.is_absolute() or not a.model.is_file() or a.model.suffix.lower() != ".gguf":
         ap.error("Atomic needs an absolute path to a local GGUF")
     sys.path[:0] = [str(TERMINAL), str(TERMINAL / "tools"), str(ROOT / "packages")]
+    # HTTP framing runs in the Python server, outside the strata-poly worker.
+    os.environ.setdefault("STRATA_FAST_SSE_BATCH", "1")
     from serve import server
     import strata_tokenizer
     # The supervisor may terminate us without Python cleanup. Reuse only complete,
