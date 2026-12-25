@@ -773,7 +773,7 @@ index 55a759d6169c589df142899131563203b750cc0b..aaa75b7073878d3e95717e3bfea5f2e3
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e3a41ba49d7942ac115ddcdc5513f0092b88a07
+index 0000000000000000000000000000000000000000..271805d14138cbb9fb1bbbb3bf2ed3808bd7fbd1
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 @@ -0,0 +1,214 @@
@@ -975,38 +975,41 @@ index 0000000000000000000000000000000000000000..5e3a41ba49d7942ac115ddcdc5513f00
 +      </details>}
 +    </div>, document.body)}
 +  </div>;
-+  const activity = available && workers.length > 0 && <details open={busy} className="my-2 text-sm" data-atomic-activity>
-+    <summary>Рой · {workers.filter(w => w.status === 'done').length} из {workers.length}</summary>
-+    {busy && <button type="button" className="btn btn-ghost" onClick={cancel}>Остановить Рой</button>}
-+    {workers.map(w => <details key={w.role} open={w.status === 'running'} className="mt-2">
++  const activity = available && workers.length > 0 && <details className="min-w-0 max-w-full text-xs text-ink-soft" data-atomic-activity>
++    <summary>Рой {workers.filter(w => w.status === 'done').length}/{workers.length}{busy ? ' · работают' : workers.some(w => w.status === 'failed') ? ' · есть ошибки' : ''}</summary>
++
++    {workers.map(w => <details key={w.role} className="mt-2">
 +      <summary>{w.label} · {status[w.status]}</summary>
-+      <p className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{kiloAgents[w.role].instruction}{'\n'}{w.answer}</p>
++      <p className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{w.answer || status[w.status]}</p>
 +    </details>)}
 +  </details>;
 +  const report = learning && (message || summary.used.length + summary.added.length + summary.updated.length > 0) &&
-+    <details className="my-2 text-xs text-ink-soft" data-rsi-summary>
-+      <summary>RSI · {message || ('В контексте ' + summary.used.length + ' · Новых ' + summary.added.length + ' · Обновлено ' + summary.updated.length)}</summary>
++    <details className="min-w-0 max-w-full text-xs text-ink-soft" data-rsi-summary>
++      <summary>Память · {message || [summary.used.length && 'взято ' + summary.used.length, summary.added.length && '+' + summary.added.length, summary.updated.length && 'обновлено ' + summary.updated.length].filter(Boolean).join(' · ')}</summary>
 +      {([['В контексте',summary.used],['Запомнила',summary.added],['Обновила',summary.updated]] as const).map(([title, lines]) =>
 +        lines.length > 0 && <div key={title}><strong>{title}</strong>{lines.map((v,i) => <p key={i}>{v}</p>)}</div>)}
 +    </details>;
-+  return { control, activity, report, prepare, busy };
++  return { control, activity, report, prepare, busy, enabled: available && mode !== 'off' };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c8c80b207 100644
+index 845337d7e5113c341e141a309cda18d1eb794992..db6114d06488d55703155e438809fa760ebb3f53 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
-@@ -55,6 +55,10 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
+@@ -55,7 +55,12 @@ import { interpretLabel, voiceComposer } from '../voiceActions.js';
  import { voiceTalk } from '../voiceTalk.js';
  import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
  import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
+-import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
++import { bilingualPrompts, bilingualSkills, skillLabel } from '../russianShortcuts.js';
 +import { engineText, russian } from '../russian.js';
-+import { localMedia } from './agent-console/localMedia.js';
++import { localMedia, wanTurn } from './agent-console/localMedia.js';
 +import { localPicture } from './agent-console/localPicture.js';
 +import { isMoss } from './agent-console/mossProfile.js';
- import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
++import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
  import type { AutoProviderPick, BootedSimulator, ProviderPool } from '@nekko-agent/shared';
  import { useShallow } from 'zustand/react/shallow';
-@@ -98,6 +102,7 @@ import {
+ import { approvalAfterResult } from './ChatPane.approval.js';
+@@ -98,6 +103,7 @@ import {
  } from './agent-console/index.js';
  import type { PendingApproval } from './agent-console/index.js';
  import { subagentModelPatch } from './SubagentModelControl.js';
@@ -1014,7 +1017,16 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
  import { FusionColumn, fusionStarterSettings, type FusionCatalog } from './agent-console/FusionColumn.js';
  import { replyIconState } from './agent-console/ReplyStatus.js';
  import { LiveTurn, producedTokens, useProducedTokens } from './agent-console/LiveTurn.js';
-@@ -824,6 +829,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -113,7 +119,7 @@ import { convertSource, fileName as convertFileName, isConvertTarget } from './a
+ import { PhotoModelSetup } from './agent-console/PhotoModelSetup.js';
+ import { EditModelOffer } from './agent-console/EditModelOffer.js';
+ import { MAX_EDIT_PHOTOS, editSize, photoFiles, photoSize, readPhoto } from './agent-console/photoEdit.js';
+-import { ImageLiveTurn } from './agent-console/ImageLiveTurn.js';
++import { ImageLiveTurn, localStageLabel } from './agent-console/ImageLiveTurn.js';
+ import { SubagentInheritedModelContext, SubagentParentContext } from './agent-console/SubagentCue.js';
+ import { WatchSessionContext } from '../agentWatches.js';
+ import { ChatProfileContext, useOtherProfileOf, useProfileSettings } from '../chatProfileSettings.js';
+@@ -824,6 +830,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const [voice] = useState(() => voiceComposer({ get: () => voiceDraft.current, set: setVoiceDraft, send: (text, admitted) => voiceSend.current(text, admitted), sent: () => voiceSent.current(), lastSent: () => latestSessionRef.current?.messages.filter((m) => m.role === 'user').at(-1)?.content.trim() ?? '' }));
    const [firstDraftSending, setFirstDraftSending] = useState<string | null>(null);
    const [streaming, setStreaming] = useState(false);
@@ -1023,7 +1035,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
    // Mirrors for the long-lived agent-event listener, so a token does not set
    // state that is already set.
    const streamingRef = useRef(false);
-@@ -1419,6 +1426,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -1419,6 +1427,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    useEffect(() => {
      const off = window.nekko.onAgentEvent((e: AgentEvent) => {
        if (e.sessionId !== sessionId) return;
@@ -1031,7 +1043,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
        // A reply may start host-side (a queued follow-up, or a task-driven run):
        // reflect it as streaming even though this pane didn't call send().
        if (e.type === 'text' || e.type === 'reasoning' || e.type === 'tool_call' || e.type === 'image_status') {
-@@ -1549,6 +1557,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -1549,6 +1558,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const finalizingReply = useRef(false);
    const endTurn = () => {
      reportAgentWorking(sessionId, false);
@@ -1039,7 +1051,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
      finalizingReply.current = true;
      streamingRef.current = false;
      setStreaming(false);
-@@ -2101,7 +2110,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2101,7 +2111,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // A model with no known set cannot be asked: offer one that surely edits rather than ignore the photo.
        // A video model takes a photo as its first frame.
        const can = setup?.capabilities ?? [];
@@ -1048,7 +1060,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
          setEditOffer(true);
          return false;
        }
-@@ -2244,6 +2253,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2244,6 +2254,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try { return await sendNarration(override, admitted); }
        catch (e) { turnFailed(e); return false; }
      }
@@ -1056,11 +1068,11 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
      const firstDraft = override === undefined && session?.messages.length === 0 && !session.omittedMessages && !imageMode;
      if (firstDraft) {
        if (firstDraftAttempts.has(sessionId)) return false;
-@@ -2318,6 +2328,49 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2318,6 +2329,52 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
      }
      const input = override ?? draft;
-+    const direct = (override === undefined || !!admitted) && session && !videoMode && !voiceMode
++    const direct = localWan && input.trim() ? wanTurn(pendingImages.length > 0) : (override === undefined || !!admitted) && session && !videoMode && !voiceMode
 +      ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
 +      : null;
 +    if (direct && session) {
@@ -1088,34 +1100,64 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
 +      }
 +      const sent = { text: draft, images: pendingImages, videos: pendingVideos, paths: freshPaths };
 +      captureSendOrigin();
++      const origin = draftSync.current;
++      const pending: ChatMessage = { id: 'tmp', role: 'user', content: text, createdAt: Date.now(), ...(images ? { images } : {}) };
++      if (override === undefined) clearSentDraft(sent, { ...sent, text: '', images: [] });
++      setSentPrompt(pending);
 +      beginTurn(true);
-+      setSession((prev) => prev ? { ...prev, messages: [...prev.messages,
-+        { id: 'tmp', role: 'user', content: text, createdAt: Date.now(), ...(images ? { images } : {}) }] } : prev);
 +      setLocalStage('Подготовка моделей');
 +      try {
 +        await window.nekko.generateImageTurn({ sessionId, prompt: text, ...direct, ...(images ? { images } : {}) });
 +      } catch (error) {
 +        setLocalStage('');
-+        setSession((prev) => prev ? { ...prev, messages: prev.messages.filter(m => m.id !== 'tmp') } : prev);
 +        throw error;
++      } finally {
++        setSentPrompt(p => p === pending ? null : p);
++        if (override === undefined && !origin?.finished) void putBackRefused(pending, sent, [], origin);
 +      }
-+      clearSentDraft(sent, { ...sent, text: '', images: [] });
 +      admitted?.();
 +      return true;
 +    }
      if (imageMode) return input.trim() ? sendImage(input.trim(), override === undefined, admitted) : false;
      // Run on > Fleet (#5130): a blank chat's first prompt goes to a computer that can handle it, as a new chat there, or waits in Fleet's queue.
      const onFleet = !!useFleet.getState().chosen[sessionId];
-@@ -2387,6 +2440,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2352,7 +2409,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+ 
+     // The `goal` skill: `/goal <condition>` starts a long-running background
+     // agent that keeps working until the condition is met (not a one-off turn).
+-    const goalMatch = text.match(/^\/goal\s+([\s\S]+)/i);
++    const goalMatch = text.match(/^\/(?:goal|цель)\s+([\s\S]+)/i);
+     if (goalMatch) {
+       const goal = goalMatch[1].trim();
+       const brain = requireBrain(goal, modelId === AUTO_MODEL_ID ? await autoPickForSend(goal) : null);
+@@ -2387,14 +2444,32 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // the reason is shown once per turn that actually moves providers.
        useStore.getState().pushToast('info', pick.reason);
      }
-+    const peers = await atomic.prepare(brain, typed,
-+      override === undefined && !images.length && !videos.length && !freshPaths.length && !skills.length && !typed.startsWith('@workflow '));
-     captureSendOrigin();
-     // What the composer held, for a send refused before its turn saved it (refusedDraft).
+-    captureSendOrigin();
+-    // What the composer held, for a send refused before its turn saved it (refusedDraft).
      const kept = override === undefined ? { text: input, images, videos, paths: freshPaths } : null;
-@@ -2395,6 +2450,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
++    const plain = !!kept && !images.length && !videos.length && !freshPaths.length && !skills.length && !typed.startsWith('@workflow ');
++    const pending: ChatMessage | null = atomic.enabled && plain
++      ? { id: 'tmp', role: 'user', content: text, createdAt: Date.now() } : null;
++    const originBeforePeers = draftSync.current;
++    captureSendOrigin();
++    if (pending && kept) {
++      setSentPrompt(pending);
++      clearSentDraft(kept);
++    }
++    let peers;
++    try {
++      peers = await atomic.prepare(brain, typed, plain);
++    } catch (error) {
++      if (pending && kept) {
++        setSentPrompt(p => p === pending ? null : p);
++        void putBackRefused(pending, kept, [], originBeforePeers);
++      }
++      throw error;
++    }
+     const skillRecord = skillInvocation(skills, input);
+     const opts: SendOptions = {
        sessionId,
        providerId: brain.providerId,
        modelId: brain.modelId,
@@ -1123,7 +1165,22 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
        text: applyWorkflow(text),
        ...(images.length ? { images } : {}),
        ...(videos.length ? { videos } : {}),
-@@ -2437,6 +2493,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2407,12 +2482,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+         reason: pick.reason,
+       } } : {}),
+     };
+-    if (firstDraft && kept) {
++    if (firstDraft && kept && !pending) {
+       setReuseOffer(null);
+       if (!await sendFirstDraft(opts, kept, skills)) return false;
+     } else {
+       const origin = draftSync.current;
+-      if (kept) clearSentDraft(kept);
++      if (kept && !pending) clearSentDraft(kept);
+       clearActiveSkills();
+       setReuseOffer(null);
+       beginTurn(true);
+@@ -2437,6 +2512,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        }
      }
  
@@ -1131,7 +1188,24 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
      const currentSettings = useStore.getState().settings;
      if (session && !session.incognito && override === undefined && !skills.length && !images.length && !videos.length
        && !sendablePaths.length && currentSettings && input.trim() && text === typed
-@@ -2771,7 +2828,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2754,6 +2830,16 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   const voiceMode = (session ? session.chatType : summaryType) === 'voice';
+   const videoMode = (session ? session.chatType : summaryType) === 'video';
+   // Voice, Photo and Video unfold their Configurations inside the message box; Chat keeps its popover.
++  const [wanReady, setWanReady] = useState(false);
++  useEffect(() => {
++    let live = true;
++    setWanReady(false);
++    if (videoMode && !computer && !otherProfile && !session?.cloudOnly) {
++      void window.nekkoStudio?.ready().then(s => { if (live) setWanReady(!!s.wan); }).catch(() => {});
++    }
++    return () => { live = false; };
++  }, [videoMode, sessionId, computer, otherProfile, session?.cloudOnly]);
++  const localWan = videoMode && wanReady && (!session?.imageParams?.modelId || isMoss(session.imageParams.modelId) || session.imageParams.modelId === 'studio/wan22');
+   const panelMode = panelModeOf(session ? session.chatType : summaryType);
+   const [configurationsOpen, setConfigurationsOpen] = useConfigurationsOpen(session ?? null, setSession);
+   // Bumped when the Photo setup lands a model, so the image controls read the library again.
+@@ -2771,7 +2857,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try {
          const photo = typeof source !== 'string' && isHeicPhoto(source)
            ? await readComposerImage(source, readImage, window.nekko.normalizeHeic) : source;
@@ -1143,7 +1217,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
        }
        catch (e) { toast('error', (e as Error).message); }
      }
-@@ -2781,7 +2841,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2781,7 +2870,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        if (next.length > MAX_EDIT_PHOTOS) toast('info', `A picture can be edited from up to ${MAX_EDIT_PHOTOS} photos; the first ${MAX_EDIT_PHOTOS} are kept.`);
        return next.slice(0, MAX_EDIT_PHOTOS);
      });
@@ -1152,7 +1226,44 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
    const editPicture = useCallback((src: string) => { void addPhotos([src]); }, [addPhotos]);
    // Redo per part: the daemon reads one part again (or switches its version), rejoins the recording and answers with the reply.
    const [redoing, setRedoing] = useState<string | null>(null);
-@@ -3425,7 +3485,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2856,7 +2945,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   const slashQuery = slashTrigger(draft, caretAt)?.query.toLowerCase() ?? null;
+   // The person's own prompts, then their plugins' (#5463). A plugin's goes into a message the person reads and
+   // sends; only their own can sit in a chat's system prompt (the pills below, the Mode panel).
+-  const ownPrompts = settings?.prompts ?? [];
++  const ownPrompts = bilingualPrompts(settings?.prompts ?? [], russian);
+   const pluginPrompts = useStore((s) => s.pluginPrompts);
+   const savedPrompts: Array<PromptTemplate & { from?: string }> = pluginPrompts?.length ? [...ownPrompts, ...pluginPrompts] : ownPrompts;
+   const slashMatches = slashQuery !== null ? savedPrompts.filter((p) => p.name.toLowerCase().includes(slashQuery)) : [];
+@@ -2869,13 +2958,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   useEffect(() => {
+     if (slashOpen) void useStore.getState().refreshSkills();
+   }, [slashOpen]);
+-  const skillMatches = slashQuery !== null && !slashQuery.includes(' ') ? matchSkills(slashQuery, installedSkillDefs) : [];
++  const skillMatches = slashQuery !== null && !slashQuery.includes(' ') ? bilingualSkills(slashQuery, installedSkillDefs, russian) : [];
+   // Every skill this chat can run, in the same order `/` offers them (built-ins
+   // plus installed, highlighted first). The + menu lists these.
+-  const allSkills = useMemo(() => matchSkills('', installedSkillDefs), [installedSkillDefs]);
++  const allSkills = useMemo(() => bilingualSkills('', installedSkillDefs, russian), [installedSkillDefs]);
+   const canSavePrompt = !!settings && !session?.incognito && !imageMode;
++  const saveLabel = (kind: PromptSaveKind, label: string) =>
++    russian ? (kind === 'skill' ? 'Сохранить как навык' : 'Сохранить подсказку') : tx(label);
+   const saveMatches = canSavePrompt && slashQuery !== null
+-    ? PROMPT_SAVE_ACTIONS.filter(action => action.label.toLowerCase().includes(slashQuery)) : [];
++    ? PROMPT_SAVE_ACTIONS.filter(action => action.label.toLowerCase().includes(slashQuery) || saveLabel(action.kind, action.label).toLowerCase().includes(slashQuery)) : [];
+   const saveSkillAction = saveMatches.find(action => action.kind === 'skill');
+   const savePromptAction = saveMatches.find(action => action.kind === 'prompt');
+   const promptStart = skillMatches.length + Number(!!saveSkillAction);
+@@ -3025,7 +3116,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+     <button type="button" role="option" tabIndex={-1} id={slashOptionId(idx)} aria-selected={idx === slashSelected}
+       className={`btn btn-ghost w-full shrink-0 justify-start px-2 text-left ${idx === slashSelected ? 'bg-surface-2' : ''}`}
+       onClick={() => pickSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
+-      <span className="truncate">{action.label}</span>
++      <span className="truncate">{saveLabel(action.kind, action.label)}</span>
+     </button>
+   );
+ 
+@@ -3425,7 +3516,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // Fresh files the chat still has: one removed elsewhere meanwhile is gone.
    const sendablePaths = freshPaths.filter((p) => session?.attachedPaths?.includes(p) ?? true);
    const hasComposerPayload = !!draft.trim() || pendingImages.length > 0 || pendingVideos.length > 0 || sendablePaths.length > 0 || activeSkills.length > 0;
@@ -1161,7 +1272,16 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
    // An empty box has nothing to send: its last slot is Talk, beside the microphone, until something is typed or attached.
    // Photo and Voice chats give no spoken reply, and a blank chat bound for Fleet moves to another computer when it is sent.
    const composerEmpty = !hasComposerPayload && !composerStops;
-@@ -3692,7 +3752,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3647,7 +3738,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   // A session refresh can see the saved prompt before our receipt clears the
+   // composer. Move them together, so a wrapped draft cannot shift the dock
+   // by a line after the handoff animation has measured its target.
+-  const cleanStart = cleanStartWanted && surface === 'full' && !readOnly && (welcomeState.welcome || firstDraftSending === sessionId) && !!session && !question && !approval;
++  const cleanStart = cleanStartWanted && !sentPrompt && !localStage && surface === 'full' && !readOnly && (welcomeState.welcome || firstDraftSending === sessionId) && !!session && !question && !approval;
+   // Someone's first ever new chat greets them by name, offers three starters picked in setup, and
+   // shows a coach line under them until they dismiss it or send (firstPromptIntroGate.ts).
+   const firstChat = useStore((s) => shouldShowFirstChat({ cleanStart: cleanStart && !imageMode, settings: s.settings, sessions: s.sessions, setupOpen: s.onboardingOpen, forced: s.devState === 'firstChat' }));
+@@ -3692,7 +3783,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The nudge when a chat nears its window: what starting fresh would save.
    const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
@@ -1171,7 +1291,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
    const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
  
    // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
-@@ -3713,8 +3774,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3713,8 +3805,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        bundle={ctx}
        skill={skillTokens}
        draft={draft}
@@ -1182,7 +1302,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
        reported={reportedCtx}
        alignRight
      />
-@@ -3857,6 +3918,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3857,6 +3949,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const pickerModelId = primary?.modelId ?? modelId;
    const modelControls = (
      <div className="flex min-w-0 shrink items-center gap-2 rounded-lg">
@@ -1190,25 +1310,44 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
      {(showModel || needsModel) && <ModelPicker
        providers={providers}
        filterProviders={modelProviderFilter}
-@@ -3910,7 +3972,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3909,8 +4002,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                   {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
                    </>}
                    {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
-                   {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
+-                  {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
 -                  {modelInRow && modelControls}
++                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}>Wan 2.2 TI2V 5B · 720p</button>}
++                  {panelMode && !localWan && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
 +                  {modelInRow ? modelControls : agentRow && atomic.control}
                    <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                      {promptSuggestions}
                      {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title={tx('Every message is translated into the other language. Click to stop.')} aria-label={tx('Translating {languages}. Stop', { languages: interpretLabel(session.interpret) })}
-@@ -4082,6 +4144,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
-                 {imageMode
+@@ -4079,10 +4173,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+             footer={
+               <>
+                 {/* The reply being written: repaints once a frame on its own. */}
+-                {imageMode
++                {localStage && !imageMode
++                  ? <p className="py-2 text-xs text-ink-soft" role="status" aria-live="polite" data-local-stage>{localStageLabel(localStage)}…</p>
++                  : imageMode
                    ? <ImageLiveTurn sessionId={sessionId} streaming={streaming} />
                    : <LiveTurn sessionId={sessionId} held={held} prs={prs} priorPrUrls={priorPrUrls} onImageClick={setLightbox} pendingCallId={approval?.call.id} worker={workerName} />}
-+                {atomic.activity}
-+                {atomic.report}
-                 <LiveReplyStatus
+-                <LiveReplyStatus
++                <div className="flex flex-wrap items-start gap-x-4 gap-y-1 py-1 empty:hidden">{atomic.activity}{atomic.report}</div>
++                {!localStage && !atomic.busy && <LiveReplyStatus
                    sessionId={sessionId}
                    backgroundTasks={claudeBackground}
-@@ -4241,7 +4305,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                   worker={workerName}
+@@ -4094,7 +4191,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                   done={doneSummary}
+                   persisted={!streaming && !![...(session?.messages ?? [])].reverse().find((m) => m.role === 'assistant')?.turnStats}
+                   blocked={errorNotice ? 'Needs attention' : approval ? 'Waiting for approval' : question ? 'Waiting for your answer' : secretAsk ? `Waiting for ${secretAsk.name}` : null}
+-                />
++                />}
+                 <ChatBackgroundWork tasks={claudeBackground} subAgents={subagentChildren} sessionId={sessionId} live={streaming} />
+                 <div role="group" aria-label={tx('Active watches')} className="empty:hidden">
+                   <ActiveWatchChips sessionId={sessionId} />
+@@ -4241,7 +4338,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      sessionId={sessionId}
                      marks={marks}
                      baseUsed={ctxUsed}
@@ -1217,7 +1356,7 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
                      session={session}
                      streaming={streaming}
                      onCompacted={onCompacted}
-@@ -4361,7 +4425,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4361,7 +4458,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  >
                    <span className="composer-summary-model">{imageMode ? tx('Image') : modelId === AUTO_MODEL_ID ? tx('Fusion') : selectedModelInfo?.name ?? modelId ?? tx('Pick a model')}</span>
                    <span className="composer-summary-meta">
@@ -1226,17 +1365,40 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
                      {session?.offline && ` · ${tx('Offline')}`}
                      {session?.incognito && <>{' · '}<span className="text-warning-text" data-incognito-summary>{tx('Incognito')}</span></>}
                    </span>
-@@ -4412,6 +4476,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
-             )}
- 
-             {/* Queued follow-ups expand inside the same surface as the input. */}
-+            {localStage && !imageMode && (
-+              <div className="flex items-center gap-2 px-3 py-2 text-xs text-ink-soft" role="status" aria-live="polite" data-local-stage>{localStage}…</div>
-+            )}
-             <div className={`collapse-wrap ${queued.length > 0 ? '' : 'collapsed'}`} aria-hidden={queued.length === 0}>
-               <div className="min-h-0 overflow-hidden">
-                 <div className="composer-queue border-b border-line bg-surface-2 px-3 py-2" data-composer-queue>
-@@ -4582,6 +4649,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4493,8 +4590,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                             className={`flex w-full flex-col rounded-lg px-2 py-1 text-left hover:bg-surface-2 ${i === slashSelected ? 'bg-surface-2' : ''} ${slashChecked('skill', sk.name) ? 'bg-accent-soft' : ''}`}
+                             onMouseDown={(e) => e.preventDefault()}
+                             onClick={() => toggleSlashIndex(i)} onMouseEnter={() => setMenuSel(i)} title={sk.description}>
+-                            <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('skill', sk.name) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}{sk.highlighted && <span className="mr-1 text-accent">★</span>}/{sk.name}</span>
+-                            <span className="w-full truncate text-2xs text-ink-faint">{sk.description}</span>
++                            <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('skill', sk.name) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}{sk.highlighted && <span className="mr-1 text-accent">★</span>}/{skillLabel(sk, russian)}</span>
++                            <span className="w-full whitespace-normal break-words text-2xs text-ink-faint">{sk.description}</span>
+                           </button>
+                         ))}
+                         {!skillMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching skills')}</p>}
+@@ -4513,7 +4610,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                             onMouseDown={(e) => e.preventDefault()}
+                             onClick={() => toggleSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
+                             <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('prompt', p.id) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}/{p.name}</span>
+-                            <span className="w-full truncate text-2xs text-ink-faint">{p.from ? `${tx('From {plugin}', { plugin: p.from })} · ` : ''}{p.body}</span>
++                            <span className="w-full whitespace-normal break-words text-2xs text-ink-faint">{p.from ? `${tx('From {plugin}', { plugin: p.from })} · ` : ''}{p.body}</span>
+                           </button>;
+                         })}
+                         {!slashMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching prompts')}</p>}
+@@ -4532,7 +4629,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                  {/* Attachments ride inside the composer, at the top, separated by
+                     a hairline. Floated above it they covered the instrument
+                     strip. */}
+-                {panelMode && session && configurationsOpen && !(cleanStart && imageMode && photoSetupShown) && <ConfigurationsPanel session={session} onChange={setSession} busy={streaming} hasPhoto={pendingImages.length > 0} onFold={() => setConfigurationsOpen(false)} />}
++                {localWan && configurationsOpen && <div className="px-3 py-2 text-xs text-ink-soft" data-wan-panel>
++                  <strong className="text-ink">{pendingImages.length ? 'Видео по фото' : 'Видео по описанию'}</strong>
++                  <p>Опишите движение и длительность до 60 секунд. {pendingImages.length ? 'Фото задаёт первый кадр.' : 'Можно приложить один снимок.'} Wan 2.2 · RIFE · 24 кадра/с.</p>
++                </div>}
++                {panelMode && !localWan && session && configurationsOpen && !(cleanStart && imageMode && photoSetupShown) && <ConfigurationsPanel session={session} onChange={setSession} busy={streaming} hasPhoto={pendingImages.length > 0} onFold={() => setConfigurationsOpen(false)} />}
+                 {(pendingImages.length > 0 || pendingVideos.length > 0 || (session?.attachedPaths?.length ?? 0) > 0) && (
+                   <div className="flex max-h-40 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-line px-3 py-2" data-composer-attachments>
+                     {pendingVideos.map((video, i) => (
+@@ -4582,6 +4683,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          </button>
                        </div>
                      ))}
@@ -1264,6 +1426,33 @@ index 04b1e1099b300af61c7e72556a10421be8b26e13..e579b790b76e96f1cff06554cc70084c
                      {/* Files attached to the chat, each saying what this model gets from it. */}
                      <AttachedFiles
                        paths={session?.attachedPaths ?? []}
+@@ -4748,7 +4870,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                             className="flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-xs hover:bg-surface-2"
+                             onClick={() => beginSavePrompt(kind, draft)} onMouseEnter={dismissAttachFly}>
+                             {kind === 'skill' ? <WandIcon className="h-3.5 w-3.5 shrink-0" /> : <FileIcon className="h-3.5 w-3.5 shrink-0" />}
+-                            {label}
++                            {saveLabel(kind, label)}
+                           </button>
+                         ))}
+                         {/* Simple has no strip above the box: its two switches live here. */}
+@@ -4827,7 +4949,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                                       <PickList
+                                         rows={allSkills.map((sk) => ({
+                                           id: sk.id, title: sk.description, hint: sk.description, checked: activeSkills.some((k) => k.name === sk.name),
+-                                          label: <>{sk.highlighted && <span className="shrink-0 text-xs text-accent">&#9733;</span>}<span className="shrink-0 font-mono text-xs text-accent">/{sk.name}</span></>,
++                                          label: <>{sk.highlighted && <span className="shrink-0 text-xs text-accent">&#9733;</span>}<span className="shrink-0 font-mono text-xs text-accent">/{skillLabel(sk, russian)}</span></>,
+                                         }))}
+                                         onToggle={(id) => { const sk = allSkills.find((k) => k.id === id); if (sk) toggleSkill(sk); }}
+                                         onDone={() => closeAttachMenu(true)}
+@@ -4901,7 +5023,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+                         data-composer-action={composerStops ? 'stop' : 'send'}
+                         className={`composer-swap ${wallWindow ? 'wall-send' : 'send-avatar'} composer-action action-target composer-bar-button grid shrink-0 place-items-center rounded-full transition-[color,opacity,transform] duration-150 disabled:opacity-40`}
+                         onClick={() => composerStops ? void stopReply() : void send()}
+-                        disabled={!composerStops && (voiceMode ? !!session && !RUNNABLE_VOICE_TASKS.has(voiceParamsOf(session).task) : (imageMode ? stopAvailable || !draft.trim() : !hasComposerPayload || firstDraftSending === sessionId))}
++                        disabled={atomic.busy || (!composerStops && (voiceMode ? !!session && !RUNNABLE_VOICE_TASKS.has(voiceParamsOf(session).task) : (imageMode ? stopAvailable || !draft.trim() : !hasComposerPayload || firstDraftSending === sessionId)))}
+                         title={composerStops ? tx('Stop') : stopAvailable ? tx('Add to the queue') : tx('Send')}
+                         aria-label={composerStops ? tx('Stop') : stopAvailable ? tx('Add to queue') : tx('Send')}
+                       >
 diff --git a/apps/desktop/src/renderer/global.d.ts b/apps/desktop/src/renderer/global.d.ts
 index 5f09de2e88ee7762bbf18a9eb10bd4c5f5f43f76..9da71a3e893bacae92f80e469bfe3cfca28eb105 100644
 --- a/apps/desktop/src/renderer/global.d.ts
@@ -1318,7 +1507,7 @@ index 9f698678198733d078a9a085b651d158434147e7..f80a5c8126e2a5ed9369dd31f102044e
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
 diff --git a/crates/nekkod/src/image_turns.rs b/crates/nekkod/src/image_turns.rs
-index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..31a22a9eb2b1108426c75d491c638b23af1ad8dd 100644
+index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..7733b5771e55e0764aa6365dbea0622c36a99e02 100644
 --- a/crates/nekkod/src/image_turns.rs
 +++ b/crates/nekkod/src/image_turns.rs
 @@ -95,12 +95,44 @@ impl ImageTurns {
@@ -1420,7 +1609,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..31a22a9eb2b1108426c75d491c638b23
              let message = CANNOT_EDIT;
              if let Some(Value::Array(list)) = session.get_mut("messages") {
                  list.push(v::image_failure(false, message, nekko_js::now_ms()));
-@@ -179,25 +233,50 @@ impl ImageTurns {
+@@ -179,25 +233,54 @@ impl ImageTurns {
          let label =
              |stage: &str| if video { v::clip_stage_label(stage, &size) } else { v::image_stage_label(stage, &size) };
          say(
@@ -1430,10 +1619,11 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..31a22a9eb2b1108426c75d491c638b23
          let clock = std::time::Instant::now();
          let generated = {
              let mut on_stage = |stage: &str| {
-                 let kind = if stage.starts_with("step:") { "generating" } else { stage };
+-                let kind = if stage.starts_with("step:") { "generating" } else { stage };
 -                say(json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": label(stage) }));
++                let kind = if !stage.is_ascii() || stage.starts_with("step:") { "generating" } else { stage };
 +                say(
-+                    json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() { stage.to_owned() } else { label(stage) } }),
++                    json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() || !stage.is_ascii() { stage.to_owned() } else { label(stage) } }),
 +                );
              };
              tokio::select! {
@@ -1468,18 +1658,22 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..31a22a9eb2b1108426c75d491c638b23
 +                let mut reply =
                      make(&result, &params, &started.seed, clock.elapsed().as_millis() as u64, nekko_js::now_ms());
 +                if let Some(count) = result["moss"]["combined"].as_u64() {
-+                    reply["content"] = json!(format!(
-+                        "Новая сцена по описанию Swift Vision. Использовано фото: {count}. Точное сходство не гарантируется."
-+                    ));
++                    reply["content"] = if result["moss"]["matte"] == true {
++                        json!("Сохранила человека с первого снимка и использовала второй снимок как фон.")
++                    } else {
++                        json!(format!(
++                            "Swift Vision · {count} фото. Основа — первый снимок. Проверьте сходство и мелкие детали."
++                        ))
++                    };
 +                }
                  let id = reply["id"].clone();
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4acb38cf5 100644
+index 6b97b901e64eeb5aa037d046561046de84dbd2e7..a0cc9d3919a1201f7a99a422eab65fc09674c0b0 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
-@@ -1881,6 +1881,7 @@ impl Turns {
+@@ -1909,6 +1909,7 @@ impl Turns {
              "allowBrowserControl": spec.get("allowBrowserControl").cloned().unwrap_or(json!(false)),
              "mcpTools": mcp_tools,
              "decide": !sandbox && facts.get("decide") == Some(&Value::Bool(true)),
@@ -1487,7 +1681,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4
              "noTools": js::truthy(opts.get("noTools")),
          });
          let mut tools = turn::turn_tools(&tool_input);
-@@ -1951,8 +1952,17 @@ impl Turns {
+@@ -1981,8 +1982,17 @@ impl Turns {
          // cache (#4764). Ordered before the split too: `run_code`'s index
          // follows the order of the tools it wraps.
          turn::plan::cache_order(&mut tools);
@@ -1506,7 +1700,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4
              tools = nekko_codemode::offer(direct, &wrapped);
              turn::plan::cache_order(&mut tools);
              (!wrapped.is_empty()).then(|| {
-@@ -2095,6 +2105,14 @@ impl Turns {
+@@ -2124,6 +2134,14 @@ impl Turns {
              "promptProfile": facts.pointer("/promptProfile/profile").cloned().unwrap_or(Value::Null),
              "optimizedPrompt": facts.pointer("/promptProfile/optimized") == Some(&Value::Bool(true)) && !external && !sandbox && optimized_workflow,
          }));
@@ -1521,7 +1715,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4
          if swarm_lead && !tools.iter().any(|tool| turn::catalog::name(tool) == "spawn_agent") {
              system.push_str("\n\nSwarm lead: delegation is unavailable on this turn. Report the blocker instead of doing the work yourself.");
          }
-@@ -2129,6 +2147,27 @@ impl Turns {
+@@ -2158,6 +2176,27 @@ impl Turns {
          keep_turn_context(&mut session_value, messages_before, parts);
          // Attach fresh role data to this request's user message only. A spawn
          // resume has no new input; use its latest user message for this run.
@@ -1549,7 +1743,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4
          let role_context = dynamic_role.and_then(|data| {
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
-@@ -2310,9 +2349,12 @@ impl Turns {
+@@ -2339,9 +2378,12 @@ impl Turns {
          let thinking = config.kind != ProviderKind::Llamacpp
              || config.managed_cache_prompt != Some(true)
              || facts.get("thinking") != Some(&json!(false));
@@ -1563,7 +1757,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4
              let accounts = shared.stores.accounts.clone();
              ProviderClient::with_headers(
                  provider,
-@@ -2323,6 +2365,7 @@ impl Turns {
+@@ -2352,6 +2394,7 @@ impl Turns {
          } else {
              ProviderClient::new(provider)
          };
@@ -1571,7 +1765,7 @@ index 3292cea75b1e6168254b4bc85b0b3899600d5c63..ed59af53743fb1df4b8c8836097d8ee4
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
          let role_guard = role_guard.map(|(worker, projected_children)| orchestrate_state::LiveRole {
-@@ -4959,7 +5002,9 @@ impl TurnTools {
+@@ -4988,7 +5031,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
