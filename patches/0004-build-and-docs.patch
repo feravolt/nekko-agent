@@ -19,6 +19,35 @@ index 8af8680620f603f111002b9c83524d5863acd211..76bfc169aa1444c5c06ab38e94b6224c
 +/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon.svg text eol=lf
 +/apps/ios/App/Assets.xcassets/AppIcon.appiconset/icon-dark.svg text eol=lf
 +/apps/desktop/electron-builder.yml text eol=lf
+diff --git a/.github/workflows/decision-models.yml b/.github/workflows/decision-models.yml
+index b53041e3716dbaabdea99b55d89616c005654c30..a78004917cc9e92c7f1a0f2995654b416cc7f131 100644
+--- a/.github/workflows/decision-models.yml
++++ b/.github/workflows/decision-models.yml
+@@ -49,12 +49,14 @@ jobs:
+       - run: cargo build --release --locked -p nekko-decide --tests --examples
+       - name: Download the exports and check their SHA-256 sums
+         env:
++          # Match the application catalog even when testing a fork.
++          EXPORT_REPO: nekko-labs/nekko-agent
+           GH_TOKEN: ${{ github.token }}
+         shell: bash
+         run: |
+           set -euo pipefail
+           mkdir -p models && cd models
+-          gh release download decision-models-v1 --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
++          gh release download decision-models-v1 --repo "$EXPORT_REPO" --pattern SHA256SUMS
+           for c in $CHECKPOINTS; do
+             files="tokenizer.json tokenizer_config.json rl_agent_config.json config.json"
+             for p in $PRECISIONS; do
+@@ -62,7 +64,7 @@ jobs:
+             done
+             for f in $files; do
+               grep -q " $c.$f\$" SHA256SUMS || continue
+-              gh release download decision-models-v1 --repo "$GITHUB_REPOSITORY" --pattern "$c.$f"
++              gh release download decision-models-v1 --repo "$EXPORT_REPO" --pattern "$c.$f"
+             done
+           done
+           : > want
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
 index bfbd3676f4a01a4946aa4ddc48466ed666d4148b..234cc521539958ab9ab27f85f143216231e33b97 100644
 --- a/.github/workflows/release.yml
