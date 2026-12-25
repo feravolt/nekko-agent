@@ -2031,6 +2031,83 @@ index 1a61ddb2df88ae5c9610bf38361b9b941c8262eb..65b9c4056240fa4327e44e921081dca2
  // The iPhone app plays the same splash (apps/ios/App/Views/Splash.swift).
  writeFileSync(here('../../ios/App/Views/SplashCells.swift'), swiftCells(head, layers));
  // And the Android app (apps/android/.../lock/Splash.kt), from the same layers.
+diff --git a/apps/desktop/scripts/icon-art.node-test.cjs b/apps/desktop/scripts/icon-art.node-test.cjs
+index 7b1fda5dcf4dc31a1d896d2ffea0d9d329a824a6..5ba4f7f137158b5179cefca28b83ed2c3316b048 100644
+--- a/apps/desktop/scripts/icon-art.node-test.cjs
++++ b/apps/desktop/scripts/icon-art.node-test.cjs
+@@ -27,8 +27,23 @@ for (const size of [16, 24, 32, 48, 64, 128, 256, 512, 1024]) {
+   });
+ }
+ 
+-test('the icon and live in-app mark retain identical outline geometry', () => {
+-  assert.ok(text('apps/desktop/src/renderer/components/BrandMark.tsx').includes(`'${HEAD}'`));
++test('the Windows icon, live mark and setup card use the same FeraVolt bolt', () => {
++  const bolt = text('docs/brand/feravolt.svg').match(/<path\b[^>]*\sd="([^"]+)"/)?.[1];
++  assert.ok(bolt && bolt !== HEAD);
++  assert.ok(text('apps/desktop/src/renderer/components/BrandMark.tsx').includes(`'${bolt}'`));
++  assert.ok(text('crates/nekko-setup/src/scene.rs').includes(`"${bolt}"`));
++  assert.ok(text('apps/desktop/scripts/feravolt-icon.mjs').includes('docs/brand/feravolt.svg'));
++  assert.match(text('apps/desktop/electron-builder.yml'), /^win:\s+icon: build\/feravolt\.ico$/m);
++  const icon = readFileSync(join(root, 'apps/desktop/build/feravolt.ico'));
++  assert.equal(icon.readUInt16LE(2), 1);
++  assert.equal(icon.readUInt16LE(4), 7);
++  for (const [i, size] of [16, 24, 32, 48, 64, 128, 256].entries()) {
++    const entry = 6 + i * 16;
++    const offset = icon.readUInt32LE(entry + 12);
++    const png = PNG.sync.read(icon.subarray(offset, offset + icon.readUInt32LE(entry + 8)));
++    assert.equal(png.width, size);
++    assert.equal(png.height, size);
++  }
+ });
+ 
+ const banners = [
+diff --git a/apps/desktop/scripts/test-locale.mjs b/apps/desktop/scripts/test-locale.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b964adb3576a5890fa33aff41599a5d965eb548e
+--- /dev/null
++++ b/apps/desktop/scripts/test-locale.mjs
+@@ -0,0 +1,26 @@
++// English fixtures should read the same on Windows and Linux. Locale-specific
++// fixtures supply window.nekkoChrome.systemLanguages or an explicit setting.
++if (typeof navigator !== 'undefined') {
++  Object.defineProperties(navigator, {
++    language: { configurable: true, value: 'en-US' },
++    languages: { configurable: true, value: ['en-US'] },
++  });
++}
++
++// ICU on Windows ignores LANG. Give English snapshot tests the same default
++// date, number and currency formats as the Linux runner. Keep explicit locales.
++if (new Intl.NumberFormat().resolvedOptions().locale !== 'en-US') {
++  for (const name of ['DateTimeFormat', 'NumberFormat']) {
++    const Native = Intl[name];
++    Intl[name] = new Proxy(Native, {
++      construct: (target, [lang = 'en-US', options], ctor) => Reflect.construct(target, [lang, options], ctor),
++      apply: (target, receiver, [lang = 'en-US', options]) => Reflect.apply(target, receiver, [lang, options]),
++    });
++  }
++  for (const [type, methods] of [[Number, ['toLocaleString']], [Date, ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']]]) {
++    for (const name of methods) {
++      const native = type.prototype[name];
++      type.prototype[name] = function (lang = 'en-US', options) { return native.call(this, lang, options); };
++    }
++  }
++}
+diff --git a/apps/desktop/src/bundleExternals.test.ts b/apps/desktop/src/bundleExternals.test.ts
+index 11cb6ec66a243601e803738b6df98d01e663f3ee..a58a19549989146aa727a593d3262bef7d84b2da 100644
+--- a/apps/desktop/src/bundleExternals.test.ts
++++ b/apps/desktop/src/bundleExternals.test.ts
+@@ -120,7 +120,9 @@ describe('staged product identity', () => {
+ 
+   it('carries the current brand through every packaged identity and filename', () => {
+     const builder = readFileSync(join(root, 'electron-builder.yml'), 'utf8');
+-    expect(builder).toContain('productName: Nekko Agent');
++    expect(builder).toContain('productName: FeraVolt AIO');
++    expect(builder).toContain('shortcutName: FeraVolt AIO');
++    expect(builder).toContain('uninstallDisplayName: FeraVolt AIO');
+     expect(builder).toContain('appId: dev.nekkolabs.nekkoagent');
+     expect(builder).toContain('executableName: NekkoAgent');
+     // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
 diff --git a/apps/desktop/src/languages.ts b/apps/desktop/src/languages.ts
 index 5de8fac1fef6281684cdf640fda51372972178c4..19748d7126def3bf2985c5040d95658c0c57cf55 100644
 --- a/apps/desktop/src/languages.ts
@@ -2869,22 +2946,26 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..50661c8dd14d1af1e8c5aff57c2bb0c5
            {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
          </p>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
-index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..9dcb542ecf134ebaa100944132f865c886e18779 100644
+index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..b8373a3a41f4ee938eaa9e0efdf7b68e87631489 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
-@@ -104,10 +104,11 @@ describe('local models and provider headings', () => {
+@@ -1,7 +1,7 @@
+ import React from 'react';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { describe, expect, it, vi } from 'vitest';
+-vi.hoisted(() => { Object.assign(globalThis, { window: {}, localStorage: { getItem: () => null } }); });
++vi.hoisted(() => { Object.assign(globalThis, { window: { nekkoChrome: { systemLanguages: ['en'] } }, localStorage: { getItem: () => null } }); });
+ vi.mock('../../store.js', async (original) => {
+   const actual = await original<typeof import('../../store.js')>();
+   return { ...actual, useStore: Object.assign((selector: (s: ReturnType<typeof actual.useStore.getState>) => unknown) => selector(actual.useStore.getState()), actual.useStore) };
+@@ -104,6 +104,7 @@ describe('local models and provider headings', () => {
      const out = renderToStaticMarkup(<ModelPicker expanded open providers={providers} providerId="eng" modelId={null} models={models} onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
      expect(out).toContain('data-model-name="true">Qwen3 8B<');
      expect(out).toContain('D:/models/Qwen3-8B-Q4_K_M.gguf');
-+    expect(out).toContain('Бесплатно');
++    expect(out).toContain('Free');
      expect(out).toContain('data-model-name="true">Muse-Glimmer-30B<');
      expect(out).toContain('>lmstudio/lmstudio-community</span>');
      expect(out).not.toContain('data-model-name="true">lmstudio/');
--    expect(out).toMatch(/text-sm font-semibold text-ink"><span data-provider-heading="true">Nekko Agent engine/);
-+    expect(out).toMatch(/text-sm font-semibold text-ink"><span data-provider-heading="true">Локальный движок Неко/);
-   });
-   it('lists a connected computer’s Model Server under Local, name first', () => {
-     // An openai-compat provider on loopback: only computerId says it is someone's machine, not a cloud.
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 index c830f00c348b9e7af8af3d6d1502fb69d7576ab9..7fa30ee8bacef2519764451eccc658d0a03bfd1f 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
@@ -3615,6 +3696,24 @@ index 7b8157da230df7490565d6660c9d7bb00eb3ffec..fbfe4d8c97579fada086f39245e89167
  @media (hover: hover) {
    .mode-tiles button:hover { color: var(--ink); }
  }
+diff --git a/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx b/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
+index 66639892a2fdeca67cd374ddd9942169e90135b5..df4290231a5d8180e5285fff0a4c26c1f6a2a60a 100644
+--- a/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
++++ b/apps/desktop/src/renderer/views/CommandCenterHeader.test.tsx
+@@ -24,10 +24,10 @@ describe('Agents header placement', () => {
+     state.mac = mac;
+     const title = renderToStaticMarkup(<TitleBar />);
+     // The brand mark stands alone (no wordmark), still named for assistive tech.
+-    expect(title).not.toContain('Nekko Agent</span>');
+-    expect(title).toContain('aria-label="Nekko Agent"');
++    expect(title).not.toContain('FeraVolt AIO</span>');
++    expect(title).toContain('aria-label="FeraVolt AIO"');
+     expect(title).not.toContain('data-part="pixel-head"');
+-    expect(title).toContain('viewBox="0 -2.989 24 24"');
++    expect(title).toContain('viewBox="0 -2.4 24 24"');
+     expect(title).toContain('width="28"');
+     expect(title).toContain('class="titlebar-heading');
+     expect(title.indexOf('>Agents</h1>')).toBeLessThan(title.indexOf('data-version'));
 diff --git a/apps/desktop/src/renderer/views/PluginsView.test.tsx b/apps/desktop/src/renderer/views/PluginsView.test.tsx
 index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd785212be9 100644
 --- a/apps/desktop/src/renderer/views/PluginsView.test.tsx
@@ -3756,6 +3855,16 @@ index 55001195997f2a4ae2a562ecb656aaf9437ad680..886d2887cdcce367757b4a5b08311ded
    es: () => import('./shellLocales/es.json'),
    fr: () => import('./shellLocales/fr.json'),
    de: () => import('./shellLocales/de.json'),
+diff --git a/apps/desktop/vitest.config.ts b/apps/desktop/vitest.config.ts
+index cd4fb70faf81487a6aa1d22646fb7eadc4df633f..3d4975ce4f384f0815ac2e2a89e8f729beb8ae25 100644
+--- a/apps/desktop/vitest.config.ts
++++ b/apps/desktop/vitest.config.ts
+@@ -1,4 +1,4 @@
+ import { localWorkers } from '../../scripts/vitest-local.mjs';
+ import { defineConfig } from 'vitest/config';
+ 
+-export default defineConfig({ test: localWorkers });
++export default defineConfig({ test: { ...localWorkers, setupFiles: ['./scripts/test-locale.mjs'] } });
 diff --git a/apps/website/index.html b/apps/website/index.html
 index 3c6324e8565143a7d33f3060f5e91357c2c0ca3f..6e3cf8eea42b10b29090d2eaf81dc0badc1244c0 100644
 --- a/apps/website/index.html
