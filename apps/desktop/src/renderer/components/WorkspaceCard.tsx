@@ -169,18 +169,20 @@ function compactTokens(n: number): string {
   return String(n);
 }
 
+const ruRelative = russian ? new Intl.RelativeTimeFormat('ru', { style: 'short' }) : null;
+
 function timeAgo(ms: number): string {
   const minutes = Math.max(0, Math.floor(ms / 60_000));
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min${minutes === 1 ? '' : 's'} ago`;
+  if (minutes < 1) return russian ? 'только что' : 'just now';
+  if (minutes < 60) return ruRelative?.format(-minutes, 'minute') ?? `${minutes} min${minutes === 1 ? '' : 's'} ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hr${hours === 1 ? '' : 's'} ago`;
+  if (hours < 24) return ruRelative?.format(-hours, 'hour') ?? `${hours} hr${hours === 1 ? '' : 's'} ago`;
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+  if (days < 30) return ruRelative?.format(-days, 'day') ?? `${days} day${days === 1 ? '' : 's'} ago`;
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+  if (months < 12) return ruRelative?.format(-months, 'month') ?? `${months} month${months === 1 ? '' : 's'} ago`;
   const years = Math.floor(months / 12);
-  return `${years} yr${years === 1 ? '' : 's'} ago`;
+  return ruRelative?.format(-years, 'year') ?? `${years} yr${years === 1 ? '' : 's'} ago`;
 }
 
 function WorkspaceCardImpl({
@@ -443,7 +445,7 @@ function WorkspaceCardImpl({
           </span>}
         {/* A title-only card has no room for both: its PR says more than the time. */}
         {showUpdated && lastReply && !(showPullRequests && prLine === 'title' && prs.length > 0) && (
-          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`Last reply ${new Date(lastReply).toLocaleString()}`}>
+          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
             {timeAgo(now - lastReply)}
           </time>
         )}

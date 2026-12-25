@@ -448,7 +448,7 @@ index c0012e3e1fed9e96dcb9acc7658b805eb96d1212..afbdce597c0e1cffb72a0770b5ada7dd
  
  type Glyph = (p: { className?: string }) => React.ReactElement;
 diff --git a/apps/desktop/src/renderer/components/WorkspaceCard.tsx b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
-index e21e20859872f013e223cff5314eae61f6839a14..d037c9a9e219911d8ab34162881892e6bc1e42ac 100644
+index e21e20859872f013e223cff5314eae61f6839a14..f622745817fe2e4e6c24f343923470836e5aaf16 100644
 --- a/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 +++ b/apps/desktop/src/renderer/components/WorkspaceCard.tsx
 @@ -1,3 +1,4 @@
@@ -456,7 +456,34 @@ index e21e20859872f013e223cff5314eae61f6839a14..d037c9a9e219911d8ab34162881892e6
  import { terminalPresentation, terminalPrUrl } from './terminalActivity.js';
  import { ComputerChip, useComputerOf } from './ComputerChip.js';
  import { syncedComputer, syncedHomes } from '../syncedComputers.js';
-@@ -365,7 +366,7 @@ function WorkspaceCardImpl({
+@@ -168,18 +169,20 @@ function compactTokens(n: number): string {
+   return String(n);
+ }
+ 
++const ruRelative = russian ? new Intl.RelativeTimeFormat('ru', { style: 'short' }) : null;
++
+ function timeAgo(ms: number): string {
+   const minutes = Math.max(0, Math.floor(ms / 60_000));
+-  if (minutes < 1) return 'just now';
+-  if (minutes < 60) return `${minutes} min${minutes === 1 ? '' : 's'} ago`;
++  if (minutes < 1) return russian ? 'только что' : 'just now';
++  if (minutes < 60) return ruRelative?.format(-minutes, 'minute') ?? `${minutes} min${minutes === 1 ? '' : 's'} ago`;
+   const hours = Math.floor(minutes / 60);
+-  if (hours < 24) return `${hours} hr${hours === 1 ? '' : 's'} ago`;
++  if (hours < 24) return ruRelative?.format(-hours, 'hour') ?? `${hours} hr${hours === 1 ? '' : 's'} ago`;
+   const days = Math.floor(hours / 24);
+-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
++  if (days < 30) return ruRelative?.format(-days, 'day') ?? `${days} day${days === 1 ? '' : 's'} ago`;
+   const months = Math.floor(days / 30);
+-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
++  if (months < 12) return ruRelative?.format(-months, 'month') ?? `${months} month${months === 1 ? '' : 's'} ago`;
+   const years = Math.floor(months / 12);
+-  return `${years} yr${years === 1 ? '' : 's'} ago`;
++  return ruRelative?.format(-years, 'year') ?? `${years} yr${years === 1 ? '' : 's'} ago`;
+ }
+ 
+ function WorkspaceCardImpl({
+@@ -365,7 +368,7 @@ function WorkspaceCardImpl({
          ? shortModelName(resolvedClaudeCodeModel)
          : session.modelId
            ? shortModelName(session.modelId, modelInfo?.name)
@@ -465,7 +492,7 @@ index e21e20859872f013e223cff5314eae61f6839a14..d037c9a9e219911d8ab34162881892e6
      : terminal
        ? terminal.shell.split(/[\\/]/).pop() || terminal.shell
        : 'Shell';
-@@ -438,7 +439,7 @@ function WorkspaceCardImpl({
+@@ -438,11 +441,11 @@ function WorkspaceCardImpl({
          {renaming && onRename
            ? <RenameField title={title} onDone={onRename} />
            : <span className={`min-w-0 flex-1 truncate text-xs leading-[18px] text-ink ${needsReview ? 'font-bold' : done ? 'font-normal' : 'font-semibold'}`}>
@@ -474,6 +501,11 @@ index e21e20859872f013e223cff5314eae61f6839a14..d037c9a9e219911d8ab34162881892e6
            </span>}
          {/* A title-only card has no room for both: its PR says more than the time. */}
          {showUpdated && lastReply && !(showPullRequests && prLine === 'title' && prs.length > 0) && (
+-          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`Last reply ${new Date(lastReply).toLocaleString()}`}>
++          <time className="shrink-0 text-2xs tabular-nums text-ink-faint" dateTime={new Date(lastReply).toISOString()} title={`${russian ? 'Последний ответ' : 'Last reply'} ${new Date(lastReply).toLocaleString()}`}>
+             {timeAgo(now - lastReply)}
+           </time>
+         )}
 diff --git a/apps/desktop/src/renderer/components/russian.test.tsx b/apps/desktop/src/renderer/components/russian.test.tsx
 new file mode 100644
 index 0000000000000000000000000000000000000000..29d975ce5b995ae6c196cbf1bf873e8f697f7053
@@ -662,7 +694,7 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..bebbc81f2775364f43f26826cb6d625fef9620c5
+index 0000000000000000000000000000000000000000..3d0483209b4cc0ed560c38fe0d911d0d94ae8196
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
 @@ -0,0 +1,4526 @@
@@ -2490,11 +2522,11 @@ index 0000000000000000000000000000000000000000..bebbc81f2775364f43f26826cb6d625f
 +  "Last reply time": "Время последнего ответа",
 +  "Last reported usage · may be out of date": "Последнее сообщение об использовании · может быть устаревшим",
 +  "Last request {time}.": "Последний запрос {time}.",
-+  "Last seen just now": "Последний раз видели только что",
++  "Last seen just now": "В сети только что",
 +  "Last seen {date}": "Последний раз видели {date}",
-+  "Last seen {n} d ago": "Последний раз видел {n} д-р",
-+  "Last seen {n} h ago": "Последний раз видел {n} хм.",
-+  "Last seen {n} min ago": "Последний раз видели {n} минуту назад",
++  "Last seen {n} d ago": "В сети {n} дн. назад",
++  "Last seen {n} h ago": "В сети {n} ч назад",
++  "Last seen {n} min ago": "В сети {n} мин назад",
 +  "Last updated": "Последнее обновление",
 +  "Last used {date}": "Последнее использование {date}",
 +  "Last week (past 7 days)": "На прошлой неделе (за последние 7 дней)",
