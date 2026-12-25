@@ -98,13 +98,14 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..e745a78c59bcc455888e6c8ab4bc8c14
 +/vendor/atomic-engine/
 +/vendor/stable-diffusion.cpp/
 diff --git a/AGENTS.md b/AGENTS.md
-index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..05c226f1a5cd08a3c8acfb13e62b111d97de7b9c 100644
+index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..ef6fa7584fa3a08fb732aa33a6bf64fe1c7ef529 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -1,3 +1,10 @@
+@@ -1,3 +1,11 @@
 +# Форк FeraVolt для Windows x64
 +
 +- Рабочий репозиторий и канал обновлений обоих движков — feravolt/nekko-agent. В upstream ничего не отправлять. Для сборки сверить все три ветки, разобрать изменения, перенести патчи и обновить закреплённые ревизии. Выпущенную версию воспроизводить с `-Pinned`.
++- Перед каждой новой сборкой запустить `python -B scripts/refresh-kilo.py`, проверить бесплатные текстовые модели Kilo и ранжировать по актуальному Artificial Analysis Intelligence Index. При нехватке оценённых моделей заполнить оставшиеся места по HLE и явно указать метрику. Сохранить проверенный состав в Git и патчах. Только для воспроизведения прошлого выпуска с `-Pinned` оставить исходный список.
 +- Собирать весь продукт в Release под Haswell и RX 6700 XT. Использовать O3, AVX2, полную LTO для Rust, HIP/ROCm gfx1031. Не включать флаги, меняющие вычисления, без проверки качества, устойчивости и скорости.
 +- Инструкции и ограничения в [docs/feravolt.md](docs/feravolt.md). Все серии и базовые ревизии в `patches/`. Держать рабочие копии движков в `vendor/`. Не включать в Git и релизы профили, журналы, ключи, модели, адаптеры и пользовательские файлы.
 +- Проверки — `python -B patches/export.py --check`, `node --test apps/desktop/scripts/russian-copy.node-test.mjs` и тесты из инструкции. Сборка — `pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version <версия>`. Проверить приложение в отдельном профиле и сверить контрольные суммы релиза.
@@ -112,15 +113,126 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..05c226f1a5cd08a3c8acfb13e62b111d
  # Agent workflow
  
  Conventions for any AI agent or human opening PRs in this repo. This file is
+diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..239b0e5cd0b191777451314952b15fb739ed2562
+--- /dev/null
++++ b/docs/aio-gpt.md
+@@ -0,0 +1,57 @@
++# Модели AIO GPT для Nekko Agent
++
++Комплект FeraVolt для Windows x64, версия 0.12.1020. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
++
++1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
++2. Сверьте названия и папки с [перечнем 40 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
++3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
++
++Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
++
++## Swift-Qwen4
++
++Папка `text/Swift-Qwen4`. Нужны обе части одной версии. Проектор работает на ЦП.
++
++- Swift Qwen4 35B A3B IQ3_S · [часть 1](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf) и [часть 2](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf).
++- Зрение · [mmproj Q8](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf).
++- Дополнительно · [Loop](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/resolve/7075570aadec5c33168c9295521d032bc2b83c48/Qwen4-35B-A3B-Loop.safetensors), DFlash 2 [веса](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/model.safetensors) и [конфигурация](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/config.json). Локальная упаковка драфтера и словарь для HybridSpec приведены в перечне для сверки.
++
++## MOSS
++
++| Папка | Что искать | Источник |
++| --- | --- | --- |
++| `images` | MOSS Qizhen V4 8steps Q8_0 ACTCAL | [Оригинал V4 8steps](https://civitai.com/models/3013588?modelVersionId=3491407) |
++| `text` | Qwen3.5 9B Heretic 2.1 MOSS TE Q8_0 ACTCAL | [Семейство MOSS](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT) |
++| `vae` | Flux2 VAE FP32 | [Исходник MOSS VAE](https://huggingface.co/realrebelai/MOSS-Image_GGUFs/tree/main) |
++| `detailers/faces` | Три ONNX для поиска лиц, проверки сходства и восстановления | [YuNet 2023mar](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), [SFace 2021dec](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface), [GPEN BFR 512](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gpen_bfr_512.onnx) |
++| `detailers/restoration` | 1× GaterV3 Restore FP32 ONNX | [Phhofm](https://github.com/Phhofm/models/releases/tag/1xgaterv3_r_restore), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
++| `upscalers` | ClearReality V1 Normal FP32 ONNX | [Kim2091](https://huggingface.co/Kim2091/ClearRealityV1) |
++
++Обе версии ACTCAL и локальные экспорты ONNX сверяйте по хешам. Публичные ссылки на идентичные варианты ACTCAL не подтверждены. Для улучшения готовых фото требуются три последние строки.
++
++## Wan 2.2
++
++Для финальной обработки нужны также модели лиц, GaterV3 и ClearReality из раздела MOSS.
++
++- `video` · [Wan 2.2 TI2V 5B Turbo GGUF](https://huggingface.co/hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF/tree/main). В комплекте используется местная смешанная квантизация GSQ-RCO.
++- `text` · [UMT5 XXL GGUF](https://huggingface.co/city96/umt5-xxl-encoder-gguf/tree/main). Смешанная квантизация из перечня отличается.
++- `loras` · [DR34ML4Y TI2V 5B V1](https://civitai.com/models/1811313?modelVersionId=2099309), вес 1,0.
++- `vae` · [Wan 2.2 VAE](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors) для входного изображения.
++- `vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17` · [LightVAE Pro](https://huggingface.co/lightx2v/LightVAE/tree/4925ea978147b9de492d7a5fd4f9c6d1854ca1cc). Нужен локальный потоковый экспорт с файлами `start.onnx`, `step.onnx` и общей `weights.bin`. Исходная контрольная точка сама по себе не запускается.
++- `detailers/interpolation` · [RIFE v4.6](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029). Сохраните файлы flownet.param и flownet.bin вместе в подпапке из перечня.
++- `detailers/lipsync` · [Wav2Lip GAN 96](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/wav2lip_gan_96.onnx) для синхронизации речи. Проверьте [ограничения автора](https://github.com/Rudrabha/Wav2Lip) до использования.
++
++## ACE-Step · YuE2
++
++- Для музыки до 5 минут и русского вокала достаточно [ACE-Step 1.5 Turbo Q8_0 для audio.cpp](https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/b0cc520b36ebcf0434a97184224a670677379895/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf). Положите файл в `music/ace-step-1.5/turbo`. Для автоматической проверки слов установите Whisper.
++- Дополнительный [YuE2 3B GGUF](https://huggingface.co/audio-cpp/Yue2-3B-GGUF/tree/d4cc8d8747278ddc5fc702d54ceb577c6a36e0cb) · Q8_0, VAE F16 и папка `sidecars` в `music/yue2`. Сверьте локальный вариант Q8 по перечню. Для выбора укажите YuE2 в запросе на инструментальную музыку или английскую песню до 90 секунд.
++
++## Kokoro · Whisper · SA3
++
++- Распознавание и проверка русского пения · [Whisper large v3 turbo Q8_0](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin) в `audio/stt`.
++- Чтение вслух и речь в видео · [исходные веса Kokoro RU](https://huggingface.co/zaakirio/kokoro-ru/tree/d649c57b239b18c4c384378127cbf01dba039bc1) в `audio/tts/kokoro-ru-v2`. Для голоса нужен также совместимый локальный комплект Python, голоса, конфигурация и проверяемый gateway.py. Он не распространяется вместе с весами. Не запускайте произвольные скрипты из архива модели.
++- Эффекты · в `audio/sfx` нужны [SA3 Small SFX DiT](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0.gguf), [SAME](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-same-s-v1.0-Q8_0.gguf), [conditioner](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF/resolve/fcbd756cde8f9cc4d0213433d868063593d6ca22/stable-audio-3-small-sfx-conditioner-v1.0-F32.gguf), [T5Gemma encoder](https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-encoder-0.3B-v1.0-F16.gguf) и [vocab](https://huggingface.co/thepatch/t5gemma-b-b-ul2-GGUF/resolve/26caadf5cb1b6523370caff61f6a32337f46625e/t5gemma-b-b-ul2-v1.0-vocab.gguf). Для DiT и SAME приведены исходники Q8 до локальной GSQ-RCO.
++
++## Проверка комплекта
++
++Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Kokoro.
+diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
+new file mode 100644
+index 0000000000000000000000000000000000000000..535a0578fbb91c12542ea9beb6e02d8610752d5c
+--- /dev/null
++++ b/docs/aio-gpt.sha256
+@@ -0,0 +1,40 @@
++c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
++6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
++1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
++26d7da5bdbe78b1bd11ac5e4b9b7a20ed43295bdd9eb3c1159b2cee004d9de43  audio/sfx/t5gemma-b-b-ul2-encoder-0.3B-v1.0-FP16-FP32-original-2026-11-17.gguf
++d58ef75568789d5d394a67231c853803bd24778d136aa0d1990210bcdd485d32  audio/sfx/t5gemma-b-b-ul2-v1.0-vocab-original-2026-11-17.gguf
++317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1  audio/stt/ggml-large-v3-turbo-q8_0.bin
++2b784920660089011888fe88f2f48339c01334ad627c91cc0f88d947bc64fcf3  audio/tts/kokoro-ru-v2/onnx/model.onnx
++8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  detailers/faces/face_detection_yunet_2023mar-FP32-original-2026-11-17.onnx
++0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79  detailers/faces/face_recognition_sface_2021dec-FP32-original-2026-11-17.onnx
++d5f066b9068a8b74217f9712e28e875a6144629b108a6f7355acbdb3a2832c54  detailers/faces/gpen_bfr_512-FP32-original-2026-11-17.onnx
++f334ed2260149ce0188a6dcf049844e8b0cdd912e01cbcfb63553157d2508958  detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.bin
++28df14d57a225725ee5386f52eba422488450d37c9f40800ed4f62e8ba846692  detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.param
++8e804de2ae264fdfad607339846dabcc728d84191e2fc3433b156c40c83f906c  detailers/lipsync/wav2lip_gan_96-FP32-original-2026-11-17.onnx
++6653528b62fe763403e18fa33a21c28755b27006e15d6be4b2c2c56c7ca4d27b  detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx
++023442d55680780f5418bc345bff2d350d09da4f2f1e1c3dcdf5a1195d750efc  images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf
++d646701e1f9ec369d78146cbfd5fe71b4abaf145e33f6ab93ff698f6755354ee  loras/DR34ML4Y_TI2V_5B_V1-BF16-original-2026-11-17.safetensors
++1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63  music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf
++203830cebde6e3644eb291925362990d198e66c3b6006cd11f1aaa21904bcc61  music/yue2/sidecars/yue2-generation-config.json
++ad3477bbef890bf98ae196c1e4b44779494a6231c4ab66f32708eabadf265329  music/yue2/sidecars/yue2-model-config.json
++b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186  music/yue2/sidecars/yue2-qwen.tiktoken
++f0191bb9694009956de44e0c361a6f1334760be4c8f848e599bde242a54a0970  music/yue2/sidecars/yue2-vae-config.json
++98a57b4e7a4c4f8769112862db1b0aae44d214da7c8038b653193d76e6ffbac4  music/yue2/yue2-3b-Q8_0-GSQ-RCO-Vulkan-2026-11-17.gguf
++d4f4a05d8f291ae820cd1e43609da3fa91b56465810091a2b08c3350b751719d  music/yue2/yue2-vae-FP16-original-2026-11-17.gguf
++d62505407ecfd4d0015f5dd3a55ca29341d859fdebbafff85fe37b76c92c33ac  text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf
++62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f  text/Swift-Qwen4/config.json
++e100739f784b79ee97531d117b74fce9e5d3e18558201610d5d3f8e65e6c4799  text/Swift-Qwen4/draft-vocab-cyrillic.bin
++a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491  text/Swift-Qwen4/mmproj-Qwen4-35B-A3B-Q8_0.gguf
++50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d  text/Swift-Qwen4/model.safetensors
++5998c27230a728413d0011a3f9522ea9f856b1ccd8d7f078c4a3335b62ff008b  text/Swift-Qwen4/qwen4-35b-a3b-dflash2.q4_0-selq4.pack
++072faae7c344eaa807fa19c0e6c2a1d87bec7503452f5403be75d05e2210b7f2  text/Swift-Qwen4/Qwen4-35B-A3B-Loop.safetensors
++99bca265590f6f8ac4b1331099be876920d4d73b0e901417c88dd4e593e90b61  text/Swift-Qwen4/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf
++419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  text/Swift-Qwen4/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf
++cec23a999e52f7edc7db5e7816469d8034d9a4ce5ece144ee013ea78f7f2b602  text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
++bbce9d5a653281cfae07788d620bd4ec45712709bdf6349a06a893159efd97ce  upscalers/ClearRealityV1-FP32-original-2026-11-17.onnx
++c3bdf94dc67ec69b30ea9fe1fa8340085679cae64d019f7c7e4a9921f1a7f17a  vae/flux2-vae-FP32-original-2026-11-17.safetensors
++edaea90b63938dd646c0a48a060d8c0c7acb89457a74fa112d016d9d502fa5c1  vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/start.onnx
++197ed840b56df46e51c634ff3af1f7d1491af6c6f9edd9a590286d39c2caa73f  vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/step.onnx
++ee8e03e793b56f3559299dc430bd9af549782fd140d8fafa0eba97ff676f8be9  vae/lightvae-pro-stream-FP32-ONNX-original-2026-11-17/weights.bin
++e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156  vae/wan22-vae-FP16-original-2026-11-17.safetensors
++b239203c8f0f19e705950cb6af3c202d80aa4d30b5e42e1c6a1277fdbab024b3  video/wan22-ti2v-5b-turbo-Q3_K-Q4_0-Q4_1-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..7a4b44435f5d6f3957a7a46ded82eed3d74b1fbc
+index 0000000000000000000000000000000000000000..c1962fc2ebad7fc34f0400a0768fdf9b864d04b4
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,113 @@
 +# Nekko Agent для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
++
++[Каталог AIO GPT](aio-gpt.md) содержит ссылки на модели, папки и проверку SHA-256. Откройте его после установки, в мастере настройки, в меню «Настройки → Основные → Язык и справка» или в разделе «Модели → Движки». Для новых установок выберите файл NekkoAgent-Setup. Обновления используют базовый установщик.
 +
 +### Язык интерфейса
 +
@@ -136,21 +248,21 @@ index 0000000000000000000000000000000000000000..7a4b44435f5d6f3957a7a46ded82eed3
 +
 +### Видео, музыка и голос в обычном чате
 +
-+Версия 0.12.1019 для Windows. Начните сообщение с команды на русском или английском. Текстовый чат сохраняет выбранную модель. Вложение для видео должно быть одним неподвижным изображением. Кнопка «Оживить фото» подставляет начало запроса, которое можно дополнить перед отправкой.
++Версия 0.12.1020 для Windows. Начните сообщение с команды на русском или английском. Текстовый чат сохраняет выбранную модель. Вложение для видео должно быть одним неподвижным изображением. Кнопка «Оживить фото» подставляет начало запроса, которое можно дополнить перед отправкой.
 +
 +- «Создай видео на 4 секунды. Девушка в саду говорит «Привет, как дела?». Женский голос, бодрый темп, щебет птиц и тихая музыка».
 +- «Оживи фото. Волны накатывают на берег, камера медленно приближается. Без звука».
 +- «Сочини музыку на 30 секунд. Джазовое трио, контрабас и щётки, без вокала».
-+- «Напиши песню на русском со словами «Я вижу твой свет»». Для точной реплики в видео используйте речь. Вокал YuE2 экспериментальный, возможны смена языка и расхождения со словами.
++- «Напиши песню на русском со словами «Я вижу твой свет»». Для точной реплики в видео используйте речь. ACE-Step 1.5 Turbo Q8 получает текст и язык пения напрямую. Для русского текста Whisper проверяет первые 45 секунд. При слабом совпадении Неко делает ещё один дубль и выбирает лучший по совпадению слов. Повторы и расхождения возможны. При отсутствии Whisper Неко помечает вокал как непроверенный.
 +- «Сгенерируй звук прибоя на 5 секунд» или «Generate a sound effect of footsteps on gravel».
 +
-+Локальная Swift разбирает текст, выбирает сцену и нужные звуки, голос и скорость. Если разбор недоступен, подпись сообщает об этом. Фраза «за кадром» отключает движение губ. При нескольких лицах или без уверенного обнаружения в кадре остаётся только звуковая дорожка. Для короткой реплики длительность ролика может вырасти до целого числа секунд. Слишком длинную реплику нужно сократить. Нажмите «Стоп» во время работы для отмены. Воспроизведение и сохранение MP4 или MP3 доступны под ответом. Сам файл входит в историю этого чата. Используйте локальный чат без синхронизации, чтобы сохранить данные только на ПК.
++Локальная Swift разбирает текст, выбирает сцену и нужные звуки, голос и скорость. Если разбор недоступен, подпись сообщает об этом. Фраза «за кадром» отключает движение губ. При нескольких лицах или без уверенного обнаружения в кадре остаётся только звуковая дорожка. Для короткой реплики длительность ролика может вырасти до целого числа секунд. Реплику длиной от 60 до 75 секунд Неко ускоряет. Более длинную нужно сократить. Нажмите «Стоп» во время работы для отмены. Воспроизведение и сохранение MP4 или MP3 доступны под ответом. Музыка и короткие видео входят в историю. Для обычного чата ролики больше 12 МиБ остаются в папке studio-films профиля. В переписке сохраняется только идентификатор. Такой ролик доступен на этом ПК, а при удалении чата файл нужно удалить отдельно. Временные чаты эту папку не используют. Используйте локальный чат без синхронизации, чтобы сохранить данные только на ПК.
 +
-+Видео занимает 1–10 с (обычно 4), музыка 4–90 с (24), шумы 1–20 с (5). Промежуточные кадры занимают место во временной папке Windows. Видео с быстрым движением и сложными лицами стоит проверить перед использованием.
++Видео занимает 1–60 с (обычно 4), музыка 4–300 с (24), шумы 1–20 с (5). Укажите длительность словами, в секундах или в формате 2:30. Длинное видео собирается из последовательных фрагментов до 3 секунд с общим граничным кадром и состоянием декодера. Wan заново кодирует последний кадр в исходном разрешении. Для продолжения Неко ограничивает рост контраста по первому фрагменту. На переходах возможны изменения деталей. Промежуточные кадры одного фрагмента занимают место во временной папке Windows. Видео с быстрым движением и сложными лицами стоит проверить перед использованием.
 +
 +- Wan 2.2 TI2V 5B Turbo GGUF, UMT5 XXL, DR34ML4Y TI2V 5B ×1.0, Euler Simple, четыре шага, shift 3, Cache-DiT с порогом 0.04, прогревом 1 и блоками 16/2. Полный Wan VAE кодирует исходную картинку. LightVAE Pro декодирует выход по частям.
 +- Размер 832×480 или 480×832. YuNet, GPEN и SFace фильтруют лица, затем GaterV3 и при наличии единственного говорящего лица Wav2Lip. ClearReality 4× и обрезка под 1280×720 или 720×1280. RIFE v4.6 повышает 12 до 24 кадров/с. FFmpeg собирает H.264 и при наличии звука AAC. Отдельные звуки и музыка сохраняются в MP3.
-+- В папке C:\AI\MODELS используются video, text, loras, vae, detailers, upscalers, audio/sfx, music/yue2, audio/stt/ggml-large-v3-turbo-q8_0.bin и audio/tts/kokoro-ru-v2 с локальным runtime и проверенным gateway.py. Требуется установленный C:\Windows\ffmpeg.exe с libx264, AAC и libmp3lame. Модели, пользовательский Python-комплект Kokoro и FFmpeg в установщик не входят. Для каждой модели действуют её условия использования.
++- В папке C:\AI\MODELS используются video, text, loras, vae, detailers, upscalers, audio/sfx, music/ace-step-1.5/turbo, при необходимости music/yue2, audio/stt/ggml-large-v3-turbo-q8_0.bin и audio/tts/kokoro-ru-v2 с локальным runtime и проверенным gateway.py. Требуется установленный C:\Windows\ffmpeg.exe с libx264, AAC и libmp3lame. Модели, пользовательский Python-комплект Kokoro и FFmpeg в установщик не входят. Для каждой модели действуют её условия использования.
 +
 +Нажмите значок звуковой волны рядом с пустым полем сообщения. При первом запуске включите Whisper Large v3 Turbo и разрешите микрофон. Значок микрофона служит для диктовки. В разговоре приложение слушает одну реплику, закрывает микрофон на время ответа и чтения, затем снова слушает. Распознавание использует ROCm с повтором на ЦП при ошибке. Kokoro загружается на ЦП при старте разговора и выгружается через пять минут простоя. Для чтения отдельного ответа наведите на него указатель и выберите «Прочитать вслух». Доступ к микрофону для этого не требуется. Звук остаётся локальным. Распознанный текст уходит выбранному в чате провайдеру, включая облачного, если он включён.
 +
@@ -188,9 +300,9 @@ index 0000000000000000000000000000000000000000..7a4b44435f5d6f3957a7a46ded82eed3
 +
 +## Рой и память
 +
-+В чате нажмите «Рой» у выбора модели. Выберите до трёх ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
++В чате нажмите «Рой» у выбора модели. Выберите до пяти ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
 +
-+Список Kilo перенесён из Atomic Chat по срезу Artificial Analysis от 21.12.2026 среди сопоставленных бесплатных моделей. Это Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. Доступность маршрутов меняется.
++При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если доступно меньше пяти проверенных маршрутов, сборка останавливается. Версия 0.12.1020 включает Solar Mini 4.5, Beam 1.0, Nemotron 3.5 Super VL, Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Доступность меняется. Для воспроизведения используйте -Pinned. Обновлённый список apps/desktop/src/atomic/kilo-models.json включайте в исходники и патчи релиза.
 +
 +В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
@@ -230,14 +342,14 @@ index 0000000000000000000000000000000000000000..7a4b44435f5d6f3957a7a46ded82eed3
 +
 +Два запуска каждого движка в порядке прежний, новый, новый, прежний. В каждом прогрев на 48 токенов и три русских запроса из docs/bench-results/2026-12-20-rx6700xt-qwen4/prompts.json движка, до 96 токенов на ответ. MTP, Loop T2 и Q8_0 одинаковы, температура 0, seed 42. Суммарное число токенов после прогрева разделено на время генерации без обработки запроса. Прежний Atomic дал 55,58 токена/с, сборка форка 55,69. Последовательности токенов различались. На такой выборке устойчивый прирост не установлен.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index 44a05753faf3b17033cd6a11d807f56bde226eb2..404b09be4de3ff7b412f09715472820a5b4f28e1 100644
+index 44a05753faf3b17033cd6a11d807f56bde226eb2..267342c64651b7a8797639e6363aae80ab38b7e3 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -35,6 +35,12 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
-+On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Play or save the reply in the chat. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
++On the FeraVolt Windows build, ask a regular chat to **Create a video**, **Compose a song**, or **Generate a sound effect**. Attach one picture to animate it. Request up to 60 seconds of video or five minutes of music. ACE-Step Turbo Q8 handles Russian songs and can check the beginning against your lyrics with Whisper. Play or save the reply in the chat. Videos over 12 MiB in normal chats stay in the local profile and need exporting to play elsewhere. Find the [AIO GPT model catalog](https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md) in setup or Settings → General → Language and help. For voice conversations, use Talk beside an empty composer. **Read aloud** plays a single reply. The [Windows guide](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md) lists required local weights, duration limits and voice controls. The recognizer keeps audio on this computer. The transcript follows the chat's provider and sync settings.
 +
 +The FeraVolt Windows build adds a [local MOSS Photo preset](https://github.com/feravolt/nekko-agent/blob/main/docs/feravolt.md#фото-с-moss). Open **Photo** and select **MOSS-Qizhen V4 · Q8_0 ACTCAL**. HR is on by default. Choose **ClearReality 4×** before sending to enlarge the restored image. The weights are supplied separately. Restoration automatically adapts the tile size to the image, including photos attached to chat.
 +
@@ -269,13 +381,19 @@ index c85e8f5c2e01f9294d2c4251a7b8951669c9f6e7..185d77596df0d4131e575f7de2d41184
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 358d3d582c24a044f65971f641d39f91ecaee746..3376fc3d863bbf54b69643304ac125ed64410be2 100644
+index 358d3d582c24a044f65971f641d39f91ecaee746..3e14a84f703c58696cd5707eb270d2b949fbfa47 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -89,6 +89,51 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -89,6 +89,57 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1020 · Video filters and ACE-Step (2026-12-25)
++
++On the RX 6700 XT with DirectML and an 832×480 sailboat frame, two warm GaterV3 passes took 0.723 and 0.7361 s with the previous tiling, then 0.4325 and 0.4193 s with two padded halves. The larger receptive context changed RGB samples by 1.0293227497 levels on average, maximum 26. Two warm ClearReality FP32 passes took 0.6961 and 0.6849 s before, then 0.2855 and 0.2825 s after, with identical output pixels on that frame. Reusing tile shapes reduces overlapping work. No claim of universal pixel equivalence.
++
++ACE-Step 1.5 Turbo Q8 generated a Russian vocal track on Vulkan from 20:50:33 until the Whisper stage at 20:53:04. The worker completed by 20:53:12. FFmpeg reported 00:05:00.00 of 48 kHz stereo MP3 at 224 kb/s. This was a single local run during compilation. No matched YuE2 comparison was made.
++
 +### FeraVolt Windows 0.12.1019 · Voice and film baseline (2026-12-25)
 +
 +On RX 6700 XT with whisper.cpp 1.9.6 HIP gfx1031, eight CPU threads and Large v3 Turbo Q8_0, one CLI invocation per mono 16 kHz sample reported 3079.92 ms for Russian and 2353.23 ms for English including load. Kokoro with eight CPU threads and three frontend threads took 0.625 s and 0.4219999999995707 s respectively to synthesize these short samples after initialization. Talk starts Kokoro during listening and reuses it across turns. There is no measured before/after for the overlap or for microphone latency. An ordinary chat video request for two seconds produced a 1280×720 MP4 at 24 fps. These are baseline observations, not a throughput comparison.
@@ -326,7 +444,7 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..3376fc3d863bbf54b69643304ac125ed
  Result: less scheduled work, not a measured wall-clock change
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..44005aae9a31b432dbac181fe40b3ca8f5a4251a
+index 0000000000000000000000000000000000000000..26c4dd8000e1db6327d9c0ef680c54a586183003
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,72 @@
@@ -343,7 +461,7 @@ index 0000000000000000000000000000000000000000..44005aae9a31b432dbac181fe40b3ca8
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r2"}
++names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r3"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -418,10 +536,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..637db2f707673a45c3dc5dfb4f72f9931a564117
+index 0000000000000000000000000000000000000000..8e422db36d91cb9fe797914b2ec0044c1f09561e
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,149 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -444,6 +562,7 @@ index 0000000000000000000000000000000000000000..637db2f707673a45c3dc5dfb4f72f993
 +$atomicPin='8c8cc0af7e8c92f05922e3024f454c895c2de66e'
 +$sdPin='0a45f1ec4c4dde81ac8fe1b231bed42756498649'
 +if (!$Pinned) {
++    python -B scripts/refresh-kilo.py
 +    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
 +    $atomic=Get-SourceRevision $atomicURL refs/heads/main
 +    $sd=Get-SourceRevision $sdURL refs/heads/master
@@ -572,7 +691,7 @@ index 0000000000000000000000000000000000000000..637db2f707673a45c3dc5dfb4f72f993
 +} finally {Pop-Location}
 diff --git a/scripts/build-media.py b/scripts/build-media.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..184603f5ea39cbe1689faffa50a0bc899cafca3a
+index 0000000000000000000000000000000000000000..3d4e5134fdbf70e05336d4672ca48f475b6b01b3
 --- /dev/null
 +++ b/scripts/build-media.py
 @@ -0,0 +1,66 @@
@@ -610,9 +729,9 @@ index 0000000000000000000000000000000000000000..184603f5ea39cbe1689faffa50a0bc89
 +        for item in package.namelist():
 +            path = Path(item)
 +            if not (path.suffix.lower() == '.dll' or path.name.startswith(('LICENSE', 'THIRD_PARTY_NOTICES')) or
-+                    path.name in ('sa3-generate.exe', 'rife-ncnn-vulkan.exe', 'audiocpp_cli.exe', 'yue2.json')):
++                    path.name in ('sa3-generate.exe', 'rife-ncnn-vulkan.exe', 'audiocpp_cli.exe', 'yue2.json', 'ace_step.json')):
 +                continue
-+            dest = target / 'model_specs' if path.name == 'yue2.json' else target
++            dest = target / 'model_specs' if path.name in ('yue2.json', 'ace_step.json') else target
 +            dest.mkdir(exist_ok=True)
 +            (dest / path.name).write_bytes(package.read(item))
 +
@@ -642,6 +761,56 @@ index 0000000000000000000000000000000000000000..184603f5ea39cbe1689faffa50a0bc89
 +subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-j', '5'], check=True)
 +shutil.copy2(lib / 'build/bin/whisper-cli.exe', bin_dir)
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
+diff --git a/scripts/check-aio.py b/scripts/check-aio.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..459aefe3032ee8ece74220a2fccda731e71e2701
+--- /dev/null
++++ b/scripts/check-aio.py
+@@ -0,0 +1,44 @@
++"""Check AIO GPT model filenames and optional contents without network requests."""
++import argparse
++import hashlib
++from pathlib import Path
++import re
++import sys
++
++MANIFEST = Path(__file__).resolve().parents[1] / 'docs/aio-gpt.sha256'
++
++
++def files(root):
++    seen = set()
++    for row in MANIFEST.read_text(encoding='utf8').splitlines():
++        expected, name = row.split('  ', 1)
++        path = (root / name).resolve()
++        if not (re.fullmatch('[a-f0-9]{64}', expected) and path.is_relative_to(root) and path not in seen):
++            raise ValueError('Некорректный список AIO GPT')
++        seen.add(path)
++        yield name, path, expected
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--root', type=Path, default=Path('C:/AI/MODELS'))
++    parser.add_argument('--sha256', action='store_true', help='Read and hash every file')
++    args = parser.parse_args()
++    ok = total = 0
++    for name, path, expected in files(args.root.resolve()):
++        total += 1
++        if not path.is_file():
++            print('Нет файла ·', name)
++            continue
++        if args.sha256:
++            with path.open('rb') as buf:
++                if hashlib.file_digest(buf, 'sha256').hexdigest() != expected:
++                    print('Другой SHA-256 ·', name)
++                    continue
++        ok += 1
++    print(f'Совпало {ok} из {total}', 'по SHA-256' if args.sha256 else 'по имени')
++    return int(ok != total)
++
++
++if __name__ == '__main__':
++    sys.exit(main())
 diff --git a/scripts/queue-repair.test.mjs b/scripts/queue-repair.test.mjs
 index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0161d08b9 100644
 --- a/scripts/queue-repair.test.mjs
@@ -655,6 +824,157 @@ index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0
        options: { token: 'synthetic-app-token' },
      });
      assert.equal(calls.length, 2);
+diff --git a/scripts/refresh-kilo.py b/scripts/refresh-kilo.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e17c3296bc
+--- /dev/null
++++ b/scripts/refresh-kilo.py
+@@ -0,0 +1,145 @@
++"""Refresh the same verified free Kilo roster for the desktop and daemon."""
++import json
++from pathlib import Path
++import re
++import subprocess
++import sys
++from html import unescape
++from decimal import Decimal, InvalidOperation
++
++BASE = 'https://ai-gateway.kilo.ai/api/v1'
++LEADERBOARD = 'https://artificialanalysis.ai/leaderboards/models'
++DEST = Path(__file__).resolve().parents[1] / 'apps/desktop/src/atomic/kilo-models.json'
++ALIASES = {
++    'reflection/beam-contributor': 'reflection-beam',
++    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
++    'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
++}
++COUNT = 5
++
++
++def request(url, payload=None):
++    cmd = ['curl.exe' if sys.platform == 'win32' else 'curl', '-q', '-sS', '--max-time', '45',
++           '--connect-timeout', '12', '-w', r'\n%{http_code}', '--proto', '=https']
++    if payload:
++        cmd.extend(['-H', 'Content-Type: application/json', '--data-binary', '@-'])
++    else:
++        cmd.extend(['--retry', '2', '--location', '--proto-redir', '=https'])
++    completed = subprocess.run(cmd+[url], input=json.dumps(payload).encode() if payload else None,
++                               stdout=subprocess.PIPE, check=True)
++    body, code = completed.stdout.decode('utf-8').rsplit('\n', 1)
++    if not payload and code != '200':
++        raise RuntimeError(f'Cannot refresh {url} ({code})')
++    return int(code), body
++
++
++def key(name):
++    return re.sub('[^a-z0-9]', '', name.lower())
++
++
++def scores(page):
++    # Read raw, unrounded scores. The site also renders rows with missing scores as "--".
++    text = unescape(page).replace(r'\"', '"')
++    decoder = json.JSONDecoder()
++    seen = set()
++    for start in re.finditer(r'\{"id":"[^"]+","release":\{"slug":', text):
++        try:
++            model, _ = decoder.raw_decode(text, start.start())
++        except ValueError:
++            continue
++        release = model['release']
++        if model.get('deprecated') or model['id'] in seen:
++            continue
++        seen.add(model['id'])
++        index = model.get('intelligenceIndex')
++        hle = (model.get('scores') or {}).get('humanitys-last-exam')
++        if not isinstance(index, (int, float)) and not isinstance(hle, (int, float)):
++            continue
++        yield dict(slug=release['slug'], name=release['name'], score=index, hle=hle,
++                   reasoning=model.get('isReasoning'), short=model.get('shortName', ''))
++
++
++def free(row):
++    pricing = row.get('pricing') or {}
++    try:
++        zero = all(Decimal(str(pricing.get(k))) == 0 for k in {'prompt', 'completion', *pricing})
++    except InvalidOperation:
++        return False
++    return (zero and row.get('architecture', {}).get('output_modalities') == ['text']
++            and re.fullmatch(r'[a-zA-Z0-9._-]+/[a-zA-Z0-9._:-]+', row.get('id', ''))
++            and row['id'] not in ('openrouter/free', 'kilo-auto/free')
++            and isinstance(row.get('context_length'), int) and row['context_length'] > 0)
++
++
++def candidates(catalog, ranked):
++    matched = []
++    for row in catalog:
++        if not free(row):
++            continue
++        identifier = row['id']
++        name = re.sub(r'\s*\(free\)$', '', row.get('name', ''), flags=re.I).split(': ')[-1]
++        alias = ALIASES.get(identifier)
++        slug = key(identifier.split('/')[1].split(':')[0].removesuffix('-free'))
++        found = [m for m in ranked if (m['slug'] == alias if alias else
++                 key(m['slug']) == slug or key(m['name']) == key(name))]
++        if len(found) > 1:
++            found = [m for m in found if m['reasoning'] == ('reasoning' in identifier or 'ultra' in identifier)]
++        if len(found) != 1:
++            continue
++        m = found[0]
++        matched.append(dict(id=identifier, name=m['name'], slug=m['slug'], contextLength=row['context_length'],
++                            score=m['score'], hle=m['hle']))
++    # Never compare the Intelligence Index to a percentage on a different scale.
++    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id']))
++
++
++def probe(model):
++    try:
++        status, body = request(BASE + '/chat/completions', dict(model=model['id'], stream=True, max_tokens=512,
++                               messages=[dict(role='user', content='Reply only OK')]))
++    except (subprocess.CalledProcessError, ValueError):
++        print(f"Skipping {model['id']} (unreachable)", flush=True)
++        return False
++    if status == 200:
++        for line in body.splitlines():
++            if not line.startswith('data:') or line.endswith('[DONE]'):
++                continue
++            try:
++                if json.loads(line[5:])['choices'][0]['delta'].get('content', '').strip():
++                    return True
++            except (KeyError, IndexError, ValueError, TypeError, AttributeError):
++                pass
++    print(f"Skipping {model['id']} (HTTP {status}, no text)", flush=True)
++    return False
++
++
++def select(ordered, responds):
++    result, seen = [], set()
++    for item in ordered:
++        if item['slug'] in seen or not responds(item):
++            continue
++        seen.add(item['slug'])
++        result.append(item)
++        if len(result) == COUNT:
++            return result
++    raise RuntimeError(f'Only {len(result)} verified free peers. Snapshot unchanged. Retry after checking Kilo and AA.')
++
++
++def main():
++    catalog = json.loads(request(BASE + '/models')[1])['data']
++    ranked = list(scores(request(LEADERBOARD)[1]))
++    if sum(m['score'] is not None for m in ranked) < 5:
++        raise RuntimeError('Incomplete Intelligence Index. Snapshot unchanged.')
++    ordered = candidates(catalog, ranked)
++    selected = select(ordered, probe)
++    payload = json.dumps(selected, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
++    if not DEST.exists() or DEST.read_text(encoding='utf8') != payload:
++        stage = DEST.with_suffix('.tmp')
++        stage.write_text(payload, encoding='utf8', newline='\n')
++        stage.replace(DEST)
++    for row in selected:
++        print(row['id'], 'AA', row['score'], 'HLE', row['hle'])
++
++
++if __name__ == '__main__':
++    main()
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..e2f98a3cd4c8d08e95385c1850722a7c71c1a03f
@@ -709,7 +1029,7 @@ index 0000000000000000000000000000000000000000..e2f98a3cd4c8d08e95385c1850722a7c
 +(dest / "version.txt").write_text("8c8cc0af7-gfx1031.4\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e02b8b382b33362f10a0dba6e687118ceb129acf
+index 0000000000000000000000000000000000000000..f406de7eea782fad00e419ebdba3487a625aa4a0
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,57 @@
@@ -769,7 +1089,7 @@ index 0000000000000000000000000000000000000000..e02b8b382b33362f10a0dba6e687118c
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("0a45f1ec4-gfx1031.2\n", encoding="ascii")
++(output / "version.txt").write_text("0a45f1ec4-gfx1031.3\n", encoding="ascii")
 diff --git a/scripts/test-atomic.py b/scripts/test-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9ce9fd579
@@ -835,6 +1155,47 @@ index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9
 +finally:
 +    proc.terminate()
 +    proc.wait(timeout=20)
+diff --git a/scripts/test-kilo.py b/scripts/test-kilo.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..461b438b92f33e76f9b353aa79995ca763e48459
+--- /dev/null
++++ b/scripts/test-kilo.py
+@@ -0,0 +1,35 @@
++"""Offline regression tests for the release roster. Never contact a model."""
++import runpy
++import unittest
++from pathlib import Path
++
++module = runpy.run_path(str(Path(__file__).with_name('refresh-kilo.py')))
++
++
++def provider(i):
++    return dict(id=f'vendor/m{i}:free', name=f'M{i}', pricing=dict(prompt='0', completion='0'),
++                context_length=8192, architecture=dict(output_modalities=['text']))
++
++
++class Roster(unittest.TestCase):
++    def test_fees_and_ambiguous_names(self):
++        row = provider(0)
++        for fees in ({}, {'prompt': '0'}, {'prompt': '0', 'completion': 1},
++                     dict(row['pricing'], request='0.02'), dict(row['pricing'], audio=None)):
++            self.assertFalse(module['free'](dict(row, pricing=fees)))
++        self.assertFalse(module['free'](dict(row, architecture={'output_modalities': ['image']})))
++        model = dict(name='M0', slug='m0', reasoning=False, score=1, hle=None)
++        self.assertEqual([], module['candidates']([row], [model, dict(model, slug='ambiguous')]))
++
++    def test_availability_and_order(self):
++        catalog = [provider(i) for i in range(8)]
++        ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]
++        ordered = module['candidates'](catalog, ranked)
++        roster = module['select'](ordered, lambda x: x['slug'] != 'm2')
++        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6'], [m['slug'] for m in roster])
++        with self.assertRaises(RuntimeError):
++            module['select'](ordered, lambda x: False)
++
++
++if __name__ == '__main__':
++    unittest.main()
 diff --git a/scripts/test-moss.py b/scripts/test-moss.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..25e49b2e894d53ff6e29f5d20b818b0e1ea834f6
@@ -930,10 +1291,10 @@ index 0000000000000000000000000000000000000000..25e49b2e894d53ff6e29f5d20b818b0e
 +    main()
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c73271b97ceff6d800dd4e205ca0f4c24d3d1eb0
+index 0000000000000000000000000000000000000000..216aef2ed28e4700a4e978e1f9aa7887a42c4ae3
 --- /dev/null
 +++ b/scripts/test-studio.py
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,106 @@
 +"""Run under the staged Python. No GPU, models, network or microphone required."""
 +from pathlib import Path
 +import sys
@@ -961,7 +1322,7 @@ index 0000000000000000000000000000000000000000..c73271b97ceff6d800dd4e205ca0f4c2
 +
 +    def test_lyrics_and_bounds(self):
 +        p = plan(dict(kind='music', text='Песня на 200 секунд со словами «Мой дом»', plan={'lyrics': 'hello'}))
-+        self.assertEqual((90, 'ru', 'Мой дом'), (p['seconds'], p['language'], p['lyrics']))
++        self.assertEqual((200, 'ru', 'Мой дом'), (p['seconds'], p['language'], p['lyrics']))
 +        p = plan(dict(kind='music', text='Compose an instrumental song', plan={'lyrics': 'hello'}))
 +        self.assertEqual('', p['lyrics'])
 +        p = plan(dict(kind='sfx', text='Generate a sound, 0 seconds'))
@@ -980,6 +1341,55 @@ index 0000000000000000000000000000000000000000..c73271b97ceff6d800dd4e205ca0f4c2
 +            self.assertIn('residual_diff_threshold = 0.04', script)
 +            self.assertIn('dit_to_vae_latents', script)
 +
++    def test_long_media(self):
++        for words, seconds in [('пятиминутная песня', 300), ('a 5-minute song', 300), ('пять минут', 300), ('345 секунд', 300), ('1:03', 63),
++                               ('4 минуты 7 секунд', 247), ('1.5 min', 90), ('полторы минуты', 90)]:
++            self.assertEqual(studio.duration(words, 4, 'music'), seconds)
++        for seconds in range(1, 61):
++            parts = studio.segments(seconds)
++            self.assertEqual(sum(parts), seconds)
++            self.assertTrue(all(1 <= span <= 3 for span in parts))
++        self.assertEqual(60, studio.duration('1 минуту 25 секунд', 4, 'film'))
++        self.assertEqual(60, studio.duration('видео на минуту', 4, 'film'))
++        self.assertEqual(4, studio.duration('видео 9:16', 4, 'film'))
++
++    def test_russian_vocals(self):
++        self.assertEqual(1, studio.lyric_match('[Verse] Ёлка в лесу', 'Елка в лесу!'))
++        self.assertEqual(0, studio.lyric_match('Я вижу свет', 'Something else'))
++        p = plan(dict(kind='music', text='Со словами «Ветер гонит облака»'))
++        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ACE', Path(tmp)/'q8.gguf'), \
++                mock.patch.object(studio, 'run') as run, mock.patch.object(studio, 'vocal_score', side_effect=[.2, 1]):
++            studio.ACE.touch()
++            _, path = studio.music(p, Path(tmp))
++            self.assertEqual('music1.wav', path.name)
++            self.assertEqual(2, run.call_count)
++            self.assertIn('language=ru', run.call_args.args[0])
++            self.assertIn('use_cot_caption=false', run.call_args.args[0])
++
++    def test_clip_drift_guard(self):
++        latent = np.random.default_rng(1).normal(size=(1, 48, 10, 30, 52)).astype('float32')
++        source = latent.copy()
++        cap = studio.limit_drift(latent, None)
++        np.testing.assert_array_equal(source, latent)
++        latent[:, :, -1] *= 1.8
++        self.assertEqual(cap, studio.limit_drift(latent, cap))
++        np.testing.assert_array_equal(source[:, :, :-1], latent[:, :, :-1])
++        self.assertAlmostEqual(cap, float(latent[:, :, -1].std()), places=5)
++
++    def test_large_clip_in_local_library(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            work = Path(tmp)
++            movie = work / 'test.mp4'
++            library = work / 'studio-films'
++            with movie.open('wb') as f:
++                f.truncate(12 * 1024**2 + 1)
++            with mock.patch.dict(studio.os.environ, NEKKO_FILMS_DIR=str(library)), \
++                    mock.patch.object(studio, 'movie', return_value=(movie, '720p')):
++                result = studio.create(dict(kind='film', text='Без звука'), work)
++            self.assertRegex(result['data'], '^nekko-film:[0-9a-f]{64}$')
++            archived = library / (result['data'].split(':')[1]+'.mp4')
++            self.assertEqual(movie.stat().st_size, archived.stat().st_size)
++
 +    def test_audio_features(self):
 +        tone = np.sin(np.arange(16000) * 2 * np.pi * 440 / 16000).astype('<f4')
 +        with mock.patch.object(studio, 'ff', return_value=tone.tobytes()):
@@ -991,11 +1401,27 @@ index 0000000000000000000000000000000000000000..c73271b97ceff6d800dd4e205ca0f4c2
 +
 +if __name__ == '__main__':
 +    unittest.main()
+diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed4de1264f42537a5a40cb25da7d036ccf9bc70c
+--- /dev/null
++++ b/spec/agents/feravolt-swarm.md
+@@ -0,0 +1,10 @@
++---
++title: "FeraVolt Windows swarm and free Kilo roster"
++area: agents
++---
++
++# FeraVolt Windows swarm
++
++Pick up to five roles per plain-text question. Local Swift executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
++
++The normal Windows build resolves one shared desktop and daemon roster from Kilo's zero-priced text endpoints. Prefer Artificial Analysis Intelligence Index in descending order. Use Humanity's Last Exam scores separately to fill vacancies where the index is unavailable. Drop ambiguous matches and require a text reply to a fixed public test prompt. Exclude failing entries, deduplicate by release and stop if fewer than five qualify. Pinned reproductions reuse the committed list without live selection. A build-time probe verifies availability at that moment only.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index 2faad032b174e24ce9b8054dff279fecd6127594..1fc3ec1ae8e456145fcd8d4e1b635fd0fe990954 100644
+index 2faad032b174e24ce9b8054dff279fecd6127594..83c0afdf7ccbf63549647d28df4b7e98b9c6e4d0 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
-@@ -1,151 +1,173 @@
+@@ -1,151 +1,177 @@
 ----
 -title: "Media tools for chat agents: pictures and clips from any chat"
 -area: agents
@@ -1158,7 +1584,11 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..1fc3ec1ae8e456145fcd8d4e1b635fd0
 +
 +A direct Russian or English creation request in an ordinary desktop chat routes to a bounded local job. Keep questions as text. The host accepts only the declared action and model pairs. The paired phone protocol must reject them. For animation, pass one attached still to Wan. Swift receives only the request text, then releases idle GPU models before the media job. Respect pinned models and other traffic. Stop cancels the worker and its child processes. Show progress, play and save the MP4 or MP3 inline and keep the chat's original provider. Media bytes stay out of subsequent model prompts. Chat history can contain the file and is subject to the user's sync settings.
 +
-+Implemented with Wan, full VAE input, LightVAE Pro output, face restoration, RIFE, YuE2, SA3, Kokoro and single-face Wav2Lip. Verified with local Windows test clips, music and effects. Singing with supplied words, especially in Russian, remains experimental. No promise of frame-perfect lip synchronization.
++The FeraVolt Windows build accepts 1–60 seconds of video, 4–300 seconds of music and 1–20 seconds of sound effects. Parse explicit durations before model estimates. Wan runs segments of at most three seconds, with full VAE input, the previous unfiltered frame re-encoded for conditioning and continuous LightVAE Pro state. Limit increases in temporal latent variance relative to the opening segment. Retry invalid numerical output, then subdivide a failed segment. Apply face restoration, RIFE, optional SA3, Kokoro and single-face Wav2Lip. The output target is 720p at 24 fps. Motion and lip continuity across long scenes require visual evaluation.
++
++Use ACE-Step 1.5 Turbo Q8 on Vulkan by default. Preserve quoted lyrics and the caption, pass the language and sample the first 45 seconds with local Whisper for Russian lyrics. Retry weak matches once and disclose unchecked or weak results. The check measures overlap and cannot guarantee exact pronunciation, lyrics or language throughout. A five-minute track and three 24-second Russian samples were tested locally. YuE2 remains available for English and instrumental tracks up to 90 seconds.
++
++Store normal-chat MP4 over 12 MiB outside the transcript under studio-films with a random 64-hex identifier. Only a trusted local renderer may request a regular MP4 by this identifier. Reject arbitrary paths and never persist temporary-chat media there. Revoke the object URL on unmount. Missing local media needs a visible error. Deleting the chat does not purge separate files.
 +
 +## Local photos in the FeraVolt Windows build
 +
@@ -1342,6 +1772,21 @@ index a6cbf4da39629f8a03c6b499e5094e36102d0751..42b8842ae604912b8843acb58cd3c4b1
  
  ## Independent palette and mode (desktop and Local Web UI)
  
+diff --git a/spec/brand/onboarding-model-steps.md b/spec/brand/onboarding-model-steps.md
+index 45b459d623740259d432d0c7affe0977b31ab954..c358b44d26973d30f98266a9146f799bb3c63f67 100644
+--- a/spec/brand/onboarding-model-steps.md
++++ b/spec/brand/onboarding-model-steps.md
+@@ -5,6 +5,10 @@ area: brand
+ 
+ # Onboarding: models on this computer, cloud models, setting up, ready
+ 
++## AIO GPT on FeraVolt Windows
++
++Offer the model guide on the final installer card, the welcome page, Settings → General → Language and help and Models → Engines. Open the catalog only on a click. No automatic model downloads or file uploads. The catalog distinguishes model sources from the exact local variants and includes a checksummed file list. A bundled Kilo provider alone should not suppress setup on a fresh profile. Keep the wizard closed for completed profiles or configured model folders, with replay available from Settings.
++
+ Build 2 of the v8 onboarding ([design](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/onboarding-nekko-guide-design-v8.html), parent [#4737](https://github.com/nekko-labs/nekko-agent/issues/4737)). It replaces the single Providers step with four screens that start from what is already on the computer and what this machine can run, instead of asking people to understand providers first. At least one model is required across the first two screens; Next on the first is always enabled.
+ 
+ **Status.** `[wired into the live setup flow 2026-12-18, replacing the Providers step: pages models, cloud and setup (Setting up, then Ready); the uses saved on You feed the For you picks; Cloud models keeps a Skip so nobody is stuck without a model; a setup saved on the old providers page resumes on Models; run end to end against a real engine and download in an isolated profile; not run against a real Claude or ChatGPT sign-in]`
 diff --git a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md b/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md
 index a9a847a06810ccacde0a4bfe207ef8567bebeb86..312eff460caa87510072e4cf3389308d86dafdcb 100644
 --- a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md

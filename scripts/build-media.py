@@ -32,9 +32,9 @@ def stage(folder, package):
         for item in package.namelist():
             path = Path(item)
             if not (path.suffix.lower() == '.dll' or path.name.startswith(('LICENSE', 'THIRD_PARTY_NOTICES')) or
-                    path.name in ('sa3-generate.exe', 'rife-ncnn-vulkan.exe', 'audiocpp_cli.exe', 'yue2.json')):
+                    path.name in ('sa3-generate.exe', 'rife-ncnn-vulkan.exe', 'audiocpp_cli.exe', 'yue2.json', 'ace_step.json')):
                 continue
-            dest = target / 'model_specs' if path.name == 'yue2.json' else target
+            dest = target / 'model_specs' if path.name in ('yue2.json', 'ace_step.json') else target
             dest.mkdir(exist_ok=True)
             (dest / path.name).write_bytes(package.read(item))
 

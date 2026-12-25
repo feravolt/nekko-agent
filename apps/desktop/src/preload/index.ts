@@ -514,6 +514,7 @@ if (process.isMainFrame && process.platform === 'win32') {
   contextBridge.exposeInMainWorld('nekkoStudio', {
     ready: () => ipcRenderer.invoke('studio:ready'),
     warm: () => ipcRenderer.invoke('studio:warm'),
+    film: (id: string) => ipcRenderer.invoke('studio:film', id),
     hear: (wav: number[]) => ipcRenderer.invoke('studio:hear', Uint8Array.from(wav)),
     say: (text: string) => ipcRenderer.invoke('studio:say', text),
   });

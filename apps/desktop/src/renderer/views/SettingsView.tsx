@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AioModels } from '../components/AioModels.js';
 import { ImportChatsSection } from '../components/ImportChatsSection.js';
 import { allowModeChange } from '../components/YoloWarning.js';
 import { CHAT_MODE_ICON, GfIcon, GfServerIcon, SettingsIcon } from '../gentleface-icons.js';
@@ -344,6 +345,7 @@ export function SettingsView() {
                       detail={tr('settings.setupWizardHint')}
                       control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
                     />
+                    <AioModels categories />
                   </SettingsSection>
                 </SettingsPanel>
                 <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>

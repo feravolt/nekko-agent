@@ -101,6 +101,17 @@ describe('shouldAutoOpenOnboarding', () => {
     ).toBe(false);
   });
 
+  it('distinguishes the bundled Kilo entry from configured workspaces', () => {
+    const settings = { ...baseSettings, providers: [
+      { id: 'nekko-engine', kind: 'llamacpp' },
+      { id: 'kilo-free', kind: 'openai-compat', baseUrl: 'https://ai-gateway.kilo.ai/api/v1' },
+    ] as AppSettings['providers'] };
+    expect(shouldAutoOpenOnboarding(settings)).toBe(true);
+    expect(shouldAutoOpenOnboarding({ ...settings, engine: {
+      modelFolders: [{ id: 'swift', path: 'C:/AI/MODELS/text/Swift-Qwen4' }],
+    } as AppSettings['engine'] })).toBe(false);
+  });
+
   it('stays closed for installs that predate the wizard', () => {
     // completedAt is unset on every upgrade; a configured provider is the
     // signal that setup already happened, so the wizard must not ambush them.

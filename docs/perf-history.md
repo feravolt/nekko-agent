@@ -89,6 +89,12 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1020 · Video filters and ACE-Step (2026-12-25)
+
+On the RX 6700 XT with DirectML and an 832×480 sailboat frame, two warm GaterV3 passes took 0.723 and 0.7361 s with the previous tiling, then 0.4325 and 0.4193 s with two padded halves. The larger receptive context changed RGB samples by 1.0293227497 levels on average, maximum 26. Two warm ClearReality FP32 passes took 0.6961 and 0.6849 s before, then 0.2855 and 0.2825 s after, with identical output pixels on that frame. Reusing tile shapes reduces overlapping work. No claim of universal pixel equivalence.
+
+ACE-Step 1.5 Turbo Q8 generated a Russian vocal track on Vulkan from 20:50:33 until the Whisper stage at 20:53:04. The worker completed by 20:53:12. FFmpeg reported 00:05:00.00 of 48 kHz stereo MP3 at 224 kb/s. This was a single local run during compilation. No matched YuE2 comparison was made.
+
 ### FeraVolt Windows 0.12.1019 · Voice and film baseline (2026-12-25)
 
 On RX 6700 XT with whisper.cpp 1.9.6 HIP gfx1031, eight CPU threads and Large v3 Turbo Q8_0, one CLI invocation per mono 16 kHz sample reported 3079.92 ms for Russian and 2353.23 ms for English including load. Kokoro with eight CPU threads and three frontend threads took 0.625 s and 0.4219999999995707 s respectively to synthesize these short samples after initialization. Talk starts Kokoro during listening and reuses it across turns. There is no measured before/after for the overlap or for microphone latency. An ordinary chat video request for two seconds produced a 1280×720 MP4 at 24 fps. These are baseline observations, not a throughput comparison.

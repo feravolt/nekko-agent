@@ -5,6 +5,10 @@ area: brand
 
 # Onboarding: models on this computer, cloud models, setting up, ready
 
+## AIO GPT on FeraVolt Windows
+
+Offer the model guide on the final installer card, the welcome page, Settings → General → Language and help and Models → Engines. Open the catalog only on a click. No automatic model downloads or file uploads. The catalog distinguishes model sources from the exact local variants and includes a checksummed file list. A bundled Kilo provider alone should not suppress setup on a fresh profile. Keep the wizard closed for completed profiles or configured model folders, with replay available from Settings.
+
 Build 2 of the v8 onboarding ([design](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/onboarding-nekko-guide-design-v8.html), parent [#4737](https://github.com/nekko-labs/nekko-agent/issues/4737)). It replaces the single Providers step with four screens that start from what is already on the computer and what this machine can run, instead of asking people to understand providers first. At least one model is required across the first two screens; Next on the first is always enabled.
 
 **Status.** `[wired into the live setup flow 2026-12-18, replacing the Providers step: pages models, cloud and setup (Setting up, then Ready); the uses saved on You feed the For you picks; Cloud models keeps a Skip so nobody is stuck without a model; a setup saved on the old providers page resumes on Models; run end to end against a real engine and download in an isolated profile; not run against a real Claude or ChatGPT sign-in]`

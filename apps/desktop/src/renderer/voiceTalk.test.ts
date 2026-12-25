@@ -51,7 +51,7 @@ describe('Talk', () => {
   it('warms Kokoro and sends the locally recognized words to this chat', async () => {
     const warm = vi.fn(async () => {});
     const hear = vi.fn(async () => 'Проверка голоса');
-    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '' };
+    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
     void voiceTalk.start('s1', send);
     await flush();
     expect(warm).toHaveBeenCalledOnce();

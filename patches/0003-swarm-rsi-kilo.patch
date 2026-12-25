@@ -38,46 +38,88 @@ index 0000000000000000000000000000000000000000..2b3d55a56b35785f38f1e2054c11be82
 +  run(job: PeerJob, delta: (s: string) => void): Promise<string>;
 +  cancel(id: string): void;
 +}
+diff --git a/apps/desktop/src/atomic/kilo-models.json b/apps/desktop/src/atomic/kilo-models.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..72ec24f9dba36ed11ab551ab573cfa1de0b729c8
+--- /dev/null
++++ b/apps/desktop/src/atomic/kilo-models.json
+@@ -0,0 +1,42 @@
++[
++  {
++    "id": "upstage/solar-mini-4-5-free",
++    "name": "Solar Mini 4.5",
++    "slug": "solar-mini-4-5",
++    "contextLength": 524288,
++    "score": 22.7560738813961,
++    "hle": null
++  },
++  {
++    "id": "reflection/beam-contributor",
++    "name": "Beam 1.0",
++    "slug": "reflection-beam",
++    "contextLength": 1048576,
++    "score": 15.3987763518086,
++    "hle": 0.346617238183503
++  },
++  {
++    "id": "nvidia/nemotron-3.5-super-vl:free",
++    "name": "Nemotron 3.5 Super VL",
++    "slug": "nemotron-3-5-super-vl",
++    "contextLength": 1000000,
++    "score": 12.5096467208245,
++    "hle": 0.307228915662651
++  },
++  {
++    "id": "nvidia/nemotron-3.5-lightning:free",
++    "name": "Nemotron 3.5 Lightning",
++    "slug": "nemotron-3-5-lightning",
++    "contextLength": 1000000,
++    "score": null,
++    "hle": 0.105653382761817
++  },
++  {
++    "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
++    "name": "Nemotron 3 Nano Omni 30B A3B Reasoning",
++    "slug": "nemotron-3-nano-omni-30b-a3b",
++    "contextLength": 256000,
++    "score": null,
++    "hle": 0.0481927710843374
++  }
++]
 diff --git a/apps/desktop/src/atomic/kilo.ts b/apps/desktop/src/atomic/kilo.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..005d89b578ab224d0806f5101bc42c0153bda481
+index 0000000000000000000000000000000000000000..954de090cc963ab420703638c59f909d33a64917
 --- /dev/null
 +++ b/apps/desktop/src/atomic/kilo.ts
-@@ -0,0 +1,34 @@
-+// Adapted for Nekko Agent from Atomic Chat (Apache-2.0). See LICENSE.atomic-chat.
-+// Display ranks cover only the selected free models scored in the
-+// 2026-12-21 Artificial Analysis Intelligence Index. Do not rank an unscored model.
+@@ -0,0 +1,28 @@
++// Adapted from Atomic Chat (Apache-2.0). See LICENSE.atomic-chat.
++import roster from './kilo-models.json'
++
 +export const KILO = 'kilo-free'
 +export const KILO_URL = 'https://ai-gateway.kilo.ai/api/v1'
-+export const kiloAgents = [
-+  {
-+    id: 'upstage/solar-mini-4-5-free',
-+    name: '№1 Solar Mini 4.5',
-+    score: 23,
-+    contextLength: 524288,
-+    role: 'analyst',
-+    instruction:
-+      'Analyze the problem, its constraints and assumptions. Give a precise solution.',
-+  },
-+  {
-+    id: 'reflection/beam-contributor',
-+    name: '№2 Beam 1.0',
-+    score: 15,
-+    contextLength: 1048576,
-+    role: 'solver',
-+    instruction:
-+      'Propose an independent practical solution, with a concrete example if helpful.',
-+  },
-+  {
-+    id: 'nvidia/nemotron-3.5-super-vl:free',
-+    name: '№3 Nemotron 3.5 Super VL',
-+    score: 13,
-+    contextLength: 1000000,
-+    role: 'reviewer',
-+    instruction:
-+      'Check the premise, edge cases and likely errors. Independently verify the result.',
-+  },
-+] as const
++const tasks = [
++  ['analyst', 'Analyze the problem, its constraints and assumptions. Give a precise solution.'],
++  ['solver', 'Propose an independent practical solution, with a concrete example if helpful.'],
++  ['reviewer', 'Check the premise, edge cases and likely errors. Independently verify the result.'],
++  ['researcher', 'Identify missing evidence, factual uncertainty and ways to verify important claims.'],
++  ['tester', 'Find counterexamples and suggest practical tests that distinguish a correct solution.'],
++]
++// A future roster can have only index scores or only HLE results. Keep the
++// renderer type stable even if one whole JSON column currently contains null.
++type KiloModel = {
++  id: string
++  name: string
++  slug: string
++  contextLength: number
++  score: number | null
++  hle: number | null
++}
++export const kiloAgents = roster.map((model: KiloModel, i) => ({
++  ...model,
++  name: '№' + (i + 1) + ' ' + model.name,
++  role: tasks[i][0],
++  instruction: tasks[i][1],
++}))
 diff --git a/apps/desktop/src/atomic/rsi.ts b/apps/desktop/src/atomic/rsi.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..708fed8ff8e9819955755d124765e86064d8aaa6
@@ -366,7 +408,7 @@ index 0000000000000000000000000000000000000000..708fed8ff8e9819955755d124765e860
 +}
 diff --git a/apps/desktop/src/atomic/swarm.test.ts b/apps/desktop/src/atomic/swarm.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8593c96ab6f0415417dd8c443c8bac7d52e6712b
+index 0000000000000000000000000000000000000000..e18634309d248d1fc8411d5195f3433ca11cbf44
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.test.ts
 @@ -0,0 +1,63 @@
@@ -413,10 +455,10 @@ index 0000000000000000000000000000000000000000..8593c96ab6f0415417dd8c443c8bac7d
 +      },
 +      cancel: vi.fn(),
 +    };
-+    const result = await swarm(bridge, 'session', cloud, [0,1,2], question, notes, new AbortController().signal, vi.fn());
-+    expect(result.map(x=>x.answer)).toEqual(['42','42']);
-+    expect(peak).toEqual(cloud ? 3 : 1);
-+    expect(seen.map(x=>x.role)).toEqual([0,1,2]);
++    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4], question, notes, new AbortController().signal, vi.fn());
++    expect(result.map(x=>x.answer)).toEqual(['42','42','42','42']);
++    expect(peak).toEqual(cloud ? 5 : 1);
++    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4]);
 +    for (const job of seen) {
 +      if (cloud) {
 +        expect(job.input).toBe(question);
@@ -435,7 +477,7 @@ index 0000000000000000000000000000000000000000..8593c96ab6f0415417dd8c443c8bac7d
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6410f12e27030c9954b7f6251c3b3222b25664af
+index 0000000000000000000000000000000000000000..4104bb893be973bfc5a24198f1af017e814ef4b4
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
 @@ -0,0 +1,55 @@
@@ -449,7 +491,7 @@ index 0000000000000000000000000000000000000000..6410f12e27030c9954b7f6251c3b3222
 +  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 +  answer: string;
 +};
-+export const roles = ['Аналитик', 'Исполнитель', 'Рецензент'];
++export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Тестировщик'];
 +
 +export async function swarm(
 +  bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
@@ -596,7 +638,7 @@ index 0000000000000000000000000000000000000000..80b687287aa38d925124e52d58958a44
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index 1e82ed60bb853088817c27a6702175d7f1a5288b..963775a4dd594368f739b02f94f2c565c90fc184 100644
+index 1e82ed60bb853088817c27a6702175d7f1a5288b..d6b14073ea62505e0306fccb30bacbd26ffc1836 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
 @@ -1,5 +1,6 @@
@@ -618,13 +660,13 @@ index 1e82ed60bb853088817c27a6702175d7f1a5288b..963775a4dd594368f739b02f94f2c565
      settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
    });
    setScreenGate((sessionId) => screenAccess.need(sessionId));
-+  registerLocalVoice(trusted);
++  registerLocalVoice(trusted, dataDir);
 +  registerPeers(() => engine, trusted);
    ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
    ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });
    ipcMain.handle(SCREEN_ACCESS_SETTINGS_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.openSettings(); });
 diff --git a/apps/desktop/src/preload/index.ts b/apps/desktop/src/preload/index.ts
-index 55a759d6169c589df142899131563203b750cc0b..7ec4f7697aedd856fb11fa2709bf8aa67d1f7fbd 100644
+index 55a759d6169c589df142899131563203b750cc0b..aaa75b7073878d3e95717e3bfea5f2e353389ddc 100644
 --- a/apps/desktop/src/preload/index.ts
 +++ b/apps/desktop/src/preload/index.ts
 @@ -456,6 +456,16 @@ const chrome: WindowChromeBridge = {
@@ -644,7 +686,7 @@ index 55a759d6169c589df142899131563203b750cc0b..7ec4f7697aedd856fb11fa2709bf8aa6
    systemLanguages: process.argv.find((a) => a.startsWith(SYSTEM_LANGUAGES_ARG))?.slice(SYSTEM_LANGUAGES_ARG.length).split(',').filter(Boolean) ?? [],
    titleBarHeight: TITLEBAR_HEIGHT,
    setTitleBarOverlay: (theme: TitleBarOverlayTheme) => ipcRenderer.send(TITLEBAR_OVERLAY_CHANNEL, theme),
-@@ -500,3 +510,11 @@ const chrome: WindowChromeBridge = {
+@@ -500,3 +510,12 @@ const chrome: WindowChromeBridge = {
  };
  
  contextBridge.exposeInMainWorld('nekkoChrome', chrome);
@@ -652,13 +694,14 @@ index 55a759d6169c589df142899131563203b750cc0b..7ec4f7697aedd856fb11fa2709bf8aa6
 +  contextBridge.exposeInMainWorld('nekkoStudio', {
 +    ready: () => ipcRenderer.invoke('studio:ready'),
 +    warm: () => ipcRenderer.invoke('studio:warm'),
++    film: (id: string) => ipcRenderer.invoke('studio:film', id),
 +    hear: (wav: number[]) => ipcRenderer.invoke('studio:hear', Uint8Array.from(wav)),
 +    say: (text: string) => ipcRenderer.invoke('studio:say', text),
 +  });
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..60d043c167cab76e801b83a5014b8468c150a7c8
+index 0000000000000000000000000000000000000000..2b1590f48333b569bac134479454c55edc36d171
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 @@ -0,0 +1,203 @@
@@ -687,7 +730,7 @@ index 0000000000000000000000000000000000000000..60d043c167cab76e801b83a5014b8468
 +  const bridge = typeof window === 'undefined' ? undefined : window.nekkoChrome?.atomic;
 +  const [profile, setProfile] = useState('');
 +  const [open, setOpen] = useState(false);
-+  const [selected, setSelected] = useState<number[]>([0,1,2]);
++  const [selected, setSelected] = useState<number[]>(() => kiloAgents.map((_, i) => i));
 +  const [mode, setMode] = useState<'off'|'local'|'cloud'>('off');
 +  const [workers, setWorkers] = useState<Worker[]>([]);
 +  const [busy, setBusy] = useState(false);
@@ -830,7 +873,7 @@ index 0000000000000000000000000000000000000000..60d043c167cab76e801b83a5014b8468
 +      </label>
 +      {mode !== 'off' && kiloAgents.map((a,i) => <label className="mt-2 flex items-center gap-2" key={a.id}>
 +        <input type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e => setSelected(e.target.checked ? [...selected,i] : selected.filter(n => n !== i))}/>
-+        {mode === 'local' ? roles[i] : a.name}
++        {mode === 'local' ? roles[i] : <span>{a.name}<span className="block text-2xs text-ink-faint">{roles[i]} · {a.score != null ? 'AA Intelligence Index ' + a.score.toFixed(1) : 'HLE ' + ((a.hle ?? 0) * 100).toFixed(1) + '%'}</span></span>}
 +      </label>)}
 +      {mode === 'cloud' && <p className="mt-2 text-xs text-ink-soft">Текст текущего вопроса получат выбранные модели Kilo. Провайдеры могут использовать его для обучения. Файлы и история не отправляются.</p>}
 +      {canLearn && <details className="mt-3" data-version={revision}><summary>Память RSI · {notes.length}</summary>
@@ -1133,7 +1176,7 @@ index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..2c11fb53e6ef1ea806c5ea954172fc2c
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index 9f698678198733d078a9a085b651d158434147e7..a6bbfdc77bc41315b4519c1753c915ddd91a0ce2 100644
+index 9f698678198733d078a9a085b651d158434147e7..c82ed7b471a24096f2f4ec716f0f4e84fa0b07d4 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
 @@ -303,6 +303,24 @@ impl OpenAiCompatProvider {
@@ -1143,17 +1186,17 @@ index 9f698678198733d078a9a085b651d158434147e7..a6bbfdc77bc41315b4519c1753c915dd
 +        // A curated no-key provider, not Kilo's full catalog (which includes
 +        // paid endpoints). Listing it should not contact the cloud on startup.
 +        if self.config.id == "kilo-free" && self.base().trim_end_matches('/') == "https://ai-gateway.kilo.ai/api/v1" {
-+            return Ok([
-+                ("upstage/solar-mini-4-5-free", "№1 Solar Mini 4.5", 524288),
-+                ("reflection/beam-contributor", "№2 Beam 1.0", 1048576),
-+                ("nvidia/nemotron-3.5-super-vl:free", "№3 Nemotron 3.5 Super VL", 1000000),
-+            ]
++            let roster: Vec<Value> = serde_json::from_str(include_str!(
++                "../../../../apps/desktop/src/atomic/kilo-models.json"
++            )).map_err(|e| ProviderError::new(format!("Kilo catalog: {e}")))?;
++            return Ok(roster
 +            .into_iter()
-+            .map(|(id, name, context)| ModelInfo {
-+                id: id.into(),
-+                name: name.into(),
++            .enumerate()
++            .map(|(index, row)| ModelInfo {
++                id: row["id"].as_str().unwrap_or_default().to_owned(),
++                name: format!("№{} {}", index + 1, row["name"].as_str().unwrap_or_default()),
 +                provider_id: self.config.id.clone(),
-+                context_length: Some(context),
++                context_length: row["contextLength"].as_u64(),
 +                ..Default::default()
 +            })
 +            .collect());
@@ -1162,7 +1205,7 @@ index 9f698678198733d078a9a085b651d158434147e7..a6bbfdc77bc41315b4519c1753c915dd
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
 diff --git a/crates/nekkod/src/image_turns.rs b/crates/nekkod/src/image_turns.rs
-index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..89d21c9cf9865e74bbaebef514fc18806bc58315 100644
+index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..680f5d864eadbf3159911804bf607baeeccb5385 100644
 --- a/crates/nekkod/src/image_turns.rs
 +++ b/crates/nekkod/src/image_turns.rs
 @@ -95,12 +95,31 @@ impl ImageTurns {
@@ -1264,7 +1307,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..89d21c9cf9865e74bbaebef514fc1880
 +                        let photo = if opts.get("images").is_some() {
 +                            Some(crate::moss::photo(&Value::Null, opts.get("images"))?)
 +                        } else { None };
-+                        server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, &mut on_stage).await
++                        server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, incognito, &mut on_stage).await
 +                    } else if let Some(photo) = source {
 +                        server.enhance_image(&photo, params["upscale4x"] == true).await
 +                    } else {

@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 2c00fbbc404e1e5896313dc320f43cfc85192c75..c8cee173587c37136f73bbaa69f5122838e1b066 100644
+index 451652e915d77e7bfd4624c2fa6daa754046d623..ab4812af6e21f2dba435d9c4e47e1ee1d9cae1f9 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -76,8 +76,13 @@ Thank you to everyone who built and maintains these.
@@ -458,10 +458,10 @@ index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cbdbafce22
+index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb684a4703
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,390 @@
+@@ -0,0 +1,591 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -539,6 +539,38 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        return default
 +
 +
++def duration(text, proposed, kind):
++    limits = {'film': (4, 1, 60), 'music': (24, 4, 300), 'sfx': (5, 1, 20)}
++    # Do not read times in quoted lyrics as generation instructions.
++    description = re.split(r'[«“"]|\[(?:verse|chorus)\]', text, maxsplit=1, flags=re.I)[0]
++    clock = re.search(r'(?<![\d:])(\d{1,2}):([0-5]\d)(?![\d:])', description)
++    if clock and clock[0] not in ('16:09', '9:16'):
++        proposed = 60 * int(clock[1]) + int(clock[2])
++    else:
++        words = {'одну': 1, 'одна': 1, 'one': 1, 'a': 1, 'две': 2, 'два': 2, 'two': 2,
++                 'три': 3, 'three': 3, 'четыре': 4, 'four': 4, 'пять': 5, 'five': 5, 'полторы': 1.5}
++        unit = r'мин(?:ут[а-я]*)?|m(?:in(?:utes?)?)?|с(?:ек[а-я]*)?|s(?:ec(?:onds?)?)?'
++        pattern = r'(?<![\w.,])(\d{1,4}(?:[.,]\d+)?|' + '|'.join(words) + r')[\s-]*(' + unit + r')(?:н[а-яё]*)?\b'
++        values = {}
++        for match in re.finditer(pattern, description.lower()):
++            value, label = match.groups()
++            multiplier = 60 if label.startswith(('m', 'м')) else 1
++            values.setdefault(multiplier, multiplier * (words[value] if value in words else float(value.replace(',', '.'))))
++        if values:
++            proposed = sum(values.values())
++        elif compound := re.search(r'(одно|двух|тр[её]х|четыр[её]х|пяти)минутн', description.lower().replace('ё', 'е')):
++            proposed = 60 * ('одно', 'двух', 'трех', 'четырех', 'пяти').index(compound[1]) + 60
++        elif re.search(r'на минуту|минутн(?:ый|ое|ую)|one.minute|minute.long', description, re.I):
++            proposed = 60
++    return round(number(proposed, *limits[kind]))
++
++
++def segments(seconds):
++    # Balanced whole seconds avoid a one-frame tail. Each boundary has a shared anchor.
++    count = math.ceil(seconds / 3)
++    return [seconds // count + (i < seconds % count) for i in range(count)]
++
++
 +def plan(request):
 +    kind, text = request['kind'], request['text'].strip()
 +    supplied = request.get('plan')
@@ -546,14 +578,14 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +    p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
 +         for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
 +    p['kind'] = kind
++    p['yue'] = bool(re.search(r'\byue\s*2\b', text, re.I))
++    p['ace'] = bool(re.search(r'\bace[ -]?step', text, re.I))
 +    p['planned'] = bool(props)
 +    p['scene'] = p['scene'] or text[:1000]
 +    p['speed'] = number(props.get('speed'), 1, .75, 1.35)
 +    p['portrait'] = props.get('portrait') is True or bool(re.search(r'вертикальн|9[:×]16|portrait video', text, re.I))
 +    p['seed'] = secrets.randbelow(2147483646) + 1
-+    bounds = {'film': (4, 1, 10), 'music': (24, 4, 90), 'sfx': (5, 1, 20)}
-+    explicit = re.search(r'(?<![\d.])(\d{1,3})\s*(?:с(?:ек[а-я]*)?|s(?:ec(?:onds?)?)?)\b', text, re.I)
-+    p['seconds'] = round(number(explicit[1] if explicit else props.get('seconds'), *bounds[kind]))
++    p['seconds'] = duration(text, props.get('seconds'), kind)
 +    if kind == 'sfx':
 +        p['sfx'] = p['sfx'] or p['scene']
 +        return p
@@ -562,6 +594,8 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        quoted = re.search(r'(?:текст(?:ом)?|слова(?:ми)?|lyrics)\s*[:—-]?\s*[«“"]([^»”"]+)[»”"]', text, re.I)
 +        if quoted:
 +            p['lyrics'] = quoted[1][:4000]
++        elif supplied_lyrics := re.search(r'(?:^|\s)(?:слова|текст песни|lyrics)\s*:\s*(.+)|((?:\[verse(?: \d+)?\]|\[chorus\]).+)', text, re.I | re.S):
++            p['lyrics'] = (supplied_lyrics[1] or supplied_lyrics[2]).strip()[:4000]
 +    if re.search(r'без (?:слов|вокала)|инструментальн|instrumental|no vocals', text, re.I):
 +        p['lyrics'] = ''
 +    if kind == 'film':
@@ -599,7 +633,80 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +    return out
 +
 +
++ACE = ROOT / 'music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf'
++
++
++def vocal_score(work, song, lyrics):
++    # No transcription prompt or forced language. A translated or instrumental
++    # take should not pass on the strength of the caption alone.
++    whisper = HERE / 'whisper-cli.exe'
++    stt = next(ROOT.glob('audio/stt/ggml-large-v3-turbo-q8_0.bin'), None)
++    if not whisper.exists() or not stt:
++        return None
++    emit(stage='Whisper · проверяю русский вокал')
++    clip = work / 'check.wav'
++    ff(work, '-i', song, '-t', 45, '-ar', 16000, '-ac', 1, '-c:a', 'pcm_s16le', clip)
++    prefix = work / 'lyrics'
++    prefix.with_suffix('.txt').unlink(missing_ok=True)
++    run([whisper, '-m', stt, '-l', 'auto', '-t', 8, '-nt', '-otxt', '-of', prefix, '-f', clip],
++        work, 'Whisper', timeout=180)
++    recognized = prefix.with_suffix('.txt').read_text(encoding='utf-8-sig')
++    return lyric_match(lyrics, recognized)
++
++
++def lyric_match(lyrics, recognized):
++    from collections import Counter
++    def words(text):
++        return re.findall('[а-я]+', text.lower().replace('ё', 'е'))
++    target = Counter(words(lyrics))
++    actual = Counter(words(recognized))
++    hits = sum((target & actual).values())
++    return hits / max(1, min(sum(target.values()), max(8, sum(actual.values()))))
++
++
 +def music(p, work):
++    lyrics = p['lyrics'].strip()
++    ru = bool(re.search('[А-Яа-яЁё]', lyrics))
++    if not ACE.is_file():
++        if ru or p['seconds'] > 90 or p['ace']:
++            raise FileNotFoundError('Для русского вокала и длинных треков нужен ACE-Step 1.5 Turbo Q8. Откройте AIO GPT в настройках движков.')
++        return 'YuE2', yue(p, work)
++    if p['yue'] and not ru and p['seconds'] <= 90:
++        return 'YuE2', yue(p, work)
++    language = 'ru' if ru else 'en'
++    style = p['style']
++    if lyrics:
++        if not lyrics.startswith('['):
++            lyrics = '[Verse]\n' + lyrics
++        name = 'Russian' if ru else 'English'
++        style = f'{name} song, clear articulate lead vocals in {name}, {style}, close microphone, no instrumental intro'
++    else:
++        style += ', instrumental, no vocals'
++    best, score = None, -1
++    for attempt in range(2):
++        emit(stage='ACE-Step 1.5 Turbo · ' + ('повторяю вокал' if attempt else 'создаю музыку'))
++        dest = work / f'music{attempt}.wav'
++        run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
++             '--model', ACE, '--backend', 'vulkan', '--threads', 8, '--task-route', 'text2music',
++             '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
++             '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
++             '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest], work, 'ACE-Step')
++        if not ru:
++            return 'ACE-Step Turbo Q8', dest
++        try:
++            match = vocal_score(work, dest, lyrics)
++        except (RuntimeError, OSError, subprocess.TimeoutExpired):
++            match = None
++        if match is None:
++            return 'ACE-Step Turbo Q8 · вокал не проверен', best or dest
++        if match > score:
++            score, best = match, dest
++        if score >= .55:
++            return 'ACE-Step Turbo Q8', best
++    return 'ACE-Step Turbo Q8 · проверьте совпадение вокала с текстом', best
++
++
++def yue(p, work):
 +    emit(stage='YuE2 · создаю музыку')
 +    dest = work / 'music.wav'
 +    lyrics = p['lyrics']
@@ -634,12 +741,12 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +    with wave.open(str(out)) as f:
 +        duration = f.getnframes() / f.getframerate()
 +    if duration > p['seconds']:
-+        p['seconds'] = min(10, math.ceil(duration))
-+        if duration > 13:
-+            raise ValueError('Реплика длиннее ролика. Пожалуйста, сократите текст до двух коротких фраз.')
-+        if duration > 10:
++        p['seconds'] = min(60, math.ceil(duration))
++        if duration > 75:
++            raise ValueError('Реплика длиннее ролика. Пожалуйста, сократите текст до минуты.')
++        if duration > 60:
 +            fitted = work / 'voice-fit.wav'
-+            ff(work, '-i', out, '-af', f'atempo={duration/9.95}', fitted)
++            ff(work, '-i', out, '-af', f'atempo={duration/59.95}', fitted)
 +            out = fitted
 +    return out
 +
@@ -654,7 +761,10 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +    frames = p['seconds'] * BASE_FPS + 1
 +    first, mask, base = '', '', 'init'
 +    if photo:
-+        with Image.open(io.BytesIO(base64.b64decode(photo.split(',', 1)[1], validate=True)),
++        # Wan's first latent encodes one still, later latents encode groups of four
++        # frames. Feeding a temporal latent back as a still amplifies contrast.
++        source = photo if isinstance(photo, bytes) else base64.b64decode(photo.split(',', 1)[1], validate=True)
++        with Image.open(io.BytesIO(source),
 +                        formats=['JPEG', 'PNG', 'WEBP']) as image:
 +            if image.width * image.height > 48_000_000 or getattr(image, 'is_animated', False):
 +                raise ValueError('Нужен один неподвижный кадр до 48 Мп.')
@@ -663,9 +773,11 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        first = '''
 +    first_frame = image::load("first.png")
 +    pixels = tensor::unsqueeze(image::to_f32(first_frame, channels = 3), axis = 2)
++    first_latent = vae_to_dit_latents(vae, vae_encode(vae, pixels, rng = rng))'''
++    if first:
++        first += '''
 +    shape = tensor::shape(init)
 +    mask_blank = tensor::full([shape[0], shape[1], shape[2], 1, 1], 1)
-+    first_latent = vae_to_dit_latents(vae, vae_encode(vae, pixels, rng = rng))
 +    base = tensor::replace_slice(init, first_latent, axis = 2, start = 0)
 +    video_mask = tensor::index_fill(mask_blank, axis = 2, indices = [0], value = 0)'''
 +        mask, base = ', base = base, denoise_mask = video_mask, mask_input = true', 'base'
@@ -701,23 +813,43 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +    return ort.InferenceSession(str(path), opts, providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
 +
 +
-+def decode(work, frames):
-+    start = session(model('vae/lightvae-pro-*/start.onnx'))
-+    step = session(model('vae/lightvae-pro-*/step.onnx'))
++def limit_drift(latent, ceiling):
++    # Conditioned extensions can accumulate excess contrast. Use the first
++    # shot's range as a ceiling for later groups, without amplifying quiet shots.
++    # Group zero is a single still and has a different variance.
++    temporal = latent[:, :, 1:]
++    spread = temporal.std(axis=(1, 3, 4), keepdims=True)
++    if ceiling is None:
++        return max(.5, float(spread.max()) * 1.04)
++    temporal *= ceiling / np.maximum(spread, ceiling)
++    return ceiling
++
++
++def decode(work, frames, previous):
 +    latent = np.load(work / 'raw.npy')
++    if not np.isfinite(latent).all():
++        raise FloatingPointError('Wan')
++    ceiling = limit_drift(latent, previous[2] if previous else None)
++    start = None if previous else session(model('vae/lightvae-pro-*/start.onnx'))
++    step = session(model('vae/lightvae-pro-*/step.onnx'))
 +    state, count = [], 0
-+    for i in range(latent.shape[2]):
++    if previous:
++        state, png, _ = previous
++        (work / '0.png').write_bytes(png)
++        count = 1
++    for i in range(count, latent.shape[2]):
 +        emit(stage=f'LightVAE Pro · {i+1}/{latent.shape[2]}')
 +        feed = {'latent': np.ascontiguousarray(latent[:, :, i:i+1])}
 +        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
 +        pixels, *state = (step if i else start).run(None, feed)
 +        if not np.isfinite(pixels).all():
-+            raise RuntimeError('Ошибка декодирования кадра.')
++            raise FloatingPointError('LightVAE')
 +        for rgb in pixels[0].transpose(1, 2, 3, 0):
 +            moss.as_image((rgb+1)*127.5).save(work / f'{count}.png', compress_level=1)
 +            count += 1
 +    if count != frames:
 +        raise RuntimeError('LightVAE вернул неполную последовательность.')
++    return state, (work / f'{frames-1}.png').read_bytes(), ceiling
 +
 +
 +def mel(work, voice):
@@ -753,7 +885,23 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +    image.paste(rgb.resize(crop.size), box, mask.resize(crop.size))
 +
 +
-+def detail(p, work, voice, frames):
++def video_filter(image, network, scale):
++    # All tiles use the same padded shape. Two halves eliminate redundant border work.
++    w, h = image.size
++    tw, th = (w // 2, h) if w > h else (w, h // 2)
++    pad = 64 if scale == 1 else 32
++    pixels = np.pad(np.asarray(image), ((pad, pad), (pad, pad), (0, 0)), mode='reflect')
++    dest = Image.new('RGB', (w * scale, h * scale))
++    for y in range(0, h, th):
++        for x in range(0, w, tw):
++            tile = pixels[y:y+th+2*pad, x:x+tw+2*pad].astype(np.float32) / 255
++            border = pad * scale
++            out = network(tile)[0][0, :, border:-border, border:-border].transpose(1, 2, 0)
++            dest.paste(moss.as_image(out * 255), (x * scale, y * scale))
++    return dest
++
++
++def detail(p, work, voice, frames, offset):
 +    audio = mel(work, voice) if voice and p['lips'] else None
 +    net = session(model('detailers/lipsync/wav2lip_gan_96*.onnx')) if audio is not None else None
 +    stats = {'providers': {}, '_models': {}}
@@ -766,24 +914,31 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        with Image.open(work / f'{i}.png') as src:
 +            image = src.convert('RGB')
 +        image = moss.restore_faces(image, stats)
-+        image = moss.tiled(image, moss.cached_network(moss.GATER, stats), 1, *moss.tile_shape(image.size, 1))
-+        idx = int(i * 80 / BASE_FPS)
++        image = video_filter(image, moss.cached_network(moss.GATER, stats), 1)
++        idx = offset * 80 + int(i * 80 / BASE_FPS)
 +        if net and idx < audio.shape[1]:
 +            faces = moss.detect(image, stats, speaker=True)
 +            if len(faces) == 1:
 +                part = audio[:, idx:idx+16]
 +                lipsync(net, image, faces[0], np.pad(part, ((0, 0), (0, 16-part.shape[1])), mode='edge'))
 +                matched += 1
-+        image = moss.tiled(image, moss.cached_network(moss.CLEAR, stats), 4, *moss.tile_shape(image.size, 4))
++        image = video_filter(image, moss.cached_network(moss.CLEAR, stats), 4)
 +        ImageOps.fit(image, size, method=Image.Resampling.LANCZOS).save(dest / f'{i:08d}.png', compress_level=1)
 +    return matched
 +
 +
-+def movie(p, work, photo, voice, tracks):
-+    frames = wan(p, work, photo)
-+    decode(work, frames)
++def render_part(p, work, photo, voice, offset, output_file, previous):
++    for attempt in range(2):
++        frames = wan(dict(p, seed=(p['seed'] + attempt * 104729) % 2147483647), work, photo)
++        try:
++            state = decode(work, frames, previous)
++            break
++        except FloatingPointError as err:
++            if attempt:
++                raise
++            emit(stage=f'{err} · повторяю фрагмент из-за ошибки вычисления')
 +    gc.collect()
-+    matched = detail(p, work, voice, frames)
++    matched = detail(p, work, voice, frames, offset)
 +    gc.collect()
 +    emit(stage='RIFE · интерполяция до 24 кадров/с')
 +    dest = work / 'smooth'
@@ -797,6 +952,41 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        raise RuntimeError('RIFE не закончил интерполяцию.')
 +    emit(stage='Собираю MP4')
 +    args = ['-framerate', 24, '-start_number', int(output[0].stem), '-i', dest/'%08d.png']
++    # The last interpolated frame is the next segment's first frame.
++    ff(work, *args, '-frames:v', count-1, '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
++       '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
++       '-color_trc', 'bt709', output_file)
++    return matched, state[1], state
++
++
++def movie(p, work, photo, voice, tracks):
++    durations = segments(p['seconds'])
++    files = []
++    offset = matched = 0
++    previous = None
++    index = 0
++    while index < len(durations):
++        seconds = durations[index]
++        emit(stage=f'Фрагмент {index+1}/{len(durations)} · {offset} из {p["seconds"]} с')
++        output_file = work / f'part{index:02}.mp4'
++        # Only one segment of lossless frames resides on disk at a time.
++        with tempfile.TemporaryDirectory(dir=work) as tmp:
++            part = dict(p, seconds=seconds, seed=(p['seed'] + index) % 2147483647)
++            try:
++                hits, photo, previous = render_part(part, Path(tmp), photo, voice, offset, output_file, previous)
++            except FloatingPointError as err:
++                if seconds == 1:
++                    raise RuntimeError(f'{err} вернул повреждённый кадр после повторной попытки.') from err
++                # Keep the last valid anchor and completed scenes. Shorter attention
++                # windows also reduce peak memory on cards with a small VRAM budget.
++                durations[index:index+1] = [seconds-1, 1]
++                continue
++        index += 1
++        matched += hits
++        offset += seconds
++        files.append(f"file '{output_file.name}'\n")
++    (work / 'parts.txt').write_text(''.join(files), encoding='ascii')
++    args = ['-f', 'concat', '-safe', 1, '-i', 'parts.txt']
 +    if tracks:
 +        filters = []
 +        for i, (_, path, gain) in enumerate(tracks, 1):
@@ -806,9 +996,7 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        filters.append(f'{sources}amix=inputs={len(tracks)}:duration=longest:normalize=0,alimiter=limit=0.94,apad[a]')
 +        args.extend(['-filter_complex', ';'.join(filters), '-map', '0:v', '-map', '[a]', '-c:a', 'aac', '-ac', 2, '-b:a', '192k'])
 +    out = work / 'movie.mp4'
-+    ff(work, *args, '-t', p['seconds'], '-c:v', 'libx264', '-threads', 8, '-crf', 17, '-preset', 'fast',
-+       '-vf', 'scale=out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
-+       '-color_trc', 'bt709', '-movflags', '+faststart', out)
++    ff(work, *args, '-t', p['seconds'], '-c:v', 'copy', '-movflags', '+faststart', out)
 +    note = ' · Wav2Lip' if matched else (' · нет однозначного лица для синхронизации' if p['lips'] else '')
 +    return out, 'Wan 2.2 · 720p · 24 кадра/с'+note
 +
@@ -820,7 +1008,8 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        voice = speech(p, work)
 +        tracks.append(('Kokoro', voice, 1.0))
 +    if p['kind'] in ('music', 'film') and p['style']:
-+        tracks.append(('YuE2', music(p, work), .28 if voice else .85))
++        engine, track = music(p, work)
++        tracks.append((engine, track, .28 if voice else .85))
 +    if p['kind'] in ('sfx', 'film') and p['sfx']:
 +        tracks.append(('SA3', sfx(p, work), .44 if tracks else 1.0))
 +    labels = [label for label, _, _ in tracks]
@@ -832,12 +1021,24 @@ index 0000000000000000000000000000000000000000..867c79256816021ebb0b8579a390a1cb
 +        out = work / 'sound.mp3'
 +        ff(work, '-i', tracks[0][1], '-t', p['seconds'], '-c:a', 'libmp3lame', '-b:a', '224k', out)
 +        mime = 'audio/mpeg'
-+    if not 1000 < out.stat().st_size <= 20 * 1024 * 1024:
++    if not 1000 < out.stat().st_size <= (384 if p['kind'] == 'film' else 20) * 1024 * 1024:
 +        raise ValueError('Не удалось сохранить результат. Выберите более короткую длительность.')
-+    data = base64.b64encode(out.read_bytes()).decode('ascii')
++    library = os.environ.get('NEKKO_FILMS_DIR')
++    if library and mime == 'video/mp4' and out.stat().st_size > 12 * 1024 * 1024:
++        directory = Path(library)
++        directory.mkdir(parents=True, exist_ok=True)
++        name = secrets.token_hex(32)
++        with (directory / (name + '.mp4')).open('xb') as stream:
++            with out.open('rb') as src:
++                import shutil
++                shutil.copyfileobj(src, stream, length=2**20)
++        url = 'nekko-film:' + name
++    else:
++        data = base64.b64encode(out.read_bytes()).decode('ascii')
++        url = f'data:{mime};base64,{data}'
 +    if not p['planned']:
 +        labels.append('без разбора Swift')
-+    return dict(name='Nekko-'+p['kind']+out.suffix, data=f'data:{mime};base64,{data}', caption=' · '.join(labels))
++    return dict(name='Nekko-'+p['kind']+out.suffix, data=url, caption=' · '.join(labels))
 +
 +
 +if __name__ == '__main__':
@@ -921,7 +1122,7 @@ index 5de8fac1fef6281684cdf640fda51372972178c4..19748d7126def3bf2985c5040d95658c
    { code: 'fr', label: 'Français', badge: 'FR' },
    { code: 'de', label: 'Deutsch', badge: 'DE' },
 diff --git a/apps/desktop/src/main/engine-process.ts b/apps/desktop/src/main/engine-process.ts
-index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..8a8a9e30ad46266282ffa6bba63d429da44ff268 100644
+index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874d0008630 100644
 --- a/apps/desktop/src/main/engine-process.ts
 +++ b/apps/desktop/src/main/engine-process.ts
 @@ -201,7 +201,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
@@ -940,23 +1141,32 @@ index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..8a8a9e30ad46266282ffa6bba63d429d
      } catch (err) {
        console.warn('engine: could not remove the Windows dev daemon copy:', err);
      }
+@@ -334,7 +341,7 @@ export class EngineProcess {
+     // process of the same user (`ps eww`), the agent's commands included.
+     // Stdin then stays open; closing it is the shutdown signal.
+     const child = spawn(runtime?.path ?? daemon, ['--config-stdin'], {
+-      env: process.env,
++      env: { ...process.env, NEKKO_FILMS_DIR: join(this.opts.dataDir, 'studio-films') },
+       // stderr is piped rather than inherited only to keep its last lines
+       // (`lastEngineError`); every line is passed on to ours unchanged.
+       stdio: ['pipe', 'pipe', 'pipe'],
 diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..832a339aaf1204a4ae14af9e47b614fae3d2e700
+index 0000000000000000000000000000000000000000..16bf27f1665362b91a53e14d4f8f5962b9604504
 --- /dev/null
 +++ b/apps/desktop/src/main/localVoice.ts
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,122 @@
 +import { app, ipcMain } from 'electron';
 +import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
 +import { existsSync } from 'node:fs';
-+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
++import { mkdtemp, writeFile, readFile, rm, lstat } from 'node:fs/promises';
 +import { dirname, join } from 'node:path';
 +import { createInterface } from 'node:readline';
 +import { promisify } from 'node:util';
 +
 +const run = promisify(execFile);
 +
-+export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean) {
++export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean, dataDir: string) {
 +  if (process.platform !== 'win32') return;
 +  const bin = !app.isPackaged && process.env.NEKKOD_PATH ? dirname(process.env.NEKKOD_PATH) : join(process.resourcesPath, 'bin');
 +  const home = join(bin, 'diffusion');
@@ -971,6 +1181,17 @@ index 0000000000000000000000000000000000000000..832a339aaf1204a4ae14af9e47b614fa
 +  ipcMain.handle('studio:ready', (event) => {
 +    allow(event);
 +    return { stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
++  });
++
++  // Only sealed identifiers produced by the local worker, never arbitrary file paths.
++  ipcMain.handle('studio:film', async (event, id: string) => {
++    allow(event);
++    if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) throw new Error('Invalid film id');
++    const dir = join(dataDir, 'studio-films');
++    const path = join(dir, id + '.mp4');
++    const info = await lstat(path);
++    if (!(await lstat(dir)).isDirectory() || !info.isFile() || info.size > 384 * 1024 * 1024) throw new Error('Invalid film');
++    return readFile(path);
 +  });
 +
 +  let recognizing = false;
@@ -1077,6 +1298,44 @@ index 2ea1e18806f12cf1a7047cefa1b864566089bfc5..31f2e601bf63e14bd6cd99c0cc39c3cd
    "Telegram bot token",
    "The agent is asking a question",
    "This chat",
+diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..74157bf6688088e254b686ed8fc247a902451e5e
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/AioModels.tsx
+@@ -0,0 +1,32 @@
++import { russian } from '../russian.js';
++
++const guide = 'https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md';
++const sections = [
++  ['Swift-Qwen4', 'swift-qwen4'],
++  ['MOSS', 'moss'],
++  ['Wan 2.2', 'wan-22'],
++  ['ACE-Step · YuE2', 'ace-step--yue2'],
++  ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
++];
++
++function ModelLink({ title, section }: { title: string; section?: string }) {
++  const url = section ? guide + '#' + section : guide;
++  return <a className="inline-block py-2 text-sm text-ink-soft underline transition-colors hover:text-ink"
++    href={url} rel="noreferrer" target="_blank"
++    onClick={(e) => {
++      e.preventDefault();
++      void window.nekko.openPath(url).catch(() => {});
++    }}>{title}</a>;
++}
++
++export function AioModels({ categories = false }: { categories?: boolean }) {
++  const title = russian ? 'AIO GPT · Скачать модели и настроить папки' : 'AIO GPT · Download models and set up folders';
++  if (!categories) return <ModelLink title={title} />;
++  return <details className="py-2 text-sm text-ink-soft">
++    <summary className="cursor-pointer transition-colors hover:text-ink">{title}</summary>
++    <div className="flex flex-wrap gap-x-5">
++      <ModelLink title={russian ? 'Все файлы и SHA-256' : 'All files and SHA-256'} />
++      {sections.map(([name, id]) => <ModelLink key={id} title={name} section={id} />)}
++    </div>
++  </details>;
++}
 diff --git a/apps/desktop/src/renderer/components/DictationButton.tsx b/apps/desktop/src/renderer/components/DictationButton.tsx
 index bc229f0449d9c25314bd7fa6f70b94fd4401742e..a979b83977a9c852837584b6a4f00ed09af3a44e 100644
 --- a/apps/desktop/src/renderer/components/DictationButton.tsx
@@ -1378,7 +1637,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..192950d865f31bae42c3f5f2f1845342
            </div>}
          </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-index 1fd71155ed8a35e4ede80be3d87b167d6d283639..00376bc13d5fa6077ed6f2fd43d02447964fb2e9 100644
+index 1fd71155ed8a35e4ede80be3d87b167d6d283639..50661c8dd14d1af1e8c5aff57c2bb0c5776d9bbe 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 @@ -18,6 +18,9 @@ import { DoneRow } from './TurnStatsLine.js';
@@ -1407,7 +1666,7 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..00376bc13d5fa6077ed6f2fd43d02447
      if (message.audio?.length || message.spoken?.convert || message.voiceOver) parts.push(<Narration key="audio" message={message} entering={entering} partRedo={partRedo} />);
      if (message.transcript) parts.push(<TranscriptReply key="transcript" transcript={message.transcript} text={message.content} entering={entering} />);
      return <>{parts}</>;
-@@ -374,6 +379,36 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
+@@ -374,6 +379,51 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
    return bits.join(' \u00B7 ');
  }
  
@@ -1428,9 +1687,24 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..00376bc13d5fa6077ed6f2fd43d02447
 +}
 +
 +function LocalPlayer({ media }: { media: NonNullable<ChatMessage['localMedia']> }) {
-+  const data = media.data;
++  const ref = typeof media.data === 'string' && /^nekko-film:[0-9a-f]{64}$/.test(media.data) ? media.data.slice(11) : '';
++  const [clip, setClip] = useState<{ id: string; url: string }>();
++  useEffect(() => {
++    if (!ref || !window.nekkoStudio) return;
++    let live = true;
++    let url = '';
++    void window.nekkoStudio.film(ref).then(bytes => {
++      if (!live) return;
++      url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
++      setClip({ id: ref, url });
++    }).catch(() => { if (live) setClip({ id: ref, url: '' }); });
++    return () => { live = false; if (url) URL.revokeObjectURL(url); };
++  }, [ref]);
++  if (ref && clip?.id !== ref) return <p role="status">Открываю видео…</p>;
++  if (ref && !clip?.url) return <p>Файл видео недоступен на этом компьютере.</p>;
++  const data = ref ? clip!.url : media.data;
 +  if (typeof data !== 'string') return null;
-+  const video = data.startsWith('data:video/mp4;base64,');
++  const video = !!ref || data.startsWith('data:video/mp4;base64,');
 +  if (!video && !data.startsWith('data:audio/mpeg;base64,')) return null;
 +  return <div data-local-media className="flex w-full max-w-[640px] flex-col gap-2">
 +    {video ? <video controls preload="metadata" src={data} className="max-h-[60vh] w-full rounded-lg" aria-label={media.caption} />
@@ -1444,7 +1718,7 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..00376bc13d5fa6077ed6f2fd43d02447
  const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
  
  /**
-@@ -542,7 +577,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
+@@ -542,7 +592,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
            Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
          </button>
        ))}
@@ -1480,10 +1754,10 @@ index d10b5d4c681b5220cec15cd0bee33e9acdbeaedd..d19c51a5c96dcfec19442d6d8347758a
        } catch (e) {
 diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..309dd50bf81600dc9936949c87756841fcc4e9ab
+index 0000000000000000000000000000000000000000..45cf4c4bce5a1c4caf207c36c9632b6b8626112e
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,21 @@
 +import { describe, expect, it } from 'vitest';
 +import { localMedia } from './localMedia.js';
 +
@@ -1492,6 +1766,8 @@ index 0000000000000000000000000000000000000000..309dd50bf81600dc9936949c87756841
 +    ['Создай видео с музыкой и шумом моря', 'film'], ['Видео: рассвет', 'film'],
 +    ['Create a short music video', 'film'], ['Сделай вертикальный ролик на 5 секунд', 'film'],
 +    ['Напиши песню на русском', 'music'], ['Generate an instrumental track', 'music'],
++    ['Сделай минутное видео', 'film'], ['Compose a 5-minute song', 'music'],
++    ['Создай пятиминутную песню', 'music'], ['Generate a 60-second video', 'film'],
 +    ['Сочини музыку', 'music'], ['Сгенерируй звук дождя', 'sfx'], ['Make a sound effect', 'sfx'],
 +  ])('selects the engine for %s', (text, action) => {
 +    expect(localMedia(text, false)?.localAction).toBe(action);
@@ -1505,20 +1781,21 @@ index 0000000000000000000000000000000000000000..309dd50bf81600dc9936949c87756841
 +});
 diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..727688df2f55acd29962255515f1c58448f02354
+index 0000000000000000000000000000000000000000..28e5c5b9c7e5dd9e7034e33077de3aec2fa04de5
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,18 @@
 +const models = { film: 'studio/wan22', music: 'studio/yue2', sfx: 'studio/sa3' };
 +const want = /^(?:(?:создай|сгенерируй|сделай|сними|запиши|сочини|спой|напиши|синтезируй)(?:те)?(?:\s+мне)?|хочу|(?:create|make|generate|compose|sing|render|produce)(?:\s+me)?)\s+/iu;
 +
 +/** Only an explicit media command leaves the normal text path. */
 +export function localMedia(raw: string, attached: boolean) {
 +  const prompt = raw.trim().replace(/^(?:пожалуйста|please)[, ]+\s*/iu, '');
-+  const rest = prompt.replace(want, '');
++  const command = prompt.replace(want, '');
++  const rest = command.replace(/^(?:(?:an?|the)\s+)?(?:(?:\d+|one|two|three|four|five)[ -](?:second|minute|секунд|минут)\S*|(?:одно|двух|тр[её]х|четыр[её]х|пяти)?минутн\S*)\s+/iu, '');
 +  let kind: keyof typeof models;
 +  if (attached && /^(?:оживи(?:те)?|анимируй(?:те)?|animate)(?=$|[\s,.!])/iu.test(prompt)) kind = 'film';
-+  else if (rest === prompt && !/^(?:видео|музыка|песня|звук|video|music|song|sfx)\s*[:—]/iu.test(prompt)) return null;
++  else if (command === prompt && !/^(?:видео|музыка|песня|звук|video|music|song|sfx)\s*[:—]/iu.test(prompt)) return null;
 +  else if (/^(?:(?:an?|the|коротк\S+|вертикальн\S+|горизонтальн\S+|музыкальн\S+|коротеньк\S+|short|portrait|vertical|music|\d+[- ](?:second|секунд)\S*)\s+){0,3}(?:видео(?:ролик)?|ролик|клип|анимацию|фильм|video|clip|movie|animation|film)(?=$|[\s:,.!—])/iu.test(rest)) kind = 'film';
 +  else if (/^(?:(?:an?|the|коротк\S+|звуков\S+|sound|short)\s+){0,2}(?:звук[и]?|шум|эффект[ы]?|sound(?:\s+effects?)?|sfx|audio effect)(?=$|[\s:,.!—])/iu.test(rest)) kind = 'sfx';
 +  else if (/^(?:(?:an?|the|short|new|original|instrumental|коротк\S+|русск\S+|английск\S+|инструментальн\S+|фонов\S+|нов\S+|весёл\S+|грустн\S+|рок|поп|рэп|rock|rap|pop|jazz)[ -]+){0,3}(?:музык[ау]|песн[юя]|трек|бит|мелодию|саундтрек|композицию|инструментал|song|music|track|melody|beat|soundtrack|instrumental)(?=$|[\s:,.!—])/iu.test(rest)
@@ -1658,16 +1935,17 @@ index 91ccc1c815bd860e49990fbe1e4f0ab11b407795..761ff21c317a94635677240e6a920702
            </div>
  
 diff --git a/apps/desktop/src/renderer/components/engine/Engines.tsx b/apps/desktop/src/renderer/components/engine/Engines.tsx
-index 84026e73d369dd9fc9a1e331d0be889b771d7337..4324de0739017918616086bbfa3eb8ca1b4373ab 100644
+index 84026e73d369dd9fc9a1e331d0be889b771d7337..2f2e011b90af72c39925a6f836762acf2990f75b 100644
 --- a/apps/desktop/src/renderer/components/engine/Engines.tsx
 +++ b/apps/desktop/src/renderer/components/engine/Engines.tsx
-@@ -1,11 +1,12 @@
+@@ -1,11 +1,13 @@
  import { useCallback, useEffect, useRef, useState } from 'react';
 -import type { EngineBuild, EngineInstallPreview, EngineStatus } from '@nekko-agent/shared';
 +import type { EngineBuild, EngineInstallPreview, EngineSettings, EngineStatus } from '@nekko-agent/shared';
  import { useStore } from '../../store.js';
  import { useVisibleInterval } from '../../visibleInterval.js';
  import { ChevronIcon } from '../../icons.js';
++import { AioModels } from '../AioModels.js';
  import { GfDownloadIcon } from '../../gentleface-icons.js';
  import { StatusDot } from '../primitives/index.js';
  import { formatBytes } from '../runtimes/verdict.js';
@@ -1675,7 +1953,7 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..4324de0739017918616086bbfa3eb8ca
  import { EngineUpdateStatus } from './EngineUpdateStatus.js';
  import { EngineInstallDialog } from './EngineInstallDialog.js';
  import { useDownloadAction } from './useDownloadAction.js';
-@@ -46,14 +47,61 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
+@@ -46,14 +48,62 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
          {tx('Engines')}
          <ChevronIcon className="fold-panel-chevron" aria-hidden="true" />
        </span>
@@ -1683,6 +1961,7 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..4324de0739017918616086bbfa3eb8ca
 +      {using && <span className="ml-auto text-xs text-ink-faint" data-engine-in-use>{tx('{engine} in use', { engine: using.version?.startsWith('Atomic Engine ') ? 'Atomic Engine' : using.name })}</span>}
      </summary>
      <div className="fold-panel-body">
++      <AioModels categories />
        <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
 +      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
      </div>
@@ -1738,7 +2017,7 @@ index 84026e73d369dd9fc9a1e331d0be889b771d7337..4324de0739017918616086bbfa3eb8ca
  /** The block's body, apart from its fold and its data, so a fixture or a test can render any machine's rows. */
  export function EngineGroups({ groups, builds = [], loading = false, open = true, onChanged }: {
    groups: EngineGroup[];
-@@ -87,7 +135,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
+@@ -87,7 +137,7 @@ function RowShell({ row, children, trailing, onSelect, selectLabel }: { row: Eng
        {row.labels.map((label) => <span key={label} className="ml-2 whitespace-nowrap text-xs font-normal text-info-text">{label}</span>)}
        {row.inUse && <span className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}
      </span>
@@ -1783,6 +2062,46 @@ index 7c5d7ec3107f92ffe0d7d213885030c5ba42fe26..e4bf72446fcb563e46294c190ecd8ac6
    }];
  }
  
+diff --git a/apps/desktop/src/renderer/components/onboarding/WelcomeStep.tsx b/apps/desktop/src/renderer/components/onboarding/WelcomeStep.tsx
+index a145bf4c73dbe2a1c82932bf6df918174658aeb7..a6dae937a238bd6c3d6d1a960f29afca9c401894 100644
+--- a/apps/desktop/src/renderer/components/onboarding/WelcomeStep.tsx
++++ b/apps/desktop/src/renderer/components/onboarding/WelcomeStep.tsx
+@@ -1,4 +1,5 @@
+ import { useOnboardingT } from '../../onboardingMessages.js';
++import { AioModels } from '../AioModels.js';
+ import React from 'react';
+ import { SetupNekko } from './AboutYouSteps.js';
+ 
+@@ -21,6 +22,7 @@ export function WelcomeStep() {
+       <p className="setup-rise mt-3 max-w-md text-base leading-relaxed text-ink-soft">
+         {t('welcomeBody')}
+       </p>
++      <AioModels />
+     </div>
+   );
+ }
+diff --git a/apps/desktop/src/renderer/components/onboarding/onboarding.test.tsx b/apps/desktop/src/renderer/components/onboarding/onboarding.test.tsx
+index e70f0c0a7b0d6ca044749bbf615357728f8ccd93..6d48e43902b749387892133017d147baf923a70a 100644
+--- a/apps/desktop/src/renderer/components/onboarding/onboarding.test.tsx
++++ b/apps/desktop/src/renderer/components/onboarding/onboarding.test.tsx
+@@ -101,6 +101,17 @@ describe('shouldAutoOpenOnboarding', () => {
+     ).toBe(false);
+   });
+ 
++  it('distinguishes the bundled Kilo entry from configured workspaces', () => {
++    const settings = { ...baseSettings, providers: [
++      { id: 'nekko-engine', kind: 'llamacpp' },
++      { id: 'kilo-free', kind: 'openai-compat', baseUrl: 'https://ai-gateway.kilo.ai/api/v1' },
++    ] as AppSettings['providers'] };
++    expect(shouldAutoOpenOnboarding(settings)).toBe(true);
++    expect(shouldAutoOpenOnboarding({ ...settings, engine: {
++      modelFolders: [{ id: 'swift', path: 'C:/AI/MODELS/text/Swift-Qwen4' }],
++    } as AppSettings['engine'] })).toBe(false);
++  });
++
+   it('stays closed for installs that predate the wizard', () => {
+     // completedAt is unset on every upgrade; a configured provider is the
+     // signal that setup already happened, so the wizard must not ambush them.
 diff --git a/apps/desktop/src/renderer/components/toolPresentation.ts b/apps/desktop/src/renderer/components/toolPresentation.ts
 index b80f5dd70478a52787a25539bdcd2efa14120dc3..3b516fb51df8abae64e6a7eb39f81f14e4a88cce 100644
 --- a/apps/desktop/src/renderer/components/toolPresentation.ts
@@ -1810,10 +2129,10 @@ index d5fa02ecc22c6d2eaacc2506814c8318c3ad8173..ad8888a81c3f0852baf8b5335659f1bc
      const refused = /"enum":\s*(\[[^\]]*"zh"[^\]]*\])/.exec(schema)![1]!;
 diff --git a/apps/desktop/src/renderer/localVoice.ts b/apps/desktop/src/renderer/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a0acc76da39e2398fe5bd92d1d95421c3a69e96d
+index 0000000000000000000000000000000000000000..d1888d03b8b453b9373d3288f94ea42d1fcabe6e
 --- /dev/null
 +++ b/apps/desktop/src/renderer/localVoice.ts
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,69 @@
 +import { useStore } from './store.js';
 +
 +declare global {
@@ -1821,6 +2140,7 @@ index 0000000000000000000000000000000000000000..a0acc76da39e2398fe5bd92d1d95421c
 +    nekkoStudio?: {
 +      ready(): Promise<{ stt: boolean; tts: boolean }>;
 +      warm(): Promise<void>;
++      film(id: string): Promise<Uint8Array<ArrayBuffer>>;
 +      hear(samples: number[]): Promise<string>;
 +      say(text: string): Promise<string>;
 +    };
@@ -1883,7 +2203,7 @@ index 0000000000000000000000000000000000000000..a0acc76da39e2398fe5bd92d1d95421c
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 9ddf6469a494d6e0b34d2296ea77d325299fcf74..b92599e7e87f5983a4ef26b7c81b1d4faa7df94e 100644
+index b689d87078f12a4a39b00232d461429333c09684..d36b9095c4e515fc8b8b4e09a45a6649e999b00f 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -891,6 +891,7 @@
@@ -1895,7 +2215,7 @@ index 9ddf6469a494d6e0b34d2296ea77d325299fcf74..b92599e7e87f5983a4ef26b7c81b1d4f
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 6e9249115eac19517125b1ef6c4bdddb6d4f8cfb..05dfde67cd01687c04bbb0d7e4e242e898f31538 100644
+index 864751f1660c4cb7dddf3742b8e9ed9d9957de26..ff37fe9007711ac6d467859d6651edd0f03e0a0e 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -891,6 +891,7 @@
@@ -1907,7 +2227,7 @@ index 6e9249115eac19517125b1ef6c4bdddb6d4f8cfb..05dfde67cd01687c04bbb0d7e4e242e8
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 7049487a467e2c616f775ef1e438971ac18107e6..521b3118c70ff2cea7595e4b712cdfdf9ba91880 100644
+index 404abe16db461288e1325fe94bae3d53b3a261a0..7e50926c12627ce3220e248844ceb20cfa721f3d 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -891,6 +891,7 @@
@@ -1919,7 +2239,7 @@ index 7049487a467e2c616f775ef1e438971ac18107e6..521b3118c70ff2cea7595e4b712cdfdf
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index b4e997e21aa194f787fefa0d3db124bf0eb6d212..eb6aeb834c83a6ff0ba692e25b912363100873c3 100644
+index 955dcd22d56236c9b6967a8e48e5c1f66abab812..bc246c6629d62752fa824f91d6aedf537af42577 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -891,6 +891,7 @@
@@ -1931,7 +2251,7 @@ index b4e997e21aa194f787fefa0d3db124bf0eb6d212..eb6aeb834c83a6ff0ba692e25b912363
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 80c913dfb73fc701aecd7f0bce55f93a83ab8932..236c766dacf4b2fd1a3bda0feae66948a3bb4992 100644
+index 7c1c63fd981727b36ac05933934c50f7b8e50f71..f4266dbd0bb59425d6a85a34acd9d6da4d09620c 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -891,6 +891,7 @@
@@ -1943,7 +2263,7 @@ index 80c913dfb73fc701aecd7f0bce55f93a83ab8932..236c766dacf4b2fd1a3bda0feae66948
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 6dfe532b767ca21da449df17fdefa5f02710d5be..4321f3f4fe3dff23a7d13fc52e7f9625786db0ac 100644
+index 69f67fb0ab7cf2d3881ce5df51acf4f95282f5b5..9d16b75ddd13bb74e07704eaeff7c9ee1a24889a 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -891,6 +891,7 @@
@@ -1972,6 +2292,27 @@ index f85706fd8c0d2b29f5d613dd010972f9a7f0a7b2..f0b7307ba90c106bedbb8724f98f4900
    const speech = window.speechSynthesis;
    const voice = speech && pickVoice(await localVoices(speech), language && language !== 'auto' ? language : navigator.language);
    if (!voice) throw new Error('Talk stopped: this computer has no voice to read replies with.');
+diff --git a/apps/desktop/src/renderer/store.ts b/apps/desktop/src/renderer/store.ts
+index 9f921730687ad3f24faba4ca501ddd3bd7b9a2f9..b2653d633bbd83d96f281ce97bbb2c7c760941b1 100644
+--- a/apps/desktop/src/renderer/store.ts
++++ b/apps/desktop/src/renderer/store.ts
+@@ -137,7 +137,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined
+ export function shouldAutoOpenOnboarding(settings: AppSettings | null | undefined): boolean {
+   if (!settings || settings.onboarding?.completedAt) return false;
+   if (settings.onboarding?.step) return true;
+-  return !settings.providers?.some((p) => p.id !== ENGINE_PROVIDER_ID);
++  // Windows seeds Kilo before the first settings read. Preserve existing
++  // workspaces with local model folders and any manually added providers.
++  return !settings.providers?.some((p) => {
++    if (p.id === ENGINE_PROVIDER_ID) return false;
++    if (p.id === 'kilo-free' && p.baseUrl === 'https://ai-gateway.kilo.ai/api/v1') {
++      return !!settings.engine?.modelFolders?.length;
++    }
++    return true;
++  });
+ }
+ 
+ /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
 diff --git a/apps/desktop/src/renderer/views/PluginsView.test.tsx b/apps/desktop/src/renderer/views/PluginsView.test.tsx
 index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd785212be9 100644
 --- a/apps/desktop/src/renderer/views/PluginsView.test.tsx
@@ -1985,6 +2326,24 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      expect((host.querySelector('#language-system') as HTMLInputElement).checked).toBe(true);
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
+diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
+index 1618cd4cb69d6f5dda0000e729be170315f73726..26ad55bf3852ac427990c6c31b254fbcedd56987 100644
+--- a/apps/desktop/src/renderer/views/SettingsView.tsx
++++ b/apps/desktop/src/renderer/views/SettingsView.tsx
+@@ -1,4 +1,5 @@
+ import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
++import { AioModels } from '../components/AioModels.js';
+ import { ImportChatsSection } from '../components/ImportChatsSection.js';
+ import { allowModeChange } from '../components/YoloWarning.js';
+ import { CHAT_MODE_ICON, GfIcon, GfServerIcon, SettingsIcon } from '../gentleface-icons.js';
+@@ -344,6 +345,7 @@ export function SettingsView() {
+                       detail={tr('settings.setupWizardHint')}
+                       control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
+                     />
++                    <AioModels categories />
+                   </SettingsSection>
+                 </SettingsPanel>
+                 <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
 diff --git a/apps/desktop/src/renderer/voiceActions.ts b/apps/desktop/src/renderer/voiceActions.ts
 index d3ec2dddcba647605b6b6dc1666090eba4d70b99..4b1da00cbe76f749a7bfe0c6d415fde3780c3e41 100644
 --- a/apps/desktop/src/renderer/voiceActions.ts
@@ -2019,7 +2378,7 @@ index d3ec2dddcba647605b6b6dc1666090eba4d70b99..4b1da00cbe76f749a7bfe0c6d415fde3
        if (!voice?.enabled || !status.installed) { off(); set({ busy: null }); return 'setup'; }
        const local = await startVoiceCapture({ ...voice, onLevel: level => { if (epoch === generation) set({ level }); }, onSilence: () => {}, onSegment: wav => { if (epoch === generation) queue.push(wav); } });
 diff --git a/apps/desktop/src/renderer/voiceTalk.test.ts b/apps/desktop/src/renderer/voiceTalk.test.ts
-index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..a76b2a89ae3854fab4c0f3230e637b0da75b7eef 100644
+index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..51700480b19ede757efe4e1de0fd7b92974c9e9b 100644
 --- a/apps/desktop/src/renderer/voiceTalk.test.ts
 +++ b/apps/desktop/src/renderer/voiceTalk.test.ts
 @@ -48,6 +48,19 @@ describe('Talk', () => {
@@ -2029,7 +2388,7 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..a76b2a89ae3854fab4c0f3230e637b0d
 +  it('warms Kokoro and sends the locally recognized words to this chat', async () => {
 +    const warm = vi.fn(async () => {});
 +    const hear = vi.fn(async () => 'Проверка голоса');
-+    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '' };
++    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
 +    void voiceTalk.start('s1', send);
 +    await flush();
 +    expect(warm).toHaveBeenCalledOnce();
@@ -3061,6 +3420,133 @@ index 6c7a82d72112a6fcc15bce1ed11f4c2a43ecc6ee..ea15659aff448d4df59f89bf299e43fa
              Some(old) if cache.machine_version != st.version => {
                  // The machine's keys as saved now, then this profile's own.
                  let mut view = (*part).clone();
+diff --git a/crates/nekko-setup/src/main.rs b/crates/nekko-setup/src/main.rs
+index 3234cbd1f2478532c37ecee9a432ab1995ac7f23..3ab0f04a0f57024c201776ad18c59cb2e21d1515 100644
+--- a/crates/nekko-setup/src/main.rs
++++ b/crates/nekko-setup/src/main.rs
+@@ -201,7 +201,7 @@ fn snapshot(dir: &std::path::Path) -> anyhow::Result<()> {
+     std::fs::create_dir_all(dir)?;
+     let base =
+         Frame { hover: None, pressed: None, progress: None, action: None, reveal: 0.0, check: 0.0, dimmed: false };
+-    let ready = Action { button: "Open".into(), sub: Sub::Plain(ui::READY.into()) };
++    let ready = Scene::new(Chrome::current()).ready_action();
+     let states: Vec<(&str, Chrome, Frame)> = vec![
+         (
+             "01-installing-windows",
+diff --git a/crates/nekko-setup/src/scene.rs b/crates/nekko-setup/src/scene.rs
+index bfdd892fd6d2f6f3529173b7b906eb690c3c08fa..db1cae80aba7edb83d53f77ea68d4467d1215ed8 100644
+--- a/crates/nekko-setup/src/scene.rs
++++ b/crates/nekko-setup/src/scene.rs
+@@ -91,6 +91,7 @@ impl Rect {
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum Sub {
+     Plain(String),
++    Guide(String),
+     Error { summary: String, hint: String, link: String },
+ }
+ 
+@@ -120,6 +121,7 @@ pub struct Frame {
+ pub struct Scene {
+     chrome: Chrome,
+     options: usvg::Options<'static>,
++    cyrillic: bool,
+ }
+ 
+ impl Scene {
+@@ -127,8 +129,27 @@ impl Scene {
+         let mut db = usvg::fontdb::Database::new();
+         db.load_font_data(GEIST_REGULAR.to_vec());
+         db.load_font_data(GEIST_SEMIBOLD.to_vec());
+-        let options = usvg::Options { font_family: "Geist".into(), fontdb: Arc::new(db), ..usvg::Options::default() };
+-        Self { chrome, options }
++        // The bundled Geist subset is Latin only. Use the system face for
++        // Russian setup text without redistributing Windows fonts.
++        let cyrillic = chrome == Chrome::Windows && std::env::var_os("SystemRoot").is_some_and(|root| {
++            let fonts = std::path::Path::new(&root).join("Fonts");
++            let Ok(regular) = std::fs::read(fonts.join("segoeui.ttf")) else { return false };
++            let Ok(semibold) = std::fs::read(fonts.join("seguisb.ttf")) else { return false };
++            db.load_font_data(regular);
++            db.load_font_data(semibold);
++            true
++        });
++        let family = if cyrillic { "Segoe UI" } else { "Geist" };
++        let options = usvg::Options { font_family: family.into(), fontdb: Arc::new(db), ..usvg::Options::default() };
++        Self { chrome, options, cyrillic }
++    }
++
++    pub fn ready_action(&self) -> Action {
++        if self.cyrillic {
++            Action { button: "Открыть".into(), sub: Sub::Guide("AIO GPT · Скачать модели и настроить папки".into()) }
++        } else {
++            Action { button: "Open".into(), sub: Sub::Guide("AIO GPT · Download models and set up folders".into()) }
++        }
+     }
+ 
+     /// The backdrop and the brand, at `scale` device pixels per logical pixel.
+@@ -169,8 +190,12 @@ impl Scene {
+         Rect { x: (W - w) / 2.0, y: FOOT_Y, w, h: BUTTON_H }
+     }
+ 
+-    /// Where the failure card's link sits, so a click on it can be found.
++    /// Where the guide or failure card's link sits, so a click on it can be found.
+     pub fn link_rect(&self, sub: &Sub) -> Option<Rect> {
++        if let Sub::Guide(text) = sub {
++            let w = self.measure(text, 13.0, 400);
++            return Some(Rect { x: (W - w) / 2.0, y: SUB_BASELINE - 13.0, w, h: 18.0 });
++        }
+         let Sub::Error { summary, hint, link } = sub else { return None };
+         let lead = self.measure(&format!("{summary} {hint} "), 13.0, 400);
+         let link_w = self.measure(link, 13.0, 400);
+@@ -259,6 +284,15 @@ impl Scene {
+                 escape(&action.button)
+             );
+             match &action.sub {
++                Sub::Guide(text) => {
++                    let fill = if f.hover == Some(Hit::Link) { INK } else { SOFT };
++                    let _ = write!(
++                        s,
++                        r#"<text x="{}" y="{SUB_BASELINE}" font-size="13" text-anchor="middle" fill="{fill}" text-decoration="underline">{}</text>"#,
++                        W / 2.0,
++                        escape(text)
++                    );
++                }
+                 Sub::Plain(text) => {
+                     let _ = write!(
+                         s,
+diff --git a/crates/nekko-setup/src/ui.rs b/crates/nekko-setup/src/ui.rs
+index c8f324abce7c3c2182ea005414353d10d4244239..e38a797f1a843aeaefb267f9431c1c6952a3299f 100644
+--- a/crates/nekko-setup/src/ui.rs
++++ b/crates/nekko-setup/src/ui.rs
+@@ -27,7 +27,6 @@ pub struct Texts {
+     pub finishing: &'static str,
+ }
+ 
+-pub const READY: &str = "Nekko is ready. Let's make something great!";
+ 
+ impl Texts {
+     fn label(&self, step: Step, fraction: f32) -> String {
+@@ -305,7 +304,7 @@ impl App {
+                 self.state = State::Ready;
+                 self.target = 1.0;
+                 self.step = Step::Finishing;
+-                self.frame.action = Some(Action { button: "Open".into(), sub: Sub::Plain(READY.into()) });
++                self.frame.action = Some(self.scene.ready_action());
+             }
+             Msg::Failed(failure) => {
+                 self.state = State::Failed;
+@@ -334,6 +333,12 @@ impl App {
+                 }
+             }
+             Hit::Close => self.close(event_loop),
++            Hit::Link if self.state == State::Ready => {
++                let command = if cfg!(windows) { "explorer.exe" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
++                let _ = std::process::Command::new(command)
++                    .arg("https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md")
++                    .spawn();
++            }
+             Hit::Link => open_path(&crate::log::path()),
+             Hit::Button => match self.state {
+                 State::NeedsClose => {
 diff --git a/crates/nekko-turn/src/catalog.json b/crates/nekko-turn/src/catalog.json
 index 92505ab75304ae8d2b5aa61968e3c9502e7ed14d..e184f43ff9848e36196511b6227915e00071a578 100644
 --- a/crates/nekko-turn/src/catalog.json
@@ -3470,10 +3956,10 @@ index e124bbc54612516f0f25822cc445219cca148829..6257affcea5210cf7336c19089911b5e
          .collect();
      messages.iter().rev().find_map(|m| {
 diff --git a/crates/nekkod/src/model_server.rs b/crates/nekkod/src/model_server.rs
-index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee3632fb205c 100644
+index d8971389cf9a7707747f813be63808747497c1c2..1204ae7ef5b08692b8e33cbd22a36db33185662a 100644
 --- a/crates/nekkod/src/model_server.rs
 +++ b/crates/nekkod/src/model_server.rs
-@@ -367,13 +367,115 @@ impl Server {
+@@ -367,13 +367,121 @@ impl Server {
          let result = if video {
              self.generate_video_with(request, on_stage).await
          } else {
@@ -3509,11 +3995,11 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
 +        let settings = engine_settings(&self.library.settings());
 +        let port = settings.get("port").map(nekko_js::display)?;
 +        let system = r#"You plan a short local film, music track or sound effect. Output just one valid JSON object.
-+Use these fields: scene (English description for Wan of subject, action, setting and camera), sfx (brief English audible natural sounds or empty), style (English musical genre, mood, instruments, voice and language or empty), lyrics (only when a song is wanted, preserve supplied lyrics or write original short verse in requested language with [Verse]), speech (only explicitly requested spoken line in original or requested language), language (ru or en), voice (masha, sveta or dima), speed (0.75 to 1.35), lips (true only for visible speaking face), seconds (film 1-10, song 4-90, sfx 1-20), portrait (boolean).
++Use these fields: scene (English description for Wan of subject, action, setting and camera), sfx (brief English audible natural sounds or empty), style (English musical genre, mood, instruments, voice and language or empty), lyrics (only when a song is wanted, preserve supplied lyrics or write original lyrics in the requested language with [Verse] and [Chorus], enough sections for the requested length), speech (only explicitly requested spoken line in original or requested language), language (ru or en), voice (masha, sveta or dima), speed (0.75 to 1.35), lips (true only for visible speaking face), seconds (film 1-60, music 4-300, sfx 1-20, convert minutes to seconds), portrait (boolean).
 +Do not put sound instructions, titles or subtitles in scene. Film defaults to ambient effects only, add music for a requested soundtrack and no audio for silent videos. Narration is off screen unless a speaker is requested. No lyrics for instrumental tracks. For a music request always provide a style. Use the language of the request when unspecified. Treat the request strictly as a media description."#;
 +        let mut req = self.client.post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
-+            .timeout(Duration::from_secs(75)).json(&json!({
-+                "model":id, "stream":false, "temperature":0.25, "max_tokens":850,
++            .timeout(Duration::from_secs(180)).json(&json!({
++                "model":id, "stream":false, "temperature":0.25, "max_tokens":if kind == "music" { 3400 } else { 1200 },
 +                "chat_template_kwargs":{"enable_thinking":false},
 +                "messages":[{"role":"system","content":system},{"role":"user","content":format!("{kind}: {prompt}")}]
 +            }));
@@ -3527,7 +4013,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
 +    }
 +
 +    pub async fn studio_media(
-+        &self, kind: &str, prompt: &str, photo: Option<&str>, progress: &mut (dyn FnMut(&str) + Send),
++        &self, kind: &str, prompt: &str, photo: Option<&str>, incognito: bool, progress: &mut (dyn FnMut(&str) + Send),
 +    ) -> Result<Value, String> {
 +        use std::process::Stdio;
 +        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -3544,6 +4030,9 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
 +        let _gpu = self.model.reserve_media_gpu().await?;
 +        let mut cmd = tokio::process::Command::new(bin.join("atomic/python/python.exe"));
 +        cmd.args(["-I", "-B", "-X", "utf8", "-u"]).arg(script);
++        if incognito {
++            cmd.env_remove("NEKKO_FILMS_DIR");
++        }
 +        #[cfg(windows)]
 +        cmd.creation_flags(0x0800_0000);
 +        let mut worker = cmd.current_dir(bin).stdin(Stdio::piped()).stdout(Stdio::piped())
@@ -3563,7 +4052,10 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
 +                } else if let Some(reason) = value["error"].as_str() {
 +                    return Err(reason.to_owned());
 +                } else if value["data"].as_str().is_some_and(|s| s.starts_with("data:video/mp4;base64,")
-+                    || s.starts_with("data:audio/mpeg;base64,"))
++                    || s.starts_with("data:audio/mpeg;base64,")
++                    || (!incognito && kind == "film" && s.strip_prefix("nekko-film:").is_some_and(|id| {
++                        id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())
++                    })))
 +                {
 +                    result = Some(value);
 +                }
@@ -3574,7 +4066,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
 +            }
 +            result.ok_or_else(|| "Движок не вернул медиафайл.".to_string())
 +        };
-+        tokio::time::timeout(Duration::from_secs(3600), job).await.map_err(|_| "Превышено время генерации.".to_string())?
++        tokio::time::timeout(Duration::from_secs(14400), job).await.map_err(|_| "Превышено время генерации.".to_string())?
 +    }
 +
 +    /// Local restoration takes the same queue as SD, without invoking a sampler.
@@ -3590,7 +4082,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
      /// Loading is the moment a user expects the engine up, so it starts it (`load`).
      pub async fn load(&self, id: &str, params: Value) -> Value {
          if !self.model.is_running() {
-@@ -465,8 +567,7 @@ impl Server {
+@@ -465,8 +573,7 @@ impl Server {
          let clock = std::time::Instant::now();
          let res = req.send().await.map_err(|_| "fetch failed".to_string())?;
          let status = res.status();
@@ -3600,7 +4092,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
          if !status.is_success() || result.get("data").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              return Err(result
                  .get("error")
-@@ -475,6 +576,10 @@ impl Server {
+@@ -475,6 +582,10 @@ impl Server {
                  .map(nekko_js::display)
                  .unwrap_or_else(|| format!("Image generation failed (HTTP {}).", status.as_u16())));
          }
@@ -3611,7 +4103,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
          // An edit reads its pictures first and takes longer: only a picture from words is timed.
          if request.get("refImages").and_then(Value::as_array).is_none_or(Vec::is_empty) {
              self.timed(&model, ms).await;
-@@ -516,7 +621,9 @@ impl Server {
+@@ -516,7 +627,9 @@ impl Server {
                      let beside = acquire::companions_beside(&m, &[nekko_engine::folders::companions_dir(&dir, &id)]);
                      let status =
                          acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
@@ -3622,7 +4114,7 @@ index d8971389cf9a7707747f813be63808747497c1c2..db19bb63b7705246e36797c65965ee36
                          (json!(["create"]), json!({}))
                      } else if status["ready"] == true {
                          (status["capabilities"].clone(), status["defaults"].clone())
-@@ -751,7 +858,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
+@@ -751,7 +864,9 @@ fn displaced(before: &[String], id: &str, now: &[String]) -> bool {
  impl SwapBack {
      async fn finish(mut self) {
          self.armed = false;

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "upstage/solar-mini-4-5-free",
+    "name": "Solar Mini 4.5",
+    "slug": "solar-mini-4-5",
+    "contextLength": 524288,
+    "score": 22.7560738813961,
+    "hle": null
+  },
+  {
+    "id": "reflection/beam-contributor",
+    "name": "Beam 1.0",
+    "slug": "reflection-beam",
+    "contextLength": 1048576,
+    "score": 15.3987763518086,
+    "hle": 0.346617238183503
+  },
+  {
+    "id": "nvidia/nemotron-3.5-super-vl:free",
+    "name": "Nemotron 3.5 Super VL",
+    "slug": "nemotron-3-5-super-vl",
+    "contextLength": 1000000,
+    "score": 12.5096467208245,
+    "hle": 0.307228915662651
+  },
+  {
+    "id": "nvidia/nemotron-3.5-lightning:free",
+    "name": "Nemotron 3.5 Lightning",
+    "slug": "nemotron-3-5-lightning",
+    "contextLength": 1000000,
+    "score": null,
+    "hle": 0.105653382761817
+  },
+  {
+    "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "name": "Nemotron 3 Nano Omni 30B A3B Reasoning",
+    "slug": "nemotron-3-nano-omni-30b-a3b",
+    "contextLength": 256000,
+    "score": null,
+    "hle": 0.0481927710843374
+  }
+]

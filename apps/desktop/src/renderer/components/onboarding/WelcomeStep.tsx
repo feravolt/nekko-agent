@@ -1,4 +1,5 @@
 import { useOnboardingT } from '../../onboardingMessages.js';
+import { AioModels } from '../AioModels.js';
 import React from 'react';
 import { SetupNekko } from './AboutYouSteps.js';
 
@@ -21,6 +22,7 @@ export function WelcomeStep() {
       <p className="setup-rise mt-3 max-w-md text-base leading-relaxed text-ink-soft">
         {t('welcomeBody')}
       </p>
+      <AioModels />
     </div>
   );
 }

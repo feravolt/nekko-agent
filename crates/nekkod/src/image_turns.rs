@@ -227,7 +227,7 @@ impl ImageTurns {
                         let photo = if opts.get("images").is_some() {
                             Some(crate::moss::photo(&Value::Null, opts.get("images"))?)
                         } else { None };
-                        server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, &mut on_stage).await
+                        server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, incognito, &mut on_stage).await
                     } else if let Some(photo) = source {
                         server.enhance_image(&photo, params["upscale4x"] == true).await
                     } else {
