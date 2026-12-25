@@ -421,29 +421,146 @@ index 4bf89c1ab6708cf2ef0c512c31b7c442e5f94103..5da9be22b176f054d8eeded56ccdda1e
      try { await saveSettings(languagePatch(code)); }
      finally { saving.current = false; }
 diff --git a/apps/desktop/src/renderer/components/ModePanel.tsx b/apps/desktop/src/renderer/components/ModePanel.tsx
-index c0012e3e1fed9e96dcb9acc7658b805eb96d1212..afbdce597c0e1cffb72a0770b5ada7dd358b3e25 100644
+index c0012e3e1fed9e96dcb9acc7658b805eb96d1212..babfa465137300ac9d50a33ee8c474321319dbc2 100644
 --- a/apps/desktop/src/renderer/components/ModePanel.tsx
 +++ b/apps/desktop/src/renderer/components/ModePanel.tsx
-@@ -1,3 +1,4 @@
-+import { russian } from '../russian.js';
+@@ -1,13 +1,14 @@
++import { engineText, russian } from '../russian.js';
  import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
  import { allowModeChange } from './YoloWarning.js';
  import { createPortal } from 'react-dom';
-@@ -595,7 +596,7 @@ export function ModePanel({
+-import { CHAT_MODE_LABEL, computerIdOf, matchSkills } from '@nekko-agent/shared';
++import { STARTER_MODES, CHAT_MODE_LABEL, computerIdOf, matchSkills } from '@nekko-agent/shared';
+ import { ComputerGlyph, computerBlock, thisComputerName } from './ComputerChip.js';
+ import { RunOnPicker, canMoveChat, moveBlankChat, useRunOnShown } from './RunOnPicker.js';
+ import type { ChatMode, EffortLevel, SavedModeSummaryPart, ExecutionMode, ModelScope, GuidanceLevel, ChatMemory, SavedMode, SavedModeIcon, Session, ToolApproach } from '@nekko-agent/shared';
+ import {
+   CONNECTOR_CATALOG, ORCHESTRATION_CHOICES, type OrchestrationStrategy, chatStrategy, chatModelScope, defaultSavedMode, getExecutionMode, matchSavedMode, newSavedModeId,
+-  modePatchSkips, savedModeSummary, savedModeSummaryParts, savedModes, sessionModeOptions, sessionPatchForMode,
++  modePatchSkips, savedModeSummaryParts, savedModes, sessionModeOptions, sessionPatchForMode,
+ } from '@nekko-agent/shared';
+ import { useStore } from '../store.js';
+ import { effectiveToolApproach, isExternalEngine, useChatEngine, type ChatEngine } from './codeModeLock.js';
+@@ -57,6 +58,10 @@ const MEMORY_DESC: Record<ChatMemory, string> = {
+   off: msg('No memory notes in this chat.'),
+ };
+ 
++function modeTitle(mode: SavedMode) {
++  return STARTER_MODES.some(m => m.id === mode.id && m.name === mode.name) ? engineText(mode.name) : mode.name;
++}
++
+ const APPROVAL_DESC: Record<ChatMode, string> = {
+   ask: 'Asks before every file write and command.',
+   guardrails: 'Edits files and runs read-only commands freely; asks before any other command.',
+@@ -484,13 +489,13 @@ export function ModePanel({
+     const isDefault = m.id === defaultId;
+     return (
+       <div key={m.id} className="mode-rail-item" aria-checked={active?.id === m.id} role="radio" tabIndex={0} data-saved-mode={m.id}
+-        title={`${m.name}: ${savedModeSummary(m.options) || 'local'}`}
++        title={`${modeTitle(m)}: ${savedModeSummaryParts(m.options).map(p => engineText(p.label)).join(', ') || engineText('local')}`}
+         onClick={() => void actions.applyMode(m)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); void actions.applyMode(m); } }}>
+         <span className="mode-glyph"><Glyph /></span>
+-        <span className="min-w-0 flex-1"><span className="mode-rail-n">{m.name}</span></span>
+-        <button type="button" className="mode-remove" aria-label={tx('Delete {name}', { name: m.name })} title={tx('Delete configuration')}
++        <span className="min-w-0 flex-1"><span className="mode-rail-n">{modeTitle(m)}</span></span>
++        <button type="button" className="mode-remove" aria-label={tx('Delete {name}', { name: modeTitle(m) })} title={tx('Delete configuration')}
+           onClick={(e) => { e.stopPropagation(); void actions.deleteMode(m.id); }}><CloseIcon /></button>
+-        <button className={`mode-star ${isDefault ? 'is-on' : ''}`} aria-label={isDefault ? tx('{name} is the default for new chats', { name: m.name }) : tx('Use {name} for new chats', { name: m.name })} title={isDefault ? tx('Default for new chats (click to clear)') : tx('Use for new chats')}
++        <button className={`mode-star ${isDefault ? 'is-on' : ''}`} aria-label={isDefault ? tx('{name} is the default for new chats', { name: modeTitle(m) }) : tx('Use {name} for new chats', { name: modeTitle(m) })} title={isDefault ? tx('Default for new chats (click to clear)') : tx('Use for new chats')}
+           onClick={(e) => { e.stopPropagation(); void actions.toggleDefault(m.id); }}><StarIcon filled={isDefault} /></button>
+       </div>
+     );
+@@ -500,7 +505,7 @@ export function ModePanel({
+       <div className="mode-row is-stacked">
+         <span className="mode-ic">{sandbox ? <CubeIcon /> : <LaptopIcon />}</span>
+         <span className="min-w-0 flex-1">{title(tx('Run on'), sandbox ? 'A local container. Only scoped files and bash; host previews, hooks and MCP are off.' : runOnComputer ? tx('{name}, with its folders, tools and models.', { name: runOnComputer.name }) : 'Your machine, with your shell, apps and credentials.')}</span>
+-        {tiles<string>(msg('Run on'), sandbox ? 'sandbox' : runOnHere ?? 'local', [['local', thisComputerName(), <LaptopIcon />, { 'data-execution': 'local' }],
++        {tiles<string>(msg('Run on'), sandbox ? 'sandbox' : runOnHere ?? 'local', [['local', engineText(thisComputerName()), <LaptopIcon />, { 'data-execution': 'local' }],
+           // A chat that has not started can move to a connected computer (a new chat there takes its place).
+           // Only computers that can take a chat now; the full Run on menu says why the others can't.
+           ...(movable ? runOnComputers.filter((c) => !computerBlock(c)).map((c): [string, string, ReactNode, Record<string, string>] => [c.id, c.name, <ComputerGlyph icon={c.icon ?? 'desktop'} className="h-4 w-4" />, { 'data-run-on-choice': c.id }]) : []),
+@@ -519,7 +524,7 @@ export function ModePanel({
+   const viewSwitch = (
+     <div className="mode-view" role="radiogroup" aria-label={tx('How much to show')} data-mode-view={view}>
+       {(['simple', 'detailed'] as const).map((v) => (
+-        <button key={v} type="button" role="radio" aria-checked={view === v} data-mode-view-choice={v} onClick={() => pickView(v)}><span>{v === 'simple' ? tx('Simple') : tx('Advanced')}</span></button>
++        <button key={v} type="button" role="radio" aria-checked={view === v} data-mode-view-choice={v} onClick={() => pickView(v)}><span>{russian ? (v === 'simple' ? 'Кратко' : 'Подробно') : v === 'simple' ? tx('Simple') : tx('Advanced')}</span></button>
+       ))}
+     </div>
+   );
+@@ -528,16 +533,16 @@ export function ModePanel({
+   const approvalsRow = (
+       <div className="mode-row is-stacked">
+         <span className="mode-ic" data-icon-hover><ShieldQuestionIcon /></span>
+-        <span className="min-w-0 flex-1">{title(tx('Approvals'), sandbox ? 'Sandbox always asks.' : `${APPROVAL_DESC[approvals]} ${CHAT_MODE_LABEL.guardrails} is recommended for general use.`)}</span>
+-        {tiles<ChatMode>(msg('Approvals'), approvals, (['ask', 'guardrails', 'yolo'] as const).map((m) => { const Icon = CHAT_MODE_ICON[m]; return [m, tx(CHAT_MODE_LABEL[m]), <Icon />, { 'data-chat-mode': m }]; }),
++        <span className="min-w-0 flex-1">{title(tx('Approvals'), sandbox ? engineText('Sandbox always asks.') : russian ? engineText(APPROVAL_DESC[approvals]) : `${APPROVAL_DESC[approvals]} ${CHAT_MODE_LABEL.guardrails} is recommended for general use.`)}</span>
++        {tiles<ChatMode>(msg('Approvals'), approvals, (['ask', 'guardrails', 'yolo'] as const).map((m) => { const Icon = CHAT_MODE_ICON[m]; return [m, engineText(tx(CHAT_MODE_LABEL[m])), <Icon />, { 'data-chat-mode': m }]; }),
+           (v) => void (!sandbox && actions.setApprovals(v)))}
+       </div>
+   );
+ 
+   // Simple: the four choices most people make, in one column. The saved configurations stay in Advanced.
+   const hidden = [
+-    ...savedModeSummaryParts(current).filter((o) => !['approvals', 'incognito', 'effort', 'models'].includes(o.key) && !(o.key === 'where' && o.value !== 'worktree')).map((o) => (o.key === 'where' ? tx('worktrees') : o.label)),
+-    ...(session.readOtherChats === false ? ['other chats off'] : []),
++    ...savedModeSummaryParts(current).filter((o) => !['approvals', 'incognito', 'effort', 'models'].includes(o.key) && !(o.key === 'where' && o.value !== 'worktree')).map((o) => (o.key === 'where' ? engineText(russian ? o.value : tx('worktrees')) : engineText(o.label))),
++    ...(session.readOtherChats === false ? [engineText('other chats off')] : []),
+     ...(session.disabledTools?.length ? [session.disabledTools.length === 1 ? tx('1 tool off') : tx('{n} tools off', { n: session.disabledTools.length })] : []),
+     ...(chosenSkills.length ? [chosenSkills.length === 1 ? tx('1 skill') : tx('{n} skills', { n: chosenSkills.length })] : []),
+     ...(chosenPrompts.length && !sandbox ? [chosenPrompts.length === 1 ? tx('1 saved prompt') : tx('{n} saved prompts', { n: chosenPrompts.length })] : []),
+@@ -547,7 +552,7 @@ export function ModePanel({
+     <div className="mode-scroll">
+       <div className="mode-row">
+         <span className="mode-ic"><IncognitoIcon /></span>
+-        <span className="min-w-0 flex-1"><span className="mode-t">{tx('Incognito')}</span><span className="mode-s">{aboutIncognito('Not saved to your history.', isCloudModel)}</span></span>
++        <span className="min-w-0 flex-1"><span className="mode-t">{tx('Incognito')}</span><span className="mode-s">{aboutIncognito(engineText('Not saved to your history.'), isCloudModel)}</span></span>
+         {sw(!!session.incognito, () => void actions.toggle('incognito'), tx('Incognito'))}
+       </div>
+       <div className="mode-row is-stacked" data-mode-folders>
+@@ -563,7 +568,7 @@ export function ModePanel({
+           return (
+             <button key={m} type="button" role="radio" aria-checked={on} disabled={sandbox && !on} className="mode-row mode-choice" data-chat-mode={m} onClick={() => { if (!sandbox && !on) void actions.setApprovals(m); }}>
+               <span className="mode-ic"><Icon /></span>
+-              <span className="min-w-0 flex-1"><span className="mode-t">{tx(CHAT_MODE_LABEL[m])}</span><span className="mode-s">{sandbox && on ? tx('A sandbox always asks') : APPROVAL_LINE[m]}</span></span>
++              <span className="min-w-0 flex-1"><span className="mode-t">{engineText(tx(CHAT_MODE_LABEL[m]))}</span><span className="mode-s">{sandbox && on ? tx('A sandbox always asks') : engineText(APPROVAL_LINE[m])}</span></span>
+               {on && <CheckIcon />}
+             </button>
+           );
+@@ -595,7 +600,7 @@ export function ModePanel({
  
        <div className="mode-main">
          <div className="mode-head">
 -          <h2>{active?.name ?? tx('Custom')}{active && active.id === defaultId && <span className="mode-badge is-accent">{tx('Default')}</span>}</h2>
-+          <h2>{active?.name ?? (russian ? 'Свой режим' : tx('Custom'))}{active && active.id === defaultId && <span className="mode-badge is-accent">{tx('Default')}</span>}</h2>
++          <h2>{active ? modeTitle(active) : (russian ? 'Свой режим' : tx('Custom'))}{active && active.id === defaultId && <span className="mode-badge is-accent">{tx('Default')}</span>}</h2>
            {saving ? (
              <form className="mode-save" onSubmit={(e) => { e.preventDefault(); void actions.saveMode(saving.name, saving.makeDefault); setSaving(null); }}>
                <input className="input" autoFocus placeholder={tx('Name this configuration')} maxLength={32} value={saving.name} aria-label={tx('Configuration name')} onChange={(e) => setSaving({ ...saving, name: e.target.value })} />
-@@ -752,7 +753,7 @@ export function modeButtonLabel(session: Session, settings: Parameters<typeof ch
+@@ -605,11 +610,11 @@ export function ModePanel({
+             </form>
+           ) : (<>
+             <div className="mode-save">
+-              {!active && <span className="mode-dirty">{edited ? tx('Changed from {name}', { name: edited.name }) : tx('Not saved')}</span>}
++              {!active && <span className="mode-dirty">{edited ? tx('Changed from {name}', { name: modeTitle(edited) }) : tx('Not saved')}</span>}
+               {!active && edited && <button className="mode-btn" onClick={() => void actions.applyMode(edited)}>{tx('Revert')}</button>}
+               {/* The chat’s own changes are the point: updating the saved mode is the primary action, and it sits last, on the right, with the save-new button to its left. */}
+               <button className="mode-btn" onClick={() => setSaving({ name: '', makeDefault: false })}><PlusIcon className="h-3 w-3" /> {active ? tx('Save as new') : tx('Save configuration')}</button>
+-              {!active && edited && <button className="mode-btn is-primary" onClick={() => void actions.updateMode(edited.id)}>{tx('Update “{name}”', { name: edited.name })}</button>}
++              {!active && edited && <button className="mode-btn is-primary" onClick={() => void actions.updateMode(edited.id)}>{tx('Update “{name}”', { name: modeTitle(edited) })}</button>}
+             </div>
+           </>)}
+         </div>
+@@ -748,11 +753,11 @@ export function CodeModeRow({ on, locked = null, onToggle }: { on: boolean; lock
+ export function modeButtonLabel(session: Session, settings: Parameters<typeof chatModeState>[1], opts: { claudeAgent?: boolean } = {}) {
+   // The same reading the panel makes, so the button never says Custom where the panel names a mode.
+   const { active, edited, current } = chatModeState(session, settings, opts);
+-  const parts = savedModeSummaryParts(opts.claudeAgent ? { ...current, toolApproach: undefined } : current);
++  const parts = savedModeSummaryParts(opts.claudeAgent ? { ...current, toolApproach: undefined } : current).map(p => ({ ...p, label: engineText(p.label) }));
    const summary = parts.map((p) => p.label).join(' · ');
    // A chat changed since it was put in a mode keeps that mode's name, marked edited, until the user updates or reverts it.
    const named = active ?? edited;
 -  return { name: active ? active.name : edited ? tx('{name} (edited)', { name: edited.name }) : tx('Custom'), icon: named ? SAVED_MODE_GLYPH[named.icon] : SparkleIcon, summary, parts };
-+  return { name: active ? active.name : edited ? tx('{name} (edited)', { name: edited.name }) : (russian ? 'Свой режим' : tx('Custom')), icon: named ? SAVED_MODE_GLYPH[named.icon] : SparkleIcon, summary, parts };
++  return { name: active ? modeTitle(active) : edited ? tx('{name} (edited)', { name: modeTitle(edited) }) : (russian ? 'Свой режим' : tx('Custom')), icon: named ? SAVED_MODE_GLYPH[named.icon] : SparkleIcon, summary, parts };
  }
  
  type Glyph = (p: { className?: string }) => React.ReactElement;
@@ -694,7 +811,7 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec969473b094
+index 0000000000000000000000000000000000000000..6fbac7bb020482b08f370366e0b2d2fc7fc2f49b
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
 @@ -0,0 +1,4517 @@
@@ -944,7 +1061,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Admin": "Администратор",
 +  "Admin-issued client credential": "Произведенные административными органами удостоверения личности клиента",
 +  "Advanced": "Дополнительно",
-+  "Advanced: custom files and memory": "Дополнительно: заказные файлы и память",
++  "Advanced: custom files and memory": "Дополнительно. Файлы и память",
 +  "After signing in, people land on the home page. Send them back to the page they were on.": "После регистрации люди приземляются на домашней странице и отправляют обратно на страницу, на которой они были.",
 +  "Agent": "Агент",
 +  "Agent activity animation": "Анимация активности агента",
@@ -1004,7 +1121,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Also found {names} running, and connected them.": "Также обнаружены запущенные {names} и подключены.",
 +  "Also on this machine": "Также на этой машине",
 +  "Also on this Wi-Fi": "Также на этом Wi-Fi",
-+  "Also set: {list}.": "Также задано: {list}.",
++  "Also set: {list}.": "Включены {list}.",
 +  "Always": "Всегда",
 +  "Always allowed tools": "Всегда разрешённые инструменты",
 +  "Always ask these apps to close": "Всегда запрашивать закрытие этих приложений",
@@ -1052,7 +1169,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Applies to native text chats. A workflow command overrides this for one message.": "Применяется к исходным текстовым чатам. Команда рабочего потока перекрывает это для одного сообщения.",
 +  "Apply": "Применить",
 +  "Applying…": "Применение…",
-+  "Approach": "Подход",
++  "Approach": "Стратегия выбора",
 +  "Approvals": "Подтверждения",
 +  "Approve": "Одобрить",
 +  "Approve from another device": "Одобрить от другого устройства",
@@ -2051,7 +2168,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Filter": "Фильтр",
 +  "Filter by name, file or chat…": "Фильтр по имени, файлу или чату…",
 +  "Filter Library": "Фильтровая библиотека",
-+  "Filter models": "Фильтрационные модели",
++  "Filter models": "Поиск моделей",
 +  "Filter models…": "Фильтрационные модели…",
 +  "Filter subagent models": "Фильтрационные модели подагента",
 +  "Filter tools": "Фильтр инструментов",
@@ -2167,8 +2284,8 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Full screen": "Полный экран",
 +  "Fun": "Развлечения",
 +  "Fusion": "Fusion",
-+  "Fusion approach": "Подход на основе фьюзии",
-+  "Fusion routing": "Путь движения",
++  "Fusion approach": "Стратегия выбора модели Fusion",
++  "Fusion routing": "Автовыбор модели",
 +  "Fusion will run your next message on {name}. {reason}": "Fusion передаст следующее сообщение модели {name}. {reason}",
 +  "Fusion · {provider} only": "Fusion · только {provider}",
 +  "gated": "доступ по запросу",
@@ -3498,7 +3615,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Recognition language": "Язык распознавания",
 +  "Recommended": "Рекомендуется",
 +  "Recommended build": "Рекомендуемая сборка",
-+  "Recommended for this machine": "Рекомендовано для этой машины",
++  "Recommended for this machine": "Рекомендуется для этого ПК",
 +  "Recommended here: {n}": "Рекомендуется здесь: {n}",
 +  "Recommended Nekko Voice model": "Рекомендуемая модель Nekko Voice",
 +  "Recommended: {tokens}": "Рекомендуется: {tokens}",
@@ -3705,7 +3822,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Run models without installing anything else": "Запустить модели, не установив ничего другого",
 +  "Run now": "Запустить сейчас",
 +  "Run now never waits.": "Беги сейчас, никогда не жди.",
-+  "Run on": "Выполнять на",
++  "Run on": "Где выполнять",
 +  "Run on, the computer chip, grouping and icons, once a computer is connected": "Запустите компьютерный чип, группировку и иконы, как только компьютер подключится",
 +  "Run once at a time": "Беги раз за разом",
 +  "Run the relay with one Docker command.": "Запустить ретранслятор одной Docker-командой.",
@@ -3931,7 +4048,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Show details": "Показать подробности",
 +  "Show fewer": "Показать меньше",
 +  "Show Fleet in the sidebar": "Показать Fleet в боковой панели",
-+  "Show in Advanced": "Показать в расширенных",
++  "Show in Advanced": "Все настройки",
 +  "Show in the panel": "Показать на панели",
 +  "Show in {path}": "Показать {path}",
 +  "Show less": "Свернуть",
@@ -4814,7 +4931,7 @@ index 0000000000000000000000000000000000000000..096488288fa7e20aa9e02dd02e1aec96
 +  "Worktree reminder": "Напоминание",
 +  "Worktree review": "Обзор рабочих мест",
 +  "Worktrees": "Рабочие деревья",
-+  "worktrees": "Рабочие деревья",
++  "worktrees": "рабочие копии Git",
 +  "Write to OpenClaw": "Написать в OpenClaw",
 +  "Writing": "Создание текстов",
 +  "Writing code": "Программирование",
@@ -5398,7 +5515,7 @@ index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a53558
  export type OnboardingKey = keyof typeof onboardingMessages;
 diff --git a/apps/desktop/src/renderer/ru.json b/apps/desktop/src/renderer/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1393dcfc0
+index 0000000000000000000000000000000000000000..3d267f5d3ff0ebcecb8d46ea1efcd7c14bcfbabc
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ru.json
 @@ -0,0 +1,9412 @@
@@ -6295,7 +6412,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Advanced": "Дополнительно",
 +  "Advanced settings": "Дополнительные настройки",
 +  "Advanced: Opus / Sol": "Дополнительно: Opus/Sol",
-+  "Advanced: custom files and memory": "Дополнительно: заказные файлы и память",
++  "Advanced: custom files and memory": "Дополнительно. Файлы и память",
 +  "Advanced: runner label": "Дополнительно. Метка исполнителя",
 +  "After": "После",
 +  "After ": "После ",
@@ -6521,7 +6638,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Apply to Fleet": "Применить к Флиту",
 +  "Apply-back is unavailable: the host API is fail-closed until safe conflict checking and application are implemented.": "Применить обратно невозможно: принимающая API не закрыта до тех пор, пока не будут приняты меры по безопасной проверке и применению конфликта.",
 +  "Applying…": "Применение…",
-+  "Approach": "Подход",
++  "Approach": "Стратегия выбора",
 +  "Approval needed": "Требуется подтверждение",
 +  "Approval required": "Требуется подтверждение",
 +  "Approval required: {0}": "Требуется подтверждение — {0}",
@@ -6582,7 +6699,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Ask the agent to try again.": "Попроси агента попробовать еще раз.",
 +  "Ask the chat model for shorter words, then speak them again": "Спросите модель чата для более коротких слов, затем назовите их снова",
 +  "Ask the chat that started this subagent to wake it, so it carries on from where it stopped": "Попроси чат, который запустил этот субагент, чтобы разбудить его, так что он продолжает с того места, где он остановился",
-+  "Ask when it matters": "Спрашивать о важных действиях",
++  "Ask when it matters": "Спрашивать о командах",
 +  "Asked Nekko to start it": "Попросил Nekko начать",
 +  "Asked before a guarded action on a computer": "Запрошена перед защитным действием на компьютере",
 +  "Asked before {0}{1}": "Запрошен до {0} {1}",
@@ -6872,7 +6989,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Change takes effect ": "Изменение вступает в силу ",
 +  "Change the agent in a zone": "Сменить агента в зоне",
 +  "Change this address": "Сменить адрес",
-+  "Change what Fusion uses ": "Изменение того, что использует Fusion ",
++  "Change what Fusion uses ": "Настроить модели Fusion ",
 +  "Changed": "Изменено",
 +  "Changed files + context": "Измененные файлы + контекст",
 +  "Changed from {0}": "Изменено на основе {0}",
@@ -7131,7 +7248,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Clear default": "Очистить по умолчанию",
 +  "Clear history…": "Очистить историю…",
 +  "Clear old archived chats below, or explore Nekko Cloud sync to keep a synced copy. Sync does not automatically free local space.": "Очистить старые архивные чаты внизу, или исследовать Nekko Cloud синхронизацию, чтобы сохранить синхронизированную копию. Синхронизация не автоматически освобождает локальное пространство.",
-+  "Clear primary model": "Чистая первичная модель",
++  "Clear primary model": "Сбросить основную модель",
 +  "Clear terminal": "Очистить терминал",
 +  "Clear them": "Очистить их",
 +  "Clear {0} of caches?": "Ясно {0} тайников?",
@@ -8304,7 +8421,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Filter by date range": "Фильтр в разбивке по срокам",
 +  "Filter by name, file or chat…": "Фильтр по имени, файлу или чату…",
 +  "Filter by type": "Фильтр по типу",
-+  "Filter models": "Фильтрационные модели",
++  "Filter models": "Поиск моделей",
 +  "Filter models…": "Фильтрационные модели…",
 +  "Filter subagent models": "Фильтрационные модели подагента",
 +  "Filter the skills in this collection": "Фильтровать навыки в этой коллекции",
@@ -8495,15 +8612,15 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Full screen": "Полный экран",
 +  "Full workspace": "Полное рабочее пространство",
 +  "Fun": "Развлечения",
-+  "Fusion approach": "Подход на основе фьюзии",
-+  "Fusion for this chat": "Склонение к этой чате",
-+  "Fusion routing": "Путь движения",
-+  "Fusion routing strategies": "Стратегии направления движения",
-+  "Fusion uses your cloud models. Add a local model to run work on this computer for free.": "Fusion использует ваши модели облаков. Добавить местную модель для работы на этом компьютере бесплатно.",
-+  "Fusion will run this message on {0}. {1}": "Это сообщение будет размещено на {0}. {1}",
++  "Fusion approach": "Стратегия выбора модели Fusion",
++  "Fusion for this chat": "Автовыбор модели для этого чата",
++  "Fusion routing": "Автовыбор модели",
++  "Fusion routing strategies": "Стратегии выбора модели",
++  "Fusion uses your cloud models. Add a local model to run work on this computer for free.": "Fusion использует облачные модели. Добавьте локальную модель, чтобы выполнять задачи бесплатно на этом компьютере.",
++  "Fusion will run this message on {0}. {1}": "На это сообщение ответит {0}. {1}",
 +  "Fusion · {0} only": "Fusion · только {0}",
-+  "Fusion → ": "Фуссион β ",
-+  "Fusion: your primary model is available.": "Фьюзи: ваша первичная модель доступна.",
++  "Fusion → ": "Fusion → ",
++  "Fusion: your primary model is available.": "Основная модель снова доступна в Fusion.",
 +  "GPT models with an OpenAI API key, billed per token to your OpenAI account.": "Модели GPT с ключом OpenAI API, выставленные за символ на ваш счет OpenAI.",
 +  "GPT4All keeps every GGUF in one folder.": "GPT4 Все хранят все GGUF в одной папке.",
 +  "GPU fit unknown": "Неизвестный GPU",
@@ -9235,7 +9352,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Leaves {0}: it runs, with little to spare.": "Листья {0}: они движутся, и их мало.",
 +  "Legacy comparisons": "Сопоставление наследия",
 +  "Less background load, too.": "Меньше фоновой нагрузки.",
-+  "Let Nekko decide": "Пусть Nekko решит",
++  "Let Nekko decide": "Автовыбор модели",
 +  "Let Nekko keep an eye on the pages you care about.": "Nekko может следить за важными для Вас страницами.",
 +  "Let Next up update {0}": "Следующая обновленная информация {0}",
 +  "Let a computer connect to this one": "Пусть компьютер подключится к этому",
@@ -9747,7 +9864,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Nekko Agent changed how devices connect. Pair this device again from Settings → Remote access on your computer.": "Nekko Agent изменил способ подключения устройств.",
 +  "Nekko Agent default: a spec, a technical plan, then a task checklist.": "Nekko Agent дефолт: спец, технический план, затем контрольный перечень задач.",
 +  "Nekko Agent did not understand that link: {0}": "Nekko Agent не понимал эту связь: {0}",
-+  "Nekko Agent engine": "Движок Nekko Agent",
++  "Nekko Agent engine": "Локальный движок Неко",
 +  "Nekko Agent finished": "Nekko Agent закончил",
 +  "Nekko Agent gets its own scoped token, so you can narrow or revoke it from Hypergate at any time.": "Nekko Agent получает свой собственный символ, так что вы можете сузить или отменить его Hypergate в любое время.",
 +  "Nekko Agent has a question": "У Nekko Agent есть вопрос",
@@ -9791,7 +9908,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Nekko checks the key and connects by itself.": "Nekko проверяет ключ и сам соединяется.",
 +  "Nekko could not read what {0} needs. It installs whatever its release lists.": "Nekko не мог прочитать то, что нужно {0}.",
 +  "Nekko couldn't set this for you, so the runner stays off. Turn on ": "Неко не удалось изменить настройки. Исполнитель отключён. Включите ",
-+  "Nekko decides": "Nekko принимает решение",
++  "Nekko decides": "Автовыбор включён",
 +  "Nekko engine": "Двигатель &quot; Nekko &quot;",
 +  "Nekko found the problem and is writing the fix now.": "Nekko нашёл проблему и готовит исправление.",
 +  "Nekko gets its name, signs in with the subscription you already have, and walks you through setup.": "Nekko узнает его имя, подпишет подписку, которую ты уже подписываешь, и проводит тебя через подставку.",
@@ -9802,7 +9919,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Nekko makes the runner's app on your GitHub account. On GitHub you only click Create, then Install.": "Неко создаст приложение для исполнителя в Вашем аккаунте GitHub. На сайте GitHub нажмите Create, затем Install.",
 +  "Nekko moves beside Agent panel groups while agents work. Off holds Nekko still. This setting decides, whatever your system's reduce motion preference says.": "Во время работы агентов талисман Nekko двигается рядом с группами на панели. Этот параметр имеет приоритет над системным ограничением анимации.",
 +  "Nekko picked this model for your computer. Download it, then choose it in a new chat and ask it to explain a topic or draft an email.": "Nekko выбрал эту модель для вашего компьютера. Загрузите её, затем выберите в новой чате и попросите объяснить тему или составить электронную почту.",
-+  "Nekko reads each prompt and sends it to the best agents and models for the job, with lighter work going to subagents. No need to know which model is which.": "Nekko читает каждый запрос и посылает его лучшим агентам и моделям для работы, а более легкая работа направляется подагентам.",
++  "Nekko reads each prompt and sends it to the best agents and models for the job, with lighter work going to subagents. No need to know which model is which.": "Неко выбирает модель для каждого сообщения и может поручить простые задачи вспомогательным агентам.",
 +  "Nekko runs every turn itself": "Nekko работает каждый поворот сам по себе",
 +  "Nekko runs models on its own engine, puts every chat on one board, and arrives on Android.": "Nekko запускает модели на своем собственном двигателе, выкладывает каждый чат на одну доску и прибывает Android.",
 +  "Nekko service is unavailable.": "Услуги Nekko недоступны.",
@@ -10042,7 +10159,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "No repositories reachable with this token.": "Никаких хранилищ, которые можно было бы достичь с помощью этого символа.",
 +  "No repository matches.": "Подходящих репозиториев нет.",
 +  "No resources returned.": "Ресурсы не возвращены.",
-+  "No restrictions": "Без ограничений",
++  "No restrictions": "Без подтверждений",
 +  "No results": "Ничего не найдено",
 +  "No resumable progress was saved. Retry uses the saved conversation.": "Никакого нового прогресса не было сохранно.",
 +  "No room — 8 is the limit": "Нет места — 8 — это предел",
@@ -11067,7 +11184,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Recommended Nekko Voice model": "Рекомендуемая модель Nekko Voice",
 +  "Recommended build": "Рекомендуемая сборка",
 +  "Recommended for this computer": "Рекомендуется для этого компьютера",
-+  "Recommended for this machine": "Рекомендовано для этой машины",
++  "Recommended for this machine": "Рекомендуется для этого ПК",
 +  "Recommended for you": "Рекомендую вам",
 +  "Recommended on this computer: cloud models take the big jobs your laptop can’t.": "Рекомендовано на этом компьютере: облачные модели берут большие работы на ваш ноутбук.",
 +  "Recommended: {0} GB for this Mac": "Рекомендуется: {0} GB для этого Mac",
@@ -11457,7 +11574,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Run models without installing anything else": "Запустить модели, не установив ничего другого",
 +  "Run now": "Запустить сейчас",
 +  "Run now never waits.": "Беги сейчас, никогда не жди.",
-+  "Run on": "Запуск на",
++  "Run on": "Где выполнять",
 +  "Run on, the computer chip, grouping and icons, once a computer is connected": "Запустите компьютерный чип, группировку и иконы, как только компьютер подключится",
 +  "Run on: {0}": "Бегите: {0}",
 +  "Run once at a time": "Беги раз за разом",
@@ -12730,7 +12847,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "This Mac shares one memory pool between the CPU and GPU, so the budget is system memory.": "This Mac разделяет один пул памяти между CPU и GPU, Значит, бюджет — это системная память.",
 +  "This Mac starts no VM for it; another runner may take it": "Этот Mac не запустит виртуальную машину. Задачу может взять другой исполнитель.",
 +  "This Mac will serve these repos:": "Репозитории на этом Mac",
-+  "This PC": "Этот компьютер",
++  "This PC": "Этот ПК",
 +  "This PDF is over 8 MB. Open the original file instead.": "Это PDF больше 8 MB. Откройте оригинальный файл.",
 +  "This account is for separate work, not for adding up my limits.": "Этот счет для отдельной работы, а не для суммирования моих ограничений.",
 +  "This app has no repos yet.": "В этом приложении пока нет реплики.",
@@ -12977,8 +13094,8 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Tune the accent and gradient with a color wheel.": "Настройте основной цвет и градиент на цветовом круге.",
 +  "Turkish": "Турецкий",
 +  "Turn": "Ход",
-+  "Turn Fusion off and stay on one model": "Выключите фьюзион и оставайтесь на одной модели",
-+  "Turn Fusion on for this chat": "Включите фьюзион для этой чаты",
++  "Turn Fusion off and stay on one model": "Отключить Fusion и оставить одну модель",
++  "Turn Fusion on for this chat": "Включить Fusion в этом чате",
 +  "Turn back on in Settings → Developer.": "Включите в настройки Разработчик",
 +  "Turn each piece on or off. One that is on still waits until it has something to say.": "Включите или выключите каждый кусочек.",
 +  "Turn it on in OpenClaw's config": "Включите его в концерне OpenClaw",
@@ -13174,7 +13291,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Use browser microphone permissions": "Использовать разрешения браузера",
 +  "Use current Git branch": "Использовать текущую ветку Git",
 +  "Use downloaded runtime": "Использовать скачанную среду выполнения",
-+  "Use every provider ": "Использовать каждого провайдера ",
++  "Use every provider ": "Все провайдеры ",
 +  "Use for new chats": "Использовать в новых чатах",
 +  "Use idle limit": "Использовать предел холостого хода",
 +  "Use idle personal computers first": "Для начала используйте пустые персональные компьютеры",
@@ -13716,7 +13833,7 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +  "Your look follows your other computers through Sync. Keep any part of it on this computer only.": "Твой взгляд следует за другими компьютерами через Синк.",
 +  "Your look stays on this computer until Sync is on. Choose now which parts will follow your other computers.": "Пока синхронизация отключена, оформление хранится только на этом компьютере. Выберите, какие настройки переносить на другие устройства.",
 +  "Your look stays on this computer. Turn this back on to follow your other computers again.": "Твой взгляд остается на этом компьютере. Включи его, чтобы снова следовать за другими компьютерами.",
-+  "Your machine, with your shell, apps and credentials.": "Твоя машина, с твоим панцирем, приложениями и полномочиями.",
++  "Your machine, with your shell, apps and credentials.": "Ваш компьютер с установленными приложениями, командной оболочкой и учётными данными.",
 +  "Your message": "Ваше сообщение",
 +  "Your message as the model reads it": "Твоё сообщение, как написано моделью",
 +  "Your model provider still receives what you send and keeps it under its own rules. To avoid that, use a local model.": "Ваш провайдер до сих пор получает то, что вы посылаете, и хранит его по своим правилам.",
@@ -14816,35 +14933,84 @@ index 0000000000000000000000000000000000000000..1342b34e78f50c7692ad663b86a973a1
 +}
 diff --git a/apps/desktop/src/renderer/ruEngine.json b/apps/desktop/src/renderer/ruEngine.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..b33cd1caf2d7a286d68faa555dc25b321469b4c2
+index 0000000000000000000000000000000000000000..c61cf41d1a22e5bad7c9ebf9a9243a36be59a148
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ruEngine.json
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,75 @@
 +{
 +  "A recent AMD GPU with ROCm support.": "Современная видеокарта AMD с поддержкой ROCm.",
++  "Always ask": "Всегда спрашивать",
 +  "An NVIDIA GPU from the GTX 16 or RTX 20 series on, with driver 580 or newer. Roughly 15-20% faster than Vulkan on NVIDIA, but a bigger download: it brings the CUDA libraries along.": "Видеокарта NVIDIA начиная с GTX 16 или RTX 20, драйвер не ниже 580. По оценке Nekko, это примерно на 15–20 % быстрее Vulkan на NVIDIA. Загрузка больше из-за библиотек CUDA.",
 +  "Any GPU with Vulkan drivers (AMD, Intel, or NVIDIA). A small download; on a recent NVIDIA GPU, CUDA is roughly 15-20% faster.": "Любая видеокарта с драйверами Vulkan (AMD, Intel или NVIDIA). Небольшая загрузка. По оценке Nekko, на новых видеокартах NVIDIA движок CUDA примерно на 15–20 % быстрее.",
 +  "Any x64 processor. Slower, but always works.": "Любой процессор x64. Медленнее, зато работает на любом таком процессоре.",
 +  "Apple Silicon only": "Только для Apple Silicon",
++  "Ask when it matters": "Спрашивать о командах",
++  "Asks before every file write and command.": "Запрашивать разрешение перед изменением файла и запуском команды.",
++  "Balanced": "Баланс",
++  "Before every file change and command": "Перед каждой командой и изменением файла",
 +  "Built in": "Встроено",
 +  "CPU only": "Только ЦП",
++  "Capacity fallback": "Резерв",
++  "Cloud only": "Только облако",
++  "Economical": "Экономия",
++  "Edits files and runs read-only commands freely; asks before any other command.": "Изменять файлы и выполнять команды чтения без запроса. Для остальных команд нужно подтверждение.",
++  "Edits freely, asks before most commands": "Правки и команды чтения выполняются без запроса",
++  "Fit the model to the task, then value": "Учесть сложность задачи и цену",
++  "Free": "Бесплатно",
++  "Incognito chats stay on one model": "В режиме инкогнито используется одна модель. Для автовыбора откройте обычный чат.",
 +  "Kokoro voices": "Голоса Kokoro",
 +  "Kokoro voices use sherpa-onnx (k2-fsa, Apache-2.0) and the Kokoro-82M model (hexgrad, Apache-2.0), converted by the sherpa-onnx project.": "Для голосов Kokoro используются sherpa-onnx (k2-fsa, Apache-2.0) и модель Kokoro-82M (hexgrad, Apache-2.0), преобразованная командой sherpa-onnx.",
 +  "Linux only": "Только для Linux",
++  "Local only": "Только локально",
++  "Lowest cost that can do it": "Выбрать самую дешёвую из подходящих моделей",
++  "Lowest known per-turn cost among suitable tiers.": "Выбрать минимальную известную цену за ответ среди подходящих моделей.",
++  "Match capability to the task, then prefer value.": "Учитывать сложность задачи и стоимость.",
 +  "NVIDIA RTX 30 series or newer": "NVIDIA RTX серии 30 или новее",
 +  "NVIDIA RTX 50 series only": "Только для NVIDIA RTX серии 50",
 +  "NVIDIA RTX 5090 only": "Только для NVIDIA RTX 5090",
++  "Nekko Agent engine": "Локальный движок Неко",
++  "Never asks": "Действия выполняются сразу",
++  "Never asks (deny rules still block). Pair it with a sandbox or worktree.": "Запросов не будет. Запреты остаются в силе. Используйте песочницу или отдельную рабочую копию Git.",
++  "No restrictions": "Без подтверждений",
 +  "Not available": "Недоступно",
 +  "Not downloaded": "Не скачано",
 +  "Not installed": "Не установлено",
++  "Not saved to your history.": "Чат не сохраняется в истории.",
++  "Offline chats stay on this computer": "В режиме «Только локально» Fusion отключён. Чтобы разрешить облачные модели, выберите режим Fusion в настройках чата.",
 +  "OpenVoice (voice conversion)": "OpenVoice (преобразование голоса)",
++  "Quality first": "Качество",
 +  "Reads a model too big for this computer one layer at a time. Slow, for background work.": "Загружает большую модель по одному слою, если она целиком не помещается в память. Работает медленно и подходит для фоновых задач.",
 +  "Recommended": "Рекомендуется",
++  "Risky business": "Изолированный режим",
 +  "Runs any GGUF model, on every computer.": "Запускает любую модель GGUF на любом компьютере.",
++  "Sandbox always asks.": "В песочнице всегда требуется подтверждение.",
++  "Stay on this provider unless capacity is exhausted.": "Менять провайдера только после исчерпания лимита.",
++  "Stay put until limits run out": "Менять провайдера только при исчерпании лимита",
++  "Strongest available tier.": "Выбрать самый мощный доступный класс моделей.",
++  "Strongest model available": "Использовать самую сильную доступную модель",
++  "This Mac": "Этот Mac",
++  "This PC": "Этот ПК",
++  "This computer": "Этот компьютер",
 +  "Transcribe (speech, words and speakers)": "Расшифровка речи с разделением по словам и говорящим",
 +  "Unavailable": "Недоступно",
 +  "Windows only": "Только для Windows",
-+  "macOS only": "Только для macOS"
++  "always ask": "всегда спрашивать",
++  "cloud models": "облачные модели",
++  "code mode": "режим кода",
++  "incognito": "инкогнито",
++  "local": "на этом ПК",
++  "local + cloud": "локальные и облачные модели",
++  "local models": "локальные модели",
++  "macOS only": "Только для macOS",
++  "memory off": "память отключена",
++  "memory project": "память проекта",
++  "no network": "без сети",
++  "no restrictions": "без подтверждений",
++  "offline": "автономно",
++  "other chats off": "доступ к другим чатам отключён",
++  "rules off": "правила отключены",
++  "sandbox": "песочница",
++  "worktree": "отдельная рабочая копия Git"
 +}
 diff --git a/apps/desktop/src/renderer/russian.ts b/apps/desktop/src/renderer/russian.ts
 new file mode 100644

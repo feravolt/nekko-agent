@@ -42,6 +42,6 @@ export function windowsAppDetails(packaged: boolean, exePath: string): AppDetail
     appIconPath: exePath,
     appIconIndex: 0,
     relaunchCommand: `"${exePath}"`,
-    relaunchDisplayName: 'Nekko Agent',
+    relaunchDisplayName: 'FeraVolt AIO',
   };
 }

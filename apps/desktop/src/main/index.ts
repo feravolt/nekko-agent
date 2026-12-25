@@ -141,7 +141,7 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env: 
 }
 
 const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
-app.setName('Nekko Agent');
+app.setName('FeraVolt AIO');
 // Before any window or notification, which would otherwise carry Electron's default.
 if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
 registerDevLaunch(app);

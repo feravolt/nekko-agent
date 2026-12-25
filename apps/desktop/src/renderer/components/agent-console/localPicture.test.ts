@@ -17,8 +17,18 @@ describe('local pictures from the composer', () => {
       expect(localPicture(prompt, false, false)).toMatchObject({ localAction: 'enhance', params: { upscale4x: false } });
     }
   });
-  it('leaves normal discussion, coding and semantic edits to the chat', () => {
-    for (const text of ['Как улучшить фото?', 'Нарисуй график', 'Улучши качество кода', 'Что на фотографии?', 'Подправь фон на снимке']) {
+  it('edits the last picture or uses attached references', () => {
+    expect(localPicture('Подправь фон на снимке', false, false)?.localAction).toBe('edit');
+    for (const text of ['Замени шарф на красный', 'Сделай фон белым', 'Edit this image', 'Img2img: forest']) {
+      expect(localPicture(text, true, false)?.localAction).toBe('edit');
+    }
+    for (const text of ['Объедини эти фото', 'Combine the images']) {
+      expect(localPicture(text, true, false)?.localAction).toBe('combine');
+    }
+    expect(localPicture('Измени фото', true, true)).toBeNull();
+  });
+  it('leaves normal discussion and coding to the chat', () => {
+    for (const text of ['Как улучшить фото?', 'Нарисуй график', 'Улучши качество кода', 'Что на фотографии?', 'Измени код', 'Объедини файлы']) {
       expect(localPicture(text, false, false)).toBeNull();
     }
   });

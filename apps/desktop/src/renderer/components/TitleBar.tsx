@@ -30,7 +30,7 @@ export function TitleBar() {
   if (!hasAppChrome) return null;
   return (
     <div className={`titlebar ${isMacChrome ? 'titlebar-mac' : ''}`}>
-      <span className="titlebar-mark"><BrandMark size={28} title="Nekko Agent" /></span>
+      <span className="titlebar-mark"><BrandMark size={28} title="FeraVolt AIO" /></span>
       <h1 className="titlebar-heading">{page ? page.label : t(`nav.${view === 'modelserver' ? 'models' : view}`)}</h1>
 
       <UpdateControl />

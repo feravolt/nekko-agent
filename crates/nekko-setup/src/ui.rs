@@ -134,7 +134,7 @@ pub fn run(installer: Box<dyn Installer>, texts: Texts) -> Option<Box<dyn Instal
 impl App {
     fn make_window(&mut self, event_loop: &ActiveEventLoop) -> anyhow::Result<()> {
         let mut attrs = Window::default_attributes()
-            .with_title("Nekko Agent Setup")
+            .with_title("Установка FeraVolt AIO")
             .with_inner_size(LogicalSize::new(W as f64, H as f64))
             .with_resizable(false)
             .with_visible(false);
@@ -293,11 +293,8 @@ impl App {
             }
             Msg::NeedsClose => {
                 self.state = State::NeedsClose;
-                let sub = format!(
-                    "Nekko Agent is open. Your chats are saved; it closes for a moment to update to {}.",
-                    self.version
-                );
-                self.show_action(Action { button: "Close and update".into(), sub: Sub::Plain(sub) }, false);
+                let sub = format!("Чаты сохранены. Для обновления до версии {} приложение закроется.", self.version);
+                self.show_action(Action { button: "Закрыть и обновить".into(), sub: Sub::Plain(sub) }, false);
             }
             Msg::Done => {
                 self.state = State::Ready;
@@ -312,13 +309,12 @@ impl App {
                     w.set_window_level(WindowLevel::Normal);
                 }
                 self.frame.dimmed = true;
-                let sub = Sub::Error {
-                    summary: failure.summary.clone(),
-                    hint: failure.hint.clone(),
-                    link: "Open log".into(),
-                };
+                let sub =
+                    Sub::Error {
+                        summary: failure.summary.clone(), hint: failure.hint.clone(), link: "Журнал".into()
+                    };
                 self.failure = Some(failure);
-                self.show_action(Action { button: "Try again".into(), sub }, true);
+                self.show_action(Action { button: "Повторить".into(), sub }, true);
             }
         }
         self.redraw_now();
@@ -510,7 +506,7 @@ fn platform_attributes(attrs: winit::window::WindowAttributes) -> winit::window:
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         use winit::platform::wayland::WindowAttributesExtWayland;
-        attrs.with_decorations(false).with_name("nekko-agent-setup", "Nekko Agent Setup")
+        attrs.with_decorations(false).with_name("nekko-agent-setup", "Установка FeraVolt AIO")
     }
 }
 

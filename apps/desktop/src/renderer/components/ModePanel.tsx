@@ -1,14 +1,14 @@
-import { russian } from '../russian.js';
+import { engineText, russian } from '../russian.js';
 import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { allowModeChange } from './YoloWarning.js';
 import { createPortal } from 'react-dom';
-import { CHAT_MODE_LABEL, computerIdOf, matchSkills } from '@nekko-agent/shared';
+import { STARTER_MODES, CHAT_MODE_LABEL, computerIdOf, matchSkills } from '@nekko-agent/shared';
 import { ComputerGlyph, computerBlock, thisComputerName } from './ComputerChip.js';
 import { RunOnPicker, canMoveChat, moveBlankChat, useRunOnShown } from './RunOnPicker.js';
 import type { ChatMode, EffortLevel, SavedModeSummaryPart, ExecutionMode, ModelScope, GuidanceLevel, ChatMemory, SavedMode, SavedModeIcon, Session, ToolApproach } from '@nekko-agent/shared';
 import {
   CONNECTOR_CATALOG, ORCHESTRATION_CHOICES, type OrchestrationStrategy, chatStrategy, chatModelScope, defaultSavedMode, getExecutionMode, matchSavedMode, newSavedModeId,
-  modePatchSkips, savedModeSummary, savedModeSummaryParts, savedModes, sessionModeOptions, sessionPatchForMode,
+  modePatchSkips, savedModeSummaryParts, savedModes, sessionModeOptions, sessionPatchForMode,
 } from '@nekko-agent/shared';
 import { useStore } from '../store.js';
 import { effectiveToolApproach, isExternalEngine, useChatEngine, type ChatEngine } from './codeModeLock.js';
@@ -57,6 +57,10 @@ const MEMORY_DESC: Record<ChatMemory, string> = {
   project: msg("Only the notes for this chat's folders."),
   off: msg('No memory notes in this chat.'),
 };
+
+function modeTitle(mode: SavedMode) {
+  return STARTER_MODES.some(m => m.id === mode.id && m.name === mode.name) ? engineText(mode.name) : mode.name;
+}
 
 const APPROVAL_DESC: Record<ChatMode, string> = {
   ask: 'Asks before every file write and command.',
@@ -485,13 +489,13 @@ export function ModePanel({
     const isDefault = m.id === defaultId;
     return (
       <div key={m.id} className="mode-rail-item" aria-checked={active?.id === m.id} role="radio" tabIndex={0} data-saved-mode={m.id}
-        title={`${m.name}: ${savedModeSummary(m.options) || 'local'}`}
+        title={`${modeTitle(m)}: ${savedModeSummaryParts(m.options).map(p => engineText(p.label)).join(', ') || engineText('local')}`}
         onClick={() => void actions.applyMode(m)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); void actions.applyMode(m); } }}>
         <span className="mode-glyph"><Glyph /></span>
-        <span className="min-w-0 flex-1"><span className="mode-rail-n">{m.name}</span></span>
-        <button type="button" className="mode-remove" aria-label={tx('Delete {name}', { name: m.name })} title={tx('Delete configuration')}
+        <span className="min-w-0 flex-1"><span className="mode-rail-n">{modeTitle(m)}</span></span>
+        <button type="button" className="mode-remove" aria-label={tx('Delete {name}', { name: modeTitle(m) })} title={tx('Delete configuration')}
           onClick={(e) => { e.stopPropagation(); void actions.deleteMode(m.id); }}><CloseIcon /></button>
-        <button className={`mode-star ${isDefault ? 'is-on' : ''}`} aria-label={isDefault ? tx('{name} is the default for new chats', { name: m.name }) : tx('Use {name} for new chats', { name: m.name })} title={isDefault ? tx('Default for new chats (click to clear)') : tx('Use for new chats')}
+        <button className={`mode-star ${isDefault ? 'is-on' : ''}`} aria-label={isDefault ? tx('{name} is the default for new chats', { name: modeTitle(m) }) : tx('Use {name} for new chats', { name: modeTitle(m) })} title={isDefault ? tx('Default for new chats (click to clear)') : tx('Use for new chats')}
           onClick={(e) => { e.stopPropagation(); void actions.toggleDefault(m.id); }}><StarIcon filled={isDefault} /></button>
       </div>
     );
@@ -501,7 +505,7 @@ export function ModePanel({
       <div className="mode-row is-stacked">
         <span className="mode-ic">{sandbox ? <CubeIcon /> : <LaptopIcon />}</span>
         <span className="min-w-0 flex-1">{title(tx('Run on'), sandbox ? 'A local container. Only scoped files and bash; host previews, hooks and MCP are off.' : runOnComputer ? tx('{name}, with its folders, tools and models.', { name: runOnComputer.name }) : 'Your machine, with your shell, apps and credentials.')}</span>
-        {tiles<string>(msg('Run on'), sandbox ? 'sandbox' : runOnHere ?? 'local', [['local', thisComputerName(), <LaptopIcon />, { 'data-execution': 'local' }],
+        {tiles<string>(msg('Run on'), sandbox ? 'sandbox' : runOnHere ?? 'local', [['local', engineText(thisComputerName()), <LaptopIcon />, { 'data-execution': 'local' }],
           // A chat that has not started can move to a connected computer (a new chat there takes its place).
           // Only computers that can take a chat now; the full Run on menu says why the others can't.
           ...(movable ? runOnComputers.filter((c) => !computerBlock(c)).map((c): [string, string, ReactNode, Record<string, string>] => [c.id, c.name, <ComputerGlyph icon={c.icon ?? 'desktop'} className="h-4 w-4" />, { 'data-run-on-choice': c.id }]) : []),
@@ -520,7 +524,7 @@ export function ModePanel({
   const viewSwitch = (
     <div className="mode-view" role="radiogroup" aria-label={tx('How much to show')} data-mode-view={view}>
       {(['simple', 'detailed'] as const).map((v) => (
-        <button key={v} type="button" role="radio" aria-checked={view === v} data-mode-view-choice={v} onClick={() => pickView(v)}><span>{v === 'simple' ? tx('Simple') : tx('Advanced')}</span></button>
+        <button key={v} type="button" role="radio" aria-checked={view === v} data-mode-view-choice={v} onClick={() => pickView(v)}><span>{russian ? (v === 'simple' ? 'Кратко' : 'Подробно') : v === 'simple' ? tx('Simple') : tx('Advanced')}</span></button>
       ))}
     </div>
   );
@@ -529,16 +533,16 @@ export function ModePanel({
   const approvalsRow = (
       <div className="mode-row is-stacked">
         <span className="mode-ic" data-icon-hover><ShieldQuestionIcon /></span>
-        <span className="min-w-0 flex-1">{title(tx('Approvals'), sandbox ? 'Sandbox always asks.' : `${APPROVAL_DESC[approvals]} ${CHAT_MODE_LABEL.guardrails} is recommended for general use.`)}</span>
-        {tiles<ChatMode>(msg('Approvals'), approvals, (['ask', 'guardrails', 'yolo'] as const).map((m) => { const Icon = CHAT_MODE_ICON[m]; return [m, tx(CHAT_MODE_LABEL[m]), <Icon />, { 'data-chat-mode': m }]; }),
+        <span className="min-w-0 flex-1">{title(tx('Approvals'), sandbox ? engineText('Sandbox always asks.') : russian ? engineText(APPROVAL_DESC[approvals]) : `${APPROVAL_DESC[approvals]} ${CHAT_MODE_LABEL.guardrails} is recommended for general use.`)}</span>
+        {tiles<ChatMode>(msg('Approvals'), approvals, (['ask', 'guardrails', 'yolo'] as const).map((m) => { const Icon = CHAT_MODE_ICON[m]; return [m, engineText(tx(CHAT_MODE_LABEL[m])), <Icon />, { 'data-chat-mode': m }]; }),
           (v) => void (!sandbox && actions.setApprovals(v)))}
       </div>
   );
 
   // Simple: the four choices most people make, in one column. The saved configurations stay in Advanced.
   const hidden = [
-    ...savedModeSummaryParts(current).filter((o) => !['approvals', 'incognito', 'effort', 'models'].includes(o.key) && !(o.key === 'where' && o.value !== 'worktree')).map((o) => (o.key === 'where' ? tx('worktrees') : o.label)),
-    ...(session.readOtherChats === false ? ['other chats off'] : []),
+    ...savedModeSummaryParts(current).filter((o) => !['approvals', 'incognito', 'effort', 'models'].includes(o.key) && !(o.key === 'where' && o.value !== 'worktree')).map((o) => (o.key === 'where' ? engineText(russian ? o.value : tx('worktrees')) : engineText(o.label))),
+    ...(session.readOtherChats === false ? [engineText('other chats off')] : []),
     ...(session.disabledTools?.length ? [session.disabledTools.length === 1 ? tx('1 tool off') : tx('{n} tools off', { n: session.disabledTools.length })] : []),
     ...(chosenSkills.length ? [chosenSkills.length === 1 ? tx('1 skill') : tx('{n} skills', { n: chosenSkills.length })] : []),
     ...(chosenPrompts.length && !sandbox ? [chosenPrompts.length === 1 ? tx('1 saved prompt') : tx('{n} saved prompts', { n: chosenPrompts.length })] : []),
@@ -548,7 +552,7 @@ export function ModePanel({
     <div className="mode-scroll">
       <div className="mode-row">
         <span className="mode-ic"><IncognitoIcon /></span>
-        <span className="min-w-0 flex-1"><span className="mode-t">{tx('Incognito')}</span><span className="mode-s">{aboutIncognito('Not saved to your history.', isCloudModel)}</span></span>
+        <span className="min-w-0 flex-1"><span className="mode-t">{tx('Incognito')}</span><span className="mode-s">{aboutIncognito(engineText('Not saved to your history.'), isCloudModel)}</span></span>
         {sw(!!session.incognito, () => void actions.toggle('incognito'), tx('Incognito'))}
       </div>
       <div className="mode-row is-stacked" data-mode-folders>
@@ -564,7 +568,7 @@ export function ModePanel({
           return (
             <button key={m} type="button" role="radio" aria-checked={on} disabled={sandbox && !on} className="mode-row mode-choice" data-chat-mode={m} onClick={() => { if (!sandbox && !on) void actions.setApprovals(m); }}>
               <span className="mode-ic"><Icon /></span>
-              <span className="min-w-0 flex-1"><span className="mode-t">{tx(CHAT_MODE_LABEL[m])}</span><span className="mode-s">{sandbox && on ? tx('A sandbox always asks') : APPROVAL_LINE[m]}</span></span>
+              <span className="min-w-0 flex-1"><span className="mode-t">{engineText(tx(CHAT_MODE_LABEL[m]))}</span><span className="mode-s">{sandbox && on ? tx('A sandbox always asks') : engineText(APPROVAL_LINE[m])}</span></span>
               {on && <CheckIcon />}
             </button>
           );
@@ -596,7 +600,7 @@ export function ModePanel({
 
       <div className="mode-main">
         <div className="mode-head">
-          <h2>{active?.name ?? (russian ? 'Свой режим' : tx('Custom'))}{active && active.id === defaultId && <span className="mode-badge is-accent">{tx('Default')}</span>}</h2>
+          <h2>{active ? modeTitle(active) : (russian ? 'Свой режим' : tx('Custom'))}{active && active.id === defaultId && <span className="mode-badge is-accent">{tx('Default')}</span>}</h2>
           {saving ? (
             <form className="mode-save" onSubmit={(e) => { e.preventDefault(); void actions.saveMode(saving.name, saving.makeDefault); setSaving(null); }}>
               <input className="input" autoFocus placeholder={tx('Name this configuration')} maxLength={32} value={saving.name} aria-label={tx('Configuration name')} onChange={(e) => setSaving({ ...saving, name: e.target.value })} />
@@ -606,11 +610,11 @@ export function ModePanel({
             </form>
           ) : (<>
             <div className="mode-save">
-              {!active && <span className="mode-dirty">{edited ? tx('Changed from {name}', { name: edited.name }) : tx('Not saved')}</span>}
+              {!active && <span className="mode-dirty">{edited ? tx('Changed from {name}', { name: modeTitle(edited) }) : tx('Not saved')}</span>}
               {!active && edited && <button className="mode-btn" onClick={() => void actions.applyMode(edited)}>{tx('Revert')}</button>}
               {/* The chat’s own changes are the point: updating the saved mode is the primary action, and it sits last, on the right, with the save-new button to its left. */}
               <button className="mode-btn" onClick={() => setSaving({ name: '', makeDefault: false })}><PlusIcon className="h-3 w-3" /> {active ? tx('Save as new') : tx('Save configuration')}</button>
-              {!active && edited && <button className="mode-btn is-primary" onClick={() => void actions.updateMode(edited.id)}>{tx('Update “{name}”', { name: edited.name })}</button>}
+              {!active && edited && <button className="mode-btn is-primary" onClick={() => void actions.updateMode(edited.id)}>{tx('Update “{name}”', { name: modeTitle(edited) })}</button>}
             </div>
           </>)}
         </div>
@@ -749,11 +753,11 @@ export function CodeModeRow({ on, locked = null, onToggle }: { on: boolean; lock
 export function modeButtonLabel(session: Session, settings: Parameters<typeof chatModeState>[1], opts: { claudeAgent?: boolean } = {}) {
   // The same reading the panel makes, so the button never says Custom where the panel names a mode.
   const { active, edited, current } = chatModeState(session, settings, opts);
-  const parts = savedModeSummaryParts(opts.claudeAgent ? { ...current, toolApproach: undefined } : current);
+  const parts = savedModeSummaryParts(opts.claudeAgent ? { ...current, toolApproach: undefined } : current).map(p => ({ ...p, label: engineText(p.label) }));
   const summary = parts.map((p) => p.label).join(' · ');
   // A chat changed since it was put in a mode keeps that mode's name, marked edited, until the user updates or reverts it.
   const named = active ?? edited;
-  return { name: active ? active.name : edited ? tx('{name} (edited)', { name: edited.name }) : (russian ? 'Свой режим' : tx('Custom')), icon: named ? SAVED_MODE_GLYPH[named.icon] : SparkleIcon, summary, parts };
+  return { name: active ? modeTitle(active) : edited ? tx('{name} (edited)', { name: modeTitle(edited) }) : (russian ? 'Свой режим' : tx('Custom')), icon: named ? SAVED_MODE_GLYPH[named.icon] : SparkleIcon, summary, parts };
 }
 
 type Glyph = (p: { className?: string }) => React.ReactElement;

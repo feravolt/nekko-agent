@@ -93,7 +93,7 @@ pub fn photo<'a>(session: &'a Value, attached: Option<&'a Value>) -> Result<&'a 
     let list =
         pictures.and_then(Value::as_array).ok_or("Прикрепите фото или сначала создайте изображение в этом чате.")?;
     if list.len() != 1 {
-        return Err("Для улучшения прикрепите одно фото.".into());
+        return Err("Уточните, какой снимок использовать. Прикрепите одно фото.".into());
     }
     let url = list[0].as_str().unwrap_or_default();
     if url.len() > 64 * 1024 * 1024 || !nekko_remote::phone_image::edit_photo(&list[0]) {

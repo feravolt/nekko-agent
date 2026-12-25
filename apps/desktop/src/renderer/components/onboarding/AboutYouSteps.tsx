@@ -46,7 +46,7 @@ export const SETUP_NEKKO_SIZE = 64;
 export function SetupNekko({ size = 72, happy = false, className = '' }: { size?: number; happy?: boolean; className?: string }) {
   return (
     <svg className={`setup-nekko ${className}`} viewBox="0 0 32 28" width={size} height={size * 0.875} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
-      <path d="M4 5H6V7H8V9H11V10H21V9H24V7H26V5H28V19H27V22H25V24H22V26H10V24H7V22H5V19H4Z" fill="var(--nekko-face, var(--surface))" stroke="var(--nekko-line, var(--ink))" strokeWidth="2" />
+      <path d="M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z" fill="var(--nekko-face, var(--surface))" stroke="var(--nekko-line, var(--ink))" strokeWidth="2" />
       <g fill="var(--nekko-eyes, var(--ink))">
         {happy
           ? <path d="M10 17V15H11V14H13V15H14V17H13V16H11V17Z M19 17V15H20V14H22V15H23V17H22V16H20V17Z" />

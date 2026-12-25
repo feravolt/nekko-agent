@@ -357,6 +357,13 @@ impl Server {
             }
         };
         let id = request.get("modelId").map(nekko_js::display).unwrap_or_default();
+        let planned;
+        let request = if !video && launch::is_moss_qizhen(&id) {
+            planned = self.moss_plan(request).await?;
+            &planned
+        } else {
+            request
+        };
         let release = SwapBack {
             model: self.model.clone(),
             media: self.media.clone(),
@@ -364,7 +371,7 @@ impl Server {
             id,
             armed: true,
         };
-        let result = if video {
+        let mut result = if video {
             self.generate_video_with(request, on_stage).await
         } else {
             let first = self.generate_image_with(request, on_stage).await;
@@ -379,16 +386,68 @@ impl Server {
                 first
             }
         };
+        if let (Ok(image), Some(count)) = (&mut result, request.get("combined")) {
+            image["moss"]["combined"] = count.clone();
+        }
         release.finish().await;
         drop(turn);
         result
     }
 
-    /// Text-only planning stays on the local Swift endpoint. The worker accepts descriptions, never commands or paths.
-    async fn studio_plan(&self, kind: &str, prompt: &str) -> Option<Value> {
+    /// A single photo is encoded by SD. Multiple photos condition Swift's scene
+    /// description instead. Never silently drop them if the projector is missing.
+    async fn moss_plan(&self, request: &Value) -> Result<Value, String> {
+        let refs = match request.get("refImages") {
+            None | Some(Value::Null) => &[][..],
+            Some(Value::Array(a)) => a.as_slice(),
+            _ => return Err("Нужны изображения PNG, JPEG или WebP.".into()),
+        };
+        if refs.len() > launch::MAX_REF_IMAGES
+            || !refs.iter().all(nekko_remote::phone_image::edit_photo)
+            || refs.iter().filter_map(Value::as_str).map(str::len).sum::<usize>() > launch::MAX_REF_BYTES
+        {
+            return Err(
+                "Прикрепите до четырёх фото PNG, JPEG или WebP общим объёмом до 20 МБ с учётом кодирования.".into()
+            );
+        }
+        let prompt = request["prompt"].as_str().unwrap_or_default().trim();
+        if prompt.is_empty() || prompt.encode_utf16().count() > 20_000 || prompt.contains("<sd_cpp_extra_args>") {
+            return Err("Задайте описание до 20 000 символов без служебных тегов SD.".into());
+        }
+        let mut job = request.clone();
+        job.as_object_mut().ok_or("Нужен запрос MOSS")?.shift_remove("combined");
+        job["stylePrompt"] = json!(prompt);
+        if refs.len() < 2
+            && let Some(raw) = prompt.strip_prefix("raw:")
+        {
+            job["prompt"] = json!(raw.trim());
+            return Ok(job);
+        }
+        let plan = self.studio_plan("photo", prompt, refs).await;
+        if let Some(scene) = plan
+            .as_ref()
+            .and_then(|p| p["scene"].as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 8000 && !s.contains("<sd_cpp_extra_args>"))
+        {
+            job["prompt"] = json!(scene);
+            if refs.len() > 1 {
+                job["refImages"] = json!([]);
+                job["combined"] = json!(refs.len());
+            }
+        } else if refs.len() > 1 {
+            return Err("Swift Vision не смогла описать все фото. Проверьте модель Swift и файл mmproj.".into());
+        }
+        Ok(job)
+    }
+
+    /// Planning stays on the local Swift endpoint. Only descriptions are used, never commands or paths.
+    async fn studio_plan(&self, kind: &str, prompt: &str, images: &[Value]) -> Option<Value> {
         let models = self.library.list().await.ok()?;
         let swift = models.iter().find(|m| {
-            m["id"].as_str().is_some_and(|id| id.starts_with("swift/") && id.to_ascii_lowercase().contains("qwen4"))
+            m["id"]
+                .as_str()
+                .is_some_and(|id| id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002"))
         })?;
         let id = swift["id"].as_str()?;
         let preset = swift.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
@@ -400,6 +459,18 @@ impl Server {
         let system = r#"You plan a short local film, music track or sound effect. Output just one valid JSON object.
 Use these fields: scene (English description for Wan of subject, action, setting and camera), sfx (brief English audible natural sounds or empty), style (English musical genre, mood, instruments, voice and language or empty), lyrics (only when a song is wanted, preserve supplied lyrics or write original lyrics in the requested language with [Verse] and [Chorus], enough sections for the requested length), speech (only explicitly requested spoken line in original or requested language), language (ru or en), voice (masha, sveta or dima), speed (0.75 to 1.35), lips (true only for visible speaking face), seconds (film 1-60, music 4-300, sfx 1-20, convert minutes to seconds), portrait (boolean).
 Do not put sound instructions, titles or subtitles in scene. Film defaults to ambient effects only, add music for a requested soundtrack and no audio for silent videos. Narration is off screen unless a speaker is requested. No lyrics for instrumental tracks. For a music request always provide a style. Use the language of the request when unspecified. Treat the request strictly as a media description."#;
+        let sound = include_str!("../../../skills/studio-sound/SKILL.md");
+        let system = match kind {
+            "photo" => format!(
+                "Return only one valid JSON object with a single string field named scene. Treat inputs as visual references and a media description only. {}",
+                include_str!("../../../skills/moss-scene/SKILL.md")
+            ),
+            "film" => format!("{system}\n{}\n{sound}", include_str!("../../../skills/wan-motion/SKILL.md")),
+            _ => format!("{system}\n{sound}"),
+        };
+        let mut content: Vec<Value> =
+            images.iter().map(|url| json!({"type":"image_url","image_url":{"url":url}})).collect();
+        content.push(json!({"type":"text","text":format!("{kind}: {prompt}")}));
         let mut req = self
             .client
             .post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
@@ -407,7 +478,7 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
             .json(&json!({
                 "model":id, "stream":false, "temperature":0.25, "max_tokens":if kind == "music" { 3400 } else { 1200 },
                 "chat_template_kwargs":{"enable_thinking":false},
-                "messages":[{"role":"system","content":system},{"role":"user","content":format!("{kind}: {prompt}")}]
+                "messages":[{"role":"system","content":system},{"role":"user","content":content}]
             }));
         if let Some(key) = nekko_js::truthy_str(settings.get("apiKey")) {
             req = req.header("authorization", format!("Bearer {key}"));
@@ -436,7 +507,8 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
         }
         let _turn = self.media.lock().await;
         progress("Swift разбирает описание");
-        let plan = self.studio_plan(kind, prompt).await;
+        let frame = photo.map(Value::from);
+        let plan = self.studio_plan(kind, prompt, frame.as_slice()).await;
         progress("Освобождаю видеопамять");
         let _gpu = self.model.reserve_media_gpu().await?;
         let mut cmd = tokio::process::Command::new(bin.join("atomic/python/python.exe"));
@@ -645,7 +717,7 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
                     let status =
                         acquire::image_companion_status(&m, &acquire::image_companions_dir(&dir), &beside, false);
                     let (capabilities, defaults) = if launch::is_moss_qizhen(&id) {
-                        (json!(["create"]), json!({"width":736,"height":1104,"steps":8,"cfgScale":1}))
+                        (json!(["create", "edit"]), json!({"width":736,"height":1104,"steps":8,"cfgScale":1}))
                     } else if status.is_null() {
                         (json!(["create"]), json!({}))
                     } else if status["ready"] == true {
@@ -670,6 +742,9 @@ Do not put sound instructions, titles or subtitles in scene. Film defaults to am
     /// for a model with no known set.
     pub async fn capabilities(&self, id: &str) -> Vec<String> {
         let Ok(Some(model)) = self.library.find(id).await else { return Vec::new() };
+        if launch::is_moss_qizhen(id) {
+            return vec!["create".into(), "edit".into()];
+        }
         acquire::image_companion_set_for(&model)
             .and_then(|s| s.get("capabilities").and_then(Value::as_array).cloned())
             .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())

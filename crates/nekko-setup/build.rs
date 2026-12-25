@@ -1,7 +1,7 @@
 fn main() {
     println!("cargo:rerun-if-changed=windows/nekko-setup.rc");
     println!("cargo:rerun-if-changed=windows/nekko-setup.manifest");
-    println!("cargo:rerun-if-changed=../../apps/desktop/build/icon.ico");
+    println!("cargo:rerun-if-changed=../../apps/desktop/build/feravolt.ico");
     #[cfg(windows)]
     {
         let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_default();

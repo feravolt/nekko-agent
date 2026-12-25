@@ -6,6 +6,8 @@ split-from: SPEC.md (2026-10-22)
 
 # First-run setup (planned onboarding wizard)
 
+The Windows fork displays FeraVolt AIO and its bolt on the installer and desktop. The setup card and model settings link to the [model catalogue](../../docs/aio-gpt.md), including optional CPU helpers. Use Russian progress labels. Preserve the executable name, update channel and existing profile directory during upgrades. Weights remain separate downloads.
+
 ## Next: onboarding v9 to v12 `[designed 2026-12-19, not built; #5384]`
 
 Design: [onboarding-nekko-guide-design-v12.html](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/onboarding-nekko-guide-design-v12.html) (v9, plus v10's two-part You page, v11's connect-any-provider Models page, and v12's Screenshots permission up front and asked in the chat). Why: on a fresh install on a 13-inch MacBook Air, setup showed up to three macOS prompts before it said a word, asked for an email on its second page, kept the Claude plan out of view, and cut off the first chat. Until v9 is built, the v8 section below describes the app.

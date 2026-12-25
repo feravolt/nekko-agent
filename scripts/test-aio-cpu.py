@@ -1,0 +1,162 @@
+"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
+import argparse
+import base64
+import json
+import math
+from pathlib import Path
+import secrets
+import socket
+import statistics
+import subprocess
+import tempfile
+import time
+import urllib.request
+
+
+def media_turns(api, photos, output):
+    """Use two supplied PNG fixtures in a fresh local chat, then animate the last result."""
+    frames = ['data:image/png;base64,' + base64.b64encode(p.read_bytes()).decode() for p in photos]
+    assert all(frame.startswith('data:image/png;base64,iVBOR') for frame in frames)
+    chat = api('session:create')
+    output.mkdir(exist_ok=False)
+    for action, prompt, attachments in [
+        ('edit', 'Измени цвет шарфа на ярко-красный. Сохрани фон, позу и пальто.', frames[:1]),
+        ('combine', 'Объедини эти фото. Человек с первого фото держит вазу с подсолнухами со второго. Реалистичный портрет в саду.', frames),
+        ('animate', 'Оживи последнее фото на 1 секунду без звука. Вертикальное видео, лёгкий ветер шевелит цветы.', []),
+    ]:
+        video = action == 'animate'
+        model = 'studio/wan22' if video else 'moss/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL'
+        params = dict(modelId=model, width=832 if video else 544, height=512 if video else 816,
+                      cfgScale=1, steps=4 if video else 8, seed=281238)
+        opts = dict(sessionId=chat['id'], prompt=prompt, localAction=action, params=params)
+        if attachments:
+            opts['images'] = attachments
+        start = time.perf_counter()
+        print('Starting', action, flush=True)
+        api('chat:generateImage', opts)
+        updated = api('session:get', chat['id'], {'pictures': 'inline'})
+        assert all(updated.get(k) == chat.get(k) for k in ('chatType', 'modelId', 'imageParams'))
+        reply = updated['messages'][-1]
+        assert reply['role'] == 'assistant', reply.get('content', '')[:250]
+        if video:
+            value = reply.get('localMedia', {}).get('data', '')
+            assert value.startswith(('data:video/mp4;base64,', 'nekko-film:')), reply.get('content', '')[:250]
+            if value.startswith('data:'):
+                (output / 'animate.mp4').write_bytes(base64.b64decode(value.split(',', 1)[1]))
+        else:
+            assert reply.get('images'), reply.get('content', '')[:250]
+            if action == 'combine':
+                assert reply['generated']['moss']['combined'] == 2 and 'Swift Vision' in reply['content']
+            data = base64.b64decode(reply['images'][0].split(',', 1)[1])
+            assert data.startswith(b'\x89PNG') and len(data) > 10000
+            (output / (action + '.png')).write_bytes(data)
+        print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
+
+
+def exercise(exe, profile, swift, photos=None, output=None):
+    with socket.socket() as reserve:
+        reserve.bind(('127.0.0.1', 0))
+        port = reserve.getsockname()[1]
+    token = secrets.token_hex(32)
+    (profile / 'settings.json').write_text(json.dumps({
+        'engine': {'port': port, 'autoStart': True, 'apiKey': token, 'jitLoad': True}
+    }), encoding='utf8')
+    start = time.perf_counter()
+    elapsed = lambda: round((time.perf_counter() - start) * 1000)
+    proc = subprocess.Popen([exe, '--config-stdin'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=1, creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        cfg = {'token': token, 'dataDir': str(profile), 'edition': 'desktop', 'autoStartEngine': True}
+        proc.stdin.write((json.dumps(cfg) + '\n').encode())
+        proc.stdin.flush()
+        for line in proc.stdout:
+            if line.startswith(b'NEKKOD_READY '):
+                daemon = json.loads(line.split(maxsplit=1)[1])['port']
+                break
+        else:
+            raise RuntimeError('Daemon stopped before ready')
+        print('ready ms', elapsed(), flush=True)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+        def post(addr, path, data):
+            request = urllib.request.Request(f'http://127.0.0.1:{addr}/{path}', json.dumps(data).encode(),
+                                             {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+            with opener.open(request, timeout=1800 if path.endswith('generateImage') else 180) as response:
+                return json.load(response)
+
+        def api(channel, *args):
+            return post(daemon, 'api/' + channel, {'args': args})
+
+        settings = api('settings:get')
+        selected = settings.get('defaultModelId', '')
+        print('default', selected, 'server', settings['engine'].get('port'), flush=True)
+        assert 'Swift-Qwen4' in selected and settings['defaultProviderId'] == 'nekko-engine'
+        ids = [m['id'] for m in api('engine:models')]
+        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
+        while elapsed() < 45000:
+            status = api('decide:status')
+            if status.get('loaded') and status.get('embeddings') and api('engine:running'):
+                break
+            if 'error' in status:
+                raise RuntimeError(status['error'])
+            time.sleep(.1)
+        else:
+            raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
+        print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
+        assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
+        assert status['precision'] == 'fp16' and status['embeddings']['precision'] == 'int8'
+        assert any('laya-multilingual' in m['dir'] for m in api('decisions:models'))
+        strings = ['query: Как починить автомобиль?', 'query: Where does my kitten sleep?',
+                   'passage: A mechanic repairs the broken car.', 'passage: Котёнок спит в корзинке у окна.']
+        body = {'model': 'multilingual-e5-small', 'input': strings}
+        vectors = [v['embedding'] for v in post(port, 'v1/embeddings', body)['data']]
+        assert all(len(row) == 384 and abs(math.hypot(*row) - 1) < .001 for row in vectors)
+        for i in range(2):
+            scores = [sum(x*y for x, y in zip(vectors[i], p)) for p in vectors[2:]]
+            print('cosines', [round(s, 4) for s in scores])
+            assert scores[i] > max(.8, scores[1-i])
+        times = []
+        for i in range(11):
+            then = time.perf_counter()
+            assert len(api('decide:embed', {'input': strings[i % 2]})['data']) == 1
+            times.append(1000 * (time.perf_counter() - then))
+        print('E5 single median ms', round(statistics.median(times), 2))
+        for text, expected in [('С карты дважды списали деньги. Верните вторую оплату.', 'billing'),
+                               ('I cannot sign in. Please reset my password.', 'account')]:
+            request = {'state': text, 'questions': {'team': {
+                'type': 'choice', 'instructions': 'Which team should handle this request?',
+                'criteria': {'account': 'Login, password and account access', 'billing': 'Payments and refunds'}
+            }}}
+            answer = post(port, 'v1/decisions', request)['answers']['team']['choice']
+            print('Laya', answer, flush=True)
+            assert answer == expected
+        if swift:
+            answer = post(port, 'v1/chat/completions', {
+                'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
+                'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
+            })
+            assert answer['choices'][0]['message']['content'].strip()
+            assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
+            print('Swift chat + CPU helpers OK')
+        if photos:
+            media_turns(api, photos, output)
+    finally:
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=25)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            proc.wait()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('exe', type=Path)
+    parser.add_argument('--swift', action='store_true')
+    parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
+    parser.add_argument('--output', type=Path, help='New folder for the media results')
+    args = parser.parse_args()
+    if args.media and not args.output:
+        parser.error('--media needs --output')
+    with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
+        exercise(args.exe.resolve(strict=True), Path(folder), args.swift, args.media, args.output)

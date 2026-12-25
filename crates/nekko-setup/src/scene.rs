@@ -23,17 +23,16 @@ const PRIMARY_HOVER: &str = "#cc97c2";
 const ON_PRIMARY: &str = "#190019";
 const DANGER: &str = "#ff8a7e";
 
-/// The cat mark (apps/website/brand/nekko-agent-mark-white.svg), viewBox 2.049 1.416 19.902 15.19.
-const MARK: &str = "M4.059,10.357C4.034,10.285 4.015,10.212 4.003,10.138L3.007,4.165L2.649,2.016L9.117,5.897C11.039,5.29 12.961,5.29 14.883,5.897L21.351,2.016L20.005,10.088C19.987,10.199 19.959,10.308 19.921,10.415L19.921,10.416C18.733,13.756 15.551,16.006 12,16.006C8.428,16.006 5.23,13.729 4.059,10.357L4.059,10.357ZM5.009,10.027C6.04,12.996 8.856,15 12,15C15.126,15 17.927,13.019 18.973,10.079C18.991,10.028 19.004,9.976 19.013,9.923L20,4L15,7C13,6.267 11,6.267 9,7L4,4L4.995,9.972C4.999,9.991 5.003,10.009 5.009,10.027Z";
-/// NEKKO AGENT, the website wordmark (Inter Tight outlines from the brand lockup), bounds 84 -1510 16931 1530.
-const WORDMARK: &str = include_str!("../assets/wordmark.path");
+/// FeraVolt mark and original lettering on a ten-unit cap height.
+const MARK: &str = "M6 1.5H22L18.5 5.8H10L8.6 8.4H18L6 17.6L9.4 11.9H2Z";
+const WORDMARK: &str = "M0 0H7V2H2V4H6V6H2V10H0Z M9 0H16V2H11V4H15V6H11V8H16V10H9Z M18 0H24L26 2V5L24 6.5L26.5 10H24L21.5 6H20V10H18Z M20 2V4H24V2Z M28 10L31 0H35L38 10H35.5L35 8H31L30.5 10Z M31.5 6H34.5L33 1Z M38 0H40.5L43 8L45.5 0H48L45 10H41Z M51 0H56L58 2V8L56 10H51L49 8V2Z M51 2V8H56V2Z M60 0H62V8H67V10H60Z M67 0H75V2H72V10H70V2H67Z M80 10L83 0H87L90 10H87.5L87 8H83L82.5 10Z M83.5 6H86.5L85 1Z M92 0H94V10H92Z M98 0H103L105 2V8L103 10H98L96 8V2Z M98 2V8H103V2Z";
 
 static GEIST_REGULAR: &[u8] = include_bytes!("../assets/Geist-Regular.ttf");
 static GEIST_SEMIBOLD: &[u8] = include_bytes!("../assets/Geist-SemiBold.ttf");
 
 // Layout, from the design's CSS.
 const MARK_W: f32 = 116.0;
-const MARK_H: f32 = MARK_W * 15.19 / 19.902;
+const MARK_H: f32 = MARK_W * 16.1 / 20.0;
 const MARK_X: f32 = (W - MARK_W) / 2.0;
 const MARK_Y: f32 = 92.0;
 const WORD_W: f32 = 210.0;
@@ -403,20 +402,20 @@ fn check_svg(t: f32, s: &mut String) {
 
 /// The brand over the backdrop: the mark (with its glow) and the wordmark.
 fn static_svg(dimmed: bool) -> String {
-    let mark_scale = MARK_W / 19.902;
-    let word_scale = WORD_W / 16931.0;
+    let mark_scale = MARK_W / 20.0;
+    let word_scale = WORD_W / 105.0;
     let (mark_filter, mark_opacity) = if dimmed { ("", 0.55) } else { (r#" filter="url(#ms)""#, 1.0) };
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 <defs><filter id="ms" x="-40%" y="-40%" width="180%" height="200%"><feDropShadow dx="0" dy="6" stdDeviation="13" flood-color="{PRIMARY}" flood-opacity="0.45"/></filter></defs>
 <g opacity="{mark_opacity}"{mark_filter}><path transform="translate({:.3} {:.3}) scale({mark_scale:.5})" fill="#ffffff" fill-rule="evenodd" d="{MARK}"/></g>
-<path transform="translate({:.3} {:.3}) scale({word_scale:.7})" fill="#ffffff" d="{WORDMARK}"/>
+<path transform="translate({:.3} {:.3}) scale({word_scale:.7})" fill="#ffffff" fill-rule="evenodd" d="{WORDMARK}"/>
 <rect x="0.5" y="0.5" width="{}" height="{}" fill="none" stroke="#ffffff" stroke-opacity="0.07"/>
 </svg>"##,
-        MARK_X - 2.049 * mark_scale,
-        MARK_Y - 1.416 * mark_scale,
-        (W - WORD_W) / 2.0 - 84.0 * word_scale,
-        WORD_Y + 1510.0 * word_scale,
+        MARK_X - 2.0 * mark_scale,
+        MARK_Y - 1.5 * mark_scale,
+        (W - WORD_W) / 2.0,
+        WORD_Y,
         W - 1.0,
         H - 1.0,
     )
@@ -532,9 +531,11 @@ mod tests {
         let centre = px(320, 300);
         assert!(corner.red() < 30 && corner.blue() < 30, "edges stay ink: {corner:?}");
         assert!(centre.red() > corner.red() + 15 && centre.blue() > corner.blue() + 15, "centre is plum: {centre:?}");
-        // The mark is white.
-        let mark = px(270, 100);
-        assert!(mark.red() > 200 && mark.green() > 200, "mark outline is white: {mark:?}");
+        // Sample the top bar and the lower stroke of the FeraVolt bolt.
+        for mark in [px(320, 100), px(305, 140)] {
+            assert!(mark.red() > 200 && mark.green() > 200, "bolt is white: {mark:?}");
+        }
+        assert!(px(270, 100).green() < 100);
     }
 
     #[test]

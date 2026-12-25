@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Session } from '@nekko-agent/shared';
 import { KILO, kiloAgents } from '../../atomic/kilo.js';
-import { cloudAdvice, localAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, type Note } from '../../atomic/rsi.js';
+import { cloudAdvice, localAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from '../../atomic/rsi.js';
 import { roles, swarm, type Worker } from '../../atomic/swarm.js';
 import { useStore } from '../store.js';
 
@@ -33,7 +33,9 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   const active = useRef<AbortController | null>(null);
   const epoch = useRef(0);
   const reviews = useRef(new Set<string>());
+  const vectors = useRef(new Map<string, number[]>());
   function stopReviews() {
+    vectors.current = new Map();
     for (const id of reviews.current) bridge?.cancel(id);
     reviews.current.clear();
     setMessage('');
@@ -93,7 +95,16 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     const generation = epoch.current;
     const local = brain.providerId === 'nekko-engine';
     const records = learning ? readNotes(key) : [];
-    const relevant = relevantNotes(records, question);
+    const cache = vectors.current;
+    const relevant = local && records.length ? await semanticNotes(records, question, cache, async texts => {
+      if (cache !== vectors.current) throw Error('Чат изменился.');
+      const id = crypto.randomUUID();
+      reviews.current.add(id);
+      try {
+        return JSON.parse(await bridge.run({ id, sessionId, kind:'embed', role:0, input:JSON.stringify(texts) }, () => {}));
+      } finally { reviews.current.delete(id); }
+    }) : relevantNotes(records, question);
+    if (epoch.current !== generation || cache !== vectors.current) throw Error('Чат изменился.');
     const advice = local ? localAdvice(relevant) : cloudAdvice(records, question);
     const used = local ? relevant.map(n => n.text) : advice.split('\n').filter(Boolean);
     const previous = [...chat.messages].reverse().find(m => m.role === 'assistant');
@@ -106,7 +117,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       active.current = controller;
       setBusy(true); setOpen(false); setMessage('');
       try {
-        candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers);
+        candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers, relevant);
       } finally {
         active.current = null;
         setBusy(false);

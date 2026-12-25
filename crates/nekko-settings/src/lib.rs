@@ -727,12 +727,25 @@ impl SettingsStore {
     // a saved provider or model, and the marker preserves removals.
     fn bundled_defaults(&self, mut settings: Map<String, Value>) -> Map<String, Value> {
         if !cfg!(windows)
-            || settings.get("atomicDefaultsV1") == Some(&Value::Bool(true))
             || !std::env::current_exe()
                 .ok()
                 .and_then(|p| p.parent().map(|p| p.join("atomic/launch.py").is_file()))
                 .unwrap_or(false)
         {
+            return settings;
+        }
+        // Upgrade existing profiles too. A removed external folder must stay removed.
+        let laya = std::path::Path::new(r"C:\AI\MODELS\decision\laya-multilingual");
+        if settings.get("aioDecisionV1") != Some(&Value::Bool(true))
+            && laya.join("model_fp16.onnx").is_file()
+            && let Some(dirs) = settings.entry("decisionModelDirs").or_insert(json!([])).as_array_mut()
+        {
+            if !dirs.iter().any(|p| p.as_str().is_some_and(|s| s.eq_ignore_ascii_case(&laya.to_string_lossy()))) {
+                dirs.push(json!(laya));
+            }
+            settings.insert("aioDecisionV1".into(), json!(true));
+        }
+        if settings.get("atomicDefaultsV1") == Some(&Value::Bool(true)) {
             return settings;
         }
         settings.insert("atomicDefaultsV1".into(), Value::Bool(true));

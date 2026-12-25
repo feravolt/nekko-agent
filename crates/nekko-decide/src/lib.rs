@@ -20,6 +20,7 @@
 mod answer;
 mod config;
 pub mod directml;
+pub mod embedding;
 mod encode;
 mod onnx_meta;
 mod pyjson;

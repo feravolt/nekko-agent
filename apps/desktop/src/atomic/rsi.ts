@@ -245,7 +245,7 @@ function terms(s: string) {
       .map((t) => t.slice(0, 5))
   )
 }
-export function relevantNotes(notes: Note[], question: string) {
+export function relevantNotes(notes: Note[], question: string, similarity?: Map<Note, number>) {
   const keywords = terms(question)
   const applicable = relevantRules(question)
   return notes
@@ -262,13 +262,48 @@ export function relevantNotes(notes: Note[], question: string) {
       return {
         note,
         score:
-          overlap * 5 + (note.rule && applicable.has(note.rule) ? 4 : 0) + base,
+          overlap * 5 + (note.rule && applicable.has(note.rule) ? 4 : 0) + base +
+          Math.max(0, (similarity?.get(note) ?? 0) - 0.8) * 80,
       }
     })
     .filter((row) => row.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 6)
     .map((row) => row.note)
+}
+
+// Cache passages only within this chat. Never persist vectors or put them in a peer prompt.
+export async function semanticNotes(
+  notes: Note[], question: string, cache: Map<string, number[]>,
+  embed: (texts: string[]) => Promise<number[][]>
+) {
+  if (!notes.length) return []
+  const passages = notes.map(n => 'passage: ' + n.key + ' ' + n.text)
+  const current = new Set(passages)
+  for (const key of cache.keys()) if (!current.has(key)) cache.delete(key)
+  const pending = ['query: ' + question.slice(0, 1600), ...passages.filter(p => !cache.has(p))]
+  let query: number[] = []
+  try {
+    for (let start = 0; start < pending.length; start += 24) {
+      const batch = pending.slice(start, start + 24)
+      const rows = await embed(batch)
+      if (rows.length !== batch.length || !rows.every(v => v.length === 384 && v.every(Number.isFinite)))
+        throw Error('Invalid E5 response')
+      rows.forEach((v, i) => {
+        if (start + i === 0) query = v
+        else cache.set(batch[i], v)
+      })
+    }
+    const similarity = new Map<Note, number>()
+    notes.forEach((note, i) => {
+      const vector = cache.get(passages[i])!
+      similarity.set(note, query.reduce((sum, v, j) => sum + v * vector[j], 0))
+    })
+    return relevantNotes(notes, question, similarity)
+  } catch {
+    // E5 may still be starting or this installation may have only Swift.
+    return relevantNotes(notes, question)
+  }
 }
 
 export function localAdvice(notes: Note[]) {

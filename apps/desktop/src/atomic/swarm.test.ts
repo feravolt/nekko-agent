@@ -1,7 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, type Note } from './rsi.js';
+import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from './rsi.js';
 import { swarm } from './swarm.js';
 import type { PeerBridge, PeerJob } from './bridge.js';
+
+it('recalls across languages, reuses only current passages and falls back when E5 is absent', async () => {
+  const car: Note = {kind:'solution', key:'ремонт', text:'Машину обслуживает механик.'};
+  const dog: Note = {kind:'mistake', key:'собака', text:'Собака боится шума.'};
+  const cache = new Map<string, number[]>();
+  const embed = vi.fn(async (texts: string[]) => texts.map(s => {
+    const v = new Array<number>(384).fill(0);
+    v[s.includes('собака') ? 1 : 0] = 1;
+    return v;
+  }));
+  const question = 'How do I fix a car?';
+  expect(await semanticNotes([dog,car], question, cache, embed)).toEqual([car]);
+  expect(await semanticNotes([car], question, cache, embed)).toEqual([car]);
+  expect(embed.mock.calls[1][0]).toEqual(['query: ' + question]);
+  expect(cache.size).toBe(1);
+  expect(await semanticNotes([car], 'ремонт', cache, async () => {throw Error('offline');})).toEqual([car]);
+  expect(await semanticNotes([], 'test', cache, embed)).toEqual([]);
+  expect(embed).toHaveBeenCalledTimes(2);
+});
 
 const question = 'Я предпочитаю русский язык. Проверь источники.';
 const preference: Note = { kind: 'preference', key: 'language', text: 'Предпочитаю русский язык.' };

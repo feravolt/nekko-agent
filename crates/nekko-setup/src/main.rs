@@ -174,7 +174,7 @@ fn headless_run(installer: Box<dyn Installer>, open_after: bool) -> ExitCode {
                 }
             }
             Ok(Msg::NeedsClose) => {
-                println!("Nekko Agent is open: closing it to continue");
+                println!("FeraVolt AIO is open: closing it to continue");
                 let _ = cmd.send(Cmd::CloseAndContinue);
             }
             Ok(Msg::Done) => {
@@ -206,7 +206,7 @@ fn snapshot(dir: &std::path::Path) -> anyhow::Result<()> {
         (
             "01-installing-windows",
             Chrome::Windows,
-            Frame { progress: Some((0.64, "Copying files… 64%".into())), ..base.clone() },
+            Frame { progress: Some((0.64, "Копирование файлов… 64 %".into())), ..base.clone() },
         ),
         (
             "02-ready-windows",
@@ -218,11 +218,8 @@ fn snapshot(dir: &std::path::Path) -> anyhow::Result<()> {
             Chrome::Windows,
             Frame {
                 action: Some(Action {
-                    button: "Close and update".into(),
-                    sub: Sub::Plain(
-                        "Nekko Agent is open. Your chats are saved; it closes for a moment to update to 0.11.1000."
-                            .into(),
-                    ),
+                    button: "Закрыть и обновить".into(),
+                    sub: Sub::Plain("Чаты сохранены. Для обновления до версии 0.12.1021 приложение закроется.".into()),
                 }),
                 reveal: 1.0,
                 ..base.clone()
@@ -233,11 +230,11 @@ fn snapshot(dir: &std::path::Path) -> anyhow::Result<()> {
             Chrome::Windows,
             Frame {
                 action: Some(Action {
-                    button: "Try again".into(),
+                    button: "Повторить".into(),
                     sub: Sub::Error {
                         summary: "Not enough space on C:.".into(),
                         hint: "Free up 600 MB and try again.".into(),
-                        link: "Open log".into(),
+                        link: "Журнал".into(),
                     },
                 }),
                 reveal: 1.0,

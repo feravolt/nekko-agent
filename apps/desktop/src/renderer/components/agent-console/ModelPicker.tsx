@@ -1,3 +1,4 @@
+import { engineText } from '../../russian.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { pickerPlacement } from './pickerPlacement.js';
@@ -354,7 +355,7 @@ export function ModelPicker({
     const detail = blocked ? why : local && m.config?.draftModelId ? draftLine(m, label.name) : label.sub;
     const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
     const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
-    const meta = showAccount === 'family' ? accountLabel(p) : showAccount === 'account' ? idOf(p).name : key === defaultKey ? null : (p.kind === 'claude-code' ? planLabel : (m.availability?.detail ?? price));
+    const meta = showAccount === 'family' ? accountLabel(p) : showAccount === 'account' ? idOf(p).name : key === defaultKey ? null : (p.kind === 'claude-code' ? planLabel : (m.availability?.detail ?? (price && engineText(price))));
     const tip = p.kind === 'claude-code'
       ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
       : [label.name, detail ?? meta].filter(Boolean).join(' · ');
@@ -377,8 +378,8 @@ export function ModelPicker({
         >
           {m.loaded && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--success)' }} title={tx('Loaded in memory')} />}
           <span className={`flex min-w-0 flex-1 ${detail && local ? 'flex-col' : 'items-baseline gap-2'}`}>
-            <span className={`min-w-0 truncate text-xs font-medium leading-tight ${blocked ? 'text-ink-faint' : selected || answersNext ? 'text-accent' : 'text-ink'}`} data-model-name>{claudeVersion ? `${label.name} (${claudeVersion})` : label.name}</span>
-            {detail && <span className={`min-w-0 truncate text-2xs ${blocked ? '' : 'text-ink-faint'} ${label.sub && !blocked ? 'font-mono' : ''}`} style={blocked ? { color: 'var(--danger)' } : undefined} title={detail}>{blocked ? `${blockLabel(availability)} · ${why}` : detail}</span>}
+            <span className={`min-w-0 ${local ? 'whitespace-normal [overflow-wrap:anywhere]' : 'truncate'} text-xs font-medium leading-tight ${blocked ? 'text-ink-faint' : selected || answersNext ? 'text-accent' : 'text-ink'}`} data-model-name>{claudeVersion ? `${label.name} (${claudeVersion})` : label.name}</span>
+            {detail && <span className={`min-w-0 ${local ? 'whitespace-normal [overflow-wrap:anywhere]' : 'truncate'} text-2xs ${blocked ? '' : 'text-ink-faint'} ${label.sub && !blocked ? 'font-mono' : ''}`} style={blocked ? { color: 'var(--danger)' } : undefined} title={detail}>{blocked ? `${blockLabel(availability)} · ${why}` : detail}</span>}
           </span>
           {answersNext && <span className="shrink-0 text-2xs text-accent" title={next.reason} data-fusion-next>{tx('Next reply')}</span>}
           {key === defaultKey && <span className="shrink-0 text-2xs text-accent">{tx('Default')}</span>}
@@ -463,7 +464,7 @@ export function ModelPicker({
   };
 
   // Group headings: the family is what you scan for, in ink a size up from the rows.
-  const heading = (label: string) => <span data-provider-heading>{label}</span>;
+  const heading = (label: string) => <span data-provider-heading>{label === 'Nekko Agent engine' ? engineText(label) : label}</span>;
 
   const familyGroup = (f: AccountFamily, column: ProviderConfig[]) => {
     const members = f.providers.filter((p) => column.includes(p));

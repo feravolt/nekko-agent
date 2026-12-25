@@ -1881,6 +1881,7 @@ impl Turns {
             "allowBrowserControl": spec.get("allowBrowserControl").cloned().unwrap_or(json!(false)),
             "mcpTools": mcp_tools,
             "decide": !sandbox && facts.get("decide") == Some(&Value::Bool(true)),
+            "localDecision": facts.get("decideWith").and_then(Value::as_str) == Some("local"),
             "noTools": js::truthy(opts.get("noTools")),
         });
         let mut tools = turn::turn_tools(&tool_input);
@@ -2104,6 +2105,14 @@ impl Turns {
             "promptProfile": facts.pointer("/promptProfile/profile").cloned().unwrap_or(Value::Null),
             "optimizedPrompt": facts.pointer("/promptProfile/optimized") == Some(&Value::Bool(true)) && !external && !sandbox && optimized_workflow,
         }));
+        if !external
+            && facts.get("provider").is_some_and(|p| {
+                turn::providers::runs_a_local_model(p) && crate::admission::offline_provider_allowed(p)
+            })
+        {
+            system.push_str("\n\n");
+            system.push_str(include_str!("local-assistant.txt"));
+        }
         if swarm_lead && !tools.iter().any(|tool| turn::catalog::name(tool) == "spawn_agent") {
             system.push_str("\n\nSwarm lead: delegation is unavailable on this turn. Report the blocker instead of doing the work yourself.");
         }
