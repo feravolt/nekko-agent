@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { russian } from '../russian.js';
 import { VoiceSettings } from './VoiceSettings.js';
 import { useStore } from '../store.js';
 import { voiceListener, type VoiceTarget } from '../voiceActions.js';
@@ -7,7 +8,12 @@ import { GfAudioLinesIcon } from '../gentleface-icons.js';
 
 const VoiceIntro = lazy(() => import('./VoiceIntro.js'));
 
-const TALK_STATUS: Record<TalkPhase, string> = {
+const TALK_STATUS: Record<TalkPhase, string> = russian ? {
+  starting: 'Проверяю голосовые модели…',
+  listening: 'Слушаю…',
+  waiting: 'Жду ответа…',
+  speaking: 'Читаю ответ…',
+} : {
   starting: 'Checking local speech…',
   listening: 'Listening…',
   waiting: 'Waiting for the reply…',
@@ -68,20 +74,20 @@ export function DictationButton({ offerTalk = false, onTalk, ...props }: VoiceTa
       </div>}
       {talking ? (
         <button type="button" className="action-target composer-bar-button grid shrink-0 place-items-center rounded-full text-(--danger)"
-          onClick={() => voiceTalk.stop(sessionId)} aria-pressed="true" aria-label="Stop talking" title="End the conversation. A reply already on its way still arrives in the chat.">
+          onClick={() => voiceTalk.stop(sessionId)} aria-pressed="true" aria-label={russian ? 'Завершить разговор' : 'Stop talking'} title={russian ? 'Завершить разговор. Ответ появится в чате.' : 'End the conversation. A reply already on its way still arrives in the chat.'}>
           <GfAudioLinesIcon className="h-[17px] w-[17px]" />
         </button>
       ) : (
         <button type="button" className={`action-target composer-bar-button grid shrink-0 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40 ${snap.listening ? 'text-(--danger)' : 'text-ink-soft'}`}
           onClick={() => void toggle()} disabled={snap.busy === 'starting'} aria-pressed={snap.listening}
-          aria-label={snap.listening ? 'Stop listening' : 'Start listening'} title="Dictate: always-on local dictation · Say ‘Nekko…’ for app commands">
+          aria-label={russian ? (snap.listening ? 'Выключить диктовку' : 'Диктовать') : (snap.listening ? 'Stop listening' : 'Start listening')} title={russian ? 'Диктовка · Неко распознаёт речь на этом компьютере' : 'Dictate: always-on local dictation · Say ‘Nekko…’ for app commands'}>
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" />
           </svg>
         </button>
       )}
       {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(null)} onTurnOn={() => void (intro === 'talk' ? converse() : listen())} /></Suspense>}
-      {setup && <div className="absolute bottom-full right-0 z-40 mb-2 w-80 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-float)"><VoiceSettings compact /><button className="mt-2 text-xs" onClick={() => setSetup(false)}>Close setup</button></div>}
+      {setup && <div className="absolute bottom-full right-0 z-40 mb-2 w-80 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-float)"><VoiceSettings compact /><button className="mt-2 text-xs" onClick={() => setSetup(false)}>{russian ? 'Закрыть настройки' : 'Close setup'}</button></div>}
       {(pending || error) && <div className="absolute bottom-full right-0 z-40 mb-2 w-72 rounded-xl border border-line bg-surface p-3 shadow-(--shadow-float)">
         {pending && <div>
           <p className="text-xs">{pending.message}</p>
@@ -98,7 +104,7 @@ export function DictationButton({ offerTalk = false, onTalk, ...props }: VoiceTa
     {offerTalk && !talking && (
       <button type="button" data-composer-action="talk" className="composer-swap action-target composer-bar-button grid shrink-0 place-items-center rounded-full text-ink-soft hover:bg-surface-2"
         onClick={() => { if (!voice?.introSeen) setIntro('talk'); else void converse(); }}
-        aria-label="Talk" title="Talk: say it, and hear the reply read aloud">
+        aria-label={russian ? 'Голосовой режим' : 'Talk'} title={russian ? 'Голосовой режим · задайте вопрос и услышьте ответ' : 'Talk: say it, and hear the reply read aloud'}>
         <GfAudioLinesIcon className="h-[17px] w-[17px]" />
       </button>
     )}

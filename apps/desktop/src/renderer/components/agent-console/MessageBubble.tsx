@@ -18,6 +18,9 @@ import { DoneRow } from './TurnStatsLine.js';
 import { ClaudeCodeSpeaker, useClaudeCodeReply } from './ClaudeCodeResponse.js';
 import { missingPicture, PictureNotHere } from './PictureNotHere.js';
 import { useMotionAllowed, useWordFade } from './streamText.js';
+import { beginReading } from '../../localVoice.js';
+import { speakLocally } from '../../speakLocally.js';
+import { useStore } from '../../store.js';
 import { tx } from '../../texts.js';
 
 /**
@@ -155,6 +158,7 @@ export const MessageBubble = memo(function MessageBubble({
               // A note between steps floats its actions over its corner rather than holding an empty line open below it.
               <div className={`${voice === 'working' ? 'absolute right-0 top-0 rounded bg-surface px-1.5 py-0.5 touch:static touch:mt-1 touch:bg-transparent touch:p-0' : 'mt-1'} flex gap-3 text-2xs text-ink-faint opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 touch:opacity-70`} data-message-actions>
                 <button onClick={copy} title={tx('Copy message')} className="inline-flex items-center gap-1 hover:text-ink">{copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}{copied ? tx('Copied') : tx('Copy')}</button>
+                {!message.localMedia && typeof window !== 'undefined' && window.nekkoStudio && <ReadReply text={message.content} />}
                 {onRestart && (
                   <button onClick={() => onRestart(message.id)} title="Keep the chat up to this reply and delete everything after it" className="hover:text-ink" data-message-restart>
                     Restart from here
@@ -170,6 +174,7 @@ export const MessageBubble = memo(function MessageBubble({
       message.toolCalls.forEach((c) => parts.push(<ToolCard key={c.id} call={c} />));
     }
     if (message.images?.length) parts.push(<GeneratedImages key="images" message={message} entering={entering} onImageClick={onImageClick} onImageContextMenu={onImageContextMenu} onEditImage={onEditImage} />);
+    if (message.localMedia) parts.push(<LocalPlayer key="local-media" media={message.localMedia} />);
     if (message.audio?.length || message.spoken?.convert || message.voiceOver) parts.push(<Narration key="audio" message={message} entering={entering} partRedo={partRedo} />);
     if (message.transcript) parts.push(<TranscriptReply key="transcript" transcript={message.transcript} text={message.content} entering={entering} />);
     return <>{parts}</>;
@@ -372,6 +377,36 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
   if (e.askedFormat !== e.format && !e.video) bits[bits.length - 1] += ` (${e.askedFormat.toUpperCase()} needs ffmpeg: Settings \u203A Voice downloads)`;
   if (e.encoder) bits.push(`picture re-encoded (${e.encoder})`);
   return bits.join(' \u00B7 ');
+}
+
+function ReadReply({ text }: { text: string }) {
+  const [reader, setReader] = useState<AbortController | null>(null);
+  useEffect(() => () => reader?.abort(), [reader]);
+  const read = async () => {
+    if (reader) { reader.abort(); setReader(null); return; }
+    const current = beginReading();
+    setReader(current);
+    try { await speakLocally(text, current.signal); }
+    catch { if (!current.signal.aborted) useStore.getState().pushToast('error', 'Не удалось прочитать сообщение. Проверьте Kokoro.'); }
+    finally { setReader(old => old === current ? null : old); }
+  };
+  return <button type="button" data-read-reply aria-pressed={!!reader} onClick={() => void read()} className="hover:text-ink">
+    {reader ? tx('Stop') : tx('Read aloud')}
+  </button>;
+}
+
+function LocalPlayer({ media }: { media: NonNullable<ChatMessage['localMedia']> }) {
+  const data = media.data;
+  if (typeof data !== 'string') return null;
+  const video = data.startsWith('data:video/mp4;base64,');
+  if (!video && !data.startsWith('data:audio/mpeg;base64,')) return null;
+  return <div data-local-media className="flex w-full max-w-[640px] flex-col gap-2">
+    {video ? <video controls preload="metadata" src={data} className="max-h-[60vh] w-full rounded-lg" aria-label={media.caption} />
+      : <audio controls preload="metadata" src={data} className="w-full" aria-label={media.caption} />}
+    <a download={video ? 'Nekko.mp4' : 'Nekko.mp3'} href={data} className="self-start text-xs text-accent hover:underline">
+      {tx('Save')} {video ? 'MP4' : 'MP3'}
+    </a>
+  </div>;
 }
 
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;

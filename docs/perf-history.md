@@ -89,6 +89,10 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1019 · Voice and film baseline (2026-12-25)
+
+On RX 6700 XT with whisper.cpp 1.9.6 HIP gfx1031, eight CPU threads and Large v3 Turbo Q8_0, one CLI invocation per mono 16 kHz sample reported 3079.92 ms for Russian and 2353.23 ms for English including load. Kokoro with eight CPU threads and three frontend threads took 0.625 s and 0.4219999999995707 s respectively to synthesize these short samples after initialization. Talk starts Kokoro during listening and reuses it across turns. There is no measured before/after for the overlap or for microphone latency. An ordinary chat video request for two seconds produced a 1280×720 MP4 at 24 fps. These are baseline observations, not a throughput comparison.
+
 ### FeraVolt Windows 0.12.1018 · Local photo restoration and streaming (2026-12-25)
 
 On Windows with an RX 6700 XT, DirectML, 736 × 1104, the isolated GaterV3 pass took 3.913 s and 3.897 s on a portrait and a cat with 24 tiles (192 px, 32 px margin). Six tiles (368 px, 64 px margin) took 3.173 s and 3.174 s. The mean absolute channel differences on the 0–255 scale fell from 0.349728 to 0.067309 and from 0.320641 to 0.042021 against a 368 px run with a 96 px margin. This comparison shares tile boundaries and cannot establish perceptual quality. On the portrait ClearReality 4× alone took 1.176 s and 1.125 s before and 0.752 s and 0.757 s after, with a 32 px margin in both cases and identical output bytes. These short runs during compilation exclude model loading, generation and face detection. Larger tiles can require more peak memory.

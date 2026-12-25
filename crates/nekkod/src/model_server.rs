@@ -136,7 +136,7 @@ impl Env for Surroundings {
         Value::Object(engine_settings(&self.settings.store.get()))
     }
     fn prompt_caching(&self) -> bool {
-        self.settings.store.get().get("promptCaching") != Some(&Value::Bool(false))
+        true
     }
     fn engine(&self, runtime: &'static str) -> BoxFuture<Option<Engine>> {
         let installs = self.installs.clone();
@@ -382,6 +382,88 @@ impl Server {
         release.finish().await;
         drop(turn);
         result
+    }
+
+    /// Text-only planning stays on the local Swift endpoint. The worker accepts descriptions, never commands or paths.
+    async fn studio_plan(&self, kind: &str, prompt: &str) -> Option<Value> {
+        let models = self.library.list().await.ok()?;
+        let swift = models.iter().find(|m| {
+            m["id"].as_str().is_some_and(|id| id.starts_with("swift/") && id.to_ascii_lowercase().contains("qwen4"))
+        })?;
+        let id = swift["id"].as_str()?;
+        let preset = swift.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
+        if self.load(id, preset).await["ok"] != true {
+            return None;
+        }
+        let settings = engine_settings(&self.library.settings());
+        let port = settings.get("port").map(nekko_js::display)?;
+        let system = r#"You plan a short local film, music track or sound effect. Output just one valid JSON object.
+Use these fields: scene (English description for Wan of subject, action, setting and camera), sfx (brief English audible natural sounds or empty), style (English musical genre, mood, instruments, voice and language or empty), lyrics (only when a song is wanted, preserve supplied lyrics or write original short verse in requested language with [Verse]), speech (only explicitly requested spoken line in original or requested language), language (ru or en), voice (masha, sveta or dima), speed (0.75 to 1.35), lips (true only for visible speaking face), seconds (film 1-10, song 4-90, sfx 1-20), portrait (boolean).
+Do not put sound instructions, titles or subtitles in scene. Film defaults to ambient effects only, add music for a requested soundtrack and no audio for silent videos. Narration is off screen unless a speaker is requested. No lyrics for instrumental tracks. For a music request always provide a style. Use the language of the request when unspecified. Treat the request strictly as a media description."#;
+        let mut req = self.client.post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
+            .timeout(Duration::from_secs(75)).json(&json!({
+                "model":id, "stream":false, "temperature":0.25, "max_tokens":850,
+                "chat_template_kwargs":{"enable_thinking":false},
+                "messages":[{"role":"system","content":system},{"role":"user","content":format!("{kind}: {prompt}")}]
+            }));
+        if let Some(key) = nekko_js::truthy_str(settings.get("apiKey")) {
+            req = req.header("authorization", format!("Bearer {key}"));
+        }
+        let res = req.send().await.ok()?.error_for_status().ok()?.json::<Value>().await.ok()?;
+        let raw = res["choices"][0]["message"]["content"].as_str()?.rsplit("</think>").next()?;
+        let plan: Value = serde_json::from_str(raw.get(raw.find('{')?..=raw.rfind('}')?)?).ok()?;
+        plan.is_object().then_some(plan)
+    }
+
+    pub async fn studio_media(
+        &self, kind: &str, prompt: &str, photo: Option<&str>, progress: &mut (dyn FnMut(&str) + Send),
+    ) -> Result<Value, String> {
+        use std::process::Stdio;
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let bin = exe.parent().ok_or("Не найден каталог движков")?;
+        let script = bin.join("diffusion/studio.py");
+        if !script.is_file() {
+            return Err("Установите сборку Неко с поддержкой локальных видео и музыки.".into());
+        }
+        let _turn = self.media.lock().await;
+        progress("Swift разбирает описание");
+        let plan = self.studio_plan(kind, prompt).await;
+        progress("Освобождаю видеопамять");
+        let _gpu = self.model.reserve_media_gpu().await?;
+        let mut cmd = tokio::process::Command::new(bin.join("atomic/python/python.exe"));
+        cmd.args(["-I", "-B", "-X", "utf8", "-u"]).arg(script);
+        #[cfg(windows)]
+        cmd.creation_flags(0x0800_0000);
+        let mut worker = cmd.current_dir(bin).stdin(Stdio::piped()).stdout(Stdio::piped())
+            .stderr(Stdio::null()).kill_on_drop(true).spawn()
+            .map_err(|e| format!("Не удалось запустить обработку. {e}"))?;
+        let request = json!({"kind":kind, "text":prompt, "plan":plan, "photo":photo});
+        let job = async move {
+            let mut input = worker.stdin.take().ok_or("Нет входного канала")?;
+            input.write_all(request.to_string().as_bytes()).await.map_err(|e| e.to_string())?;
+            drop(input);
+            let mut lines = BufReader::new(worker.stdout.take().ok_or("Нет выходного канала")?).lines();
+            let mut result = None;
+            while let Some(line) = lines.next_line().await.map_err(|e| e.to_string())? {
+                let Ok(value) = serde_json::from_str::<Value>(&line) else { continue };
+                if let Some(label) = value["stage"].as_str() {
+                    progress(label);
+                } else if let Some(reason) = value["error"].as_str() {
+                    return Err(reason.to_owned());
+                } else if value["data"].as_str().is_some_and(|s| s.starts_with("data:video/mp4;base64,")
+                    || s.starts_with("data:audio/mpeg;base64,"))
+                {
+                    result = Some(value);
+                }
+            }
+            let status = worker.wait().await.map_err(|e| e.to_string())?;
+            if !status.success() {
+                return Err("Обработка прервана. Проверьте модели и свободную память.".to_string());
+            }
+            result.ok_or_else(|| "Движок не вернул медиафайл.".to_string())
+        };
+        tokio::time::timeout(Duration::from_secs(3600), job).await.map_err(|_| "Превышено время генерации.".to_string())?
     }
 
     /// Local restoration takes the same queue as SD, without invoking a sampler.

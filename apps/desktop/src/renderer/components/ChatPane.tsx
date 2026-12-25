@@ -56,6 +56,7 @@ import { voiceTalk } from '../voiceTalk.js';
 import { decideApproval, type ApprovalScope } from './agent-console/approval-decision.js';
 import type { PromptTemplate, AgentEvent, ChatMessage, SessionSummary, AskAnswer, AskRequest, SecretRequest, AutoQuality, Session, ContextBundle, IndexedFile, ModelInfo, ProviderConfig, SkillDef, PrInfo, QueuePayload, QueuedPrompt, SendOptions } from '@nekko-agent/shared';
 import { russian } from '../russian.js';
+import { localMedia } from './agent-console/localMedia.js';
 import { localPicture } from './agent-console/localPicture.js';
 import { isMoss } from './agent-console/mossProfile.js';
 import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, matchSkills, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
@@ -828,6 +829,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const [voice] = useState(() => voiceComposer({ get: () => voiceDraft.current, set: setVoiceDraft, send: (text, admitted) => voiceSend.current(text, admitted), sent: () => voiceSent.current(), lastSent: () => latestSessionRef.current?.messages.filter((m) => m.role === 'user').at(-1)?.content.trim() ?? '' }));
   const [firstDraftSending, setFirstDraftSending] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
+  const [localStage, setLocalStage] = useState('');
   const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile);
   // Mirrors for the long-lived agent-event listener, so a token does not set
   // state that is already set.
@@ -1424,6 +1426,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   useEffect(() => {
     const off = window.nekko.onAgentEvent((e: AgentEvent) => {
       if (e.sessionId !== sessionId) return;
+      if (e.type === 'image_status') setLocalStage(e.label);
       // A reply may start host-side (a queued follow-up, or a task-driven run):
       // reflect it as streaming even though this pane didn't call send().
       if (e.type === 'text' || e.type === 'reasoning' || e.type === 'tool_call' || e.type === 'image_status') {
@@ -1554,6 +1557,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const finalizingReply = useRef(false);
   const endTurn = () => {
     reportAgentWorking(sessionId, false);
+    setLocalStage('');
     finalizingReply.current = true;
     streamingRef.current = false;
     setStreaming(false);
@@ -2324,8 +2328,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
     }
     const input = override ?? draft;
-    const direct = override === undefined && session && !videoMode && !voiceMode
-      ? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
+    const direct = (override === undefined || !!admitted) && session && !videoMode && !voiceMode
+      ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
       : null;
     if (direct && session) {
       if (streamingRef.current || await checkEngineRun() === true) {
@@ -2343,9 +2347,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       beginTurn(true);
       setSession((prev) => prev ? { ...prev, messages: [...prev.messages,
         { id: 'tmp', role: 'user', content: text, createdAt: Date.now(), ...(images ? { images } : {}) }] } : prev);
+      setLocalStage('Подготовка моделей');
       try {
         await window.nekko.generateImageTurn({ sessionId, prompt: text, ...direct, ...(images ? { images } : {}) });
       } catch (error) {
+        setLocalStage('');
         setSession((prev) => prev ? { ...prev, messages: prev.messages.filter(m => m.id !== 'tmp') } : prev);
         throw error;
       }
@@ -3467,7 +3473,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // Fresh files the chat still has: one removed elsewhere meanwhile is gone.
   const sendablePaths = freshPaths.filter((p) => session?.attachedPaths?.includes(p) ?? true);
   const hasComposerPayload = !!draft.trim() || pendingImages.length > 0 || pendingVideos.length > 0 || sendablePaths.length > 0 || activeSkills.length > 0;
-  const composerStops = stopAvailable && (!hasComposerPayload || imageMode);
+  const composerStops = stopAvailable && (!hasComposerPayload || imageMode || !!localStage);
   // An empty box has nothing to send: its last slot is Talk, beside the microphone, until something is typed or attached.
   // Photo and Voice chats give no spoken reply, and a blank chat bound for Fleet moves to another computer when it is sent.
   const composerEmpty = !hasComposerPayload && !composerStops;
@@ -3543,7 +3549,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     return shown && withUnsavedPrompt(shown, unsaved);
   }, [messages, liveTurn, transcriptThroughId, unsaved]);
   // The prompt cache (spec/models/prompt-cache-expiry.md): earlier expiries mark the transcript.
-  const cacheTtlFor = useMemo(() => cacheTtlLookup(providers, settings?.promptCaching !== false), [providers, settings?.promptCaching]);
+  const cacheTtlFor = useMemo(() => cacheTtlLookup(providers), [providers]);
   const coldTurns = useMemo(() => (settled ? coldPrompts(settled, cacheTtlFor) : undefined), [settled, cacheTtlFor]);
   const rows = useMemo(
     () => (settled ? toTranscriptRows(settled, extractPrUrls, collectSessionPrUrls, prs, coldTurns) : []),
@@ -4458,6 +4464,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
             )}
 
             {/* Queued follow-ups expand inside the same surface as the input. */}
+            {localStage && !imageMode && (
+              <div className="flex items-center gap-2 px-3 py-2 text-xs text-ink-soft" role="status" aria-live="polite" data-local-stage>{localStage}…</div>
+            )}
             <div className={`collapse-wrap ${queued.length > 0 ? '' : 'collapsed'}`} aria-hidden={queued.length === 0}>
               <div className="min-h-0 overflow-hidden">
                 <div className="composer-queue border-b border-line bg-surface-2 px-3 py-2" data-composer-queue>
@@ -4630,6 +4639,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                     ))}
                     {pendingImages.length === 1 && !pendingVideos.length && !freshPaths.length && !draft.trim() && !voiceMode && !videoMode && !remoteBlock && (
                       <div className="flex flex-wrap items-center gap-2" data-local-photo-actions>
+                        {typeof window !== 'undefined' && window.nekkoStudio && !imageMode && (
+                          <button type="button" className="ctl-toggle" disabled={streaming} data-local-animate
+                            onClick={() => { setDraft(russian ? 'Оживи фото. ' : 'Animate this photo. '); composerRef.current?.focus(); }}>
+                            {russian ? 'Оживить фото' : 'Animate photo'}
+                          </button>
+                        )}
                         {[false, true].map((upscale) => (
                           <button type="button" key={String(upscale)} className="ctl-toggle" disabled={streaming}
                             title={russian ? 'Добавить запрос на локальную обработку в поле сообщения' : 'Fill in a local photo enhancement request'}

@@ -62,13 +62,13 @@ class Network:
                 self.device = False
 
 
-def select_faces(candidates, size):
+def select_faces(candidates, size, *, speaker=False):
     """Global NMS across overlapping crops. Size is the longer side of the box."""
     scale = math.sqrt(math.prod(size) / (640 * 864))
     selected = []
     for score, box, points in sorted(candidates, key=lambda f: -f[0]):
         x, y, w, h = box
-        if score < DETECTION or not 32 * scale <= max(w, h) <= 128 * scale:
+        if score < DETECTION or max(w, h) < 32 * scale or (not speaker and max(w, h) > 128 * scale):
             continue
         for _, (a, b, u, v), _ in selected:
             area = max(0, min(x+w, a+u)-max(x, a)) * max(0, min(y+h, b+v)-max(y, b))
@@ -81,8 +81,8 @@ def select_faces(candidates, size):
     return selected
 
 
-def detect(image, stats):
-    model = Network(YUNET, stats)
+def detect(image, stats, *, speaker=False):
+    model = cached_network(YUNET, stats)
     ratio = 960 / max(image.size)
     resized = image.resize(tuple(max(1, round(n * ratio)) for n in image.size), Image.Resampling.LANCZOS)
     candidates = []
@@ -104,7 +104,7 @@ def detect(image, stats):
                     points = ((marks + grid) * s + (left, top)) / ratio
                     box = tuple(center - wh / 2) + tuple(wh)
                     candidates.append((float(scores[i]), box, points))
-    return select_faces(candidates, image.size)
+    return select_faces(candidates, image.size, speaker=speaker)
 
 
 def alignment(template, points):
@@ -134,14 +134,24 @@ def as_image(rgb):
     return Image.fromarray(np.rint(rgb.clip(0, 255)).astype(np.uint8))
 
 
-def restore_faces(image, stats):
-    faces = detect(image, stats)
+def cached_network(path, stats):
+    # Video jobs keep one set of sessions until the last frame.
+    if '_models' not in stats:
+        return Network(path, stats)
+    cache = stats['_models']
+    if path not in cache:
+        cache[path] = Network(path, stats)
+    return cache[path]
+
+
+def restore_faces(image, stats, detected=None):
+    faces = detect(image, stats) if detected is None else select_faces(detected, image.size)
     stats['selected'] = len(faces)
     stats['accepted'] = 0
     stats['similarities'] = []
     if not faces:
         return image
-    gpen, sface = Network(GPEN, stats), Network(SFACE, stats)
+    gpen, sface = cached_network(GPEN, stats), cached_network(SFACE, stats)
     mask = Image.new('L', (512, 512))
     ImageDraw.Draw(mask).ellipse((65, 44, 447, 472), fill=255)
     mask = mask.filter(ImageFilter.GaussianBlur(19))

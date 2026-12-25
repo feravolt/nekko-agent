@@ -201,7 +201,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
   mkdirSync(runtime, { recursive: true });
   const dispose = () => {
     try {
-      rmSync(runtime, { recursive: true, force: true, maxRetries: 2 });
+      // Windows can leave the executable delete-pending briefly after the child closes.
+      // Retry the directory itself if the recursive removal raced the last handle.
+      try {
+        rmSync(runtime, { recursive: true, force: true, maxRetries: 2 });
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+        rmSync(runtime, { recursive: true, force: true, maxRetries: 2 });
+      }
     } catch (err) {
       console.warn('engine: could not remove the Windows dev daemon copy:', err);
     }

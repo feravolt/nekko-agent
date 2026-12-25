@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / "target/artifacts"
 out.mkdir(exist_ok=True, parents=True)
 runtime = root / "target/release"
-names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r1"}
+names = {"atomic-engine": "8c8cc0af7-r4", "stable-diffusion.cpp": "0a45f1ec4-r2"}
 banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 def git(repo, *args):
     return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -41,8 +41,11 @@ def snapshot(name, tag):
                     f.compress_type = zipfile.ZIP_DEFLATED
                     with src.open(f.orig_filename) as stream, dst.open(f, "w") as dest:
                         shutil.copyfileobj(stream, dest)
-        helper = "atomic/launch.py" if name == "atomic-engine" else "diffusion/moss.py"
-        dst.write(root / "apps/desktop" / helper, f"{name}/nekko/{helper}")
+        helpers = ["apps/desktop/atomic/launch.py"] if name == "atomic-engine" else [
+            "apps/desktop/diffusion/" + f for f in ("moss.py", "speech.py", "studio.py")
+        ] + ["scripts/build-media.py"]
+        for helper in helpers:
+            dst.write(root / helper, f"{name}/nekko/{helper.removeprefix('apps/desktop/')}")
     print(path, path.stat().st_size, flush=True)
 
 def binaries(name, tag):

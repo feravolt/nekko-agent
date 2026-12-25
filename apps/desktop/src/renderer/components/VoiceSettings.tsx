@@ -4,7 +4,7 @@ import type { VoiceStatus, VoiceSettings as Preferences } from '@nekko-agent/sha
 import { useStore } from '../store.js';
 import { startVoiceCapture } from '../voiceCapture.js';
 import { engineRows } from '../voiceEngines.js';
-import { StatusDot } from './primitives/index.js';
+import { StatusDot, Toggle } from './primitives/index.js';
 import { SettingsSection } from './SettingsSection.js';
 import { VoiceCommands } from './VoiceCommands.js';
 import { VoiceWords } from './VoiceWords.js';
@@ -65,7 +65,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
       setError((e as Error).message);
     }
   };
-  const rows = engineRows(status, voice);
+  const [studio, setStudio] = useState(false);
+  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt }) => setStudio(stt)).catch(() => {}); }, []);
+  const local = studio && !voice.modelPath && !voice.runtimePath;
+  const rows = local ? [] : engineRows(status, voice);
   const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
   const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
   const body = <>
@@ -73,6 +76,10 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
     <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
+      {local && <li className="quiet-row min-h-(--q-row) gap-2" data-quiet-row>
+        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN</span>
+        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? tx('Disable') : tx('Use')}</button>
+      </li>}
       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-medium ${row.active ? 'text-accent' : ''}`}>{row.name}{row.active && <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}</p>
@@ -94,7 +101,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
       <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Only whisper.cpp speech models are compatible. Custom models keep their own license; choose multilingual weights before using other languages.')}</p>
       <label className={row}>{tx('Custom whisper-server path')}<input className={field} value={voice.runtimePath ?? ''} placeholder={tx('Use downloaded runtime')} onChange={e => void update({ runtimePath: e.target.value || undefined })} /></label>
       </>}
-      <label className={row}>{tx('Recognition language')}<input className={field} value={voice.language ?? 'en'} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
+      <label className={row}>{tx('Recognition language')}<input className={field} value={local ? 'auto · RU / EN' : (voice.language ?? 'en')} readOnly={local} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
       <label className={row}>{tx('Microphone')}<select className={field} value={voice.deviceId ?? ''} onChange={e => void update({ deviceId: e.target.value || undefined })}><option value="">{tx('System default')}</option>{devices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || tx('Microphone')}</option>)}</select></label>
       <div className="mt-(--q-inline) flex flex-wrap gap-2"><button className="btn btn-ghost py-1 text-xs" onClick={() => void test()}>{level === null ? tx('Test microphone / grant access') : tx('Stop microphone test')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('settings'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Open microphone privacy settings')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('status'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Check access')}</button></div>
       <p className="mt-(--q-inline) text-xs text-ink-faint">{tx(permission)}. {tx('OS blocks must be changed in system settings. On Linux, check your desktop sound/privacy settings.')}</p>
@@ -102,7 +109,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
       <label className="mt-(--q-inline) block text-sm font-medium">{tx('Speech sensitivity')} · {voice.sensitivity ?? 60}<input className="mt-(--q-inline) w-full" type="range" min="0" max="100" value={voice.sensitivity ?? 60} onChange={e => void update({ sensitivity: Number(e.target.value) })} /></label>
       <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Higher detects quieter speech but may pick up background noise. This does not change model accuracy.')}</p>
       <label className={row}>{tx('End utterance after silence (ms)')}<input className={`${field} max-w-[120px]`} type="number" min="300" max="5000" value={voice.silenceMs ?? 1200} onChange={e => void update({ silenceMs: Number(e.target.value) })} /></label>
-      <label className={row}>{tx('Enable “Nekko…” commands')}<input type="checkbox" className="h-4 w-4 shrink-0" checked={voice.commandsEnabled !== false} onChange={e => void update({ commandsEnabled: e.target.checked })} /></label>
+      <div className={row}>{tx('Enable “Nekko…” commands')}<Toggle label={tx('Enable “Nekko…” commands')} value={voice.commandsEnabled !== false} onChange={v => void update({ commandsEnabled: v })} /></div>
       {status?.engine === 'whisper' && <><label className={row}>{tx('CPU threads')}<input className={`${field} max-w-[120px]`} type="number" min="1" max="8" value={voice.threads ?? 2} onChange={e => void update({ threads: Number(e.target.value) })} /></label>
       <label className={row}>{tx('Unload speech model after idle (seconds)')}<input className={`${field} max-w-[120px]`} type="number" min="10" max="600" value={voice.idleSeconds ?? 60} onChange={e => void update({ idleSeconds: Number(e.target.value) })} /></label>
       </>}

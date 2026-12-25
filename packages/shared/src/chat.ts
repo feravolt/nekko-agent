@@ -481,6 +481,7 @@ export interface VoicePackStatus {
 }
 
 export interface ChatMessage {
+  localMedia?: { data: string; name: string; caption: string };
   turnStrategy?: TurnStrategy;
   id: string;
   role: Role;
@@ -717,7 +718,7 @@ export interface GeneratedImageMeta {
 
 export interface ImageTurnOptions {
   /** Desktop only. Keep this conversation's text model, chat type and presets. */
-  localAction?: 'generate' | 'enhance';
+  localAction?: 'generate' | 'enhance' | 'film' | 'music' | 'sfx';
   sessionId: string;
   prompt: string;
   params: ImageChatParams & { modelId: string };

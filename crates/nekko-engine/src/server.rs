@@ -1830,6 +1830,41 @@ impl ModelServer {
         self.daemon.kill(id.to_string()).await;
     }
 
+    /// Hold the model admission queue while an external local media worker owns the GPU.
+    /// Check active requests and remove the child under the same lock, before stopping it.
+    pub async fn reserve_media_gpu(&self) -> Result<tokio::sync::MutexGuard<'_, ()>, String> {
+        let guard = self.load_chain.lock().await;
+        self.sync().await;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
+        loop {
+            let next = {
+                let mut state = self.state.lock().unwrap();
+                let Some((name, child)) = state.children.iter().find(|(name, _)| {
+                    name.starts_with("swift/") || crate::launch::is_moss_qizhen(name)
+                }) else {
+                    return Ok(guard);
+                };
+                if kept_resident(child) {
+                    return Err(format!("Модель {name} закреплена. Снимите закрепление перед созданием видео или звука."));
+                }
+                if child.active_requests > 0.0 {
+                    None
+                } else {
+                    let id = name.clone();
+                    remove(&mut state.children, &id);
+                    Some(id)
+                }
+            };
+            if let Some(id) = next {
+                self.daemon.kill(id).await;
+            } else if tokio::time::Instant::now() >= deadline {
+                return Err("Видеокарта занята другим запросом.".into());
+            } else {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        }
+    }
+
     /// Stop one model's server (`unload`). A model kept resident goes only when asked.
     pub async fn unload(&self, id: &str) -> Value {
         if remove(&mut self.state.lock().unwrap().children, id).is_none() {

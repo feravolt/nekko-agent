@@ -15,7 +15,8 @@ omp = root / ".scratch/openmp"
 output.mkdir(parents=True, exist_ok=True)
 for name in ("sd-cli.exe", "sd-server.exe"):
     shutil.copy2(sd / "build-hip/bin" / name, output)
-shutil.copy2(root / "apps/desktop/diffusion/moss.py", output)
+for helper in ("moss.py", "speech.py", "studio.py"):
+    shutil.copy2(root / "apps/desktop/diffusion" / helper, output)
 # Use the same isolated CPython 3.13 as Atomic. Never download code at inference time.
 url = ("https://files.pythonhosted.org/packages/60/53/"
        "2bd2696fac19cf8ca55496a0bcfe431f3aff9579eabbb0e231dc238acf6f/"
@@ -53,4 +54,4 @@ for runtime in (atomic, output):
             shutil.copy2(license_file, dest)
     if not (notices / "rocblas").is_dir():
         raise RuntimeError("The SDK's ROCm notices are missing")
-(output / "version.txt").write_text("0a45f1ec4-gfx1031.1\n", encoding="ascii")
+(output / "version.txt").write_text("0a45f1ec4-gfx1031.2\n", encoding="ascii")
