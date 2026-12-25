@@ -107,7 +107,7 @@ Object.assign(window, {
 
 function Fixture() {
   React.useLayoutEffect(() => {
-    useStore.setState({ view: 'plugins', pluginSection: 'skills', skillsTab: 'market', installedSkills: installed as any, sessions: [], providers: [], terminals: [], workspaces: [], settings: { providers: [], workspaces: [], experimental: {}, agent: {}, ui: {}, updates: {} } } as any);
+    useStore.setState({ view: 'plugins', pluginSection: 'skills', skillsTab: 'market', installedSkills: installed as any, sessions: [], providers: [], terminals: [], workspaces: [], settings: { language: 'en', providers: [], workspaces: [], experimental: {}, agent: {}, ui: {}, updates: {} } } as any);
   }, []);
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-ink">
