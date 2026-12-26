@@ -1,3 +1,4 @@
+import { engineText } from '../russian.js';
 import React, { useEffect, useState } from 'react';
 import type { AppSettings } from '@nekko-agent/shared';
 import { ChoiceList, SettingRow, SettingsSection, type Choice } from './SettingsSection.js';
@@ -47,7 +48,7 @@ export function WorkflowSetting({ settings, update }: { settings: AppSettings; u
     <ChoiceList label={tx('Workflow')} value={mode} onChange={(id) => set({ mode: id as Policy['mode'] })} items={items} />
     {plugin.test(mode) && !recipes.some(r => r.id === mode) && <p className="text-xs text-warning-text">{tx('Unavailable: {name}. Choose another workflow to continue.', { name: mode.slice(7) })}</p>}
     {mode === 'optimized' && flags.map(([id, label, detail]) => (
-      <SettingRow key={id} title={tx(label)} detail={tx(detail)} control={<Toggle label={tx(label)} value={policy[id] ?? id !== 'shortHistory'} onChange={(on) => set({ [id]: on })} />} />
+      <SettingRow key={id} title={tx(label)} detail={engineText(tx(detail))} control={<Toggle label={tx(label)} value={policy[id] ?? id !== 'shortHistory'} onChange={(on) => set({ [id]: on })} />} />
     ))}
   </SettingsSection>;
 }

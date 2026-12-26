@@ -283,6 +283,34 @@ fn cors(headers: &mut HeaderMap, config: &ServeConfig, origin: Option<&str>) {
     headers.insert(header::ACCESS_CONTROL_ALLOW_METHODS, HeaderValue::from_static("GET, POST, OPTIONS"));
 }
 
+/// A scoped client can name exactly one model. The existing server credential
+/// remains the administrator key. Rotating it invalidates every child token.
+struct ModelAccess {
+    id: String,
+    decision: bool,
+}
+
+fn model_access(headers: &HeaderMap, key: &str) -> Option<ModelAccess> {
+    use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
+    use hmac::{Hmac, Mac};
+    let bearer =
+        headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|s| s.strip_prefix("Bearer "));
+    let token = bearer.or_else(|| headers.get("x-api-key")?.to_str().ok())?.trim();
+    if token.len() > 4096 {
+        return None;
+    }
+    let (message, tag) = token.rsplit_once('.')?;
+    let (kind, encoded) = message.split_once('.')?;
+    if !matches!(kind, "nk1" | "nkd1") || encoded.is_empty() {
+        return None;
+    }
+    let mut mac = Hmac::<sha2::Sha256>::new_from_slice(key.as_bytes()).ok()?;
+    mac.update(message.as_bytes());
+    mac.verify_slice(&B64.decode(tag).ok()?).ok()?;
+    let id = String::from_utf8(B64.decode(encoded).ok()?).ok()?;
+    Some(ModelAccess { id, decision: kind == "nkd1" })
+}
+
 /// A bearer token or an `x-api-key` header, as OpenAI-style clients send one or the other.
 fn authorized(headers: &HeaderMap, key: &str) -> bool {
     let eq = |got: &str| got.len() == key.len() && got.bytes().zip(key.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0;
@@ -366,9 +394,9 @@ async fn route(s: Shared, req: Request) -> Response {
     if key.is_none() && from_a_web_page(req.headers(), &s.config) {
         return error(StatusCode::FORBIDDEN, WEB_PAGE);
     }
-    if let Some(key) = key
-        && !authorized(req.headers(), key)
-    {
+    let limited = key.filter(|k| !authorized(req.headers(), k));
+    let scope = limited.and_then(|key| model_access(req.headers(), key));
+    if limited.is_some() && scope.is_none() {
         // The compat routes answer in their own API's error shape, which is what its SDK reads.
         if let Some(api) = Api::for_path(path.strip_prefix("/v1").unwrap_or(&path)) {
             return api.error(401, "Invalid API key.");
@@ -381,11 +409,26 @@ async fn route(s: Shared, req: Request) -> Response {
     }
 
     let bare = path.strip_prefix("/v1").unwrap_or(&path).to_string();
+    if let Some(access) = &scope {
+        let decision = bare == "/decisions" || bare == "/systemone";
+        if bare == "/models" || bare.starts_with("/models/") {
+            if bare != "/models" && percent_decode(&bare[8..]) != access.id {
+                return error(StatusCode::FORBIDDEN, "Model outside key scope.");
+            }
+            let model = json!({ "id": access.id, "object": "model", "owned_by": "local" });
+            return axum::Json(if bare == "/models" { json!({"object":"list","data":[model]}) } else { model })
+                .into_response();
+        }
+        if access.decision != decision || req.method() != Method::POST {
+            return error(StatusCode::FORBIDDEN, "Route outside key scope.");
+        }
+    }
+    let scope = scope.as_ref().map(|access| access.id.as_str());
     if let Some(api) = Api::for_path(&bare) {
-        return translated(&s, api, req).await;
+        return translated(&s, api, req, scope).await;
     }
     if bare == "/decisions" || bare == "/systemone" {
-        return decide(&s, req).await;
+        return decide(&s, req, scope).await;
     }
     if bare == "/models" {
         return match s.catalog.read(s.policy.as_ref()).await {
@@ -412,6 +455,9 @@ async fn route(s: Shared, req: Request) -> Response {
         Err(_) => return error(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large."),
     };
     let requested = pick_model(&body);
+    if scope.is_some() && requested.as_deref() != scope {
+        return error(StatusCode::FORBIDDEN, "Name the model assigned to this key.");
+    }
     if *endpoint == "embeddings"
         && parts.method == axum::http::Method::POST
         && let Some(run) = s.decisions.as_ref().and_then(|d| d.embeddings(requested.as_deref().unwrap_or(""), &body))
@@ -470,7 +516,7 @@ async fn resolve_translated(
 
 /// `POST /v1/responses`, `POST /v1/messages` and `POST /v1/messages/count_tokens`: the request is
 /// translated to a chat completion for a local model, and the reply (streamed or whole) back.
-async fn translated(s: &Shared, api: Api, req: Request) -> Response {
+async fn translated(s: &Shared, api: Api, req: Request, scope: Option<&str>) -> Response {
     if req.method() != Method::POST {
         return api.error(405, "This endpoint takes POST requests.");
     }
@@ -482,6 +528,9 @@ async fn translated(s: &Shared, api: Api, req: Request) -> Response {
         Ok(v) => v,
         Err(_) => return api.error(400, "The request body must be JSON."),
     };
+    if scope.is_some() && body.get("model").and_then(Value::as_str) != scope {
+        return api.error(403, "Name the model assigned to this key.");
+    }
     let (mut chat, ctx) = match api.to_chat(&body) {
         Ok(t) => t,
         Err(message) => return api.error(400, message),
@@ -539,7 +588,7 @@ async fn translated(s: &Shared, api: Api, req: Request) -> Response {
 }
 
 /// A decision request, answered in-process by the loaded decision model rather than proxied.
-async fn decide(s: &Shared, req: Request) -> Response {
+async fn decide(s: &Shared, req: Request, scope: Option<&str>) -> Response {
     if req.method() != Method::POST {
         return error(StatusCode::METHOD_NOT_ALLOWED, "Decisions are POST requests.");
     }
@@ -554,6 +603,9 @@ async fn decide(s: &Shared, req: Request) -> Response {
     let Some(decisions) = s.decisions.as_ref() else {
         return error(StatusCode::CONFLICT, "No decision model is loaded.");
     };
+    if scope.is_some() && body.get("model").and_then(Value::as_str) != scope {
+        return error(StatusCode::FORBIDDEN, "Name the decision model assigned to this key.");
+    }
     match decisions.decide(body).await {
         Ok(v) => axum::Json(v).into_response(),
         Err((status, message)) => {

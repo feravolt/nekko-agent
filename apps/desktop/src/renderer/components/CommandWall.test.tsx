@@ -92,8 +92,15 @@ describe('command wall geometry', () => {
     expect(workspaceCompanions([shared], 'chat-b')).toEqual([]);
     expect(workspaceCompanions([shared], 'chat-a')).toHaveLength(4);
   });
+  it('keeps the composer in view on narrow Focus walls without an open companion', () => {
+    const s = state({ layout: layout('focus'), hero: 'chat-a' });
+    for (const expanded of [new Set<string>(), new Set(['b'])]) {
+      expect(commandWallGeometry(s, 620, 540, expanded).panes.get('a')!.height).toBe(540);
+    }
+  });
+
   it('keeps narrow Focus transcripts and approval controls above stacked companions', () => {
-    const g = commandWallGeometry(state({ layout: layout('focus'), hero: 'chat-a' }), 390, 300);
+    const g = commandWallGeometry(state({ layout: layout('focus'), hero: 'chat-a' }), 390, 300, new Set(['a']));
     expect(g.panes.get('a')!.height).toBe(960);
     expect(g.height).toBe(960);
     expect(g.panes.get('a')!.height * .65).toBeGreaterThan(600);

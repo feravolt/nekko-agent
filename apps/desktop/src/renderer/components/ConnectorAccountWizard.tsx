@@ -1,3 +1,4 @@
+import { engineText } from '../russian.js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ACCOUNT_PROVIDERS,
@@ -310,7 +311,7 @@ export function ConnectorAccountWizard({
                     <AccountProviderIcon provider={p.id} size={20} />
                     <span className="flex min-w-0 flex-1 flex-col" style={{ gap: 'var(--q-tight)' }}>
                       <span className="truncate text-sm font-medium">{p.label}</span>
-                      <span className="truncate text-xs text-ink-faint">{PROVIDER_BLURB[p.id]}</span>
+                      <span className="truncate text-xs text-ink-faint">{engineText(PROVIDER_BLURB[p.id])}</span>
                     </span>
                     {n > 0 && <span className="shrink-0 text-xs text-ink-faint">{countWord(p.id, n)}</span>}
                     <span className="text-ink-faint" aria-hidden>›</span>

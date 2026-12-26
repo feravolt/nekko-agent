@@ -1,3 +1,4 @@
+import { engineText } from '../../russian.js';
 import { useOnboardingT } from '../../onboardingMessages.js';
 import React, { useEffect, useState } from 'react';
 import { TELEMETRY_PROMISES, telemetryChoice } from '@nekko-agent/shared';
@@ -42,7 +43,7 @@ export function HelpImproveStep({
           <Toggle label="Send usage and crash reports" value={on} onChange={setOn} />
         </div>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-ink-soft">
-          {TELEMETRY_PROMISES.map((p) => <li key={p}>{p}</li>)}
+          {TELEMETRY_PROMISES.map((p) => <li key={p}>{engineText(p)}</li>)}
         </ul>
       </div>
     </div>

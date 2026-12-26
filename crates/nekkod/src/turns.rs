@@ -580,6 +580,7 @@ pub struct Turns {
     /// Background processes the agent started (`start_process`); they
     /// outlive the turn and die with the chat's Stop or the daemon.
     pub processes: Arc<Processes>,
+    pub(crate) dependency_setup: Arc<crate::dependency_manager::SetupStates>,
     /// The desktop app's bridge to its in-app browser and window capturer
     /// (absent outside the desktop app), and the chats' browser sessions.
     bridge: Option<Arc<nekko_web::browser::HttpBridge>>,
@@ -597,6 +598,8 @@ pub struct Turns {
     pub pending: Pending,
     /// The secrets users gave chats through their secret box (#2594), in memory only.
     pub secrets: crate::chat_secrets::ChatSecrets,
+    /// Commands people run from a secure run card, with values in memory only.
+    pub secure_runs: crate::secure_run::SecureRuns,
     /// How each queued turn the daemon started as the next of a chain ends,
     /// for a `chat:send` the daemon admitted, which waits for the whole chain.
     chained: Mutex<HashMap<String, Ended>>,
@@ -652,6 +655,7 @@ impl Turns {
             claude_policy: None,
             decide,
             processes: Processes::new(),
+            dependency_setup: Arc::default(),
             bridge: None,
             browsers: nekko_web::browser::Browsers::new(),
             sandboxes,
@@ -661,6 +665,7 @@ impl Turns {
             wakes: Mutex::default(),
             pending: Pending::default(),
             secrets: crate::chat_secrets::ChatSecrets::default(),
+            secure_runs: crate::secure_run::SecureRuns::default(),
             chained: Mutex::default(),
             watched: Mutex::default(),
             preparer: OnceLock::new(),
@@ -1022,6 +1027,12 @@ impl Turns {
         let folders = crate::worktrees::chat_access_workspaces(Some(&session), &stores.settings.store.get());
         let ws: Vec<Value> = folders.iter().map(|w| json!({ "id": w.get("id"), "path": w.get("path") })).collect();
         serde_json::from_value(Value::Array(ws)).ok()
+    }
+
+    /// The folders a chat reaches now, its run folder first: what a Claude Code
+    /// launch for it reads settings from. Empty for a chat with none.
+    pub fn reachable_folders(&self, session_id: &str) -> Vec<PathBuf> {
+        self.live_roots(session_id, &[])
     }
 
     /// The paths a chat's tools may reach now (see [`Turns::chat_folders`]):
@@ -1566,6 +1577,7 @@ impl Turns {
             } else {
                 None
             };
+            let _foreground = crate::dependency_manager::pilots::reserve_foreground(me.dependency_setup.clone()).await;
             let summary = me.run_turn(&hub, store.clone(), &spec, &shared, rx, slot).await;
             lock(&me.running).remove(&turn_id);
             if claude_code {
@@ -1780,6 +1792,16 @@ impl Turns {
         let Some(loaded) = tokio::task::spawn_blocking(move || st.get(&s_id)).await.ok().flatten() else {
             return early("Session not found.");
         };
+        let current_settings = shared.stores.settings.store.shared();
+        let managed = match crate::dependency_manager::check_route(
+            &loaded,
+            &current_settings,
+            facts.pointer("/provider/kind").and_then(Value::as_str).unwrap_or_default(),
+            shared.admitted,
+        ) {
+            Ok(managed) => managed,
+            Err(message) => return early(&message),
+        };
         // A sandbox chat runs its tools in the daemon's container for it (a
         // spec that says `facts.sandbox`); a host that did not say so keeps it.
         let sandbox = str_at(&loaded, "executionMode") == Some("sandbox");
@@ -1867,7 +1889,7 @@ impl Turns {
         // MCP: this daemon syncs and calls the turn's servers
         // (`facts.mcpServers`, which admission always sends). A sandbox chat,
         // a Claude Code chat and an offline one have none.
-        let own_mcp = facts.get("mcpServers").filter(|s| s.is_array() && !sandbox && !external).cloned();
+        let own_mcp = facts.get("mcpServers").filter(|s| s.is_array() && !sandbox && !external && !managed).cloned();
         let mcp_tools = match &own_mcp {
             Some(configs) if !crate::connections::offline(&loaded) => {
                 // Always the turn's own list: a server that left it (a plugin turned
@@ -1913,6 +1935,17 @@ impl Turns {
             "noTools": js::truthy(opts.get("noTools")),
         });
         let mut tools = turn::turn_tools(&tool_input);
+        if managed {
+            tools.retain(|tool| !matches!(turn::catalog::name(tool), "spawn_agent" | "validate_plugin"));
+            for tool in &mut tools {
+                if matches!(turn::catalog::name(tool), "bash" | "start_process") {
+                    tool["parameters"]["properties"]["requires_dependencies"] = json!({
+                        "type": "boolean",
+                        "description": "Set true for a command that needs the saved dependency setup. If preparation has not succeeded, ask the user to prepare dependencies. This does not start setup."
+                    });
+                }
+            }
+        }
         // On Windows with Git for Windows, the shell tool says which POSIX
         // helpers its cmd.exe can run here (#4761). Fixed for the daemon's
         // life, so the cached prompt prefix stays the same.
@@ -2483,6 +2516,37 @@ impl Turns {
         } else {
             native_context(self, shared, settings, &workspaces, &mode, &session_id).map(|mut ctx| {
                 ctx.read_only_roots = read_only;
+                let profile_stores = shared.stores.clone();
+                let session_id = shared.session_id.clone();
+                let states = self.dependency_setup.clone();
+                let deny = ctx.deny.clone();
+                ctx.launch_policy = Some(Arc::new(move |cwd, required| {
+                    let (stores, id, states, deny) =
+                        (profile_stores.clone(), session_id.clone(), states.clone(), deny.clone());
+                    Box::pin(async move {
+                        tokio::task::spawn_blocking(move || {
+                            let settings = stores.settings.store.shared();
+                            if !managed
+                                && settings.get("dependencyProjects").is_none()
+                                && !crate::dependency_manager::reserved_cwd(&cwd)
+                            {
+                                return Ok(None);
+                            }
+                            let chat = stores.sessions.get(&id).ok_or("Session not found.")?;
+                            crate::dependency_manager::for_command(
+                                &chat,
+                                &settings,
+                                stores.scope.dir(),
+                                &states,
+                                &cwd,
+                                required,
+                                &deny,
+                            )
+                        })
+                        .await
+                        .map_err(|e| e.to_string())?
+                    })
+                }));
                 // A model on this computer, or one with a small context window,
                 // gets a shorter shell result and the whole output in a file (#4765).
                 let local = facts.get("provider").is_some_and(|p| {
@@ -2523,7 +2587,8 @@ impl Turns {
             names,
             code: code_mode,
             native,
-            hooks: facts.get("hookRules").is_some_and(Value::is_array) && !sandbox,
+            hooks: facts.get("hookRules").is_some_and(Value::is_array) && !sandbox && !managed,
+            managed,
             hook_cwd: workspaces.first().and_then(|w| str_at(w, "path")).map(str::to_string).unwrap_or_else(|| {
                 std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default()
             }),
@@ -2660,8 +2725,11 @@ impl Turns {
         };
         let own_settings_only = {
             let (cwd, add_dirs, config_dir) = (cwd.clone(), add_dirs.clone(), config_dir.clone());
+            let profile = shared.stores.scope.dir().to_path_buf();
             tokio::task::spawn_blocking(move || {
-                nekko_harness::leave_out_folder_settings(&cwd, &add_dirs, config_dir.as_deref())
+                // Trusted in Claude Code, or in the chat (folder_trust.rs).
+                let trusted = nekko_harness::TrustedFolders::read(&profile);
+                nekko_harness::leave_out_folder_settings(&cwd, &add_dirs, config_dir.as_deref(), &trusted)
             })
             .await
             .unwrap_or(true)
@@ -3330,10 +3398,11 @@ pub(crate) const CLAUDE_IDENTITY_NOTE: &str = "You are the user's own Claude Cod
 /// reply-choices guidance. The project's own instructions win on those.
 pub(crate) fn claude_system_note() -> String {
     format!(
-        "Nekko note: {CLAUDE_IDENTITY_NOTE} How the chat shows your replies: {} {} {} Folder access: only this chat's folders are open. Anything else, ~/.nekko included, asks the user first. Never publish credentials or private chats. Where the project's own instructions differ on designs, diagrams or folders, follow them.",
+        "Nekko note: {CLAUDE_IDENTITY_NOTE} How the chat shows your replies: {} {} {} {} Folder access: only this chat's folders are open. Anything else, ~/.nekko included, asks the user first. Never publish credentials or private chats. Where the project's own instructions differ on designs, diagrams or folders, follow them.",
         nekko_context::DESIGN_RULES.join(" "),
         nekko_context::TECHNICAL_DIAGRAM_RULE,
-        nekko_context::CHOICES_RULE
+        nekko_context::CHOICES_RULE,
+        nekko_context::SECURE_RUN_RULE
     )
 }
 
@@ -4261,6 +4330,7 @@ struct TurnTools {
     /// Whether tool hooks run here (`facts.hookRules` sent; the rules are
     /// settings.json's, re-read per call), and the folder they run in.
     hooks: bool,
+    managed: bool,
     hook_cwd: String,
     /// `spec.allowBrowserControl`: a local desktop chat may use the browser and capture tools.
     allow_browser: bool,
@@ -4628,6 +4698,12 @@ impl TurnTools {
     /// code-mode script made.
     async fn guarded(&self, call: &Value) -> Result<Value, String> {
         let name = str_at(call, "name").unwrap_or_default();
+        if self.managed && matches!(name, "spawn_agent" | "validate_plugin") {
+            return Ok(error(
+                str_at(call, "id").unwrap_or_default(),
+                "This tool has no managed dependency launch path.",
+            ));
+        }
         if let Some(checkout) = &self.checkout
             && self.names.contains(name)
             && (is_ported(name)
@@ -6337,6 +6413,7 @@ mod tests {
         assert!(note.contains("never call yourself Nekko"), "{note}");
         assert!(note.contains(nekko_context::TECHNICAL_DIAGRAM_RULE), "{note}");
         assert!(note.contains(nekko_context::CHOICES_RULE), "{note}");
+        assert!(note.contains(nekko_context::SECURE_RUN_RULE), "{note}");
         for rule in nekko_context::DESIGN_RULES {
             assert!(note.contains(rule), "{rule}");
         }

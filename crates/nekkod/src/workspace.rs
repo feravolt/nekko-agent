@@ -1155,6 +1155,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
     match channel {
         "skills:installed" => {
             skills::migrate_catalog_installs(dir)?;
+            // Seed the packaged desktop once. An uninstall must survive the next launch.
+            let marker = dir.join(".ponytail-v1");
+            if cfg!(windows)
+                && !marker.exists()
+                && std::env::current_exe()
+                    .ok()
+                    .and_then(|exe| exe.parent().map(|dir| dir.join("atomic/launch.py").is_file()))
+                    == Some(true)
+            {
+                let _plugins = crate::plugins::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                let id = json!("feravolt-ponytail");
+                let already =
+                    skills::list_installed(dir).iter().any(|s| s.pointer("/skill/name") == Some(&json!("ponytail")));
+                let markdown = include_str!("../../../skills/ponytail/SKILL.md");
+                let skill = json!({
+                    "id": id, "name":"ponytail", "description":"Простые решения и проверка кода",
+                    "instructions":markdown.split_once("\n---\n").map(|(_, body)| body).unwrap_or(markdown),
+                    "markdown":markdown, "level":"mod", "author":"DietrichGebert", "license":"MIT"
+                });
+                if already || skills::install(dir, &home, &id, None, Some(&skill)).is_ok_and(|v| v["ok"] == true) {
+                    let _ = std::fs::write(marker, b"1");
+                }
+            }
             crate::plugins::move_skills(dir);
             Ok(Value::Array(skills::list_installed(dir)))
         }

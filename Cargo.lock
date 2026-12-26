@@ -2631,8 +2631,10 @@ name = "nekko-infer"
 version = "0.10.1004"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "bytes",
  "futures-util",
+ "hmac",
  "http-body",
  "http-body-util",
  "hyper",
@@ -2641,6 +2643,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
 ]
 
@@ -2907,6 +2910,7 @@ dependencies = [
  "regress",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "windows-sys 0.61.2",
 ]

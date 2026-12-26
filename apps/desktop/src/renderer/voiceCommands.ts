@@ -21,10 +21,13 @@ export type VoiceIntent = ({ kind: 'edit' } & VoiceEdit) | { kind: 'dictation'; 
 export function parseVoiceIntent(text: string, commands: readonly VoiceCommand[] = []): VoiceIntent {
   const trimmed = text.trim();
   // Recognizers spell the wake word as they hear it: Nekko, Neko, Neco, Necko, Necco.
-  const address = /^ne[ck][ck]?o\b[\s,:.!?-]*/i.exec(trimmed);
+  const address = /^(?:ne[ck][ck]?o\b|некк?[оа](?=$|[\s,:.!?-]))[\s,:.!?-]*/i.exec(trimmed);
   if (!address) return { kind: 'dictation', text: trimmed };
   const spoken = trimmed.slice(address[0].length).replace(/[.!?]+$/, '').trim();
   const command = trimmed.slice(address[0].length).toLowerCase().replace(/\u2019/g, "'").replace(/[.!?]+$/, '').trim();
+  if (command === 'новый чат' || command === 'создай новый чат') return { kind: 'new-session' };
+  if (command === 'отправь' || command === 'отправить') return { kind: 'send' };
+  if (command === 'отмени последнее') return { kind: 'erase' };
   if (/^(?:(?:create|start|open)(?: a)? new (?:session|chat|agent)|new (?:agent )?(?:session|chat|agent)|let's (?:make|start|create) a new (?:change|session|chat|task))$/.test(command)) return { kind: 'new-session' };
   if (/^(?:complete|finish|archive) (?:this|the current) (?:session|chat|agent)$/.test(command)) return { kind: 'archive-session' };
   if (/^(?:erase|scratch|cancel|undo) that$/.test(command)) return { kind: 'erase' };
@@ -152,10 +155,10 @@ function parseGo(command: string): GoTarget | null {
   return /desktop|space/.test(to[1]) ? { kind: 'desktop', n } : { kind: 'screen', n };
 }
 
-const WAKE_ONLY = /^ne[ck][ck]?o\b[\s,:.!?-]*$/i;
+const WAKE_ONLY = /^(?:ne[ck][ck]?o|некк?[оа])[\s,:.!?-]*$/i;
 
 /** The name is in no recognizer's vocabulary: Apple's writes "Neco", even with "Nekko" given as a contextual string. */
-export const spellNekko = (text: string): string => text.replace(/\bne[ck][ck]?o\b/gi, 'Nekko');
+export const spellNekko = (text: string): string => text.replace(/\bne[ck][ck]?o\b/gi, 'Nekko').replace(/^некк?[оа](?=[,:!])/i, 'Неко');
 
 /** Splits a transcript at sentence ends and parses each piece; adjacent dictation pieces rejoin. */
 export function splitVoiceSegments(text: string, commands: readonly VoiceCommand[] = []): VoiceIntent[] {

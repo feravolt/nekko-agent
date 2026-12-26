@@ -21,12 +21,20 @@ class Roster(unittest.TestCase):
         model = dict(name='M0', slug='m0', reasoning=False, score=1, hle=None)
         self.assertEqual([], module['candidates']([row], [model, dict(model, slug='ambiguous')]))
 
+    def test_unscored_only_after_hle(self):
+        model = dict(provider(0), id='prime-intellect/intellect-4:free', name='INTELLECT-4')
+        hle = dict(name='M1', slug='m1', score=None, hle=.2)
+        ranked = module['candidates']([model, provider(1)], [hle])
+        self.assertEqual([(m['score'], m['hle']) for m in ranked], [(None, .2), (None, None)])
+        scored = dict(name='INTELLECT-4', slug='intellect-4', score=25, hle=None)
+        self.assertEqual(module['candidates']([model, provider(1)], [hle, scored])[0]['score'], 25)
+
     def test_availability_and_order(self):
         catalog = [provider(i) for i in range(8)]
         ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]
         ordered = module['candidates'](catalog, ranked)
         roster = module['select'](ordered, lambda x: x['slug'] != 'm2')
-        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6'], [m['slug'] for m in roster])
+        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6', 'm5', 'm4'], [m['slug'] for m in roster])
         with self.assertRaises(RuntimeError):
             module['select'](ordered, lambda x: False)
 

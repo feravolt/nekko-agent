@@ -1,9 +1,10 @@
+import { russian } from '../../russian.js';
 import { useEffect, useState } from 'react';
 
 /** Who is doing the work in a chat: Nekko itself, or the agent it drives. */
 export type Worker = { worker: string; verb: string };
 
-export const NEKKO_WORKER = 'Nekko';
+export const NEKKO_WORKER = russian ? 'Неко' : 'Nekko';
 
 /**
  * What a turn says while the model has the floor and nothing is visible yet:
@@ -41,7 +42,7 @@ export function workingVerb(seed: number): string {
 
 /** "Claude Code is ruminating". */
 export function workingLine({ worker, verb }: Worker): string {
-  return `${worker} is ${verb}`;
+  return russian ? `${worker} работает…` : `${worker} is ${verb}`;
 }
 
 const ROTATE_MS = 8000;

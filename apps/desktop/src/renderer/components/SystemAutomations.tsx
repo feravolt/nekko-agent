@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useState } from 'react';
 import type { AutomationTask } from '@nekko-agent/shared';
 import { taskCadence } from '@nekko-agent/shared';
@@ -5,7 +6,7 @@ import { useStore } from '../store.js';
 import { track } from '../usage.js';
 import { FeatureFeedback } from './FeatureFeedback.js';
 import { when } from '../nextUp.js';
-import { periodOf, systemPurpose, whatIDidTask } from '../whatIDid.js';
+import { periodOf, summaryTitle, systemPurpose, whatIDidTask } from '../whatIDid.js';
 
 /** Every automation task, kept current from `tasks:updated`. `null` until the first read. */
 export function useAutomationTasks(): AutomationTask[] | null {
@@ -27,6 +28,11 @@ export function whenNext(at: number, now = Date.now()): string {
   const d = new Date(at), n = new Date(now);
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((day(d) - day(n)) / 86400000);
+  if (russian) {
+    if (days <= 0) return `сегодня в ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+    if (days === 1) return 'завтра';
+    return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  }
   if (days <= 0) return `today at ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
   if (days === 1) return 'tomorrow';
   if (days < 7) return `on ${d.toLocaleDateString(undefined, { weekday: 'long' })}`;
@@ -35,6 +41,15 @@ export function whenNext(at: number, now = Date.now()): string {
 
 /** Where a system automation is in its cycle, in a few words. */
 export function systemState(t: AutomationTask, now: number): string {
+  if (russian) {
+    if (t.status === 'paused') return 'На паузе';
+    if (t.status === 'error') return t.lastResult?.replace(/^Run failed: /, 'Не удалось выполнить задание. ') || 'Ошибка при последнем запуске';
+    if (isWriting(t)) return 'Выполняется';
+    if (t.waitingSince) return 'Запустится, когда компьютер освободится';
+    const date = (at: number) => new Date(at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const last = t.lastRunAt ? `Последний запуск — ${date(t.lastRunAt)}` : 'Ещё не запускалось';
+    return t.nextRunAt && t.nextRunAt > now ? `${last} · следующий — ${date(t.nextRunAt)}` : last;
+  }
   if (t.status === 'paused') return 'Paused';
   if (t.status === 'error') return t.lastResult || 'Its last run failed';
   if (isWriting(t)) return 'Running now';
@@ -73,7 +88,7 @@ export function SystemAutomations({ onOpenChat }: { onOpenChat?: (sessionId: str
       : <ul className="mt-3 divide-y divide-line border-y border-line" aria-label="System automations">
         {system.map((t) => <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5" data-system-automation={t.system}>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{t.title}</p>
+            <p className="truncate text-sm font-medium">{periodOf(t) ? summaryTitle(t.title) : t.title}</p>
             <p className="text-xs text-ink-soft">{systemPurpose(t)}</p>
             <p className={`text-2xs ${t.status === 'error' ? 'text-danger-text' : 'text-ink-faint'}`}>{taskCadence(t)} · {systemState(t, now)}</p>
           </div>

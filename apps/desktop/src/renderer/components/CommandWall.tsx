@@ -1,3 +1,4 @@
+import { summaryTitle } from '../whatIDid.js';
 import { terminalPresentation } from './terminalActivity.js';
 import { computerIdOf, isPluginSurfaceId, officialSurface } from '@nekko-agent/shared';
 import { MissingSurface } from './MissingSurface.js';
@@ -277,7 +278,7 @@ export function commandWallGeometry(state: CommandWallState, width: number, heig
   const deckHeight = state.layout.mode === 'focus' ? 0 : Math.max(240, Math.min(440, width / 3));
   // A stacked Focus chat needs space for transcript, approval and composer
   // above its companion. The wall scrolls when the viewport cannot fit them.
-  const minimum = state.layout.mode === 'focus' && width > 0 && width < 640 ? 960 : 240;
+  const minimum = hero && expanded.has(hero) && width > 0 && width < 640 ? 960 : 240;
   let stageHeight = Math.max(minimum, height);
   const active = visible.filter((p) => !deck.has(p.id));
   const grid = deckPanes.reduce<WbNode | null>((root, p) => removePane(root, p.id), tree);
@@ -511,6 +512,12 @@ export function CommandWall({
   }, [state, lift, zonePreview, showProfiles]);
   const { geometry, expanded } = useMemo(() => {
     const state = view;
+    if (state.layout.mode === 'focus') {
+      const expanded = new Set(wallAgents(state.root)
+        .filter(p => !state.folded[p.refId] && workspaceCompanions(workspaces, p.refId).length > 0)
+        .map(p => p.id));
+      return { geometry: commandWallGeometry(state, size.width, size.height, expanded, !!addContent), expanded };
+    }
     const base = commandWallGeometry(state, size.width, size.height, new Set(), !!addContent);
     if (wallArrangement(state.layout) !== 'grid') return { geometry: base, expanded: new Set<string>() };
     const expanded = new Set(wallAgents(state.root).filter(p => workspaceCompanions(workspaces, p.refId).length > 0 && !(state.folded[p.refId] ?? (numberOf.size > 4 || (base.panes.get(p.id)?.width ?? 0) < 700))).map(p => p.id));
@@ -919,7 +926,10 @@ export function CommandWall({
   });
 
   const titleOf = (pane: WbPane): string => {
-    if (pane.kind === 'chat') return sessionById.get(pane.refId)?.title ?? 'Chat';
+    if (pane.kind === 'chat') {
+      const chat = sessionById.get(pane.refId);
+      return chat?.taskId && chat.title ? summaryTitle(chat.title) : (chat?.title ?? 'Chat');
+    }
     if (pane.kind === 'terminal') { const t = terminalById.get(pane.refId); return t ? terminalPresentation(t).title : 'Terminal'; }
     if (pane.kind === 'zone') return pane.zone ?? 'Zone';
     if (pane.kind === 'files') return folderLabel(pane.refId);

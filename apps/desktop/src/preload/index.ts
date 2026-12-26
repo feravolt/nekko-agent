@@ -75,6 +75,7 @@ const bus = {
 
 const api: NekkoApi = {
   ...engineCalls(inv),
+  prepareDependencies: (request) => inv(IpcChannels.chatPrepareDependencies, request),
   getSettings: (scope) => inv(IpcChannels.settingsGet, ...(scope ? [scope] : [])),
   updateSettings: (patch, expectedPrompts, scope) =>
     inv(
@@ -250,6 +251,8 @@ const api: NekkoApi = {
   acpApps: () => inv(IpcChannels.acpApps),
   acpSignIn: (appId) => inv(IpcChannels.acpSignIn, appId),
   getClaudeCodeStatus: (providerId, account) => inv(IpcChannels.claudeCodeStatus, providerId, account),
+  claudeFolderTrust: (sessionId) => inv(IpcChannels.claudeFolderTrust, sessionId),
+  claudeTrustFolder: (sessionId, folder, on) => inv(IpcChannels.claudeTrustFolder, sessionId, folder, on),
   detectHypergate: (port?: number) => inv(IpcChannels.mcpHypergate, port),
   connectHypergate: (port?: number) => inv(IpcChannels.mcpHypergateConnect, port),
   checkHypergate: (port?: number) => inv(IpcChannels.mcpHypergateCheck, port),
@@ -510,12 +513,30 @@ const chrome: WindowChromeBridge = {
 };
 
 contextBridge.exposeInMainWorld('nekkoChrome', chrome);
+const localArt = process.argv.find(arg => arg.startsWith('--local-art='));
+if (localArt) {
+  try {
+    const { mark, face } = JSON.parse(decodeURIComponent(localArt.slice('--local-art='.length)));
+    if (typeof mark === 'string' && typeof face === 'string') {
+      contextBridge.exposeInMainWorld('nekkoArt', { mark, face });
+      window.addEventListener('DOMContentLoaded', () => { document.title = 'Nekko Agent'; }, { once: true });
+    }
+  } catch { /* Keep the packaged identity if a launch argument is invalid. */ }
+}
 if (process.isMainFrame && process.platform === 'win32') {
+  contextBridge.exposeInMainWorld('localApi', {
+    helpers: () => ipcRenderer.invoke('model-keys:helpers'),
+    copy: (id: string, decision: boolean) => ipcRenderer.invoke('model-keys:copy', id, decision),
+  });
+  contextBridge.exposeInMainWorld('launchPassword', {
+    enabled: () => ipcRenderer.invoke('launch:enabled'),
+    change: (current: string, next: string | null) => ipcRenderer.invoke('launch:change', current, next),
+  });
   contextBridge.exposeInMainWorld('nekkoStudio', {
-    ready: () => ipcRenderer.invoke('studio:ready'),
+    ready: (scope?: 'voice') => ipcRenderer.invoke('studio:ready', scope),
     warm: () => ipcRenderer.invoke('studio:warm'),
     film: (id: string) => ipcRenderer.invoke('studio:film', id),
     hear: (wav: number[]) => ipcRenderer.invoke('studio:hear', Uint8Array.from(wav)),
-    say: (text: string) => ipcRenderer.invoke('studio:say', text),
+    say: (text: string, voice?: string) => ipcRenderer.invoke('studio:say', text, voice),
   });
 }

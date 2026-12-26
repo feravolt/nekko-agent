@@ -3,6 +3,7 @@ import type { NekkoApi } from '@nekko-agent/shared';
 declare global {
   interface Window {
     nekko: NekkoApi;
+    readonly nekkoArt?: { readonly mark: string; readonly face: string };
     /**
      * The window-chrome bridge, present only in the Electron shell (see
      * `chrome.ts`). Absent in a browser tab and in the Capacitor builds, which

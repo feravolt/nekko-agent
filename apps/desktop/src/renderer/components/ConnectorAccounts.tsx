@@ -1,3 +1,4 @@
+import { engineText } from '../russian.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountProviderAvailability, ConnectorAccount, ConnectorKind } from '@nekko-agent/shared';
 import { AccountProviderIcon, ConnectorIcon } from '../connectorIcons.js';
@@ -134,7 +135,7 @@ export function ConnectorAccountsSection({ state, setup }: { state: ConnectorAcc
               data-account-provider={p}
               leading={<AccountProviderIcon provider={p} size={20} />}
               title={providerMeta(p).label}
-              detail={PROVIDER_BLURB[p]}
+              detail={engineText(PROVIDER_BLURB[p])}
               trailing={<button className="btn" onClick={() => setWizard({ provider: p })}>Connect</button>}
             />
           ))}

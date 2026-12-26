@@ -1,3 +1,4 @@
+import { engineText } from '../russian.js';
 import { useEffect, useState } from 'react';
 import { TELEMETRY_PROMISES, acceptTelemetryTerms, supportCode, telemetryChoice, telemetryTermsOutdated, type AppSettings } from '@nekko-agent/shared';
 import { Toggle } from './primitives/Toggle.js';
@@ -29,7 +30,7 @@ export function UsageReportsSection({ settings, update }: { settings: AppSetting
         </div>
       )}
       <ul className="mt-(--q-inline) list-disc space-y-2 pl-5 text-xs text-ink-faint">
-        {TELEMETRY_PROMISES.map((p) => <li key={p}>{p}</li>)}
+        {TELEMETRY_PROMISES.map((p) => <li key={p}>{engineText(p)}</li>)}
       </ul>
       {code && <SupportCode code={code} />}
       {on && <LinkAccount linked={settings.telemetry?.linkAccount === true} signedIn={signedIn} onChange={(linkAccount) => update({ telemetry: { ...settings.telemetry, linkAccount } })} />}

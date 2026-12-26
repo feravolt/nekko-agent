@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React from 'react';
 import { estimateTokens, limitPickedTexts, type PromptTemplate, type SkillDef } from '@nekko-agent/shared';
 
@@ -27,7 +28,7 @@ export function PickedContextCard({ skills, prompts }: { skills: readonly SkillD
       <p className="mt-1 text-2xs text-ink-faint">Saved skills and prompts in this chat's system prompt on every reply.</p>
       {limited > 0 && (
         <p className="mt-1 text-2xs text-(--warning)" role="status" data-picked-limited>
-          {limited} {limited === 1 ? 'text is' : 'texts are'} over the limit (16 KB each, 64 KB in all), so Nekko cuts {limited === 1 ? 'it' : 'them'} short or leaves {limited === 1 ? 'it' : 'them'} out.
+          {russian ? `Текстов сверх лимита — ${limited}. Неко сократит или пропустит их. Лимит на текст — 16 КБ, на все тексты — 64 КБ.` : <>{limited} {limited === 1 ? 'text is' : 'texts are'} over the limit (16 KB each, 64 KB in all), so Nekko cuts {limited === 1 ? 'it' : 'them'} short or leaves {limited === 1 ? 'it' : 'them'} out.</>}
         </p>
       )}
     </div>

@@ -98,7 +98,7 @@ fn main() -> ExitCode {
     }
     let headless = args.flag("--headless");
     let open_after = args.flag("--open");
-    log::write(&format!("nekko-setup {} starting", env!("CARGO_PKG_VERSION")));
+    log::write(&format!("nekko-setup {} starting", option_env!("NEKKO_SETUP_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))));
     let (installer, texts) = match platform(&mut args) {
         Ok(v) => v,
         Err(err) => {

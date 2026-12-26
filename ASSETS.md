@@ -10,6 +10,7 @@ Thank you to everyone who built and maintains these.
 
 | Name | Used for | Version | License | License file | Source |
 | --- | --- | --- | --- | --- | --- |
+| Ponytail | Russian adaptation of the coding skill for local agents | 356918e | MIT | skills/ponytail/LICENSE | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/356918eba965ee1eac64bd3a7f0dd02108350de5) |
 | MODNet | Optional local portrait matting for edits | fa2fa54 | Apache-2.0 | vendor/model-licenses/modnet-Apache-2.0.txt | [Authors](https://github.com/ZHKKKe/MODNet) · [Xenova ONNX](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12) |
 | Multilingual E5 small | Optional local CPU embeddings for Windows RSI, downloaded separately | 614241f / 761b726 | MIT | vendor/model-licenses/e5-MIT.txt | [Microsoft E5 tokenizer](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx) · [Xenova ONNX UINT8](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx) |
 | Laya multilingual | Optional local decisions on Windows, downloaded separately | e4e9ddf | Apache-2.0 | vendor/model-licenses/laya-Apache-2.0.txt | [Convai Innovations](https://huggingface.co/convaiinnovations/laya-multilingual/tree/e4e9ddf) |

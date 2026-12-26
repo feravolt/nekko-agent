@@ -17,13 +17,21 @@ async function main() {
     entry = path.join(out, 'fixture.tsx');
     fs.writeFileSync(entry, fs.readFileSync(path.join(__dirname, fixture), 'utf8').replaceAll('../src/renderer', path.join(source, 'apps/desktop/src/renderer').replaceAll('\\', '/')));
   }
-  await require(path.join(modules, 'esbuild')).build({ entryPoints: [entry], bundle: true, jsx: 'automatic', conditions: ['style', 'browser', 'import', 'default'], format: 'iife', outfile: path.join(out, 'fixture.js'), nodePaths: [modules], alias: { react: path.join(modules, 'react'), 'react-dom/server': path.join(modules, 'react-dom/server.browser.js'), 'react-dom/client': path.join(modules, 'react-dom/client.js'), 'react-dom': path.join(modules, 'react-dom/index.js'), '@nekko-agent/shared': path.join(source, 'packages/shared/src/index.ts') }, loader: { '.woff2': 'dataurl', '.svg': 'dataurl', '.png': 'dataurl', '.wasm': 'file' }, logLevel: 'error' });
+  await require(path.join(modules, 'esbuild')).build({ entryPoints: [entry], bundle: true, jsx: 'automatic', conditions: ['style', 'browser', 'import', 'default'], format: 'iife', outfile: path.join(out, 'fixture.js'), nodePaths: [modules], alias: { react: path.join(modules, 'react'), 'react-dom/server': path.join(modules, 'react-dom/server.browser.js'), 'react-dom/client': path.join(modules, 'react-dom/client.js'), 'react-dom': path.join(modules, 'react-dom/index.js'), '@nekko-agent/shared': path.join(source, 'packages/shared/src/index.ts') }, loader: { '.txt': 'text', '.woff2': 'dataurl', '.svg': 'dataurl', '.png': 'dataurl', '.wasm': 'file' }, logLevel: 'error' });
   const styleInput = path.join(out, process.env.NEKKO_LAYOUT_STYLES ? path.basename(process.env.NEKKO_LAYOUT_STYLES) : 'fixture.css');
   const css = await require(path.join(modules, 'postcss'))([require(path.join(modules, '@tailwindcss/postcss/dist/index.js'))({ base: path.join(source, 'apps/desktop/src') })]).process(fs.readFileSync(styleInput, 'utf8'), { from: styleInput });
   fs.writeFileSync(path.join(out, 'styled.css'), css.css);
   // 'mod': a fixture with a plugin panel frame (#5069), which loads nekko-mod:// pages.
   const frameSrc = process.env.NEKKO_LAYOUT_FRAME_SRC === 'web' ? '; frame-src http: https:' : process.env.NEKKO_LAYOUT_FRAME_SRC === 'mod' ? '; frame-src nekko-mod:' : '';
   fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="dark"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; connect-src \'none\'' + frameSrc + '"><link rel="stylesheet" href="styled.css"></head><body style="margin:0;height:100vh"><div id="root" style="height:100%"></div><script src="fixture.js"></script></body></html>');
+  if (process.env.NEKKO_LAYOUT_SANDBOX === 'russian-settings-sandbox.cjs') {
+    const { localize } = await import('./russian-copy.mjs');
+    const file = path.join(out, 'fixture.js');
+    const script = fs.readFileSync(file, 'utf8');
+    const copy = JSON.parse(fs.readFileSync(path.join(source, 'apps/desktop/src/renderer/ru.json'), 'utf8'));
+    const localized = localize(script, copy, 'true');
+    fs.writeFileSync(file, "localStorage.setItem('nekko.ui.locale','ru');" + (localized?.toString() || script));
+  }
   const env = { ...process.env, NEKKO_INTEGRATION_OUT: out }; delete env.ELECTRON_RUN_AS_NODE;
   // NEKKO_LAYOUT_SANDBOX picks another capture script for the same fixture.
   const sandbox = path.join(__dirname, path.basename(process.env.NEKKO_LAYOUT_SANDBOX || 'layout-evidence-sandbox.cjs'));

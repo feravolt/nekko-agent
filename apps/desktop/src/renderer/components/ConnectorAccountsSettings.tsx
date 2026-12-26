@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React from 'react';
 import { openSettingsPage } from '../settingsPage.js';
 import { useStore } from '../store.js';
@@ -21,8 +22,8 @@ export function ConnectorAccountsSettings({ active }: { active: boolean }) {
     <SettingsSection id="connector-accounts" title={tx('Accounts')} help="The apps Nekko is signed in to. Their keys stay on this computer, and you can disconnect one here.">
       <div className="@container mt-(--q-group)">{opened && <ConnectorGrid />}</div>
       <p className="mt-(--q-section) text-xs text-ink-faint">
-        Messaging and Gateways are in{' '}
-        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>Plugins › Connectors</button>.
+        {russian ? 'Мессенджеры и шлюзы доступны в разделе ' : 'Messaging and Gateways are in '}
+        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>{russian ? 'Плагины → Подключения' : 'Plugins › Connectors'}</button>.
       </p>
     </SettingsSection>
   );

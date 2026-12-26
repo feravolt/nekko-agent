@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { PrInfo, PrAction, PrDiff, PrChecks, PrEvent } from '@nekko-agent/shared';
 import { getExecutionMode, parsePrUrl } from '@nekko-agent/shared';
@@ -283,7 +284,7 @@ export function PrBadge({ prs, compact = false }: { prs: PrInfo[]; compact?: boo
         key="open"
         className="shrink-0 rounded-sm px-1 py-px text-2xs font-medium leading-normal"
         style={ready ? { background: 'rgba(46,160,67,0.18)', color: '#3fb950' } : { background: 'var(--accent-soft)', color: 'var(--accent)' }}
-        title={ready ? 'PR ready to merge' : `${open} open PR${open === 1 ? '' : 's'}`}
+        title={ready ? 'PR ready to merge' : russian ? `Открытых запросов на слияние — ${open}` : `${open} open PR${open === 1 ? '' : 's'}`}
       >
         {ready ? 'PR ready' : `⑂ ${open}`}
       </span>,
@@ -291,7 +292,7 @@ export function PrBadge({ prs, compact = false }: { prs: PrInfo[]; compact?: boo
   }
   if (merged > 0 && (!compact || open === 0)) {
     chips.push(
-      <span key="merged" className="shrink-0 rounded-sm px-1 py-px text-2xs font-medium leading-normal" style={{ background: 'var(--merged-chip)', color: 'var(--merged-ink)' }} title={`${merged} merged PR${merged === 1 ? '' : 's'}`}>
+      <span key="merged" className="shrink-0 rounded-sm px-1 py-px text-2xs font-medium leading-normal" style={{ background: 'var(--merged-chip)', color: 'var(--merged-ink)' }} title={russian ? `Принято запросов на слияние — ${merged}` : `${merged} merged PR${merged === 1 ? '' : 's'}`}>
         ✓ {merged}
       </span>,
     );

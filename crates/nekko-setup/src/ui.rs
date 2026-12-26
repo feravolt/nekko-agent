@@ -328,6 +328,30 @@ impl App {
                 }
             }
             Hit::Close => self.close(event_loop),
+            Hit::Tailscale => {
+                #[cfg(windows)]
+                if self.state == State::Ready {
+                    use std::os::windows::process::CommandExt;
+                    use std::process::Command;
+                    // Opt-in only. The package manager checks the official MSI.
+                    let app = std::path::Path::new(r"C:\Program Files\Tailscale\tailscale-ipn.exe");
+                    let result = if app.is_file() {
+                        Command::new(app).spawn()
+                    } else {
+                        let winget = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
+                            .join(r"Microsoft\WindowsApps\winget.exe");
+                        Command::new(winget)
+                            .args(["install", "--id", "Tailscale.Tailscale", "--exact", "--source", "winget", "--interactive"])
+                            .creation_flags(0x08000000)
+                            .spawn()
+                    };
+                    std::thread::spawn(move || {
+                        if !result.and_then(|mut child| child.wait()).is_ok_and(|exit| exit.success()) {
+                            let _ = Command::new("explorer.exe").arg("https://tailscale.com/download/windows").spawn();
+                        }
+                    });
+                }
+            }
             Hit::Link if self.state == State::Ready => {
                 let command = if cfg!(windows) {
                     "explorer.exe"
@@ -388,7 +412,7 @@ impl App {
             self.frame.hover = hover;
             if let Some(w) = &self.window {
                 let icon = match hover {
-                    Some(Hit::Button) | Some(Hit::Link) => CursorIcon::Pointer,
+                    Some(Hit::Button) | Some(Hit::Link) | Some(Hit::Tailscale) => CursorIcon::Pointer,
                     _ => CursorIcon::Default,
                 };
                 w.set_cursor(icon);

@@ -172,6 +172,7 @@ import { NekkoAvatar } from './Mascot.js';
 import { ChatMascot, type ChatMascotHandle } from './ChatMascot.js';
 import { PixelWaveBackground, pixelWaveFor, showEmptyAgentWave } from './PixelWaveBackground.js';
 import { WorktreeChip } from './WorktreeChip.js';
+import { ManagedDependencies, managedDependencyCheckouts } from './ManagedDependencies.js';
 import { openRepoBrowser } from './FolderPicker.js';
 import { environmentActions } from '../environmentActions.js';
 import { summarizeChanges } from '../changeSummary.js';
@@ -2415,11 +2416,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       const brain = requireBrain(goal, modelId === AUTO_MODEL_ID ? await autoPickForSend(goal) : null);
       if (!brain) return false;
       await window.nekko.createTask({
-        title: `Goal: ${goal.slice(0, 40)}`,
+        title: russian ? `Цель · ${goal.slice(0, 40)}` : `Goal: ${goal.slice(0, 40)}`,
         kind: 'background',
         keepAlive: 'until',
         condition: goal,
-        prompt: `Work autonomously toward this goal: ${goal}`,
+        prompt: russian ? `Самостоятельно работай над поставленной целью.\n${goal}` : `Work autonomously toward this goal: ${goal}`,
         workspaceId: session?.workspaceId,
         providerId: brain.providerId,
         modelId: brain.modelId,
@@ -4053,6 +4054,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     </div>
   );
 
+  const prepareDependencies = window.nekko.prepareDependencies;
+  const managedCheckouts = session && prepareDependencies && paneShown && !readOnly && !computer && !otherProfile &&
+    !claudeCodeChat && !agentAppProvider ? managedDependencyCheckouts(session, settings?.dependencyProjects) : [];
+
   return (
     <ChatProfileContext.Provider value={otherProfile}>
     <MarkdownRefs.Provider value={replyRefs}>
@@ -4084,9 +4089,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
             chat still needs a header of its own. */}
         {surface !== 'composer' && !cleanStart && (
         <ChatHeader title={session?.title || tx('New chat')} subAgent={Boolean(session?.parentSessionId)} inWall={commandCenter}  metadata={
-            git && showWorktree && (
+            session && ((git && showWorktree) || managedCheckouts.length > 0) && (
               <span className="flex min-w-0 shrink items-center gap-1 text-2xs">
-                {session && <WorktreeChip session={session} git={git} disabled={hasLive} onChange={setSession} />}
+                {git && showWorktree && <WorktreeChip session={session} git={git} disabled={hasLive} onChange={setSession} />}
+                {prepareDependencies && managedCheckouts.length > 0 && <ManagedDependencies key={session.id} sessionId={session.id}
+                  prepare={prepareDependencies} checkouts={managedCheckouts} folders={settings?.workspaces} />}
               </span>
             )}>
             {/* This agent's companions sit with its other tools (Logs) rather
@@ -4197,7 +4204,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   <ActiveWatchChips sessionId={sessionId} />
                   {subagentChildren.map(child => <ActiveWatchChips key={child.id} sessionId={child.id} owner={child.title || "Sub-agent"} />)}
                 </div>
-                <ConnectivityNotices notices={mergeConnectivityNotices(session?.connectivityNotices, liveConnectivity)} />
+                <ConnectivityNotices notices={mergeConnectivityNotices(session?.connectivityNotices, liveConnectivity)} trustChat={computer || syncedHome || importedFrom ? undefined : sessionId} />
                 {remoteBlock && <div role="status" data-computer-block={syncedHome ? 'synced' : importedFrom ? 'imported' : ''} className="mx-auto mb-1 flex w-full max-w-3xl items-center gap-3 rounded-lg border px-3 py-1.5 text-xs text-ink-soft" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
                   <span className="min-w-0 flex-1">{remoteBlock}</span>
                   {(syncedHome || importedFrom) && <button type="button" data-continue-here disabled={continuing} className="shrink-0 font-medium text-accent hover:underline disabled:opacity-50"
@@ -4957,7 +4964,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                                     ) : (
                                       <PickList
                                         rows={savedPrompts.map((prompt) => ({
-                                          id: prompt.id, title: prompt.name, hint: prompt.from ? `From ${prompt.from} · ${prompt.body}` : prompt.body, checked: promptInDraft(draft, prompt.body),
+                                          id: prompt.id, title: prompt.name, hint: prompt.from ? russian ? `От ${prompt.from} · ${prompt.body}` : `From ${prompt.from} · ${prompt.body}` : prompt.body, checked: promptInDraft(draft, prompt.body),
                                           label: <span className="min-w-0 max-w-1/2 truncate text-xs text-ink">{prompt.name}</span>,
                                         }))}
                                         onToggle={(id) => { const p = savedPrompts.find((x) => x.id === id); if (p) togglePrompt(p.body); }}

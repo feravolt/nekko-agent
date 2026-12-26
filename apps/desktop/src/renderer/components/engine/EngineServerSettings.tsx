@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { LocalKeys } from './LocalKeys.js';
 import { withBind } from './lanKey.js';
 import { SettingsAutosave } from './settingsAutosave.js';
 import type { EngineInstall, EngineSettings } from '@nekko-agent/shared';
@@ -104,6 +105,7 @@ export function EngineServerSettings({
           />
         </Field>
 
+        <LocalKeys active={!!settings.apiKey?.trim() && draft.apiKey === settings.apiKey} />
         <Field label={tx('Browser origins (CORS)')} hint="Comma-separated origins allowed to call it from a web page. Empty blocks browsers.">
           <input
             className="input w-64 py-1 font-mono text-xs"

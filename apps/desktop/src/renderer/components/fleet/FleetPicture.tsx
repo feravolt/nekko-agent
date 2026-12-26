@@ -1,3 +1,4 @@
+import { mascotHead } from '../../personal.js';
 import React, { useEffect, useState } from 'react';
 import { ComputerParts } from './ComputerArt.js';
 import { faded, type ArtState, type Kind } from './fleetArt.js';
@@ -61,7 +62,7 @@ export function FleetPicture() {
   );
 }
 
-const CAT = 'M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z';
+const CAT = mascotHead;
 const EDGE = { stroke: 'var(--ink-faint)', strokeWidth: 1.6 };
 const Line = ({ d, stroke = 'var(--ink-faint)', width = 3 }: { d: string; stroke?: string; width?: number }) => <path d={d} stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />;
 

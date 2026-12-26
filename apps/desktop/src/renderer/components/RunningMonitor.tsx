@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import type { AutomationTask, BootedSimulator, EngineStatus, LocalModel, ProcessGroup, ProcessLine, ProcessOwner, ProcessesState, RunnerView, ProcessRow, RunningBuild, SessionSummary, SlotState } from '@nekko-agent/shared';
 import { BUILD_AUTO_STOP_CHOICES, BUILD_AUTO_STOP_DEFAULT_MINUTES, BUILD_FAMILY_LABELS, BUILD_FAMILY_TITLES, MODALITY_LABELS, appTotal, buildIdleLabel, chatGroups, formatProcessCpu, formatProcessGpu, isShell, processLines, processesTotal, reasonText, runningBrowsers, runningBuilds, runningHarnesses, sessionLane, shortModelName, simulatorsForSession, sumTotals } from '@nekko-agent/shared';
@@ -123,7 +124,7 @@ export interface RunningMonitorProps {
   initial?: { processes?: ProcessesState | null; engine?: { status: EngineStatus | null; models: LocalModel[] }; runners?: RunnerView[] };
 }
 
-export function RunningMonitor({ tasks, running, now, onOpenChat, totalLabel = 'Total', initial }: RunningMonitorProps) {
+export function RunningMonitor({ tasks, running, now, onOpenChat, totalLabel = russian ? 'Всего' : 'Total', initial }: RunningMonitorProps) {
   const computer = useWatchedComputer();
   const sessions = useStore(sessionsSel);
   const openChatPane = useStore((s) => s.openChatPane);

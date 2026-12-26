@@ -159,6 +159,12 @@ impl DecideService {
         let Some(model) = lock(&self.model).clone() else {
             return Err((409, "No decision model is loaded. Load one with decide:load.".into()));
         };
+        if let Some(id) = request.get("model").and_then(Value::as_str)
+            && !id.is_empty()
+            && model.status()["model"] != id
+        {
+            return Err((409, "The requested decision model is not loaded.".into()));
+        }
         tokio::task::spawn_blocking(move || model.decide(&request).map_err(|e| (e.status(), e.message().to_string())))
             .await
             .unwrap_or_else(|e| Err((500, format!("the decision crashed: {e}"))))

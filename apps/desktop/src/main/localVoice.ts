@@ -20,15 +20,24 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   const allow = (event: Electron.IpcMainInvokeEvent) => {
     if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
   };
-  ipcMain.handle('studio:ready', (event) => {
+  const voices = ['masha', 'sveta', 'dima'];
+  const speechFiles = [
+    'audio.json', 'gateway.py', 'english/config.json', 'english/voices/af_heart.bin', 'english/voices/am_michael.bin',
+    ...voices.map(id => 'voices/' + id + '.bin'),
+    ...['onnx', 'english/onnx', 'dima/onnx'].flatMap(dir => ['encoder_fp32.onnx', 'decoder_fp32.onnx'].map(file => dir + '/' + file)),
+  ].map(file => join(speech, file));
+  ipcMain.handle('studio:ready', (event, scope?: string) => {
     allow(event);
+    const stt = existsSync(cli) && existsSync(model);
+    const tts = existsSync(script) && existsSync(python) && speechFiles.every(p => existsSync(p));
+    if (scope === 'voice') return { stt, tts };
     const wan = [join(bin, 'atomic/python/python.exe'), join(home, 'studio.py'), join(home, 'sd-cli.exe'),
       join(home, 'media/rife/rife-ncnn-vulkan.exe'), join(process.env.SystemRoot ?? 'C:/Windows', 'ffmpeg.exe')].every(p => existsSync(p))
       && ['video/wan22-ti2v-5b-turbo-*.gguf', 'text/umt5-xxl-encoder-*.gguf',
         'loras/DR34ML4Y_TI2V_5B*.safetensors', 'vae/wan22-vae-*.safetensors',
         'vae/lightvae-pro-*/start.onnx', 'vae/lightvae-pro-*/step.onnx',
         'detailers/interpolation/rife-v4.6-*/flownet.param'].every(p => globSync(p, { cwd: 'C:/AI/MODELS' }).length > 0);
-    return { wan, stt: existsSync(cli) && existsSync(model), tts: existsSync(script) && existsSync(python) };
+    return { wan, stt, tts };
   });
 
   // Only sealed identifiers produced by the local worker, never arbitrary file paths.
@@ -113,16 +122,16 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
       idle = setTimeout(stop, 300_000);
     }
   });
-  ipcMain.handle('studio:say', (event, text: string) => {
+  ipcMain.handle('studio:say', (event, text: string, voice: string = 'masha') => {
     allow(event);
-    if (typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
+    if (!voices.includes(voice) || typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
     if (pending) stop();
     worker ??= start();
     clearTimeout(idle);
     idle = setTimeout(stop, 90_000);
     return new Promise<string>((resolve, reject) => {
       pending = { resolve, reject };
-      worker!.stdin.write(JSON.stringify({ text }) + '\n');
+      worker!.stdin.write(JSON.stringify({ text, voice }) + '\n');
     });
   });
 }

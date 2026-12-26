@@ -1,5 +1,9 @@
 // First, so every module below sees the real packaging state in dev.
 import './devRuntime.js';
+import { clipboard as modelClipboard } from 'electron';
+import { modelKey } from './modelKeys.js';
+import { startPassword } from './startPassword.js';
+import { unlock } from './unlock.js';
 import { registerLocalVoice } from './localVoice.js';
 import { timeFirstWindow } from './launchTiming.js';
 import { readThemeMirror, writeThemeMirror } from './themeMirror.js';
@@ -19,6 +23,7 @@ import { registerDevLaunch } from './devLaunchProcess.js';
 import { startMonitorFeed } from './monitorFeed.js';
 import { openMonitorTerminal } from './monitorTerminal.js';
 import { preservePackagedProfile, windowsAppDetails, windowsAppId } from './appIdentity.js';
+import { personalArt } from './personal.js';
 import { resolveAppIcon } from './appIcon.js';
 import { handOverToInstaller, shouldHandOver } from './linuxSetup.js';
 import { desktopVersion } from './appVersion.js';
@@ -141,7 +146,8 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env: 
 }
 
 const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
-app.setName('FeraVolt AIO');
+const personal = process.platform === 'win32' && app.isPackaged ? personalArt(process.env.LOCALAPPDATA) : undefined;
+app.setName(personal ? 'Nekko Agent' : 'FeraVolt AIO');
 // Before any window or notification, which would otherwise carry Electron's default.
 if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
 registerDevLaunch(app);
@@ -155,6 +161,8 @@ if (!app.isPackaged && demoPort && /^\d+$/.test(demoPort)) {
 }
 const previousProfile = app.getPath('userData');
 preservePackagedProfile(app);
+const launchPassword = startPassword(app.getPath('userData'));
+let unlocked = false;
 
 /**
  * What the native buttons look like before the renderer has told us the theme.
@@ -276,7 +284,7 @@ function savedLanguage(dir: string): unknown {
 }
 
 function resolveWindowIcon(): string | undefined {
-  return resolveAppIcon(__dirname, app.isPackaged);
+  return personal?.png ?? resolveAppIcon(__dirname, app.isPackaged);
 }
 
 /** A Windows toast loads its image itself, so a packaged icon has to leave app.asar. */
@@ -326,12 +334,13 @@ function newAppWindow(bounds: { x?: number; y?: number; width: number; height: n
       // Enable <webview> for the in-app browser pane (BrowserPane).
       webviewTag: true,
       additionalArguments: [
+        ...(personal ? ['--local-art=' + encodeURIComponent(JSON.stringify(personal.art))] : []),
         `${SYSTEM_LANGUAGES_ARG}${app.getPreferredSystemLanguages().join(',')}`,
         ...(displayId ? [`${DISPLAY_ARG}${displayId}`] : []),
       ],
     },
   });
-  if (process.platform === 'win32') win.setAppDetails(windowsAppDetails(app.isPackaged, process.execPath));
+  if (process.platform === 'win32') win.setAppDetails(windowsAppDetails(app.isPackaged, process.execPath, personal?.icon));
   return win;
 }
 
@@ -445,6 +454,7 @@ function createScreenWindow(displayId: string, bounds: { x: number; y: number; w
 }
 
 function createWindow(): void {
+  if (!unlocked) return;
   if (mainWindow && !mainWindow.isDestroyed()) { showWindow(); return; }
   // A first launch is sized to the screen before the window exists, so it
   // appears at that size rather than visibly growing into it.
@@ -554,6 +564,31 @@ function registerDisplayWindows(dataDir: string): void {
     settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
   });
   setScreenGate((sessionId) => screenAccess.need(sessionId));
+  const requireMainWindow = (e: Electron.IpcMainInvokeEvent) => {
+    if (!unlocked || !trusted(e) || !e.senderFrame || e.senderFrame !== e.sender.mainFrame) throw new Error('untrusted');
+  };
+  ipcMain.handle('model-keys:helpers', async e => {
+    requireMainWindow(e);
+    const status = await engine?.call<{ loaded?: boolean; model?: string; embeddings?: {model?: string} }>('decide:status');
+    const rows = [];
+    if (status?.loaded && status.model) rows.push({ id: status.model, name: 'Laya · /v1/decisions', decision: true });
+    if (status?.embeddings?.model) rows.push({ id: status.embeddings.model, name: 'E5 · /v1/embeddings' });
+    return rows;
+  });
+  ipcMain.handle('model-keys:copy', async (e, id: string, decision: boolean) => {
+    requireMainWindow(e);
+    const settings = await engine?.call<AppSettings>(IpcChannels.settingsGet);
+    const secret = settings?.engine?.apiKey;
+    if (!secret || typeof id !== 'string' || typeof decision !== 'boolean') throw new Error('Проверьте настройки сервера.');
+    modelClipboard.writeText(modelKey(secret, id, decision));
+  });
+  ipcMain.handle('launch:enabled', e => { requireMainWindow(e); return launchPassword.enabled(); });
+  ipcMain.handle('launch:change', async (e, current: string, next: string | null) => {
+    requireMainWindow(e);
+    if (next !== null && typeof next !== 'string') throw new Error('Invalid password');
+    await launchPassword.check(current, next);
+    return launchPassword.enabled();
+  });
   registerLocalVoice(trusted, dataDir);
   registerPeers(() => engine, trusted);
   ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
@@ -746,6 +781,14 @@ if (!isPrimary) app.quit();
 
 app.whenReady().then(async () => {
   if (!isPrimary) return;
+  try {
+    if (process.platform === 'win32' && !await unlock(launchPassword, resolveWindowIcon())) { app.quit(); return; }
+    unlocked = true;
+  } catch {
+    dialog.showErrorBox(app.getName(), 'Не удалось проверить пароль запуска. Проверьте доступ к папке профиля.');
+    app.quit();
+    return;
+  }
   if (process.env.NEKKO_LAUNCH_TIMING === '1') launchReady = Date.now();
   // No File/Edit/View/Window bar: it cost a whole strip of chrome above the UI
   // to duplicate shortcuts the app already owns. macOS keeps its menu — there
@@ -946,6 +989,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => {
+  if (!unlocked) return;
   // The engine (and the API server in it) deliberately survives this: on macOS
   // the app is still running with no window open, and a CLI or MCP client
   // pointed at it should not lose its connection because someone closed the

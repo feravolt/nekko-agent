@@ -18,7 +18,7 @@ function Get-SourceRevision([string]$url, [string]$ref) {
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
-$sdPin='6446e84f54c8fe4b5b32464ff2cd87566e3691e5'
+$sdPin='b8d5494a83852a6d359541b55274260434d0cdd5'
 if (!$Pinned) {
     python -B scripts/refresh-kilo.py
     $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
@@ -52,7 +52,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'b0a660b33c3623358b8e3fa8bc3757ff38f7e33b'){throw 'Check the diffusion checkout'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5f410c83afa4dc7c34499e7b0c730a52f844a3c2'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"
@@ -141,6 +141,7 @@ foreach($part in 'atomic','diffusion','.kpack'){
     Copy-Item -LiteralPath $from -Destination $bin -Recurse -Force
 }
 Copy-Item -LiteralPath 'apps/desktop/src/atomic/LICENSE.atomic-chat' -Destination "$bin\LICENSE.atomic-chat" -Force
+$env:NEKKO_SETUP_VERSION=$Version
 $env:CSC_IDENTITY_AUTO_DISCOVERY='false'
 Push-Location apps/desktop
 try {

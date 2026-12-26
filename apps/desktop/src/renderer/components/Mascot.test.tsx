@@ -8,7 +8,7 @@ import { cssRule, cssValue, stylesheet } from '../tests/css.js';
 import { liveStore } from '../tests/liveStore.js';
 import { renderApp } from '../tests/renderApp.js';
 vi.mock('../store.js', (original) => liveStore(original as never));
-import { Mascot, MiniNekko, NekkoAvatar } from './Mascot.js';
+import { Mascot, MiniNekko, NekkoAvatar, PixelHead } from './Mascot.js';
 import { LANGUAGES, translate } from '../i18n.js';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -112,7 +112,7 @@ describe('Pixel Nekko', () => {
   });
 
   it('uses matching head and eye geometry on marketing', () => {
-    const desktop = source('./Mascot.tsx');
+    const desktop = renderToStaticMarkup(<svg><PixelHead /></svg>);
     const website = source('../../../../../apps/website/index.html');
     const paths = [...desktop.matchAll(/d="([^"]+)"/g)].map((match) => match[1]);
     expect(paths).toHaveLength(5);

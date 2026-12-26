@@ -1,3 +1,4 @@
+import { engineText } from '../russian.js';
 import { useVisibleInterval } from '../visibleInterval.js';
 import { useEffect, useState } from 'react';
 import { CONNECTION_GROUPS, CONNECTIONS, connectionAllowed, withConnection } from '@nekko-agent/shared';
@@ -69,7 +70,7 @@ function Row({ c, st, on, disabled, onChange, now }: {
         disabled={disabled}
         title={<>{tx(c.label)}<span className="ml-2 text-xs font-normal text-ink-faint">{tx(c.where)}</span></>}
         detail={<>
-          {tx(c.desc)}
+          {engineText(tx(c.desc))}
           <span className="mt-(--q-tight) block text-2xs text-ink-faint">
             {statusLine(st, now)}
             <button className="ml-2 underline underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tx('Hide log') : tx('Show log')}</button>

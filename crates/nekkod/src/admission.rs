@@ -102,6 +102,11 @@ impl Admission {
         self.pending.lock().unwrap_or_else(|e| e.into_inner()).contains_key(id)
     }
 
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    pub(crate) fn any_admitting(&self) -> bool {
+        !self.pending.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+    }
+
     fn begin(self: &Arc<Self>, id: &str) -> Result<AdmissionGuard, String> {
         let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
         if pending.contains_key(id) {
@@ -276,6 +281,9 @@ pub(crate) fn host_provider_config(ctx: &Ctx, config: &Value) -> Value {
         s(config, "kind") == "llamacpp" && config.get("baseUrl").and_then(Value::as_str) == Some(m.as_str())
     }) {
         out.insert("managedCachePrompt".into(), json!(true));
+        if let Some(key) = ctx.engine.router.serving().and_then(|c| c.api_key.clone()) {
+            out.insert("apiKey".into(), json!(key));
+        }
     }
     Value::Object(out)
 }
@@ -542,6 +550,19 @@ async fn admit(
     if child_route.is_some_and(|(checked, _)| checked != &provider) {
         return ended(ctx, &session_id, "Delegation provider changed after its route was checked.").await;
     }
+    let Some(mut session) = session else { return ended(ctx, &session_id, "Session not found.").await };
+    let managed = match crate::dependency_manager::check_route(&session, &settings, s(&provider, "kind"), true) {
+        Ok(managed) => managed,
+        Err(message) => return ended(ctx, &session_id, &message).await,
+    };
+    if managed && ctx.profiles.is_flat() && ctx.profiles.ids().len() > 1 {
+        return ended(
+            ctx,
+            &session_id,
+            "Restart Nekko Agent to finish separating profile settings before running a managed chat.",
+        )
+        .await;
+    }
     // Using an LM Studio model is the one time a closed LM Studio is opened;
     // the Models page only asks (#2961).
     ctx.runtimes.open_for_turn(&provider).await;
@@ -556,7 +577,6 @@ async fn admit(
     if let Err(message) = crate::turns::agent_app::gate_turn(&provider, &opts) {
         return ended(ctx, &session_id, &message).await;
     }
-    let Some(mut session) = session else { return ended(ctx, &session_id, "Session not found.").await };
     if nekko_js::truthy(session.get("claudeCodeSubagent")) {
         return ended(ctx, &session_id, SUBAGENT_READ_ONLY).await;
     }
@@ -680,7 +700,7 @@ async fn admit(
     );
     facts.insert(
         "mcpServers".into(),
-        if offline || sandbox {
+        if offline || sandbox || managed {
             json!([])
         } else {
             // The person's servers and the connectors plugins that are on bring (#4329).
@@ -690,7 +710,7 @@ async fn admit(
     facts.insert("decide".into(), json!(!decide_with.is_null()));
     facts.insert("decideWith".into(), decide_with.clone());
     // Tool hooks run here (turns.rs, nekko-tools `hooks`); a sandbox chat runs none.
-    if !sandbox {
+    if !sandbox && !managed {
         // The person's hooks and the ones plugins that are on bring (#4330).
         facts.insert("hookRules".into(), crate::plugins::hook_rules(profile_dir, &settings));
     }
@@ -791,7 +811,7 @@ async fn admit(
     if kind == "anthropic" && s(&provider, "auth") != "subscription" && nekko_js::truthy(provider.get("apiKey")) {
         facts.insert("apiLimitsKey".into(), json!(format!("provider:{}", s(&provider, "id"))));
     }
-    facts.insert("spawn".into(), json!(!sandbox));
+    facts.insert("spawn".into(), json!(!sandbox && !managed));
     let mut account = pick(&provider, &["auth", "kind", "tokenKey"]);
     // Claude Code authenticates inside its own process. Record that billing
     // route now so reconfiguring the login can't rewrite the turn's cost later.
@@ -926,6 +946,8 @@ pub(crate) async fn provision(
     cancel: &Cancel,
 ) -> Result<(), String> {
     let (turns, hub) = runtime;
+    let _foreground = crate::dependency_manager::pilots::reserve_foreground(turns.dependency_setup.clone()).await;
+    let managed_before = crate::dependency_manager::managed(session, settings)?;
     let before = nekko_js::stringify(session.get("gitWorktrees").unwrap_or(&Value::Null));
     let (mut s2, set) = (session.clone(), settings.clone());
     let (made, created) = tokio::task::spawn_blocking(move || {
@@ -935,6 +957,9 @@ pub(crate) async fn provision(
     .await
     .map_err(|e| e.to_string())?;
     let created = created?;
+    if managed_before {
+        crate::dependency_manager::verify_prepared(session, &made, settings)?;
+    }
     *session = made;
     let id = s(session, "id").to_string();
     let announce = |session: &Value| {
@@ -949,6 +974,9 @@ pub(crate) async fn provision(
     }
     let workspaces = settings.get("workspaces").and_then(Value::as_array).cloned().unwrap_or_default();
     for (folder_id, checkout) in created {
+        if checkout.get("managedProjectId").is_some() {
+            continue;
+        }
         let command = workspaces
             .iter()
             .find(|w| s(w, "id") == folder_id)
@@ -1008,6 +1036,45 @@ pub(crate) async fn provision(
         hub.publish("agent:event", json!({ "type": "session_meta", "sessionId": id }), false);
     }
     Ok(())
+}
+
+/// Run only the exact reviewed recipe from the person-only prepare route.
+pub(crate) async fn run_managed_setup(
+    turns: &crate::turns::Turns,
+    session: &str,
+    folder: &str,
+    cwd: &str,
+    command: &str,
+    cancel: &nekko_tools::Cancel,
+    launch: &nekko_tools::ManagedLaunch,
+) -> bool {
+    use nekko_tools::{BashLimits, CommandRunner, RunRequest, ShellRunner};
+    let folder = json!(folder);
+    let log = |text: &str| turns.command_output(session, &folder, &terminal_text(text));
+    if cancel.is_cancelled() {
+        return false;
+    }
+    log(&format!("\n$ {command}  (requested dependency setup)\n"));
+    let result = ShellRunner
+        .run(RunRequest {
+            command,
+            cwd,
+            limits: BashLimits { timeout: SETUP_LIMIT, ..Default::default() },
+            cancel,
+            on_output: &log,
+            env: &launch.env,
+            owner: Some(session),
+            confine: Some(&launch.confinement),
+        })
+        .await;
+    if let Some(failure) = result.failure {
+        log(&format!(
+            "\nDependency setup did not finish successfully ({failure:?}). Inspect the output before retrying.\n"
+        ));
+        false
+    } else {
+        true
+    }
 }
 
 /// What the agent terminal is sent of a setup command's output: printable

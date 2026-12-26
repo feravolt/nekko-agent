@@ -42,7 +42,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
   }
   const menu = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDivElement>(null);
-  const [anchor, setAnchor] = useState({left: 12, bottom: 12});
+  const [anchor, setAnchor] = useState<React.CSSProperties>({left: 12, bottom: 12});
   const privacy = useStore(s => s.settings?.privacyMode);
   const available = bridge && !remote && chat && chat.id === sessionId && safe(chat);
   const key = 'nekko.atomic.rsi.v1.' + profile + '.' + (chat?.memory === 'project' ? 'project.' + chat.workspaceId : 'all');
@@ -75,17 +75,25 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     const position = () => {
       const rect = menu.current?.getBoundingClientRect();
-      if (rect) setAnchor({left: Math.max(12, Math.min(innerWidth - 300, rect.right - 288)),
-        bottom: Math.min(innerHeight * 0.4, innerHeight - rect.top + 8)});
+      if (!rect) return;
+      const width = Math.min(352, innerWidth - 24);
+      const left = Math.max(12, Math.min(innerWidth - width - 12, rect.left));
+      const above = Math.min(innerHeight - 24, rect.top - 20);
+      const below = Math.min(innerHeight - 24, innerHeight - rect.bottom - 20);
+      setAnchor(above >= below
+        ? { left, width, bottom: Math.max(12, innerHeight - rect.top + 8), maxHeight: above }
+        : { left, width, top: Math.max(12, rect.bottom + 8), maxHeight: below });
     };
     position();
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', escape);
     window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
     return () => {
       document.removeEventListener('mousedown', close);
       document.removeEventListener('keydown', escape);
       window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
     };
   }, [open]);
 
@@ -160,26 +168,30 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     return { context: body ? {...brain, body} : undefined, review };
   }
 
-  const control = available && <div ref={menu} className="relative shrink-0" data-atomic-controls>
-    <button type="button" className="btn btn-ghost text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>
+  const control = available && <div ref={menu} className="relative flex shrink-0 items-center gap-1" data-atomic-controls>
+    <button type="button" className="ctl-menu lifted-chip whitespace-nowrap" aria-expanded={open} onClick={() => setOpen(!open)}>
       Рой{mode === 'off' ? '' : ' · ' + selected.length}
     </button>
-    {busy && <button type="button" className="btn btn-ghost text-xs" onClick={cancel}>Остановить Рой</button>}
+    {busy && <button type="button" className="ctl-menu lifted-chip" aria-label="Остановить рой" onClick={cancel}>Стоп</button>}
     {open && createPortal(<div ref={popup} data-atomic-panel style={anchor}
-      className="fixed z-[200] max-h-[55vh] w-72 max-w-[calc(100vw-24px)] overflow-auto rounded-xl border border-line bg-surface p-3 text-sm text-ink shadow-xl"
+      className="fixed z-[200] overflow-y-auto overscroll-contain rounded-xl bg-surface p-3 text-sm text-ink shadow-xl"
       onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') setOpen(false); }}>
-      <label className="block">Участники Роя
+      <label className="block">Участники роя
         <select className="quiet-field mt-1 w-full" value={mode} disabled={busy} onChange={e => setMode(e.target.value as typeof mode)}>
           <option value="off">Выключен</option>
           {!chat.cloudOnly && <option value="local">Локально · Swift по очереди</option>}
           {!chat.offline && <option value="cloud">Kilo Free · параллельно</option>}
         </select>
       </label>
-      {mode !== 'off' && kiloAgents.map((a,i) => <label className="mt-2 flex items-center gap-2" key={a.id}>
-        <input type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e => setSelected(e.target.checked ? [...selected,i] : selected.filter(n => n !== i))}/>
-        {mode === 'local' ? roles[i] : <span>{a.name}<span className="block text-2xs text-ink-faint">{roles[i]} · {a.score != null ? 'AA Intelligence Index ' + a.score.toFixed(1) : 'HLE ' + ((a.hle ?? 0) * 100).toFixed(1) + '%'}</span></span>}
+      {mode !== 'off' && kiloAgents.map((a,i) => <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-2" key={a.id}>
+        <input className="shrink-0 accent-accent" type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e => setSelected(e.target.checked ? [...selected,i] : selected.filter(n => n !== i))}/>
+        {mode === 'local' ? roles[i] : <span className="min-w-0 break-words leading-snug">
+          {a.name}<span className="block text-2xs text-ink-soft">{roles[i]} · {a.score != null
+            ? 'AA Intelligence Index ' + a.score.toFixed(1).replace('.', ',')
+            : a.hle != null ? 'HLE ' + (a.hle * 100).toFixed(1).replace('.', ',') + '%' : 'Без оценки AA и HLE'}</span>
+        </span>}
       </label>)}
-      {mode === 'cloud' && <p className="mt-2 text-xs text-ink-soft">Текст текущего вопроса получат выбранные модели Kilo. Провайдеры могут использовать его для обучения. Файлы и история не отправляются.</p>}
+      {mode === 'cloud' && <p className="mt-2 text-xs text-ink-soft">Kilo получит текущий вопрос без файлов и истории. Провайдеры могут использовать его для обучения.</p>}
       {canLearn && <details className="mt-3" data-version={revision}><summary>Память RSI · {notes.length}</summary>
         <label className="my-2 flex gap-2"><input type="checkbox" checked={learning} onChange={e => {
           stopReviews(); write(key+'.enabled',e.target.checked); refresh(n => n+1);

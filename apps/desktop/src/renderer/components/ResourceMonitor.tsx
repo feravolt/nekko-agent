@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { GpuStats, MonitorKind, SystemStats } from '@nekko-agent/shared';
@@ -306,7 +307,7 @@ export function ResourceDock({ standalone = false }: { standalone?: boolean } = 
             label="CPU"
             value={system ? `${system.cpuPct}%` : '—'}
             pct={system?.cpuPct ?? 0}
-            sub={system ? `${system.cpuCores} cores${system.cpuModel ? ` · ${system.cpuModel}` : ''}` : undefined}
+            sub={system ? `${russian ? 'Ядер — ' + system.cpuCores : system.cpuCores + ' cores'}${system.cpuModel ? ` · ${system.cpuModel}` : ''}` : undefined}
           />
         )}
         {monitors.memory && (

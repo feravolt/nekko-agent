@@ -48,6 +48,36 @@ fn at(v: &Value) -> f64 {
 /// holds them. `skip_tasks`: automations whose chats are not activity (the
 /// summaries themselves). Empty when nothing happened.
 pub fn period_digest(summaries: &[Value], from: f64, to: f64, skip_tasks: &[String]) -> String {
+    localized_digest(summaries, from, to, skip_tasks, false)
+}
+
+// Older system tasks store the English prompt verbatim. Translate only the
+// exact shipped text on the next run, preserving custom prompts and history.
+pub(crate) fn russian_summary(task: &Value) -> Option<(&'static str, String)> {
+    let (title, span, period) = match text(task, "system") {
+        "whatIDid.day" => ("Итоги дня", "the last 24 hours", "последние сутки"),
+        "whatIDid.week" => ("Итоги недели", "the last 7 days", "последние 7 дней"),
+        "whatIDid.month" => ("Итоги месяца", "the last 30 days", "последние 30 дней"),
+        "whatIDid.year" => ("Итоги года", "the last 365 days", "последние 365 дней"),
+        _ => return None,
+    };
+    let en = include_str!("digest-en.txt").trim().replace("{period}", span);
+    let ru = include_str!("digest-ru.txt").trim().replace("{period}", period);
+    let prompt = text(task, "prompt");
+    if prompt != en && prompt != ru {
+        return None;
+    }
+    let old = text(task, "title");
+    let title = match old {
+        "What I did today" | "What I did this week" | "What I did this month" | "What I did this year"
+        | "То, что я сделал сегодня" | "Что я сделал на этой неделе" | "То, что я сделал в этом месяце"
+        | "То, что я сделал в этом году" => title,
+        _ => "",
+    };
+    Some((title, ru))
+}
+
+pub(crate) fn localized_digest(summaries: &[Value], from: f64, to: f64, skip_tasks: &[String], ru: bool) -> String {
     let in_period = |s: &&Value| {
         let t = at(s);
         t >= from && t <= to && !truthy(s, "incognito") && !truthy(s, "trainingRunId")
@@ -72,7 +102,10 @@ pub fn period_digest(summaries: &[Value], from: f64, to: f64, skip_tasks: &[Stri
     }
 
     let fmt = "%a %b %-d %H:%M";
-    let mut out = format!(
+    let mut out = if ru {
+        format!("Период с {} по {} (местное время). Чатов — {}, запусков автоматизаций — {}.\n",
+            local_time(from, "%d.%m.%Y %H:%M"), local_time(to, "%d.%m.%Y %H:%M"), yours.len(), runs.len())
+    } else { format!(
         "Activity from {} to {} (local time): {} chat{} you worked in, {} automation run{}.\n",
         local_time(from, fmt),
         local_time(to, fmt),
@@ -80,7 +113,7 @@ pub fn period_digest(summaries: &[Value], from: f64, to: f64, skip_tasks: &[Stri
         if yours.len() == 1 { "" } else { "s" },
         runs.len(),
         if runs.len() == 1 { "" } else { "s" },
-    );
+    ) };
     let mut left_out = 0usize;
     let mut push = |out: &mut String, block: String| {
         if out.chars().count() + block.chars().count() > DIGEST_CAP {
@@ -90,23 +123,25 @@ pub fn period_digest(summaries: &[Value], from: f64, to: f64, skip_tasks: &[Stri
         }
     };
     if !yours.is_empty() {
-        out.push_str("\n## Chats you worked in\n");
+        out.push_str(if ru { "\n## Ваши чаты\n" } else { "\n## Chats you worked in\n" });
     }
     for s in &yours {
         let created = nekko_js::to_number(s.get("createdAt"));
         let new = created >= from;
         let title = match cap(text(s, "title"), 120) {
+            t if ru && t.is_empty() => "Чат без названия".to_string(),
+            t if ru && t == "New chat" => "Новый чат".to_string(),
             t if t.is_empty() => "Untitled chat".to_string(),
             t => t,
         };
-        let mut block = format!("\n### {title} ({})\n", if new { "new" } else { "continued" });
+        let mut block = format!("\n### {title} ({})\n", match (ru, new) { (true, true) => "новый", (true, false) => "продолжение", (false, true) => "new", _ => "continued" });
         let ask = cap(text(s, "firstUserText"), ASK_CAP);
         if !ask.is_empty() {
-            block.push_str(&format!("Asked: {ask}\n"));
+            block.push_str(&format!("{}: {ask}\n", if ru { "Запрос" } else { "Asked" }));
         }
         let reply = cap(text(s, "lastReplyText"), REPLY_CAP);
         if !reply.is_empty() {
-            block.push_str(&format!("Latest reply: {reply}\n"));
+            block.push_str(&format!("{}: {reply}\n", if ru { "Последний ответ" } else { "Latest reply" }));
         }
         let prs: Vec<&str> = s
             .get("prUrls")
@@ -114,19 +149,20 @@ pub fn period_digest(summaries: &[Value], from: f64, to: f64, skip_tasks: &[Stri
             .map(|a| a.iter().filter_map(Value::as_str).collect())
             .unwrap_or_default();
         if !prs.is_empty() {
-            block.push_str(&format!("Pull requests: {}\n", prs.join(", ")));
+            block.push_str(&format!("{}: {}\n", if ru { "Запросы на слияние" } else { "Pull requests" }, prs.join(", ")));
         }
         let n = helpers(text(s, "id"));
         if n > 0 {
-            block.push_str(&format!("Sub-agents: {n}\n"));
+            block.push_str(&format!("{}: {n}\n", if ru { "Субагенты" } else { "Sub-agents" }));
         }
         push(&mut out, block);
     }
     if !runs.is_empty() {
-        out.push_str("\n## Automations and workflows that ran\n");
+        out.push_str(if ru { "\n## Запуски автоматизаций и сценариев\n" } else { "\n## Automations and workflows that ran\n" });
     }
     for s in &runs {
         let title = match cap(text(s, "title"), 120) {
+            t if ru && t.is_empty() => "Автоматизация без названия".to_string(),
             t if t.is_empty() => "Untitled automation".to_string(),
             t => t,
         };
@@ -134,7 +170,9 @@ pub fn period_digest(summaries: &[Value], from: f64, to: f64, skip_tasks: &[Stri
         let block = if reply.is_empty() { format!("- {title}\n") } else { format!("- {title}: {reply}\n") };
         push(&mut out, block);
     }
-    if left_out > 0 {
+    if ru && left_out > 0 {
+        out.push_str(&format!("\nПропущено записей из-за ограничения длины — {left_out}.\n"));
+    } else if left_out > 0 {
         out.push_str(&format!("\n({left_out} more not shown, to keep this short.)\n"));
     }
     out
@@ -146,6 +184,21 @@ mod tests {
     use serde_json::json;
 
     const DAY: f64 = 86_400_000.0;
+
+    #[test]
+    fn russian_digest_keeps_custom_content() {
+        let mut t = json!({"system":"whatIDid.day","title":"То, что я сделал сегодня",
+            "prompt":include_str!("digest-en.txt").trim().replace("{period}", "the last 24 hours")});
+        let (title, prompt) = russian_summary(&t).unwrap();
+        assert_eq!(title, "Итоги дня");
+        assert!(prompt.contains("последние сутки"));
+        t["prompt"] = json!("Custom summary");
+        assert!(russian_summary(&t).is_none());
+        let data = [json!({"id":"a", "updatedAt":1.5 * DAY, "createdAt":1.2 * DAY, "title":"New chat", "firstUserText":"Check API"})];
+        let digest = localized_digest(&data, DAY, 2.0 * DAY, &[], true);
+        assert!(digest.contains("Новый чат (новый)") && digest.contains("Запрос: Check API"));
+        assert!(!digest.contains("Activity from"));
+    }
 
     fn chats() -> Vec<Value> {
         vec![

@@ -1,3 +1,4 @@
+import { russian } from './russian.js';
 import { DEFAULT_NEXT_UP, readNextUp, type NextUpPrefs } from './nextUp.js';
 import type { CommandWallSetting, PendingInput, SessionSummary, TerminalInfo, WallLayout, MonitorsDock, MonitorKey } from '@nekko-agent/shared';
 import { isPluginSurfaceId, officialSurfaces, surfaceName, DEFAULT_WALL_LAYOUT, DEFAULT_MONITORS_DOCK, BLOCKED_META, getSessionWorkspaceIds, isArchived, sessionLane } from '@nekko-agent/shared';
@@ -49,9 +50,16 @@ export const WALL_KINDS: readonly WallKind[] = ['chat', 'terminal', 'browser', '
 
 export type { WallLayout, WallLayoutMode, MonitorsDock, MonitorsSide, MonitorKey } from '@nekko-agent/shared';
 export { DEFAULT_WALL_LAYOUT, DEFAULT_MONITORS_DOCK };
+const monitorCopy: Record<string, [string, string]> = {
+  running: ['Активность', 'Что сейчас выполняется и в каком чате запущено'],
+  hardware: ['Оборудование', 'Загрузка процессора, памяти и видеокарты'],
+  utilization: ['Расход токенов', 'Статистика моделей и лимиты провайдеров'],
+  budget: ['Бюджет', 'Расходы за месяц и заданный лимит'],
+  git: ['Git', 'Открытые запросы на слияние, проверки и ненужные ветки'],
+};
 /** The dock's monitors, from the surface registry in its order (#4332). */
 export const MONITORS: Array<{ key: MonitorKey; label: string; blurb: string }> = officialSurfaces('monitor', 'dock.monitors').map((s) => (
-  { key: surfaceName(s.id) as MonitorKey, label: s.label, blurb: s.hint ?? '' }
+  { key: surfaceName(s.id) as MonitorKey, label: russian ? monitorCopy[surfaceName(s.id)]?.[0] ?? s.label : s.label, blurb: (russian && monitorCopy[surfaceName(s.id)]?.[1]) || s.hint || '' }
 ));
 
 export type ComposerSide = 'top' | 'bottom';

@@ -2,6 +2,7 @@ import React from 'react';
 import { useStore } from '../store.js';
 import { useWallLogs } from '../wallLogs.js';
 import { DiffIcon, FolderIcon, GlobeIcon } from '../icons.js';
+import { russian } from '../russian.js';
 import { useShown } from '../simpleMode.js';
 
 export type CompanionKind = 'diff' | 'browser' | 'files';
@@ -57,7 +58,7 @@ export function AgentCompanionButtons({ sessionId, changeCount, added = 0, remov
             onClick={() => openAgentCompanion(sessionId, kind, commandCenter)}
           >
             <Icon className="h-3.5 w-3.5" />
-            {count > 0 && <span className="agent-change-summary">{showLines && <><span className="text-success">+{added}</span><span className="text-danger">−{removed}</span></>}<span>{count} file{count === 1 ? '' : 's'} changed</span></span>}
+            {count > 0 && <span className="agent-change-summary">{showLines && <><span className="text-success">+{added}</span><span className="text-danger">−{removed}</span></>}{russian ? <span>Изменено файлов · {count}</span> : <span>{count} file{count === 1 ? '' : 's'} changed</span>}</span>}
           </button>
         );
       })}

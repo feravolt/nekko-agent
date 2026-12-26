@@ -67,20 +67,20 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
   };
   const [studio, setStudio] = useState(false);
   const [speech, setSpeech] = useState(false);
-  useEffect(() => { void window.nekkoStudio?.ready().then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
+  useEffect(() => { void window.nekkoStudio?.ready('voice').then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
   const local = studio && !voice.modelPath && !voice.runtimePath;
   const rows = local ? [] : engineRows(status, voice);
   const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
   const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
   const body = <>
-    <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
+    <p className="mt-(--q-tight) text-xs text-ink-faint">{local ? 'Голосовой режим работает и без диктовки. Звук обрабатывается на компьютере. В чат отправляется только текст.' : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
     <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
-      {local && <li className="quiet-row min-h-(--q-row) gap-2" data-quiet-row>
-        <span className="flex-1 text-sm">Whisper Large v3 Turbo · RU / EN
+      {local && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
+        <span className="basis-full text-sm">Whisper Large v3 Turbo · RU / EN
           <span className="block text-xs text-ink-soft">Распознаёт речь. Отвечает выбранная модель чата. {speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
-        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? tx('Disable') : tx('Use')}</button>
+        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? 'Отключить диктовку' : 'Включить диктовку'}</button>
       </li>}
       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
         <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
       {!local && !rows.length && <li className="px-2 py-(--q-inline) text-xs text-ink-faint">{tx('Checking speech engines…')}</li>}
     </ul>
     {!compact && <div className="mt-(--q-group)">
-      {status?.engine === 'whisper' && <><label className={row}>{tx('Speech model')}<input className={field} value={voice.modelPath ?? ''} placeholder={tx('Recommended Nekko Voice model')} onChange={e => void update({ modelPath: e.target.value || undefined })} /></label>
+      {!local && status?.engine === 'whisper' && <><label className={row}>{tx('Speech model')}<input className={field} value={voice.modelPath ?? ''} placeholder={tx('Recommended Nekko Voice model')} onChange={e => void update({ modelPath: e.target.value || undefined })} /></label>
       <button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const files = await window.nekko.openFilesDialog(); if (files[0]) await update({ modelPath: files[0] }); })}>{tx('Choose local Whisper .bin model')}</button>
       <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Only whisper.cpp speech models are compatible. Custom models keep their own license; choose multilingual weights before using other languages.')}</p>
       <label className={row}>{tx('Custom whisper-server path')}<input className={field} value={voice.runtimePath ?? ''} placeholder={tx('Use downloaded runtime')} onChange={e => void update({ runtimePath: e.target.value || undefined })} /></label>
@@ -112,7 +112,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
       <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Higher detects quieter speech but may pick up background noise. This does not change model accuracy.')}</p>
       <label className={row}>{tx('End utterance after silence (ms)')}<input className={`${field} max-w-[120px]`} type="number" min="300" max="5000" value={voice.silenceMs ?? 1200} onChange={e => void update({ silenceMs: Number(e.target.value) })} /></label>
       <div className={row}>{tx('Enable “Nekko…” commands')}<Toggle label={tx('Enable “Nekko…” commands')} value={voice.commandsEnabled !== false} onChange={v => void update({ commandsEnabled: v })} /></div>
-      {status?.engine === 'whisper' && <><label className={row}>{tx('CPU threads')}<input className={`${field} max-w-[120px]`} type="number" min="1" max="8" value={voice.threads ?? 2} onChange={e => void update({ threads: Number(e.target.value) })} /></label>
+      {!local && status?.engine === 'whisper' && <><label className={row}>{tx('CPU threads')}<input className={`${field} max-w-[120px]`} type="number" min="1" max="8" value={voice.threads ?? 2} onChange={e => void update({ threads: Number(e.target.value) })} /></label>
       <label className={row}>{tx('Unload speech model after idle (seconds)')}<input className={`${field} max-w-[120px]`} type="number" min="10" max="600" value={voice.idleSeconds ?? 60} onChange={e => void update({ idleSeconds: Number(e.target.value) })} /></label>
       </>}
       <button className="btn btn-ghost mt-(--q-inline) py-1 text-xs" onClick={() => void update({ sensitivity: 60, silenceMs: 1200, threads: 2, idleSeconds: 60 })}>{tx('Reset detection settings')}</button>

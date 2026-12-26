@@ -89,7 +89,37 @@ describe('Talk', () => {
     expect(phase()).toBe('listening');
   });
 
-  it('asks for setup, and opens no microphone, when dictation is off or has no engine', async () => {
+  it('talks with local Whisper even with dictation off, without enabling it', async () => {
+    h.state.settings.voice.enabled = false;
+    const ready = vi.fn(async () => ({ stt: true, tts: true }));
+    const hear = vi.fn(async () => 'Что нового?');
+    window.nekkoStudio = { ready, warm: async () => {}, hear, say: async () => '', film: async () => new Uint8Array() };
+    void voiceTalk.start('s1', send);
+    await flush();
+    h.storeSubs.forEach(fn => fn(h.state));
+    expect(phase()).toBe('listening');
+    await say();
+    expect(send).toHaveBeenCalledWith('Что нового?');
+    h.messages.push(msg('a', 'assistant', 'Всё хорошо.'));
+    done(); await flush();
+    expect(h.speak).toHaveBeenCalled();
+    expect(phase()).toBe('listening');
+    expect(ready).toHaveBeenCalledOnce();
+    expect(h.state.settings.voice.enabled).toBe(false);
+    lock(); await flush();
+    expect(phase()).toBeNull();
+  });
+
+  it('leaves capture closed when stopped during the local model check', async () => {
+    h.state.settings.voice.enabled = false;
+    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm: async () => {}, hear: async () => '', say: async () => '', film: async () => new Uint8Array() };
+    const started = voiceTalk.start('s1', send);
+    lock();
+    await started;
+    expect(startVoiceCapture).not.toHaveBeenCalled();
+  });
+
+  it('asks for setup, and opens no microphone, without a usable speech engine', async () => {
     h.state.settings.voice.enabled = false;
     expect(await voiceTalk.start('s1', send)).toBe('setup');
     h.state.settings.voice.enabled = true;

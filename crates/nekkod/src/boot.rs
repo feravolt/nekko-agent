@@ -168,6 +168,23 @@ fn interrupted_reply() -> Value {
 async fn start_engine(ctx: &Ctx, auto_start: bool) {
     let settings = crate::settings::current(ctx).await;
     let engine = crate::library::engine_settings(&settings);
+    // Only the packaged desktop. Never open a previously blocked LAN listener.
+    if cfg!(windows)
+        && auto_start
+        && engine.get("bind").and_then(Value::as_str) != Some("lan")
+        && engine.get("apiKey").and_then(Value::as_str).is_none_or(|v| v.trim().is_empty())
+        && std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("atomic/launch.py").is_file()))
+            == Some(true)
+    {
+        use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+        let mut bytes = [0u8; 32];
+        if getrandom::fill(&mut bytes).is_err()
+            || ctx.library.save_engine(json!({"apiKey":URL_SAFE_NO_PAD.encode(bytes)})).await.is_err()
+        {
+            eprintln!("Cannot save the local API credential. Model server auto-start skipped.");
+            return;
+        }
+    }
     let base_url = format!("http://127.0.0.1:{}/v1", nekko_js::display(engine.get("port").unwrap_or(&json!(11500))));
     // Every profile's provider list gets the Model Server.
     for stores in ctx.profiles.each() {
