@@ -89,7 +89,7 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
-### FeraVolt Windows 0.12.1023 · Local speech readiness (2026-12-26)
+### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
 Area: Windows voice setup
 Result: lower cost for the readiness check
