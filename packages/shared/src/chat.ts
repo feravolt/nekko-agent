@@ -802,6 +802,14 @@ export interface ConnectivityNotice {
   content: string;
 }
 
+/** What `claude:folderTrust` answers: whose own Claude Code settings may run. */
+export interface ClaudeFolderTrust {
+  /** Folders with settings that were left out, and the files that could run programs. Null when the chat's folders can't be read here. */
+  waiting: { folder: string; files: string[] }[] | null;
+  /** Every folder the profile trusts. */
+  trusted: string[];
+}
+
 /** The origin of an imported chat. Identifiers and times only, never credentials. */
 export interface ImportedSource {
   provider: string;
@@ -931,7 +939,7 @@ export interface Session {
   gitIsolation?: boolean;
   /** Explicit dependent work, pinned when Continue as stacked PR is selected. */
   gitStackParent?: { workspaceId: string; url: string; branch: string; sha: string };
-  gitWorktrees?: Record<string, { sourceRoot: string; root: string; path: string; branch: string; notice: string }>;
+  gitWorktrees?: Record<string, { sourceRoot: string; root: string; path: string; branch: string; notice: string; managedProjectId?: string; followUpFrom?: unknown }>;
   /** The repository nekkod found this chat working in (`workspace:chatProject`), kept so lists and synced copies can draw it without asking. */
   chatProject?: import('./workspace.js').ChatProject;
   /** Additional context folders for this chat; workspaceId remains primary. */
@@ -1430,6 +1438,45 @@ export interface SecretRequest {
   reason: string;
   requestedAt: number;
 }
+
+/** One thing a secure run card asks for (spec/chat/secure-run-card.md). */
+export interface SecureRunField {
+  kind: 'file' | 'secret' | 'text';
+  name: string;
+  label: string;
+  /** Where to get it, always https. */
+  link?: string;
+  /** Fill this text field from that file field's name; `*` in the pattern is the value. */
+  from?: { field: string; pattern: string };
+}
+
+/** A `secure-run` block the engine will run, with its blanks. */
+export interface SecureRunCard {
+  title: string;
+  fields: SecureRunField[];
+  command: string;
+  program: string;
+  input?: string;
+  /** Fields the command gets as environment variables. */
+  env: string[];
+  /** Where a web tool sends the values. */
+  host?: string;
+}
+
+export interface SecureRunState {
+  status: 'open' | 'running' | 'worked' | 'failed' | 'stopped' | 'skipped';
+  startedAt?: number;
+  endedAt?: number | null;
+  exitCode?: number | null;
+  /** Redacted by the engine. */
+  output?: string;
+  /** Values a failed run left for another try, by field: never the value. */
+  kept?: Record<string, { fileName?: string | null; bytes: number }>;
+}
+
+export type SecureRunView = { refused: string } | { card: SecureRunCard; run: SecureRunState };
+
+export type SecureRunValue = { text: string } | { base64: string; fileName: string };
 
 /** A secret's request tool, as the transcript shows it. */
 export const REQUEST_SECRET_TOOL = 'request_secret';
