@@ -59,7 +59,8 @@ import { bilingualPrompts, bilingualSkills, skillLabel } from '../russianShortcu
 import { engineText, russian } from '../russian.js';
 import { localMedia, wanTurn } from './agent-console/localMedia.js';
 import { localPicture } from './agent-console/localPicture.js';
-import { isMoss } from './agent-console/mossProfile.js';
+import { mediaMode, type MediaSettings } from '../../mediaRoutes.js';
+import { isMoss, MOSS_DEFAULTS, MOSS_ID } from './agent-console/mossProfile.js';
 import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
 import type { AutoProviderPick, BootedSimulator, ProviderPool } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
@@ -2330,7 +2331,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
     }
     const input = override ?? draft;
-    const direct = localWan && input.trim() ? wanTurn(pendingImages.length > 0) : (override === undefined || !!admitted) && session && !videoMode && !voiceMode
+    const attached = pendingImages.length > 0;
+    const routedImage = imageMode && input.trim() && (!session?.imageParams?.modelId || isMoss(session.imageParams.modelId))
+      && mediaConfig && mediaMode(mediaConfig, attached ? 'edit' : 'image') !== 'local';
+    const direct = localWan && input.trim() ? wanTurn(attached) : routedImage ? {
+      localAction: attached ? (pendingImages.length > 1 ? 'combine' as const : 'edit' as const) : 'generate' as const,
+      params: {...MOSS_DEFAULTS, ...session?.imageParams, modelId: MOSS_ID},
+    } : (override === undefined || !!admitted) && session && !videoMode && !voiceMode
       ? (!imageMode && window.nekkoStudio ? localMedia(input, pendingImages.length > 0) : null) ?? localPicture(input, pendingImages.length > 0, imageMode, imageMode && !!session.imageParams?.upscale4x)
       : null;
     if (direct && session) {
@@ -2831,6 +2838,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const voiceMode = (session ? session.chatType : summaryType) === 'voice';
   const videoMode = (session ? session.chatType : summaryType) === 'video';
   // Voice, Photo and Video unfold their Configurations inside the message box; Chat keeps its popover.
+  const [mediaConfig, setMediaConfig] = useState<MediaSettings>();
+  useEffect(() => {
+    if (computer || otherProfile || !window.nekkoStudio?.routes) return;
+    const refresh = () => { void window.nekkoStudio?.routes().then(setMediaConfig).catch(() => {}); };
+    refresh();
+    window.addEventListener('nekko-media-routes', refresh);
+    return () => window.removeEventListener('nekko-media-routes', refresh);
+  }, [computer, otherProfile]);
+  const videoRoute = mediaConfig && !computer && !otherProfile && !session?.cloudOnly ? mediaMode(mediaConfig, 'video') : 'local';
   const [wanReady, setWanReady] = useState(false);
   useEffect(() => {
     let live = true;
@@ -2840,7 +2856,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     }
     return () => { live = false; };
   }, [videoMode, sessionId, computer, otherProfile, session?.cloudOnly]);
-  const localWan = videoMode && wanReady && (!session?.imageParams?.modelId || isMoss(session.imageParams.modelId) || session.imageParams.modelId === 'studio/wan22');
+  const localWan = videoMode && (wanReady || videoRoute !== 'local') && (!session?.imageParams?.modelId || isMoss(session.imageParams.modelId) || session.imageParams.modelId === 'studio/wan22');
   const panelMode = panelModeOf(session ? session.chatType : summaryType);
   const [configurationsOpen, setConfigurationsOpen] = useConfigurationsOpen(session ?? null, setSession);
   // Bumped when the Photo setup lands a model, so the image controls read the library again.
@@ -4003,7 +4019,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
                   </>}
                   {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
-                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}>Wan 2.2 TI2V 5B · 720p</button>}
+                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}>{videoRoute === 'online' ? 'LTX Video · Онлайн' : videoRoute === 'auto' ? 'Wan → LTX · Авто' : 'Wan 2.2 TI2V 5B · 720p'}</button>}
                   {panelMode && !localWan && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
                   {modelInRow ? modelControls : agentRow && atomic.control}
                   <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
@@ -4638,7 +4654,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                     strip. */}
                 {localWan && configurationsOpen && <div className="px-3 py-2 text-xs text-ink-soft" data-wan-panel>
                   <strong className="text-ink">{pendingImages.length ? 'Видео по фото' : 'Видео по описанию'}</strong>
-                  <p>Опишите движение и длительность до 60 секунд. {pendingImages.length ? 'Фото задаёт первый кадр.' : 'Можно приложить один снимок.'} Wan 2.2 · RIFE · 24 кадра/с.</p>
+                  {videoRoute === 'online' ? <p>LTX Video · 2 с. Описание и снимок получит Hugging Face.</p> : <p>Опишите движение и длительность до 60 секунд. {pendingImages.length ? 'Фото задаёт первый кадр.' : 'Можно приложить один снимок.'} Wan 2.2 · RIFE · 24 кадра/с.</p>}
                 </div>}
                 {panelMode && !localWan && session && configurationsOpen && !(cleanStart && imageMode && photoSetupShown) && <ConfigurationsPanel session={session} onChange={setSession} busy={streaming} hasPhoto={pendingImages.length > 0} onFold={() => setConfigurationsOpen(false)} />}
                 {(pendingImages.length > 0 || pendingVideos.length > 0 || (session?.attachedPaths?.length ?? 0) > 0) && (

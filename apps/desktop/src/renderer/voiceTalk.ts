@@ -133,7 +133,7 @@ export const voiceTalk = {
     })];
     let error = '';
     try {
-      const studio = await localRecognizer();
+      const studio = await localRecognizer(sessionId);
       if (signal.aborted) return 'ended';
       if (!studio && (!dictation || !(await window.nekko.voiceStatus()).installed)) return 'setup';
       if (signal.aborted) return 'ended';
@@ -142,7 +142,7 @@ export const voiceTalk = {
         const said = await listen(signal, studio);
         const reply = await ask(sessionId, said, send, signal);
         set({ phase: 'speaking' });
-        await speakLocally(reply, signal, useStore.getState().settings?.voice?.language);
+        await speakLocally(reply, signal, useStore.getState().settings?.voice?.language, sessionId);
         if (signal.aborted) return 'ended';
       }
     } catch (e) {

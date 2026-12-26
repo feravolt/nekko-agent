@@ -55,10 +55,9 @@
 - `detailers/interpolation` · [RIFE v4.6](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029). Сохраните файлы flownet.param и flownet.bin вместе в подпапке из перечня.
 - `detailers/lipsync` · [Wav2Lip GAN 96](https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/wav2lip_gan_96.onnx) для синхронизации речи. Проверьте [ограничения автора](https://github.com/Rudrabha/Wav2Lip) до использования.
 
-## ACE-Step · YuE2
+## ACE-Step 1.5 Turbo
 
 - Для музыки до 5 минут и русского вокала достаточно [ACE-Step 1.5 Turbo Q8_0 для audio.cpp](https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/b0cc520b36ebcf0434a97184224a670677379895/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf). Положите файл в `music/ace-step-1.5/turbo`. Для автоматической проверки слов установите Whisper.
-- Вне основного комплекта и проверки SHA-256 доступен [YuE2 3B GGUF](https://huggingface.co/audio-cpp/Yue2-3B-GGUF/tree/d4cc8d8747278ddc5fc702d54ceb577c6a36e0cb) · Q8_0, VAE F16 и папка `sidecars` в `music/yue2`. Сверьте локальный вариант Q8 по перечню. Для выбора укажите YuE2 в запросе на инструментальную музыку или английскую песню до 90 секунд.
 
 ## Kokoro · Whisper · SA3
 

@@ -388,7 +388,7 @@ function segmentQueue(epoch: number) {
     const result = transcribing.then(async () => {
       if (epoch !== generation) return '';
       const pair = textTarget()?.().interpret;
-      const studio = !pair && await localRecognizer();
+      const studio = !pair && await localRecognizer(textTarget()?.().sessionId);
       if (studio) return studio.hear(wav);
       return pair ? window.nekko.voiceTranscribe(wav, pair) : window.nekko.voiceTranscribe(wav);
     });

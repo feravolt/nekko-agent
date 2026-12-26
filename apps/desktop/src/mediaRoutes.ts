@@ -1,0 +1,29 @@
+export const mediaKinds = ['tts', 'stt', 'sfx', 'music', 'image', 'edit', 'enhance', 'video'] as const;
+export type MediaKind = typeof mediaKinds[number];
+export type MediaMode = 'local' | 'auto' | 'online';
+export type MediaSettings = { enabled: boolean; routes: Record<MediaKind, MediaMode> };
+
+export function mediaSettings(raw?: unknown): MediaSettings {
+  const value = raw as Partial<MediaSettings> | undefined;
+  const routes = {} as MediaSettings['routes'];
+  for (const kind of mediaKinds) {
+    const mode = value?.routes?.[kind];
+    routes[kind] = mode === 'online' || mode === 'auto' ? mode : mode === 'local' || raw ? 'local' : 'auto';
+  }
+  return { enabled: value?.enabled === true, routes };
+}
+
+export function mediaMode(config: MediaSettings, key: MediaKind): MediaMode {
+  return config.enabled ? config.routes[key] : 'local';
+}
+
+export async function runMedia<T>(mode: MediaMode, allowed: () => boolean, local: () => Promise<T>, online: () => Promise<T>) {
+  if (mode === 'online') {
+    if (!allowed()) throw new Error('Настройки приватности запрещают онлайн-обработку.');
+    return online();
+  }
+  try { return await local(); } catch (e) {
+    if (mode !== 'auto' || !allowed()) throw e;
+    return online();
+  }
+}

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 #[test]
 fn studio_routes_are_paired_and_desktop_only() {
-    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/yue2")] {
+    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/ace-step")] {
         let mut opts = json!({
             "sessionId": "s_local", "localAction": action, "prompt": "ocean",
             "params": {"modelId": model, "width": 832, "height": 512, "cfgScale": 1, "steps": 4, "seed": -1}

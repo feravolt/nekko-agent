@@ -2,10 +2,12 @@ import localInstructions from '../../../../../crates/nekkod/src/local-assistant.
 import { russian } from '../russian.js';
 import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { MediaRoutes } from '../components/MediaRoutes.js';
 import { AioModels } from '../components/AioModels.js';
 import { ImportChatsSection } from '../components/ImportChatsSection.js';
 import { allowModeChange } from '../components/YoloWarning.js';
-import { CHAT_MODE_ICON, GfIcon, GfServerIcon, SettingsIcon } from '../gentleface-icons.js';
+import { UsageSettings } from './UsageSettings.js';
+import { GfGaugeIcon, CHAT_MODE_ICON, GfIcon, GfServerIcon, SettingsIcon } from '../gentleface-icons.js';
 import { CHAT_MODE_LABEL, AUTO_ARCHIVE_CHOICES, AUTO_ARCHIVE_DEFAULT_DAYS, autoArchiveDays, DEFAULT_GUARDRAILS, keepSecrets, RUN_POLICY_OPTIONS, withoutSecrets } from '@nekko-agent/shared';
 import type { AppSettings, AutomationRunPolicy, ShellOption, ChatMode, ChatWorktreeInfo, GuardrailRule, GuardrailAction, HookEvent, HookRule, McpServerStatus, SandboxMode, UpdateCheckSettings } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
@@ -100,6 +102,7 @@ const CHAT_MODES: Array<{ value: ChatMode; label: string; desc: string }> = [
  */
 export const SETTINGS_GROUPS = [
   { id: 'account', label: msg('Account'), icon: UserIcon },
+  { id: 'usage', label: msg('Usage and limits'), icon: GfGaugeIcon },
   { id: 'general', label: msg('General'), icon: SunIcon, section: msg('Nekko Agent') },
   { id: 'customize', label: msg('Look and layout'), icon: SlidersIcon, section: msg('Nekko Agent') },
   { id: 'agents', label: msg('Agents'), icon: RobotIcon, section: msg('Nekko Agent') },
@@ -289,6 +292,9 @@ export function SettingsView() {
                 }} />
               </ErrorBoundary>
             </SettingsGroup>
+            <SettingsGroup id="usage">
+              {(active === 'usage' || searching) && <ErrorBoundary label="Usage and limits"><UsageSettings settings={settings} /></ErrorBoundary>}
+            </SettingsGroup>
             <SettingsGroup id="general" label={tr('settings.general')}>
               <div className="settings-panels">
                 <SettingsPanel id="notify" title={tx('Notifications')} Icon={BellIcon} line={settings.desktopNotifications !== false ? tx('On') : tx('Off')} openByDefault>
@@ -353,6 +359,9 @@ export function SettingsView() {
                     <AioModels categories />
                   </SettingsSection>
                 </SettingsPanel>
+                {typeof window !== 'undefined' && window.nekkoStudio?.routes && <SettingsPanel id="media-routing" title={russian ? 'Медиа и голос' : 'Media and voice'} Icon={GlobeIcon}>
+                  <MediaRoutes />
+                </SettingsPanel>}
                 <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
                   <ErrorBoundary label="Voice settings"><VoiceSettings /></ErrorBoundary>
                   <ErrorBoundary label="Voice downloads"><VoicePacksSection /></ErrorBoundary>
@@ -1205,7 +1214,7 @@ function PromptWrapperSection({ settings, update }: { settings: AppSettings; upd
     <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
       <PromptField label={tx('Server prompt wrapper')} value={settings.turnWrapper ?? DEFAULT_TURN_WRAPPER} save={(turnWrapper) => update({ turnWrapper })} />
       <div className="mt-(--q-inline) flex flex-wrap items-center gap-4">
-        <p className="min-w-0 flex-1 text-xs text-ink-faint">{tx('An empty wrapper turns off the extra per-turn instructions.')}</p>
+        <p className="min-w-0 flex-1 basis-56 text-xs text-ink-faint">{tx('An empty wrapper turns off the extra per-turn instructions.')}</p>
         <button className="btn btn-ghost py-1 text-xs" onClick={() => update({ turnWrapper: DEFAULT_TURN_WRAPPER })}>{tx('Reset wrapper to recommended points')}</button>
       </div>
     </SettingsSection>

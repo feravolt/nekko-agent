@@ -533,6 +533,9 @@ if (process.isMainFrame && process.platform === 'win32') {
     change: (current: string, next: string | null) => ipcRenderer.invoke('launch:change', current, next),
   });
   contextBridge.exposeInMainWorld('nekkoStudio', {
+    routes: (value?: unknown) => ipcRenderer.invoke('studio:routes', value),
+    onlineVoice: (kind: string, input: string | number[], voice?: string) =>
+      ipcRenderer.invoke('studio:online-voice', kind, typeof input === 'string' ? input : Uint8Array.from(input), voice),
     ready: (scope?: 'voice') => ipcRenderer.invoke('studio:ready', scope),
     warm: () => ipcRenderer.invoke('studio:warm'),
     film: (id: string) => ipcRenderer.invoke('studio:film', id),

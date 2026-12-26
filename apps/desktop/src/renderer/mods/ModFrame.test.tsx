@@ -152,8 +152,10 @@ describe('ModFrame chat panels (#5069)', () => {
     const replies: unknown[] = [];
     page.onmessage = (e: MessageEvent) => replies.push(e.data);
     page.postMessage({ id: 4, method: 'chatStore.set', params: { key: 'big', value: 'x' } });
-    await settle();
-    expect(replies).toEqual([{ id: 4, error: { code: 'too_large', message: 'chatStore.set failed' } }]);
+    // The two MessagePort hops can outlast a timer tick on a busy runner.
+    await vi.waitFor(() => expect(replies).toEqual([
+      { id: 4, error: { code: 'too_large', message: 'chatStore.set failed' } },
+    ]));
   });
 
   it('gives no chat store to another slot, and refuses it when there is no chat', async () => {

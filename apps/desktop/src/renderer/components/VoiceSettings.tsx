@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import { useVisibleInterval } from '../visibleInterval.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { VoiceStatus, VoiceSettings as Preferences } from '@nekko-agent/shared';
@@ -68,18 +69,26 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
   const [studio, setStudio] = useState(false);
   const [speech, setSpeech] = useState(false);
   useEffect(() => { void window.nekkoStudio?.ready('voice').then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
+  const [network, setNetwork] = useState(false);
+  useEffect(() => {
+    if (!window.nekkoStudio?.routes) return;
+    const refresh = () => { void window.nekkoStudio?.routes().then(s => setNetwork(s.enabled && (s.routes.tts !== 'local' || s.routes.stt !== 'local'))).catch(() => {}); };
+    refresh();
+    window.addEventListener('nekko-media-routes', refresh);
+    return () => window.removeEventListener('nekko-media-routes', refresh);
+  }, []);
   const local = studio && !voice.modelPath && !voice.runtimePath;
   const rows = local ? [] : engineRows(status, voice);
   const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
   const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
   const body = <>
-    <p className="mt-(--q-tight) text-xs text-ink-faint">{local ? 'Голосовой режим работает и без диктовки. Звук обрабатывается на компьютере. В чат отправляется только текст.' : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
+    <p className="mt-(--q-tight) text-xs text-ink-faint">{network ? (russian ? 'Разрешена онлайн-обработка голоса. Проверьте режимы диктовки и озвучки в разделе «Медиа и голос».' : 'Online voice processing is enabled. Check Media and voice for routing.') : local ? 'Голосовой режим работает и без диктовки. Звук обрабатывается на компьютере. В чат отправляется только текст.' : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
     <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
-      {local && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
-        <span className="basis-full text-sm">Whisper Large v3 Turbo · RU / EN
-          <span className="block text-xs text-ink-soft">Распознаёт речь. Отвечает выбранная модель чата. {speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
+      {(local || network) && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
+        <span className="basis-full text-sm">{network ? 'RU / EN · Медиа и голос' : 'Whisper Large v3 Turbo · RU / EN'}
+          <span className="block text-xs text-ink-soft">Отвечает выбранная модель чата. {network ? '' : speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
         <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? 'Отключить диктовку' : 'Включить диктовку'}</button>
       </li>}
       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
@@ -103,7 +112,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
       <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Only whisper.cpp speech models are compatible. Custom models keep their own license; choose multilingual weights before using other languages.')}</p>
       <label className={row}>{tx('Custom whisper-server path')}<input className={field} value={voice.runtimePath ?? ''} placeholder={tx('Use downloaded runtime')} onChange={e => void update({ runtimePath: e.target.value || undefined })} /></label>
       </>}
-      <label className={row}>{tx('Recognition language')}<input className={field} value={local ? 'auto · RU / EN' : (voice.language ?? 'en')} readOnly={local} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
+      <label className={row}>{tx('Recognition language')}<input className={field} value={local ? 'auto · RU / EN' : (voice.language ?? 'en')} readOnly={local} onChange={e => void update({ language: e.target.value })} title={russian ? 'Автоопределение доступно только в многоязычных моделях' : undefined} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
       <label className={row}>{tx('Microphone')}<select className={field} value={voice.deviceId ?? ''} onChange={e => void update({ deviceId: e.target.value || undefined })}><option value="">{tx('System default')}</option>{devices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || tx('Microphone')}</option>)}</select></label>
       <div className="mt-(--q-inline) flex flex-wrap gap-2"><button className="btn btn-ghost py-1 text-xs" onClick={() => void test()}>{level === null ? tx('Test microphone / grant access') : tx('Stop microphone test')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('settings'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Open microphone privacy settings')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('status'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Check access')}</button></div>
       <p className="mt-(--q-inline) text-xs text-ink-faint">{tx(permission)}. {tx('OS blocks must be changed in system settings. On Linux, check your desktop sound/privacy settings.')}</p>

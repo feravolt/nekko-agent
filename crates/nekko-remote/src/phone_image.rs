@@ -120,7 +120,7 @@ fn request_problem_with(value: &Value, phone: bool) -> Option<String> {
             && matches!(
                 (value[key].as_str(), value["params"]["modelId"].as_str()),
                 (Some("film" | "animate"), Some("studio/wan22"))
-                    | (Some("music"), Some("studio/yue2"))
+                    | (Some("music"), Some("studio/ace-step"))
                     | (Some("sfx"), Some("studio/sa3"))
             )
         {

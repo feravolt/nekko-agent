@@ -1,4 +1,4 @@
-const models = { film: 'studio/wan22', music: 'studio/yue2', sfx: 'studio/sa3' };
+const models = { film: 'studio/wan22', music: 'studio/ace-step', sfx: 'studio/sa3' };
 const want = /^(?:(?:создай|сгенерируй|сделай|сними|запиши|сочини|спой|напиши|синтезируй)(?:те)?(?:\s+мне)?|хочу|(?:create|make|generate|compose|sing|render|produce)(?:\s+me)?)\s+/iu;
 
 /** Only an explicit media command leaves the normal text path. */

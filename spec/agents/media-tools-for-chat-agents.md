@@ -11,7 +11,7 @@ A direct Russian or English creation request in an ordinary desktop chat routes 
 
 The FeraVolt Windows build accepts 1–60 seconds of video, 4–300 seconds of music and 1–20 seconds of sound effects. Parse explicit durations before model estimates. Wan runs segments of at most three seconds, with full VAE input, the previous unfiltered frame re-encoded for conditioning and continuous LightVAE Pro state. Limit increases in temporal latent variance relative to the opening segment. Retry invalid numerical output, then subdivide a failed segment. Apply face restoration, RIFE, optional SA3, Kokoro and single-face Wav2Lip. The output target is 720p at 24 fps. Motion and lip continuity across long scenes require visual evaluation.
 
-Use ACE-Step 1.5 Turbo Q8 on Vulkan by default. Preserve quoted lyrics and the caption, pass the language and sample the first 45 seconds with local Whisper for Russian lyrics. Retry weak matches once and disclose unchecked or weak results. The check measures overlap and cannot guarantee exact pronunciation, lyrics or language throughout. A five-minute track and three 24-second Russian samples were tested locally. YuE2 remains available for English and instrumental tracks up to 90 seconds.
+Use ACE-Step 1.5 Turbo Q8 on Vulkan by default. Preserve quoted lyrics and the caption, pass the language and sample the first 45 seconds with local Whisper for Russian lyrics. Retry weak matches once and disclose unchecked or weak results. The check measures overlap and cannot guarantee exact pronunciation, lyrics or language throughout. A five-minute track and three 24-second Russian samples were tested locally. ACE-Step handles all local music, including film soundtracks.
 
 Store normal-chat MP4 over 12 MiB outside the transcript under studio-films with a random 64-hex identifier. Only a trusted local renderer may request a regular MP4 by this identifier. Reject arbitrary paths and never persist temporary-chat media there. Revoke the object URL on unmount. Missing local media needs a visible error. Deleting the chat does not purge separate files.
 
@@ -185,3 +185,9 @@ Each is one PR, evaluated before it starts; this file is updated in the same PR.
 ## Windows fork 0.12.1022
 
 The Windows composer shows an accepted photo or video request while generation runs. Clear only the draft actually submitted. Recovery must preserve any newer draft. Show one localized status. In the Video workspace, installed Wan TI2V handles descriptions and uses an optional attachment as the first frame. Detect the actual runtime, model, encoder, adapters and decoders before offering the local preset. No upload is required.
+
+## Desktop media routing (Windows fork)
+
+The owner can enable anonymous online models per device for read-aloud, dictation, music, sound effects, image creation, editing or combining photos, restoration and short clips. Each selector separates local-only, local-first with fallback on failure, and online-only. The last mode must not load a local generator even if the service fails. Fresh profiles require opt-in. Offline, incognito and blocked connections must not upload. The service receives the explicit input for a task, never the transcript, credentials, filenames, or previous pictures pulled from history. A picture must be attached for online editing. Text, RSI, tools, phones and file narration do not inherit this permission.
+
+Implemented for desktop shortcuts and voice conversation. Recheck live availability and anonymous quotas with the [media guide](../../docs/feravolt.md#медиа-и-голос). A service returning a valid schema does not establish generation success.

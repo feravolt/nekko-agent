@@ -3,7 +3,7 @@ import React, { memo, useContext, useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '@nekko-agent/shared';
 import { skillNamesOf } from '@nekko-agent/shared';
 import { PartRedo, RedoAll, type PartRedoHandlers } from './PartRedo.js';
-import { Markdown } from '../Markdown.js';
+import { Markdown, MarkdownSession } from '../Markdown.js';
 import { summaryForDisplay } from '../../whatIDid.js';
 import { ReplyChoicesMessage } from '../ReplyChoices.js';
 import { ReplyArtifactCards, type ReplyCards } from '../../replyCards.js';
@@ -387,13 +387,14 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
 }
 
 function ReadReply({ text }: { text: string }) {
+  const sessionId = useContext(MarkdownSession);
   const [reader, setReader] = useState<AbortController | null>(null);
   useEffect(() => () => reader?.abort(), [reader]);
   const read = async () => {
     if (reader) { reader.abort(); setReader(null); return; }
     const current = beginReading();
     setReader(current);
-    try { await speakLocally(text, current.signal); }
+    try { await speakLocally(text, current.signal, undefined, sessionId); }
     catch { if (!current.signal.aborted) useStore.getState().pushToast('error', 'Не удалось прочитать сообщение. Проверьте Kokoro.'); }
     finally { setReader(old => old === current ? null : old); }
   };
@@ -421,12 +422,13 @@ function LocalPlayer({ media }: { media: NonNullable<ChatMessage['localMedia']> 
   const data = ref ? clip!.url : media.data;
   if (typeof data !== 'string') return null;
   const video = !!ref || data.startsWith('data:video/mp4;base64,');
-  if (!video && !data.startsWith('data:audio/mpeg;base64,')) return null;
+  const wav = data.startsWith('data:audio/wav;base64,');
+  if (!video && !wav && !data.startsWith('data:audio/mpeg;base64,')) return null;
   return <div data-local-media className="flex w-full max-w-[640px] flex-col gap-2">
     {video ? <video controls preload="metadata" src={data} className="max-h-[60vh] w-full rounded-lg" aria-label={media.caption} />
       : <audio controls preload="metadata" src={data} className="w-full" aria-label={media.caption} />}
-    <a download={video ? 'Nekko.mp4' : 'Nekko.mp3'} href={data} className="self-start text-xs text-accent hover:underline">
-      {tx('Save')} {video ? 'MP4' : 'MP3'}
+    <a download={video ? 'Nekko.mp4' : wav ? 'Nekko.wav' : 'Nekko.mp3'} href={data} className="self-start text-xs text-accent hover:underline">
+      {tx('Save')} {video ? 'MP4' : wav ? 'WAV' : 'MP3'}
     </a>
   </div>;
 }
