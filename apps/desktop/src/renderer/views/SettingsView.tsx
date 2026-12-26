@@ -2,6 +2,7 @@ import localInstructions from '../../../../../crates/nekkod/src/local-assistant.
 import { russian } from '../russian.js';
 import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { PrimaryModel } from '../components/PrimaryModel.js';
 import { MediaRoutes } from '../components/MediaRoutes.js';
 import { AioModels } from '../components/AioModels.js';
 import { ImportChatsSection } from '../components/ImportChatsSection.js';
@@ -341,6 +342,16 @@ export function SettingsView() {
                 <SettingsPanel id="window" title={tx('Window and memory')} Icon={LaptopIcon} line={settings.desktopCloseBehavior === 'shutdown' ? tx('Shut down Nekko') : tx('Keep running in tray')}>
                   <ErrorBoundary label="Desktop behavior"><DesktopBehaviorSection settings={settings} update={update} /></ErrorBoundary>
                 </SettingsPanel>
+                {settings.providers?.some(p => p.id === 'kilo-free' && p.enabled) &&
+                  <SettingsPanel id="aio-model" title={russian ? 'Новые чаты' : 'New chats'} Icon={GlobeIcon}>
+                    <PrimaryModel providers={settings.providers} provider={settings.defaultProviderId}
+                      model={settings.defaultModelId} offline={settings.defaultSessionOptions?.offline}
+                      cloudOnly={settings.defaultSessionOptions?.cloudOnly}
+                      choose={(defaultProviderId, defaultModelId) => void update({
+                        defaultProviderId, defaultModelId,
+                        defaultSessionOptions: { ...settings.defaultSessionOptions, autoModel: false, autoProviderSwitch: false },
+                      })} />
+                  </SettingsPanel>}
                 <SettingsPanel id="help" title={tr('settings.languageAndHelp')} Icon={GlobeIcon}>
                   <SettingsSection id="language-and-help" title={tr('settings.languageAndHelp')}>
                     <SettingRow

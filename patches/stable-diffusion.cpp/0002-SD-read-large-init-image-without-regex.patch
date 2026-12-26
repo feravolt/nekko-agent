@@ -1,4 +1,4 @@
-From effadafd3433e18de2068eb993b999fe422b9838 Mon Sep 17 00:00:00 2001
+From 3ee40e1efe91df1975f3e43d72b2dc372ffd9740 Mon Sep 17 00:00:00 2001
 From: flnlx <210620153+flnlx@users.noreply.github.com>
 Date: Thu, 10 Dec 2026 21:39:44 +0800
 Subject: [PATCH] fix(server): avoid regex stack overflow when parsing
@@ -28,7 +28,7 @@ old binary segfaulted every time.
  2 files changed, 40 insertions(+), 10 deletions(-)
 
 diff --git a/examples/server/routes_openai.cpp b/examples/server/routes_openai.cpp
-index b5307d1fb..22b86780e 100644
+index 9754f46..5577591 100644
 --- a/examples/server/routes_openai.cpp
 +++ b/examples/server/routes_openai.cpp
 @@ -8,14 +8,29 @@
@@ -67,7 +67,7 @@ index b5307d1fb..22b86780e 100644
      return extracted;
  }
 diff --git a/examples/server/routes_sdapi.cpp b/examples/server/routes_sdapi.cpp
-index 799314764..277156d3b 100644
+index 2993a63..14d31c6 100644
 --- a/examples/server/routes_sdapi.cpp
 +++ b/examples/server/routes_sdapi.cpp
 @@ -17,14 +17,29 @@

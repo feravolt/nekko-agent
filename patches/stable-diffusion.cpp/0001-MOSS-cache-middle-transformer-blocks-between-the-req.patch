@@ -1,4 +1,4 @@
-From cd8d1e393d955eb2aba260796717166cb8bc5355 Mon Sep 17 00:00:00 2001
+From 87fbbe7f29b30c6da06316011ed761bd4690f719 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 19:40:55 +0600
 Subject: [PATCH] MOSS: cache middle transformer blocks between the requested
@@ -17,10 +17,10 @@ Subject: [PATCH] MOSS: cache middle transformer blocks between the requested
  9 files changed, 90 insertions(+), 22 deletions(-)
 
 diff --git a/examples/common/common.cpp b/examples/common/common.cpp
-index dcfd69c..e2c0ddf 100644
+index b0fb3ff..7e8da98 100644
 --- a/examples/common/common.cpp
 +++ b/examples/common/common.cpp
-@@ -2432,7 +2432,13 @@ bool SDGenerationParams::initialize_cache_params() {
+@@ -2446,7 +2446,13 @@ bool SDGenerationParams::initialize_cache_params() {
                  } else if (key == "Fn" || key == "fn" || key == "Bn" || key == "bn") {
                      if (std::stoi(val) < 0)
                          throw std::out_of_range("block count must be nonnegative");
@@ -49,10 +49,10 @@ index cd5cff7..2886cf5 100644
          }
          const auto args = arguments(fields);
 diff --git a/src/api/options.cpp b/src/api/options.cpp
-index 74185d2..bea67a6 100644
+index 15481c6..6bf73e5 100644
 --- a/src/api/options.cpp
 +++ b/src/api/options.cpp
-@@ -556,8 +556,6 @@ static sd_status_t store_value(sd_opt_t* params, const ParamSpec& spec, ParamVal
+@@ -557,8 +557,6 @@ static sd_status_t store_value(sd_opt_t* params, const ParamSpec& spec, ParamVal
      if (spec.valid && !spec.valid(value))
          return sd::api::error(SD_STATUS_INVALID_ARGUMENT, spec.key, spec.invalid_reason);
      params->values.insert_or_assign(spec.key, std::move(value));
@@ -62,7 +62,7 @@ index 74185d2..bea67a6 100644
  }
  
 diff --git a/src/dgl/bindings/registration.cpp b/src/dgl/bindings/registration.cpp
-index f586207..6956139 100644
+index 601ea56..0c9babf 100644
 --- a/src/dgl/bindings/registration.cpp
 +++ b/src/dgl/bindings/registration.cpp
 @@ -126,6 +126,8 @@ namespace sd::dgl {
@@ -284,6 +284,3 @@ index f4998b2..686a9cb 100644
          dbcfg.max_warmup_steps            = cache_params.max_warmup_steps;
          dbcfg.max_cached_steps            = cache_params.max_cached_steps;
          dbcfg.max_continuous_cached_steps = cache_params.max_continuous_cached_steps;
--- 
-2.56.1.windows.2
-

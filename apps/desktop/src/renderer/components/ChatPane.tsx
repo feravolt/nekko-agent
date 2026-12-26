@@ -43,7 +43,7 @@ import { ContextMenu, ContextAction } from './ContextMenu.js';
 import { measuredUsageCost } from './ChatPane.cost.js';
 import { chatPaneSettings, chatModelChoice, initialChatBrain } from './ChatPane.settings.js';
 import { BranchIcon, CopyIcon, ControlPanelIcon, PhotoIcon, FileIcon, FolderIcon, WandIcon } from '../icons.js';
-import { attachmentName, attachmentOnlyText, isHeicPhoto, MAX_ATTACHMENT_BYTES, MAX_INLINE_CHARS, readComposerImage, pastedFileName, planAttachment } from '../composerAttachments.js';
+import { attachmentName, attachmentOnlyText, isHeicPhoto, MAX_ATTACHMENT_BYTES, MAX_INLINE_CHARS, MAX_REMOTE_INLINE_CHARS, readComposerImage, pastedFileName, planAttachment } from '../composerAttachments.js';
 import { CHATGPT_SIGN_IN_REQUIRED, isChatGptSignInRequired } from './providers/chatGptSignIn.js';
 import { needsProviderSetup } from './providers/providerSetup.js';
 import { revealEditorCaret } from './agent-console/editorCaret.js';
@@ -62,7 +62,8 @@ import { localPicture } from './agent-console/localPicture.js';
 import { mediaMode, type MediaSettings } from '../../mediaRoutes.js';
 import { isMoss, MOSS_DEFAULTS, MOSS_ID } from './agent-console/mossProfile.js';
 import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
-import type { AutoProviderPick, BootedSimulator, ProviderPool } from '@nekko-agent/shared';
+import { PHONE_UPLOAD } from '@nekko-agent/shared';
+import type { AutoProviderPick, BootedSimulator, ProviderPool, ToolResult } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { approvalAfterResult } from './ChatPane.approval.js';
 import { addCreatedSession, useStore, viewEnabled } from '../store.js';
@@ -71,7 +72,9 @@ import { notifyModelsChanged, useModelCatalogVersion } from '../modelCatalog.js'
 import { SubagentBanner } from './SubagentBanner.js';
 import { useGitStatus } from '../useGitStatus.js';
 import { anchorLiveRun, beginResumedRun, clearLiveRun, engineLost, getLiveRun, lastHeardAt, onRunOrphaned, takeFinishedRun, useLiveRun, type LiveRun } from '../liveRuns.js';
-import { getCachedSession, loadSession, putCachedSession, withSummaryFields } from '../sessionCache.js';
+import { dropCachedSession, getCachedSession, loadSession, putCachedSession, withSummaryFields } from '../sessionCache.js';
+import { EARLIER_PAGE, isRemoteChat, keepEarlier, messageGone, uploadToChat, wholeOutput, withEarlier } from '../chatPages.js';
+import { WholeOutputContext } from './agent-console/RestOfOutput.js';
 import { TranscriptSkeleton } from './Skeleton.js';
 import { retryUntilAnswered } from '../retryUntilAnswered.js';
 import { usePaneVisible } from '../paneVisibility.js';
@@ -104,6 +107,7 @@ import {
 } from './agent-console/index.js';
 import type { PendingApproval } from './agent-console/index.js';
 import { subagentModelPatch } from './SubagentModelControl.js';
+import { PrimaryModel } from './PrimaryModel.js';
 import { useAtomicPanel } from './AtomicPanel.js';
 import { FusionColumn, fusionStarterSettings, type FusionCatalog } from './agent-console/FusionColumn.js';
 import { replyIconState } from './agent-console/ReplyStatus.js';
@@ -773,7 +777,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // Painted straight from the session cache when this chat was open recently;
   // the host copy is fetched regardless and replaces it (stale-while-revalidate).
-  const [session, setSession] = useState<Session | null>(() => getCachedSession(sessionId) ?? null);
+  const [session, setSessionState] = useState<Session | null>(() => getCachedSession(sessionId) ?? null);
+  // A chat on another computer comes newest messages first, from a read or in the reply to a change: the older
+  // ones already loaded here stay.
+  const setSession = useCallback((update: React.SetStateAction<Session | null>) => {
+    setSessionState((held) => {
+      const next = typeof update === 'function' ? update(held) : update;
+      return next && next !== held ? keepEarlier(held, next) : next;
+    });
+  }, []);
   // Whether the host has answered for this chat yet; a chat it no longer has comes back null.
   const [fetched, setFetched] = useState(false);
   // A Claude Code sub-agent's chat is a copy to watch: Claude Code holds the real one.
@@ -833,7 +845,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const [firstDraftSending, setFirstDraftSending] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [localStage, setLocalStage] = useState('');
-  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile);
+  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, () =>
+    <PrimaryModel providers={providers} provider={providerId} model={modelId}
+      offline={session?.offline} cloudOnly={session?.cloudOnly} disabled={streaming || readOnly}
+      choose={(pid, mid) => chooseChatModel(pid, mid, true)} />);
   // Mirrors for the long-lived agent-event listener, so a token does not set
   // state that is already set.
   const streamingRef = useRef(false);
@@ -1352,6 +1367,45 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   latestCtxRef.current = ctx;
   const latestSessionRef = useRef(session);
   latestSessionRef.current = session;
+  // Older messages of a chat on another computer, a page at a time as the reader nears the first one.
+  const [earlier, setEarlier] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const readingEarlier = useRef(false);
+  const loadEarlier = useCallback(async () => {
+    const chat = latestSessionRef.current;
+    const before = chat?.messages[0]?.id;
+    if (!chat?.earlierPages || !chat.omittedMessages || !before || readingEarlier.current) return;
+    readingEarlier.current = true;
+    setEarlier('loading');
+    try {
+      const page = await window.nekko.getSessionPage(chat.id, before, EARLIER_PAGE);
+      if (page && !page.messages.length) throw new Error('No earlier messages came back.');
+      setSession((held) => (held?.id === chat.id ? withEarlier(held, page, before) : held));
+      setEarlier('idle');
+    } catch (e) {
+      // The chat was cut or compacted over there: start again from its newest messages.
+      if (messageGone(e)) {
+        dropCachedSession(chat.id);
+        const fresh = await loadSession(chat.id).catch(() => null);
+        setSessionState((held) => (fresh && held?.id === chat.id ? fresh : held));
+        setEarlier(fresh ? 'idle' : 'failed');
+      } else setEarlier('failed');
+    } finally {
+      readingEarlier.current = false;
+    }
+  }, [setSession]);
+  const earlierFailed = useRef(false);
+  earlierFailed.current = earlier === 'failed';
+  // Scrolling doesn't repeat a read that failed; the reader asks again.
+  const onNearTop = useCallback(() => { if (!earlierFailed.current) void loadEarlier(); }, [loadEarlier]);
+  const showWholeOutput = useCallback(async (result: ToolResult) => {
+    const chat = latestSessionRef.current;
+    const message = chat?.messages.find((m) => m.toolResult === result);
+    if (!chat || !message) throw new Error('This output is no longer in the chat.');
+    const output = await wholeOutput(chat.id, message.id);
+    if (output === null) throw new Error('This output is no longer in the chat.');
+    setSession((held) => held && { ...held, messages: held.messages.map((m) => (m.id === message.id && m.toolResult
+      ? { ...m, toolResult: { ...m.toolResult, output, truncated: undefined, outputChars: undefined } } : m)) });
+  }, [setSession]);
   const publishCtx = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!publishesContext) return;
@@ -1689,6 +1743,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sessionId, openSearch]);
+  // Finding in a chat of another computer reads the rest of it, a page at a time, while the search is open.
+  const [searching, setSearching] = useState('');
+  useEffect(() => {
+    if (searching.trim() && session?.omittedMessages && earlier === 'idle') void loadEarlier();
+  }, [searching, session?.omittedMessages, earlier, loadEarlier]);
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
     // Back to where typing goes, so closing search does not strand focus.
@@ -3144,7 +3203,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     await window.nekko.setSessionAttachments(session.id, next);
     applyComposerEdit(edit);
     setAddedPaths((cur) => [...cur, f.path]);
-    setSession(await window.nekko.getSession(session.id));
+    setSession(await loadSession(session.id));
     refreshCtx();
   };
 
@@ -3305,7 +3364,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     });
     setFreshPaths((cur) => Array.from(new Set([...cur, ...paths.map((p) => p.path)])));
     setAddedPaths((cur) => [...cur, ...paths.map((p) => p.path)]);
-    setSession(await window.nekko.getSession(session.id));
+    setSession(await loadSession(session.id));
     refreshCtx();
   };
 
@@ -3316,15 +3375,24 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    * has no home on disk. Nothing is dropped without a word.
    */
   const addAttachments = async (files: File[]) => {
+    // A path of this computer means nothing on the chat's own, which refuses it: the file is sent there instead.
+    const remote = isRemoteChat(sessionId);
+    let sent = 0;
+    const send = async (file: File) => {
+      if (file.size > PHONE_UPLOAD.chunkBytes) toast('info', `Sending ${file.name || 'the file'} to ${computer?.name ?? 'its computer'}…`);
+      await uploadToChat(sessionId, file, pastedFileName(file).slice(-PHONE_UPLOAD.nameChars));
+      sent++;
+    };
     const images: string[] = [];
     const videos: string[] = [];
     const paths: Array<{ path: string; note?: string }> = [];
     const toast = useStore.getState().pushToast;
-    let remaining = [...pendingImages, ...pendingVideos].reduce((n, url) => n - url.length, MAX_INLINE_CHARS);
+    let remaining = [...pendingImages, ...pendingVideos].reduce((n, url) => n - url.length, remote ? MAX_REMOTE_INLINE_CHARS : MAX_INLINE_CHARS);
     for (const file of files) {
       try {
         const path = window.nekko.pathForFile(file);
         const plan = planAttachment(file, path, mediaSupport);
+        if (remote && (plan.kind === 'path' || plan.kind === 'import')) { await send(file); continue; }
         if (plan.kind === 'path') { paths.push({ path: plan.path, note: plan.note }); continue; }
         if (file.size > MAX_ATTACHMENT_BYTES) throw new Error('Use a file under 18 MB or attach it from desktop.');
         if (plan.kind === 'image' || plan.kind === 'video') {
@@ -3332,6 +3400,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
           const fits = isHeicPhoto(file) || Math.ceil(file.size / 3) * 4 <= remaining;
           const url = fits ? await readComposerImage(file, readImage, window.nekko.normalizeHeic) : null;
           if (!url || url.length > remaining) {
+            if (remote) { await send(file); continue; }
             if (!path) throw new Error('Send fewer photos or videos together.');
             paths.push({ path, note: 'Preview limit reached: attached as a file' });
             continue;
@@ -3349,6 +3418,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     }
     if (images.length) setPendingImages((current) => [...current, ...images]);
     if (videos.length) setPendingVideos((current) => [...current, ...videos]);
+    if (sent) {
+      const had = new Set(session?.attachedPaths ?? []);
+      const chat = await loadSession(sessionId).catch(() => null);
+      if (chat) {
+        const added = (chat.attachedPaths ?? []).filter((path) => !had.has(path));
+        setFreshPaths((cur) => Array.from(new Set([...cur, ...added])));
+        setAddedPaths((cur) => [...cur, ...added]);
+        setSession(chat);
+        refreshCtx();
+      }
+    }
     if (paths.length) {
       try { await attachPaths(paths); }
       catch (e) { toast('error', `Couldn't attach files: ${(e as Error).message}`); }
@@ -3407,7 +3487,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     await window.nekko.setSessionAttachments(session.id, (chat.attachedPaths ?? []).filter((p) => p !== path));
     setAttachmentNotes((cur) => { const out = { ...cur }; delete out[path]; return out; });
     setFreshPaths((cur) => cur.filter((p) => p !== path));
-    setSession(await window.nekko.getSession(session.id));
+    setSession(await loadSession(session.id));
     refreshCtx();
   };
   // This provider's live usage windows, and the models they still leave usable.
@@ -3505,7 +3585,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   ];
 
   const isCloudModel = !providerKind || !isLocalProvider(providerKind);
-  const codeModeTotal = useMemo(() => chatCodeModeSavings(session?.messages), [session?.messages]);
+  // A total of the replies held here would be wrong while older ones are not loaded.
+  const codeModeTotal = useMemo(() => (session?.omittedMessages ? null : chatCodeModeSavings(session?.messages)), [session?.messages, session?.omittedMessages]);
   // A reply's `#123` and `RootView.swift:164` become chips: the repo this
   // chat's folder pushes to (else its PRs' one repo, else its project's) and the files it touched.
   const gitRepo = git?.github;
@@ -3947,12 +4028,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     setContextChangeNotice(null);
     store.showNewChat(next.id);
   };
-  const chooseChatModel = (pid: string, mid: string) => {
+  const chooseChatModel = (pid: string, mid: string, fixed = false) => {
     if (session?.messages.length && contextChangeNoticeEnabled && (pid !== pickerProviderId || mid !== pickerModelId)) {
       contextNoticeTrigger.current = paneRef.current?.querySelector('button[aria-haspopup="listbox"]') ?? null;
       setContextChangeNotice('model');
     }
-    const patch = chatModelChoice(session, pid, mid);
+    const patch = chatModelChoice(fixed ? null : session, pid, mid);
     void window.nekko.setSessionOptions(sessionId, patch).then((saved) => {
       if (!saved) return;
       pickedModel.current = { sessionId, providerId: pid, modelId: saved.autoModel ? AUTO_MODEL_ID : mid };
@@ -4156,7 +4237,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
         {surface !== 'composer' && !cleanStart && (
         <div className="relative flex min-h-0 w-full flex-1">
-          <ProjectChatContext.Provider value={codingChat}><FoldThoughtsContext.Provider value={!isCloudModel || !showThinking}><SubagentParentContext.Provider value={subagentChildren}><SubagentInheritedModelContext.Provider value={delegationDefaultModel ?? (subagentsInherit && modelId && modelId !== AUTO_MODEL_ID ? modelId : undefined)}><WatchSessionContext.Provider value={sessionId}><EditRequestContext.Provider value={editRequestValue}><VirtualTranscript
+          <ProjectChatContext.Provider value={codingChat}><FoldThoughtsContext.Provider value={!isCloudModel || !showThinking}><SubagentParentContext.Provider value={subagentChildren}><SubagentInheritedModelContext.Provider value={delegationDefaultModel ?? (subagentsInherit && modelId && modelId !== AUTO_MODEL_ID ? modelId : undefined)}><WatchSessionContext.Provider value={sessionId}><WholeOutputContext.Provider value={showWholeOutput}><EditRequestContext.Provider value={editRequestValue}><VirtualTranscript
             ref={transcriptRef}
             rows={rows}
             renderRow={renderRow}
@@ -4165,6 +4246,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
             className={`${contentWidth} transcript-column space-y-5`}
             onPinnedChange={onPinnedChange}
             onGrowWhileUnpinned={onGrowWhileUnpinned}
+            onNearTop={onNearTop}
             stampOf={transcriptRowStamp}
             reviewRowKey={reviewRowKey}
             onReviewRowVisible={onReviewRowVisible}
@@ -4191,6 +4273,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
             ) : transcriptPending ? <TranscriptSkeleton className="pt-5" />
               : transcriptMissing && computer ? <p data-chat-away className="mx-auto max-w-md pt-10 text-center text-sm text-ink-soft">{tx("This chat isn't saved on this computer yet. It shows here once {computer} is back online.", { computer: computer.name })}</p>
               : session?.savedCopy ? <p data-saved-copy className="mx-auto max-w-md pt-5 text-center text-xs text-ink-faint">{savedCopyNote(session.savedCopy, computer?.name)}</p>
+              : session?.omittedMessages && session.earlierPages ? <p data-earlier-messages role="status" className="mx-auto max-w-md pt-5 text-center text-xs text-ink-faint">
+                  {earlier === 'loading' ? 'Loading earlier messages…' : <>{earlier === 'failed' ? "Couldn't load earlier messages. " : ''}<button type="button" className="font-medium text-accent hover:underline" onClick={() => { void loadEarlier(); }}>{earlier === 'failed' ? 'Try again' : 'Load earlier messages'}</button></>}
+                </p>
               : session?.omittedMessages ? <p data-earlier-messages className="mx-auto max-w-md pt-5 text-center text-xs text-ink-faint">{earlierNote(session.omittedMessages, computer?.name)}</p>
               : undefined}
             footer={
@@ -4385,7 +4470,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
               </>
             }
-          /></EditRequestContext.Provider></WatchSessionContext.Provider></SubagentInheritedModelContext.Provider></SubagentParentContext.Provider></FoldThoughtsContext.Provider></ProjectChatContext.Provider>
+          /></EditRequestContext.Provider></WholeOutputContext.Provider></WatchSessionContext.Provider></SubagentInheritedModelContext.Provider></SubagentParentContext.Provider></FoldThoughtsContext.Provider></ProjectChatContext.Provider>
           {searchOpen && (
             <ChatSearchBar
               key={searchEpoch}
@@ -4394,6 +4479,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
               scrollRoot={transcriptScroller}
               transcript={transcriptRef}
               onClose={closeSearch}
+              onQuery={setSearching}
+              more={!!session?.earlierPages && !!session.omittedMessages && earlier !== 'failed'}
             />
           )}
           {showJump && (

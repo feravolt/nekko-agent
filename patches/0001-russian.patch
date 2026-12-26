@@ -173,10 +173,10 @@ index 0000000000000000000000000000000000000000..b55ac24bb754a3ec30a6cfcb70fb7e8a
 +});
 diff --git a/apps/desktop/scripts/russian-settings-sandbox.cjs b/apps/desktop/scripts/russian-settings-sandbox.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..058c6267e1106bf645897d06508fe4ace3792a51
+index 0000000000000000000000000000000000000000..a01986b4d955f7b9eb5b1174d5f8b1e97497df27
 --- /dev/null
 +++ b/apps/desktop/scripts/russian-settings-sandbox.cjs
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,159 @@
 +// Set NEKKO_LAYOUT_SANDBOX=russian-settings-sandbox.cjs and run layout-evidence-integration.cjs.
 +// Exercise the real navigation and panels with synthetic local services in a hidden profile.
 +const { app, BrowserWindow, session } = require('electron');
@@ -214,12 +214,17 @@ index 0000000000000000000000000000000000000000..058c6267e1106bf645897d06508fe4ac
 +        } }),
 +        voicePacks: async () => ({ packs: [], ffmpeg: { source: 'system', path: 'C:/WINDOWS/ffmpeg.exe' } }),
 +        voiceStatus: async () => ({ installed: false }), listInstalledSkills: async () => [],
-+        listExternalSkills: async () => [], engineModels: async () => [],
++        listExternalSkills: async () => [], engineModels: async () => [{id:'swift/Swift-Qwen4-35B'}],
++        updateSettings: async patch => ({ ...f.store.getState().settings, ...patch }),
 +      });
 +      let routes = { enabled:true, routes:Object.fromEntries(['tts','stt','sfx','music','image','edit','enhance','video'].map(k => [k,'auto'])) };
 +      window.nekkoStudio = { routes: async value => routes = value || routes, ready: async () => ({ stt: true, tts: true, wan: true }) };
 +      window.launchPassword = { enabled: async () => false };
-+      f.store.setState({ settings: { ...f.settings, language: 'ru' }, view: 'chat' });
++      Object.assign(f.settings, { language: 'ru', defaultProviderId: 'nekko-engine', defaultModelId: 'swift/Swift-Qwen4-35B',
++        providers: [{id:'kilo-free',enabled:true,kind:'openai-compat',baseUrl:'https://ai-gateway.kilo.ai/api/v1',label:'Kilo Free'},
++                    {id:'nekko-engine',enabled:true,kind:'llamacpp',label:'Swift'}] });
++      f.bridge.listProviders = async () => f.settings.providers;
++      f.store.setState({ settings: { ...f.settings }, providers: f.settings.providers, view: 'chat' });
 +    })()`);
 +    await sleep(300);
 +    await run("layoutFixture.store.setState({ view: 'settings' })");
@@ -267,6 +272,22 @@ index 0000000000000000000000000000000000000000..058c6267e1106bf645897d06508fe4ac
 +        report.checks.push(check);
 +        if (!check.open || check.clipped.length) report.errors.push({ id, clipped: check.clipped });
 +        if (['instructions', 'security', 'voice', 'agents-page'].includes(id)) await shot('ru-' + id);
++        if (id === 'aio-model') {
++          await run(`(async () => {
++            const selector = document.querySelector('[data-primary-model] select');
++            if (selector?.options.length !== 8) throw Error('Missing primary models');
++            for (const option of [...selector.options].slice(1)) {
++              selector.value = option.value;
++              selector.dispatchEvent(new Event('change', {bubbles:true}));
++              await new Promise(done => setTimeout(done, 60));
++              const s = layoutFixture.store.getState().settings;
++              if (s.defaultProviderId !== 'kilo-free' || s.defaultModelId !== option.value || s.defaultSessionOptions?.autoModel !== false)
++                throw Error('Failed to set primary model');
++            }
++            selector.scrollIntoView({block:'center'});
++          })()`);
++          await shot('ru-primary');
++        }
 +        if (id === 'media-routing') {
 +          await run("document.querySelector('[data-media-routes]').scrollIntoView({block:'center'})");
 +          await shot('ru-media');
@@ -280,8 +301,23 @@ index 0000000000000000000000000000000000000000..058c6267e1106bf645897d06508fe4ac
 +                if ((await window.nekkoStudio.routes()).routes[select.dataset.route] !== mode) throw Error('Failed to change '+select.dataset.route);
 +              }
 +            }
++            const services = [...document.querySelectorAll('[data-alternative]')];
++            if (services.length !== 3) throw Error('Missing alternate providers');
++            for (const opt of services) {
++              if (opt.dataset.alternative === 'edit') {
++                opt.value = 'filters';
++                opt.dispatchEvent(new Event('change', {bubbles:true}));
++                await new Promise(done => setTimeout(done, 40));
++                if ((await window.nekkoStudio.routes()).alternatives.edit !== 'filters') throw Error('Failed to choose filters');
++              }
++              opt.value = 'alt';
++              opt.dispatchEvent(new Event('change', {bubbles:true}));
++              await new Promise(done => setTimeout(done, 40));
++              if (!(await window.nekkoStudio.routes()).alternatives[opt.dataset.alternative]) throw Error('Failed to select alternative');
++            }
 +            return list.length;
 +          })()`);
++          await shot('ru-alternatives');
 +          if (total !== 8) report.errors.push('Missing media selections');
 +        }
 +        if (id === 'voice') {
@@ -292,6 +328,7 @@ index 0000000000000000000000000000000000000000..058c6267e1106bf645897d06508fe4ac
 +    }
 +    if (!pages.includes('Расходы и лимиты')) throw Error('Missing usage navigation');
 +    if (win.isVisible()) throw Error('fixture became visible');
++    if (!report.checks.some(c => c.id === 'aio-model')) throw Error('Missing primary model panel');
 +    if (report.checks.length < 45) throw Error('Missing settings panels');
 +    console.log('Panels', report.checks.length, 'controls and labels', report.checks.reduce((sum, c) => sum + c.count, 0));
 +  } catch (e) { report.errors.push(String(e.stack || e)); }

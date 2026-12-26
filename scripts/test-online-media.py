@@ -5,6 +5,8 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import tempfile
+import os
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
@@ -18,7 +20,29 @@ def offline():
     def unexpected(*args, **kwargs):
         raise AssertionError('Unexpected connection')
 
-    with patch.object(media.opener, 'open', unexpected):
+    with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'NEKKO_FILMS_DIR': folder+'/studio-films'}), \
+            patch.object(media.opener, 'open', unexpected):
+        assert media.filter_name('Сделай фото чёрно-белым') == 'Grayscale'
+        assert media.filter_name('Размой фон') == 'Portrait Blur'
+        assert media.filter_name('sharpen') == 'Sharpen'
+        path = Path(folder) / 'media-routing.json'
+        for enabled, option, mode, active in [(True, True, 'local', False), (True, 'true', 'online', False),
+                                               (False, True, 'online', False), (True, True, 'auto', True)]:
+            path.write_text(json.dumps(dict(enabled=enabled, alternatives={'edit':option}, routes={'edit':mode})))
+            assert media.alternate('edit') == active and media.alternate('combine') == active
+            assert not media.alternate('film') and not media.alternate('tts')
+        path.write_text(json.dumps(dict(enabled=True, alternatives=dict(edit='filters'), routes=dict(edit='online'))))
+        assert media.alternate('combine') == 'filters'
+        assert media.alternate('edit') == 'filters'
+        score = dict(bpm=100, instruments=[0, 40, 32], bars=[[[60]*8,[60,64,67,72],[36]*4,[36]*8]]*4)
+        midi = media.midi_file(score, 12)
+        assert midi[:4] == b'MThd' and int.from_bytes(midi[18:22], 'big') == len(midi)-22
+        for key, bad in [('bpm',0), ('bars',[]), ('bars',score['bars'] * 10), ('instruments',[0,1,256])]:
+            try:
+                media.midi_file({**score,key:bad}, 10)
+                raise AssertionError('Unsafe MIDI input')
+            except ValueError:
+                pass
         for path in ['https://example.com', '/tmp/gradio/../bad', '/tmp/gradio/a/foo/../../test', 'file:///secret']:
             try:
                 media.download('https://example.hf.space/gradio_api', {'path': path})
@@ -47,7 +71,7 @@ def offline():
     print('Offline media checks passed')
 
 
-def live():
+def live(alternatives):
     import io
     sys.path.insert(0, str(bin_dir / 'atomic/packages'))
     from PIL import Image, ImageDraw
@@ -66,10 +90,26 @@ def live():
                 animate=dict(text='The sun slowly moves up', images=[picture(60)]),
                 edit=dict(text='Turn the yellow circle red', images=[picture(30)]),
                 combine=dict(text='Show both circles side by side', images=[picture(20),picture(140)]))
+    if alternatives:
+        jobs = {k:jobs[k] for k in ['music','edit','combine','animate']}
+        jobs['animate']['text'] = 'Плавно приблизь камеру'
+        jobs['combine']['text'] = 'Show two yellow circles side by side on a sky-blue background'
     failures = []
     for kind, job in jobs.items():
         try:
-            result = media.execute(dict(kind=kind, **job))
+            result = media.execute(dict(kind=kind, seed=42, **job))
+            if alternatives:
+                if kind in ('edit','combine'):
+                    picture = Image.open(io.BytesIO(base64.b64decode(result['data'][0]['b64_json'])))
+                    assert picture.width >= 256 and len(picture.getcolors(3) or []) != 1
+                else:
+                    data = base64.b64decode(result['data'].split(',', 1)[1])
+                    if kind == 'music':
+                        import wave
+                        with wave.open(io.BytesIO(data)) as wav:
+                            assert wav.getnframes() / wav.getframerate() > 5 and any(wav.readframes(wav.getnframes()))
+                    else:
+                        assert data[4:8] == b'ftyp' and b'mdat' in data and b'moov' in data
             print(kind, result['provider'], len(json.dumps(result)), flush=True)
             if kind == 'tts':
                 wav = result['data'].split(',', 1)[1]
@@ -87,6 +127,9 @@ def live():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true')
+    parser.add_argument('--alternatives', action='store_true', help='Test the alternative services with synthetic input')
     offline()
-    if parser.parse_args().live:
-        live()
+    args = parser.parse_args()
+    if args.live or args.alternatives:
+        with patch.object(media, 'alternate', return_value=args.alternatives):
+            live(args.alternatives)

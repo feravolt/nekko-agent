@@ -1,7 +1,12 @@
 export const mediaKinds = ['tts', 'stt', 'sfx', 'music', 'image', 'edit', 'enhance', 'video'] as const;
 export type MediaKind = typeof mediaKinds[number];
 export type MediaMode = 'local' | 'auto' | 'online';
-export type MediaSettings = { enabled: boolean; routes: Record<MediaKind, MediaMode> };
+export const alternateKinds = ['music', 'edit', 'video'] as const;
+export type MediaSettings = {
+  enabled: boolean;
+  routes: Record<MediaKind, MediaMode>;
+  alternatives?: { music?: boolean; edit?: boolean | 'filters'; video?: boolean };
+};
 
 export function mediaSettings(raw?: unknown): MediaSettings {
   const value = raw as Partial<MediaSettings> | undefined;
@@ -10,7 +15,10 @@ export function mediaSettings(raw?: unknown): MediaSettings {
     const mode = value?.routes?.[kind];
     routes[kind] = mode === 'online' || mode === 'auto' ? mode : mode === 'local' || raw ? 'local' : 'auto';
   }
-  return { enabled: value?.enabled === true, routes };
+  const alternatives = Object.fromEntries(alternateKinds.map(k => [k,
+    k === 'edit' && value?.alternatives?.edit === 'filters' ? 'filters' : value?.alternatives?.[k] === true,
+  ]));
+  return { enabled: value?.enabled === true, routes, alternatives };
 }
 
 export function mediaMode(config: MediaSettings, key: MediaKind): MediaMode {

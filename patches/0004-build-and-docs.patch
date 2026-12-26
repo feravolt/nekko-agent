@@ -262,10 +262,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..a2e4dd44f4c6e2745d75bdcd305e68d43f730215
+index 0000000000000000000000000000000000000000..56946abfd053ffd059973dfff88756b03eaf49c7
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,220 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -298,7 +298,34 @@ index 0000000000000000000000000000000000000000..a2e4dd44f4c6e2745d75bdcd305e68d4
 +
 +Внешние сервисы получают только необходимые данные задания. Это может быть запись голоса, текст для озвучки, описание или приложенные фото. У Pollinations описание входит в адрес запроса. Публичные сервисы могут хранить ввод и результат. Не отправляйте частные материалы. [Общий лимит анонимных запросов Hugging Face](https://huggingface.co/docs/hub/spaces-api-endpoints) может закончиться, даже если Вы не использовали сервис сегодня. Для длинных клипов, песен с заданными словами и проверки сходства лиц выбирайте локальные модели.
 +
-+Воспроизводимая проверка без сети — `python -B scripts/test-online-media.py`. Параметр `--live` отправляет фиксированные тестовые фразы и геометрические фигуры, расходует анонимную квоту и завершает проверку с ошибкой, если хотя бы одна модель не ответила. При проверке 0.12.1025 получены русская речь, расшифровка, изображение, увеличение в четыре раза, звук и короткое видео по тексту. Доступ к музыке ограничила квота. Повторные вызовы, правка, объединение и видео по фото не подтверждены. Для этих задач рекомендуем локальную обработку.
++### Сервисы без ZeroGPU
++
++В разделе «Медиа и голос» разрешите онлайн-обработку. В строке задачи выберите «Авто» или «Онлайн», затем сервис под ней. Настройки сохраняются на этом компьютере. Эти варианты работают без входа и без [квоты ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu). Они зависят от доступности публичных серверов Hugging Face и очередей.
++
++| Сервис | Пример запроса | Что получится |
++|---|---|---|
++| Kilo и MIDI | «Сочини музыку, 12 секунд джаза с саксофоном» | Solar Mini 4.5 или LFM3 через Kilo сочиняет партии по описанию. В [MIDI Renderer](https://huggingface.co/spaces/lucasmcmurtrie/Advanced-MIDI-Renderer) уходит только партитура. Результат — WAV без вокала до двух минут. Фразы могут повторяться. |
++| Фильтры и замена фона | «Сделай фото чёрно-белым» или «Перенеси объект с первого снимка на фон второго» | Один снимок обрабатывает [OpenCV](https://huggingface.co/spaces/Naveen123hh/photo_editor_opencv). Два снимка обрабатывает [rembg](https://huggingface.co/spaces/mega-snowman/combine-images). Первым приложите объект, вторым — фон. Можно указать «слева» или «справа». |
++| InstructPix2Pix | «Измени цвет машины на красный» | [Сервис](https://huggingface.co/spaces/bhavisha21/combine-two-images) редактирует квадратное изображение по описанию. Два фото он сначала смешивает в равных долях. Для переноса объекта выберите замену фона. |
++| Движение камеры по фото | «Сделай видео по фото. Медленно приблизь камеру» | [FILM](https://huggingface.co/spaces/freealise/video_frame_interpolation) строит промежуточные кадры между двумя вариантами кадрирования. Можно указать «отдали», «влево», «вправо», «вверх» или «вниз». Получится короткий MP4 без звука. Для движения самих объектов доступны LTX и локальный Wan. |
++
++Проверка без сети — `python -B scripts/test-online-media.py`. Флаг `--live` проверяет исходные сервисы. С флагом `--alternatives` тест отправит фразы и геометрические фигуры в Kilo, MIDI Renderer, FILM и InstructPix2Pix. В версии 0.12.1026 все семь основных моделей ответили через `chat:send`. Через `chat:generateImage` получены WAV, ролик, чёрно-белый снимок и замена фона. В отдельном MP4 проверено 17 разных кадров. InstructPix2Pix в прямом тесте изменил цвет объекта вместе с фоном. Часть запросов превысила время ожидания.
++
++### Основная модель
++
++В «Настройки → Основные → Новые чаты» выберите Swift или одну из семи моделей Kilo Free. Для текущего разговора откройте «Рой → Основная модель». Запускать участников роя не требуется. При выборе Kilo содержимое разговора и вложения может получить внешний провайдер. Он может использовать данные для обучения. В режиме «Только локально» облачные варианты скрыты.
++
++Основной чат и рой берут параметры из [профилей Kilo](../apps/desktop/src/atomic/kilo-sampling.json) по идентификатору модели. Явно заданная температура имеет приоритет. У новых моделей без профиля сохраняются настройки провайдера.
++
++| Модель и источник | Параметры для Kilo |
++|---|---|
++| [Solar Mini 4.5](https://console.upstage.ai/api/chat) | Температура 1,0 по умолчанию в API Upstage. Отдельной рекомендации для Mini в документации API нет. |
++| [Beam 1.0](https://huggingface.co/reflection/Beam-1.0-501B-A23B/blob/main/EVALUATION.md) | Температура 0,7 из настроек оценки. Маршрут не заявляет top_p. |
++| [Nemotron 3.5 Super VL](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16) | Температура 1,0 для текста, 0,6 с изображением. top_p 0,95. |
++| [Nemotron 3.5 Lightning](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16) | Температура 1,0 и top_p 0,95. |
++| [Nemotron 3 Nano Omni](https://huggingface.co/nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16) | Для рассуждений температура 0,6 и top_p 0,95. |
++| [Flint 1.1](https://huggingface.co/RecursiveSI/flint-v1.1) | Температура 1,0 и top_p 0,95. Маршрут не заявляет top_k. |
++| [LFM3](https://huggingface.co/LiquidAI/LFM3-1.7B) | Температура 0,1, top_k 50 и штраф за повторения 1,1. |
 +
 +## Локальный запуск
 +
@@ -391,18 +418,18 @@ index 0000000000000000000000000000000000000000..a2e4dd44f4c6e2745d75bdcd305e68d4
 +
 +В чате нажмите «Рой» у выбора модели. Выберите до семи ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
 +
-+При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1025 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Flint 1.1 и LFM3-1.7B прошли проверку без рейтинга. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
++При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1026 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Flint 1.1 и LFM3-1.7B прошли проверку без рейтинга. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
 +
 +В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1025 взяты Nekko `550b946ff`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `34f31be36` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1026 взяты Nekko `6bd1ba4d1`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `bebb0a450` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1025 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1026 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -444,7 +471,7 @@ index 0000000000000000000000000000000000000000..a2e4dd44f4c6e2745d75bdcd305e68d4
 +
 +### Личная сборка Windows
 +
-+Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1025 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1025`. Содержимое `apps/desktop/release-private` не публикуется.
++Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1025 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1026`. Содержимое `apps/desktop/release-private` не публикуется.
 +
 +### Итоги по чатам
 +
@@ -607,7 +634,7 @@ index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..d7adc0f0108483849b8a1e60e8acd6ef
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..1c571b900fdda3cbb42341769a440a3ed1028e14
+index 0000000000000000000000000000000000000000..e2b78a22d2256eab22d78ae90c101fb8b2af16d5
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,72 @@
@@ -624,7 +651,7 @@ index 0000000000000000000000000000000000000000..1c571b900fdda3cbb42341769a440a3e
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "34f31be36-r7"}
++names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "bebb0a450-r8"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -699,7 +726,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..3736b4fbb71fecd26bf96626da9c79de88b47fee
+index 0000000000000000000000000000000000000000..c66f42ee7a9a43182082e336a8af216a46f004c8
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,155 @@
@@ -723,7 +750,7 @@ index 0000000000000000000000000000000000000000..3736b4fbb71fecd26bf96626da9c79de
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
-+$sdPin='34f31be367596fe8a7435eaf10b8bee5af921777'
++$sdPin='bebb0a4509292fc20014e7a8d1a980a65f442a07'
 +if (!$Pinned) {
 +    python -B scripts/refresh-kilo.py
 +    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
@@ -757,7 +784,7 @@ index 0000000000000000000000000000000000000000..3736b4fbb71fecd26bf96626da9c79de
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 +if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'bf72bcc78b9ba65a75af4276b254a82766854fc3'){throw 'Check the diffusion checkout'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'b6fed23919678eb2d0ac1ea6f374f7d2e6be6cff'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -1101,10 +1128,10 @@ index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0
      assert.equal(calls.length, 2);
 diff --git a/scripts/refresh-kilo.py b/scripts/refresh-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0da0328bbcae7edc9554eed6511df8819b61ce40
+index 0000000000000000000000000000000000000000..39235766eac3669b7a87272843722015685959b7
 --- /dev/null
 +++ b/scripts/refresh-kilo.py
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,161 @@
 +"""Refresh the same verified free Kilo roster for the desktop and daemon."""
 +import json
 +from pathlib import Path
@@ -1117,6 +1144,7 @@ index 0000000000000000000000000000000000000000..0da0328bbcae7edc9554eed6511df881
 +BASE = 'https://ai-gateway.kilo.ai/api/v1'
 +LEADERBOARD = 'https://artificialanalysis.ai/leaderboards/models'
 +DEST = Path(__file__).resolve().parents[1] / 'apps/desktop/src/atomic/kilo-models.json'
++PROFILES = json.loads(DEST.with_name('kilo-sampling.json').read_text(encoding='utf-8'))
 +ALIASES = {
 +    'reflection/beam-contributor': 'reflection-beam',
 +    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
@@ -1216,8 +1244,9 @@ index 0000000000000000000000000000000000000000..0da0328bbcae7edc9554eed6511df881
 +
 +def probe(model):
 +    try:
++        sampling = {k: v for k, v in PROFILES.get(model['id'], {}).items() if k != 'visionTemperature'}
 +        status, body = request(BASE + '/chat/completions', dict(model=model['id'], stream=True, max_tokens=512,
-+                               messages=[dict(role='user', content='Reply only OK')]))
++                               messages=[dict(role='user', content='Reply only OK')], **sampling))
 +    except (subprocess.CalledProcessError, ValueError):
 +        print(f"Skipping {model['id']} (unreachable)", flush=True)
 +        return False
@@ -1318,7 +1347,7 @@ index 0000000000000000000000000000000000000000..4a0e78a58067b77445fb3757c07c69d1
 +(dest / "version.txt").write_text("7927c244c-gfx1031.5\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ca2b71bd8956d2daa4fb6e29327a77c18ade6e64
+index 0000000000000000000000000000000000000000..48be9d54c4e5bec1839ecd4fe3af4d078b6cba7d
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,58 @@
@@ -1379,7 +1408,7 @@ index 0000000000000000000000000000000000000000..ca2b71bd8956d2daa4fb6e29327a77c1
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("34f31be36-gfx1031.7\n", encoding="ascii")
++(output / "version.txt").write_text("bebb0a450-gfx1031.8\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..4ee6714167fb0d1c3f80ca8b16ef349944865f36
@@ -1841,10 +1870,10 @@ index 0000000000000000000000000000000000000000..75ab6e022bbe7cb86497911a2eaa63f3
 +    main()
 diff --git a/scripts/test-online-media.py b/scripts/test-online-media.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ac6d68975ec6edca3f365e94c892d689bd343b2b
+index 0000000000000000000000000000000000000000..7fb61ea194775cd50be749d79be569ebac5d867b
 --- /dev/null
 +++ b/scripts/test-online-media.py
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,135 @@
 +"""Offline by default. --live uses only a generated pattern and fixed public test phrases."""
 +import argparse
 +import base64
@@ -1852,6 +1881,8 @@ index 0000000000000000000000000000000000000000..ac6d68975ec6edca3f365e94c892d689
 +import json
 +from pathlib import Path
 +import sys
++import tempfile
++import os
 +from unittest.mock import patch
 +
 +root = Path(__file__).resolve().parents[1]
@@ -1865,7 +1896,29 @@ index 0000000000000000000000000000000000000000..ac6d68975ec6edca3f365e94c892d689
 +    def unexpected(*args, **kwargs):
 +        raise AssertionError('Unexpected connection')
 +
-+    with patch.object(media.opener, 'open', unexpected):
++    with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'NEKKO_FILMS_DIR': folder+'/studio-films'}), \
++            patch.object(media.opener, 'open', unexpected):
++        assert media.filter_name('Сделай фото чёрно-белым') == 'Grayscale'
++        assert media.filter_name('Размой фон') == 'Portrait Blur'
++        assert media.filter_name('sharpen') == 'Sharpen'
++        path = Path(folder) / 'media-routing.json'
++        for enabled, option, mode, active in [(True, True, 'local', False), (True, 'true', 'online', False),
++                                               (False, True, 'online', False), (True, True, 'auto', True)]:
++            path.write_text(json.dumps(dict(enabled=enabled, alternatives={'edit':option}, routes={'edit':mode})))
++            assert media.alternate('edit') == active and media.alternate('combine') == active
++            assert not media.alternate('film') and not media.alternate('tts')
++        path.write_text(json.dumps(dict(enabled=True, alternatives=dict(edit='filters'), routes=dict(edit='online'))))
++        assert media.alternate('combine') == 'filters'
++        assert media.alternate('edit') == 'filters'
++        score = dict(bpm=100, instruments=[0, 40, 32], bars=[[[60]*8,[60,64,67,72],[36]*4,[36]*8]]*4)
++        midi = media.midi_file(score, 12)
++        assert midi[:4] == b'MThd' and int.from_bytes(midi[18:22], 'big') == len(midi)-22
++        for key, bad in [('bpm',0), ('bars',[]), ('bars',score['bars'] * 10), ('instruments',[0,1,256])]:
++            try:
++                media.midi_file({**score,key:bad}, 10)
++                raise AssertionError('Unsafe MIDI input')
++            except ValueError:
++                pass
 +        for path in ['https://example.com', '/tmp/gradio/../bad', '/tmp/gradio/a/foo/../../test', 'file:///secret']:
 +            try:
 +                media.download('https://example.hf.space/gradio_api', {'path': path})
@@ -1894,7 +1947,7 @@ index 0000000000000000000000000000000000000000..ac6d68975ec6edca3f365e94c892d689
 +    print('Offline media checks passed')
 +
 +
-+def live():
++def live(alternatives):
 +    import io
 +    sys.path.insert(0, str(bin_dir / 'atomic/packages'))
 +    from PIL import Image, ImageDraw
@@ -1913,10 +1966,26 @@ index 0000000000000000000000000000000000000000..ac6d68975ec6edca3f365e94c892d689
 +                animate=dict(text='The sun slowly moves up', images=[picture(60)]),
 +                edit=dict(text='Turn the yellow circle red', images=[picture(30)]),
 +                combine=dict(text='Show both circles side by side', images=[picture(20),picture(140)]))
++    if alternatives:
++        jobs = {k:jobs[k] for k in ['music','edit','combine','animate']}
++        jobs['animate']['text'] = 'Плавно приблизь камеру'
++        jobs['combine']['text'] = 'Show two yellow circles side by side on a sky-blue background'
 +    failures = []
 +    for kind, job in jobs.items():
 +        try:
-+            result = media.execute(dict(kind=kind, **job))
++            result = media.execute(dict(kind=kind, seed=42, **job))
++            if alternatives:
++                if kind in ('edit','combine'):
++                    picture = Image.open(io.BytesIO(base64.b64decode(result['data'][0]['b64_json'])))
++                    assert picture.width >= 256 and len(picture.getcolors(3) or []) != 1
++                else:
++                    data = base64.b64decode(result['data'].split(',', 1)[1])
++                    if kind == 'music':
++                        import wave
++                        with wave.open(io.BytesIO(data)) as wav:
++                            assert wav.getnframes() / wav.getframerate() > 5 and any(wav.readframes(wav.getnframes()))
++                    else:
++                        assert data[4:8] == b'ftyp' and b'mdat' in data and b'moov' in data
 +            print(kind, result['provider'], len(json.dumps(result)), flush=True)
 +            if kind == 'tts':
 +                wav = result['data'].split(',', 1)[1]
@@ -1934,9 +2003,12 @@ index 0000000000000000000000000000000000000000..ac6d68975ec6edca3f365e94c892d689
 +if __name__ == '__main__':
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument('--live', action='store_true')
++    parser.add_argument('--alternatives', action='store_true', help='Test the alternative services with synthetic input')
 +    offline()
-+    if parser.parse_args().live:
-+        live()
++    args = parser.parse_args()
++    if args.live or args.alternatives:
++        with patch.object(media, 'alternate', return_value=args.alternatives):
++            live(args.alternatives)
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..216aef2ed28e4700a4e978e1f9aa7887a42c4ae3
@@ -2086,10 +2158,10 @@ index 0000000000000000000000000000000000000000..0ab918ea538cd0447d4cc448ce375138
 +
 +The seven free routes include Flint 1.1 and LFM3-1.7B as unranked fallbacks after an HTTP 429 from Particle-1. The diffusion build enables Opus in WebM. The chat video pipeline still returns MP4. See the [usage settings](monitors-budget-split-and-icons.md) for paid API limits.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index 2faad032b174e24ce9b8054dff279fecd6127594..aefb0cfba90a24852fd99601d5401eabe0387230 100644
+index 2faad032b174e24ce9b8054dff279fecd6127594..25aed19fa81746a9b5699fbcd602f768849305ca 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
-@@ -1,151 +1,193 @@
+@@ -1,151 +1,197 @@
 ----
 -title: "Media tools for chat agents: pictures and clips from any chat"
 -area: agents
@@ -2434,6 +2506,10 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..aefb0cfba90a24852fd99601d5401eab
 +The owner can enable anonymous online models per device for read-aloud, dictation, music, sound effects, image creation, editing or combining photos, restoration and short clips. Each selector separates local-only, local-first with fallback on failure, and online-only. The last mode must not load a local generator even if the service fails. Fresh profiles require opt-in. Offline, incognito and blocked connections must not upload. The service receives the explicit input for a task, never the transcript, credentials, filenames, or previous pictures pulled from history. A picture must be attached for online editing. Text, RSI, tools, phones and file narration do not inherit this permission.
 +
 +Implemented for desktop shortcuts and voice conversation. Recheck live availability and anonymous quotas with the [media guide](../../docs/feravolt.md#медиа-и-голос). A service returning a valid schema does not establish generation success.
++
++### Alternative online services (Windows fork)
++
++The per-device service selection is separate from the local, automatic and online-only routing modes. The alternate music path sends just the prompt to Kilo and a validated score to a hosted MIDI renderer. The alternative photo path offers text-guided editing or blending with InstructPix2Pix, or a choice of single-image filters and foreground transfer to a second background. The alternate image-to-video path interpolates two crops on a remote FILM worker. It creates camera motion only. Text-to-video keeps LTX. None of the alternatives invokes local inference. Public services require no sign-in and can queue or fail. The [Windows guide](../../docs/feravolt.md#сервисы-без-zerogpu) records the live checks and known limitations.
 diff --git a/spec/agents/monitors-budget-split-and-icons.md b/spec/agents/monitors-budget-split-and-icons.md
 index afc138510f4e6dfafc3add728e6f3e4c39ac87d2..77c39c769a3f597f6b0729cbaea91b827ce111db 100644
 --- a/spec/agents/monitors-budget-split-and-icons.md
@@ -2550,6 +2626,18 @@ index c9d4abf7873f3205689910c3a7cb210cb045dc52..f23931c891d0f351d5133bef87e6e537
 +## Windows fork 0.12.1022
 +
 +Images includes stills generated in saved local chats, including the first turn of a Photo chat. Read references lazily, skip uploads, private chats, remote sessions, subagents and imported chats. Preview and save the original from the local session blob. Keep this view out of the persistent file index, filesystem actions and the Library cloud manifest. Deleting a chat removes its entries after the next scan.
+diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
+index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179f7d48901 100644
+--- a/spec/models/models-providers.md
++++ b/spec/models/models-providers.md
+@@ -165,3 +165,7 @@ Implemented: favorites remain in their original provider group as well as the pi
+ - **Removal stays removed.** Deleting a credential writes a tombstone before removing an old copy, so a legacy item that could not be deleted cannot reappear after restart. Manual Keychain changes require a daemon restart; downgrading to a build that only understands per-secret items is unsupported.
+ 
+ Acceptance verified: 15 concurrent credential readers cause exactly one consolidated read; denial causes no fallback scan or overwrite; legacy token chunks migrate with verified readback, and a plain change or deletion reads the item only at startup; failed migration retains the original; namespaces and profiles remain separate; deletion survives restart. A real macOS test round-tripped a synthetic legacy token and a 5000-character value with native interaction disabled, then cleaned up its test items. Unverified: visible system-prompt wording/count with a differently signed release, locked-keychain interaction, Windows native storage and the full installed-app upgrade. No renderer UI changes. See [decision 0051](https://github.com/nekko-labs/nekko-brain/blob/main/products/nekko-agent/decisions/0051-one-macos-keychain-item-per-profile.md).
++
++## Primary Kilo models (Windows fork)
++
++A user may select any enabled free Kilo entry for new chats in General settings or pick a fixed model from the swarm popover without enabling peers. Keep local-only restrictions, disclose the risk of sharing history and attachments and preserve the existing default until a choice is made. Explicit selection disables automatic routing for that choice. Use the same ID-based sampling profiles for chat and cloud peers. A caller-supplied temperature wins. Unknown IDs retain provider defaults. The Windows desktop checks exercised switching all seven entries and single-turn text replies. See the [sampling guide](../../docs/feravolt.md#основная-модель).
 diff --git a/spec/models/photo-and-video-models.md b/spec/models/photo-and-video-models.md
 index 1f3593df8e038872290064bad9f9fbb40511a6fc..ca0d31e7dcaa3be2ad1223c1d2e4c873a4954102 100644
 --- a/spec/models/photo-and-video-models.md
