@@ -24,23 +24,29 @@ pub use yielding::{GateFuture, YieldGate, YieldingClient};
 #[derive(Clone)]
 pub struct ProviderClient {
     provider: AnyProvider,
+    meter: Option<Arc<crate::accounts::Accounts>>,
     on_headers: Option<HeadersHook>,
     pub(crate) local_vision: bool,
 }
 
 impl ProviderClient {
     pub fn new(provider: AnyProvider) -> Self {
-        Self { provider, on_headers: None, local_vision: false }
+        Self { provider, meter: None, on_headers: None, local_vision: false }
+    }
+
+    pub fn metered(mut self, accounts: Arc<crate::accounts::Accounts>) -> Self {
+        self.meter = Some(accounts);
+        self
     }
 
     /// Hand every response's headers to `hook` (an Anthropic subscription's rate limits).
     pub fn with_headers(provider: AnyProvider, hook: HeadersHook) -> Self {
-        Self { provider, on_headers: Some(hook), local_vision: false }
+        Self { provider, meter: None, on_headers: Some(hook), local_vision: false }
     }
 }
 
 /// A provider's chunk stream, as the loop's.
-pub struct ProviderStream(nekko_agent::ChunkStream);
+pub struct ProviderStream(nekko_agent::ChunkStream, #[allow(dead_code)] Option<Arc<crate::energy::Lease>>);
 
 impl ChunkStream for ProviderStream {
     async fn next(&mut self) -> Option<Result<Chunk, String>> {
@@ -51,15 +57,21 @@ impl ChunkStream for ProviderStream {
             ProviderChunk::Text { delta } => Chunk::Text(delta),
             ProviderChunk::Reasoning { delta } => Chunk::Reasoning(delta),
             ProviderChunk::ToolCall { call } => Chunk::ToolCall(serde_json::to_value(call).unwrap_or(Value::Null)),
-            ProviderChunk::Usage { input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, output_ms } => {
-                Chunk::Usage {
-                    input_tokens: input_tokens as f64,
-                    cache_read_tokens: cache_read_tokens.map(|n| n as f64),
-                    cache_write_tokens: cache_write_tokens.map(|n| n as f64),
-                    output_tokens: output_tokens as f64,
-                    output_ms: output_ms.map(|ms| ms as f64),
-                }
-            }
+            ProviderChunk::Usage {
+                cost_usd,
+                input_tokens,
+                cache_read_tokens,
+                cache_write_tokens,
+                output_tokens,
+                output_ms,
+            } => Chunk::Usage {
+                cost_usd,
+                input_tokens: input_tokens as f64,
+                cache_read_tokens: cache_read_tokens.map(|n| n as f64),
+                cache_write_tokens: cache_write_tokens.map(|n| n as f64),
+                output_tokens: output_tokens as f64,
+                output_ms: output_ms.map(|ms| ms as f64),
+            },
             ProviderChunk::OutputLimit => Chunk::OutputLimit,
             ProviderChunk::ContextLimit => Chunk::ContextLimit,
             ProviderChunk::Done => Chunk::Done,
@@ -109,7 +121,8 @@ impl ModelClient for ProviderClient {
             on_headers: self.on_headers.clone(),
             ..Default::default()
         };
-        Ok(ProviderStream(self.provider.chat(request)))
+        let lease = self.meter.as_ref().map(|a| a.energy.start(a.clone()));
+        Ok(ProviderStream(self.provider.chat(request), lease))
     }
 }
 
