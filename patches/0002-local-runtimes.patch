@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 451652e915d77e7bfd4624c2fa6daa754046d623..8b405e28b3d61d1c44932638c74cd26b3e0df574 100644
+index 5d4a1c0bbf609e48438bd457427e1480561ba476..ed33232c47f4c4640b615593e2febc2b7a8b8256 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -14,7 +14,7 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..8b405e28b3d61d1c44932638c74cd26b
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -76,8 +81,13 @@ Thank you to everyone who built and maintains these.
+@@ -77,8 +82,13 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
@@ -28,7 +28,7 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..8b405e28b3d61d1c44932638c74cd26b
  | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
  | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
  | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
-@@ -95,6 +105,10 @@ Thank you to everyone who built and maintains these.
+@@ -96,6 +106,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -63,10 +63,10 @@ index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c109
  ]
  
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..a7252d11f2ac3ec2b260e915cc504163dff714bf 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..05ffc2d77e1f5d9326b0df9ccb6a103df31ab508 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,74 +1,82 @@
+@@ -1,74 +1,84 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -84,7 +84,7 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..a7252d11f2ac3ec2b260e915cc504163
 +Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1025/NekkoAgent-Setup-0.12.1025-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1025/SHA256SUMS.txt)
++[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1026/NekkoAgent-Setup-0.12.1026-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1026/SHA256SUMS.txt)
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
@@ -184,14 +184,16 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..a7252d11f2ac3ec2b260e915cc504163
 -```bash
 -docker compose up    # same, in a container
 -```
-+**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. Choose local only, local with automatic online fallback, or online only for each. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. Text models are unaffected.
++**Choose your chat model.** In Settings → General → New chats, pick Swift or any of seven free Kilo models. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Cloud providers receive chat context and may use it for training.
  
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
++**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. Choose local only, local with automatic online fallback, or online only for each. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. [Alternatives without ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, photo editing, background replacement and camera moves on a still photo. Public servers still have queues and limits.
++
 +**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
 +
 +## Follow upstream
 +
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1025) · [Verify your models](scripts/check-aio.py)
++[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1026) · [Verify your models](scripts/check-aio.py)
 +
 +The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
  
@@ -1463,14 +1465,15 @@ index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bcc
 +        sys.exit(1)
 diff --git a/apps/desktop/diffusion/online_media.py b/apps/desktop/diffusion/online_media.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..78d4a81251b4d78745e622528ec978ddaf7b01e5
+index 0000000000000000000000000000000000000000..e222c9157064f9131ecc68cf5a0a897809dbeeb8
 --- /dev/null
 +++ b/apps/desktop/diffusion/online_media.py
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,398 @@
 +"""Anonymous, bounded public APIs. No provider tokens, user paths or remote code."""
 +import base64
 +import io
 +import json
++import os
 +from pathlib import Path
 +import re
 +import secrets
@@ -1514,7 +1517,7 @@ index 0000000000000000000000000000000000000000..78d4a81251b4d78745e622528ec978dd
 +    return payload
 +
 +
-+def call(base, method, args):
++def call(base, method, args, index=0):
 +    url = base + '/call/' + method
 +    task = json.loads(read(url, json.dumps({'data': args}).encode()))['event_id']
 +    if not re.fullmatch('[a-zA-Z0-9_-]{1,100}', task):
@@ -1523,15 +1526,15 @@ index 0000000000000000000000000000000000000000..78d4a81251b4d78745e622528ec978dd
 +    with opener.open(url + '/' + task, timeout=120) as stream:
 +        state = b''
 +        while time.monotonic() < until:
-+            line = stream.readline(MB)
-+            if not line or len(line) == MB:
++            line = stream.readline(5 * MB)
++            if not line or len(line) == 5 * MB:
 +                break
 +            if line.startswith(b'event:'):
 +                state = line[6:].strip()
 +            if not line.startswith(b'data:'):
 +                continue
 +            if state == b'complete':
-+                return json.loads(line[5:])[0]
++                return json.loads(line[5:])[index]
 +            if state == b'error':
 +                if b'quota' in line.lower() or b'rate limit' in line.lower():
 +                    raise ServiceError('Бесплатная квота Hugging Face исчерпана. Повторите позже.')
@@ -1539,9 +1542,11 @@ index 0000000000000000000000000000000000000000..78d4a81251b4d78745e622528ec978dd
 +    raise ServiceError('Сервис не прислал результат вовремя.')
 +
 +
-+def upload(base, payload, audio=False):
++def upload(base, payload, audio=False, *, midi=False):
 +    boundary = secrets.token_hex(16)
 +    name, mime = ('voice.wav', 'audio/wav') if audio else ('picture.png', 'image/png')
++    if midi:
++        name, mime = 'music.mid', 'audio/midi'
 +    header = (f'--{boundary}\r\nContent-Disposition: form-data; name="files"; filename="{name}"\r\n'
 +              f'Content-Type: {mime}\r\n\r\n').encode()
 +    blob = header + payload + f'\r\n--{boundary}--\r\n'.encode()
@@ -1593,6 +1598,146 @@ index 0000000000000000000000000000000000000000..78d4a81251b4d78745e622528ec978dd
 +                data=[{'b64_json': encode(blob)}])
 +
 +
++def compose(text):
++    # Only musical instructions leave the device. The server that plays the
++    # score receives a bounded MIDI file, never the chat, prompt or executable code.
++    system = """Compose a new instrumental piece that matches the user's description.
++Return only one JSON object. bpm: integer 50..190. instruments: three General MIDI program numbers (0..127) for lead, chords, bass.
++bars: 4 to 8 distinct bars in 4/4. Each bar is [eight melody MIDI pitches, four-note chord, four bass pitches, eight drum pitches], each part a separate array.
++Use 0 for rests. Pitched notes 24..96. General MIDI drums 35..81. Vary melody, rhythm and harmony. For solo instruments use rests for other parts.
++Example with two bars, write at least four different ones: {"bpm":110,"instruments":[0,48,32],"bars":[[[64,0,67,69,72,0,67,0],[48,55,60,64],[36,0,43,0],[36,42,38,42,36,0,38,42]],[[67,0,69,0,65,67,64,0],[50,55,59,62],[43,38,43,0],[36,42,38,42,36,42,38,42]]]}"""
++    for model, temp in [('upstage/solar-mini-4-5-free', 1.0), ('liquid/lfm-3-1.7b:free', 0.1)]:
++        payload = dict(model=model, temperature=temp, max_tokens=2600,
++                       messages=[dict(role='system', content=system), dict(role='user', content=text[:1800])])
++        if model.startswith('liquid/'):
++            payload.update(top_k=50, repetition_penalty=1.1)
++        try:
++            response = json.loads(read('https://ai-gateway.kilo.ai/api/v1/chat/completions',
++                                       json.dumps(payload).encode()))
++            content = response['choices'][0]['message']['content']
++            score = json.loads(content[content.index('{'):content.rindex('}') + 1])
++            bars = score['bars']
++            if isinstance(bars, list) and len(bars) in range(8, 33, 4) and type(bars[0][0]) is int:
++                score['bars'] = [bars[i:i+4] for i in range(0, len(bars), 4)]
++            validate_score(score)
++            return score, model
++        except (OSError, KeyError, IndexError, ValueError, TypeError):
++            continue
++    raise ServiceError('Сервис не смог сочинить музыку. Попробуйте ещё раз или выберите другую модель.')
++
++
++def validate_score(score):
++    def notes(values, size, lo, hi):
++        return isinstance(values, list) and len(values) == size and all(
++            type(n) is int and (n == 0 or lo <= n <= hi) for n in values)
++    if (not isinstance(score, dict) or type(score.get('bpm')) is not int or not 50 <= score['bpm'] <= 190
++            or not notes(score.get('instruments'), 3, 0, 127) or not isinstance(score.get('bars'), list)
++            or not 2 <= len(score['bars']) <= 8):
++        raise ValueError('score')
++    audible = False
++    for bar in score['bars']:
++        if not (isinstance(bar, list) and len(bar) == 4 and notes(bar[0], 8, 24, 96)
++                and notes(bar[1], 4, 24, 96) and notes(bar[2], 4, 24, 96) and notes(bar[3], 8, 35, 81)):
++            raise ValueError('bar')
++        audible |= any(any(track) for track in bar)
++    if not audible:
++        raise ValueError('silence')
++
++
++def midi_file(score, seconds):
++    import struct
++
++    def delta(ticks):
++        data = [ticks & 127]
++        while ticks > 127:
++            ticks >>= 7
++            data.append((ticks & 127) | 128)
++        return bytes(reversed(data))
++
++    validate_score(score)
++    bpm = score['bpm']
++    limit = round(seconds * bpm * 96 / 60)
++    track = bytearray(b'\x00\xff\x51\x03' + round(60_000_000 / bpm).to_bytes(3, 'big'))
++    for channel, program in enumerate(score['instruments']):
++        track.extend([0, 192 + channel, program])
++    events = []
++    bars = score['bars']
++    for start in range(0, limit, 384):
++        bar = bars[(start // 384) % len(bars)]
++        for part, (channel, step, length, volume) in enumerate([(0,48,45,91),(1,0,368,57),(2,96,89,76),(9,48,24,70)]):
++            for k, note in enumerate(bar[part]):
++                onset = start + k * step
++                if note and onset < limit:
++                    events.append((onset, 144 + channel, note, volume))
++                    events.append((min(limit, onset + length), 128 + channel, note, 0))
++    previous = 0
++    for tick, *data in sorted(events):
++        track.extend(delta(tick - previous))
++        track.extend(data)
++        previous = tick
++    track.extend(delta(limit - previous) + b'\xff\x2f\x00')
++    return b'MThd' + struct.pack('>IHHH', 6, 0, 1, 96) + b'MTrk' + struct.pack('>I', len(track)) + track
++
++
++def keyframes(blob, text):
++    """Prepare start and end framing only. FILM generates the intervening frames on its server."""
++    from PIL import Image
++    with Image.open(io.BytesIO(blob)) as source:
++        # Keep dimensions divisible by 16 and within the remote worker's CPU budget.
++        scale = min(1, 512 / max(source.size))
++        width, height = (int(side * scale) // 16 * 16 for side in source.size)
++        if min(width, height) < 64:
++            raise ServiceError('Для движения камеры выберите фото с короткой стороной от 64 пикселей.')
++        prompt = text.lower()
++        dx = int(bool(re.search(r'вправо|направо|\bright\b', prompt))) - int(bool(re.search(r'влево|налево|\bleft\b', prompt)))
++        dy = int(bool(re.search(r'вниз|\bdown\b', prompt))) - int(bool(re.search(r'вверх|\bup\b', prompt)))
++        zoom_out = re.search(r'отдал|отъез|отъед|удаляет|zoom out|pull back', prompt)
++        margin = 0.05 if re.search(r'медлен|плавн|slow', prompt) else 0.085
++        frames = []
++        for end in (False, True):
++            pad = margin if end or dx or dy else 0
++            x = pad * (1 + (dx if end else -dx))
++            y = pad * (1 + (dy if end else -dy))
++            box = (source.width*x, source.height*y, source.width*(1-2*pad+x), source.height*(1-2*pad+y))
++            out = io.BytesIO()
++            source.resize((width, height), Image.Resampling.LANCZOS, box=box).save(out, 'PNG')
++            frames.append(out.getvalue())
++        return frames[::-1] if zoom_out and not (dx or dy) else frames
++
++
++def filter_name(text):
++    filters = [
++        (r'ч[её]рно[ -]?бел|оттенк\w* сер|монохром|ч/б|gr[ae]yscale|black and white|monochrome', 'Grayscale'),
++        (r'резче|резкост|ч[её]тк|sharpen', 'Sharpen'),
++        (r'контур|edge detection', 'Edge Detection'),
++        (r'тепл|т[её]пл|warm', 'Warm'),
++        (r'мульт|cartoon', 'Cartoon'),
++        (r'размо\w* фон|размы\w* фон|боке|blur (?:the )?background|portrait blur', 'Portrait Blur'),
++        (r'размо|размы|blur', 'Blur'),
++    ]
++    for pattern, value in filters:
++        if re.search(pattern, text.lower()):
++            return value
++    raise ServiceError('Укажите фильтр: чёрно-белый, резкость, тёплый тон, размытие фона, размытие, контуры или мультфильм.')
++
++
++def alternate(kind):
++    # nekkod checks permission before starting this worker. Re-read only the
++    # per-device service preference. Never take a URL or credentials from chat.
++    directory = os.environ.get('NEKKO_FILMS_DIR')
++    key = {'music': 'music', 'edit': 'edit', 'combine': 'edit', 'animate': 'video'}.get(kind)
++    if not directory or not key:
++        return False
++    try:
++        config = json.loads((Path(directory).parent / 'media-routing.json').read_text('utf-8-sig'))
++        if config['enabled'] is not True or config['routes'][key] not in ('online', 'auto'):
++            return False
++        selected = config['alternatives'][key]
++        return 'filters' if key == 'edit' and selected == 'filters' else selected is True
++    except (KeyError, TypeError, ValueError, OSError):
++        return False
++
++
 +def execute(job):
 +    kind = job['kind']
 +    text = (job.get('text') or '').strip()
@@ -1606,11 +1751,29 @@ index 0000000000000000000000000000000000000000..78d4a81251b4d78745e622528ec978dd
 +        url = 'https://image.pollinations.ai/prompt/' + parse.quote(text, safe='')
 +        query = parse.urlencode(dict(width=w, height=h, seed=seed, model='sana'))
 +        return picture('Pollinations · Sana', read(url + '?' + query, limit=16*MB))
-+    if kind == 'combine':
++    alternative = alternate(kind)
++    combine = kind == 'combine'
++    if combine:
 +        kind = 'edit'
 +    russian = kind == 'tts' and re.search('[а-яё]', text, re.I)
 +    host, method, label = SPACES['silero' if russian else kind]
++    index = 0
++    if alternative and kind == 'music':
++        host, method, label = 'lucasmcmurtrie-advanced-midi-renderer', 'Render_MIDI', 'Kilo · MIDI'
++        index = 4
++    if alternative and kind == 'edit':
++        host, method, label = 'bhavisha21-combine-two-images', 'combine_two_images', 'InstructPix2Pix'
++    refs = job.get('images') or []
++    if alternative == 'filters':
++        if len(refs) == 2:
++            host, method, label = 'mega-snowman-combine-images', 'predict', 'rembg'
++        else:
++            host, method, label = 'naveen123hh-photo-editor-opencv', 'process_image', 'OpenCV'
++            effect = filter_name(text)
 +    base = 'https://' + host + '.hf.space/gradio_api'
++    if alternative and kind == 'animate':
++        base = 'https://freealise-video-frame-interpolation.hf.space'
++        method, label = 'infer', 'FILM · движение камеры'
 +    if kind == 'tts':
 +        voice = {'masha': 'Serena', 'sveta': 'Vivian', 'dima': 'Ryan'}[job['voice']]
 +        args = ([text, 'eugene' if voice == 'Ryan' else 'xenia', False, 'eugene'] if russian else
@@ -1627,26 +1790,52 @@ index 0000000000000000000000000000000000000000..78d4a81251b4d78745e622528ec978dd
 +        maximum = 20 if kind == 'sfx' else 120
 +        if not 1 <= duration <= maximum:
 +            raise ServiceError(f'Онлайн-модель поддерживает от 1 до {maximum} секунд.')
-+        args = ['small-' + kind, text, duration, 8, 1.0, 'pingpong', seed]
++        if alternative:
++            score, composer = compose(text)
++            label = ('Solar Mini 4.5' if composer.startswith('upstage/') else 'LFM3') + ' · MIDI'
++            file = upload(base, midi_file(score, duration), midi=True)
++            args = [file, 'Render as-is', 'Super GM', '44100', True, -1, -1, 'Do not align', 0, False, False, False]
++        else:
++            args = ['small-' + kind, text, duration, 8, 1.0, 'pingpong', seed]
 +    else:
-+        refs = job.get('images') or []
 +        if kind != 'film' and not 1 <= len(refs) <= (4 if kind == 'edit' else 1):
 +            raise ServiceError('Прикрепите фото к запросу.')
-+        files = []
++        if alternative and kind == 'edit' and (len(refs) > 2 or (combine and len(refs) != 2)):
++            raise ServiceError('InstructPix2Pix принимает один снимок для правки или два для совмещения.')
++        files, sizes = [], []
 +        for url in refs:
 +            raw = base64.b64decode(url.split(',', 1)[1], validate=True)
 +            blob, width, height = png(raw)
++            sizes.append((width, height))
 +            if len(blob) > 12*MB:
 +                raise ServiceError('Размер одного снимка после преобразования превышает 12 МБ.')
-+            files.append(upload(base, blob))
-+        if kind == 'enhance':
++            if alternative and kind == 'animate':
++                files.extend(upload(base, frame) for frame in keyframes(blob, text))
++            else:
++                files.append(upload(base, blob))
++        if alternative and kind == 'animate':
++            args = [files, 4, 3]
++        elif kind == 'enhance':
 +            args = [files[0], '4x' if job.get('upscale') else '2x']
++        elif alternative == 'filters' and len(files) == 2:
++            # rembg extracts the foreground and composites it on the server.
++            fw, fh = sizes[0]
++            scale = min(width / fw, height / fh)
++            w, h = max(1, round(fw*scale)), max(1, round(fh*scale))
++            left = 0 if re.search('слева|left', text.lower()) else width-w if re.search('справа|right', text.lower()) else (width-w)//2
++            args = [files[0], False, files[1], left, height-h, 'size (width and height)', 1, 1, w, h, False]
++        elif alternative == 'filters':
++            scale = min(1, 1000 / max(width, height))
++            args = [files[0], round(width*scale), round(height*scale), 0, 1, effect]
++        elif alternative and kind == 'edit':
++            args = [files[0], files[1] if len(files) == 2 else None, 0.5, text]
++            args += [15, 1.5, 7, seed, False] if len(files) == 2 else [10, 1.25, 9, seed, False]
 +        elif kind == 'edit':
 +            args = [[{'image': f, 'caption': None} for f in files], text, seed, False, 1.0, 4, 256, 256, False]
 +        else:
 +            args = [text, 'blurry, distorted', files[0] if files else None, None,
 +                    512, 704, 'image-to-video' if files else 'text-to-video', 2, 9, seed, False, 1, True]
-+    result = call(base, method, args)
++    result = call(base, method, args, index)
 +    if kind == 'stt':
 +        # Whisper returns a list of caption files. Only read the bounded SRT transcript.
 +        caption = next(f for f in result if f['path'].endswith('.srt'))
@@ -3095,14 +3284,19 @@ index 0000000000000000000000000000000000000000..1efa20ffbc42c1632ba9a76cdd101b28
 +}
 diff --git a/apps/desktop/src/mediaRoutes.ts b/apps/desktop/src/mediaRoutes.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..0bfdcdfa0dea73fdb44a71e57e940061fd229a5e
+index 0000000000000000000000000000000000000000..6c54676adb6fc603fdd6285b127279578634e0f4
 --- /dev/null
 +++ b/apps/desktop/src/mediaRoutes.ts
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,37 @@
 +export const mediaKinds = ['tts', 'stt', 'sfx', 'music', 'image', 'edit', 'enhance', 'video'] as const;
 +export type MediaKind = typeof mediaKinds[number];
 +export type MediaMode = 'local' | 'auto' | 'online';
-+export type MediaSettings = { enabled: boolean; routes: Record<MediaKind, MediaMode> };
++export const alternateKinds = ['music', 'edit', 'video'] as const;
++export type MediaSettings = {
++  enabled: boolean;
++  routes: Record<MediaKind, MediaMode>;
++  alternatives?: { music?: boolean; edit?: boolean | 'filters'; video?: boolean };
++};
 +
 +export function mediaSettings(raw?: unknown): MediaSettings {
 +  const value = raw as Partial<MediaSettings> | undefined;
@@ -3111,7 +3305,10 @@ index 0000000000000000000000000000000000000000..0bfdcdfa0dea73fdb44a71e57e940061
 +    const mode = value?.routes?.[kind];
 +    routes[kind] = mode === 'online' || mode === 'auto' ? mode : mode === 'local' || raw ? 'local' : 'auto';
 +  }
-+  return { enabled: value?.enabled === true, routes };
++  const alternatives = Object.fromEntries(alternateKinds.map(k => [k,
++    k === 'edit' && value?.alternatives?.edit === 'filters' ? 'filters' : value?.alternatives?.[k] === true,
++  ]));
++  return { enabled: value?.enabled === true, routes, alternatives };
 +}
 +
 +export function mediaMode(config: MediaSettings, key: MediaKind): MediaMode {
@@ -3736,14 +3933,21 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59
  }
 diff --git a/apps/desktop/src/renderer/components/MediaRoutes.tsx b/apps/desktop/src/renderer/components/MediaRoutes.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..bde16e5283f66770bc087708e7840d20d4544ad8
+index 0000000000000000000000000000000000000000..967b30a354b888b4c69361a51cdc9444b26c2f4f
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/MediaRoutes.tsx
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,91 @@
 +import { useEffect, useState } from 'react';
-+import { mediaKinds, type MediaKind, type MediaMode, type MediaSettings } from '../../mediaRoutes.js';
++import { alternateKinds, mediaKinds, type MediaKind, type MediaMode, type MediaSettings } from '../../mediaRoutes.js';
 +import { russian } from '../russian.js';
 +import { Toggle } from './primitives/index.js';
++
++const altLabels = {
++  music: ['Kilo и MIDI · без вокала', 'Instrumental · Kilo and MIDI'],
++  edit: ['InstructPix2Pix · до двух фото', 'InstructPix2Pix · up to two photos'],
++  video: ['Движение камеры по фото', 'Camera motion from a photo'],
++  filters: ['Фильтры и замена фона', 'Filters and background replacement'],
++};
 +
 +const labels: Record<MediaKind, [string, string, string, string]> = {
 +  tts: ['Озвучка ответов', 'Read aloud', 'Kokoro', 'Silero RU · Qwen3-TTS EN'],
@@ -3779,16 +3983,19 @@ index 0000000000000000000000000000000000000000..bde16e5283f66770bc087708e7840d20
 +          onChange={enabled => void save({...config, enabled})} />
 +      </label>
 +      <p className="text-xs leading-relaxed text-ink-soft">{russian
-+        ? 'Онлайн-сервис получит описание, приложенные фото, запись голоса или текст для озвучки. Фото по описанию создаёт Pollinations, запрос виден в URL. Остальные модели работают в публичных приложениях Hugging Face. Файлы могут сохраняться на сервере. Не отправляйте личные данные.'
-+        : 'Online services receive the prompt, attached photos, voice recording or text to read. Pollinations receives image prompts in URLs. Other models run on public Hugging Face Spaces. Files may be retained. Avoid sensitive data.'}</p>
++        ? 'Онлайн-сервис получит описание, приложенные фото, запись голоса или текст для озвучки. Фото по описанию создаёт Pollinations, запрос виден в URL. Для инструментальной музыки описание получает Kilo. Остальные сервисы работают в публичных приложениях Hugging Face. Файлы могут сохраняться на сервере. Не отправляйте личные данные.'
++        : 'Online services receive the prompt, attached photos, voice recording or text to read. Pollinations receives image prompts in URLs. Instrumental prompts go to Kilo. Other services run on public Hugging Face Spaces. Files may be retained. Avoid sensitive data.'}</p>
 +      {config.enabled && <>
 +        <p className="text-xs leading-relaxed text-ink-soft">{russian
 +          ? 'Авто — сначала на ПК, при ошибке онлайн. «Онлайн» запускает только внешний сервис. У бесплатных моделей есть очереди и лимиты. В инкогнито и без сети отправка заблокирована.'
 +          : 'Auto tries locally first and goes online on failure. Online uses only the web service. Free services have queues and limits. Offline and incognito chats block uploads.'}</p>
 +        {mediaKinds.map(kind => {
-+          const [ru, en, local, online] = labels[kind];
++          const [ru, en, local, standard] = labels[kind];
++          const alt = alternateKinds.find(k => k === kind);
++          const choice = alt && config.alternatives?.[alt];
++          const online = alt && choice ? altLabels[choice === 'filters' ? 'filters' : alt][russian ? 0 : 1] : standard;
 +          const mode = config.routes[kind];
-+          return <label key={kind} className="flex flex-wrap items-center justify-between gap-2">
++          return <div key={kind} className="space-y-1"><label className="flex flex-wrap items-center justify-between gap-2">
 +            <span className="min-w-0 flex-1 basis-40">{russian ? ru : en}
 +              <span className="block text-xs text-ink-soft">{mode === 'auto' ? local + ' → ' + online : mode === 'online' ? online : local}</span>
 +            </span>
@@ -3798,11 +4005,25 @@ index 0000000000000000000000000000000000000000..bde16e5283f66770bc087708e7840d20
 +              <option value="local">{russian ? 'Только на ПК' : 'Local only'}</option>
 +              <option value="online">{russian ? 'Онлайн' : 'Online'}</option>
 +            </select>
-+          </label>;
++          </label>
++          {alt && mode !== 'local' && <label className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
++            {russian ? (alt === 'video' ? 'Видео по фото' : 'Онлайн-сервис') : (alt === 'video' ? 'Photo to video' : 'Online service')}
++            <select className="quiet-field min-w-0 max-w-full truncate" data-alternative={alt} disabled={saving}
++              value={choice === 'filters' ? 'filters' : choice ? 'alt' : 'standard'}
++              onChange={e => void save({...config, alternatives:{ ...config.alternatives, [alt]: alt === 'edit' && e.target.value === 'filters' ? 'filters' : e.target.value === 'alt' }})}>
++              <option value="standard">{standard}</option>
++              <option value="alt">{altLabels[alt][russian ? 0 : 1]}</option>
++              {alt === 'edit' && <option value="filters">{altLabels.filters[russian ? 0 : 1]}</option>}
++            </select>
++          </label>}
++          {mode !== 'local' && choice === 'filters' && <p className="text-xs leading-relaxed text-ink-soft">{russian
++            ? 'OpenCV может сделать фото чёрно-белым, теплее или резче, размыть фон. Если фото два, rembg перенесёт объект с первого на фон второго.'
++            : 'OpenCV offers grayscale, warmth, sharpening and background blur. With two photos, rembg places the first subject on the second background.'}</p>}
++          </div>;
 +        })}
 +        <p className="text-xs leading-relaxed text-ink-soft">{russian
-+          ? 'Онлайн-видео длится 2 секунды. Для песен с заданным текстом, длинных роликов и точного сохранения лиц выбирайте локальные модели.'
-+          : 'Online video lasts 2 seconds. Use local models for lyrics, longer videos and face preservation.'}</p>
++          ? 'MIDI, InstructPix2Pix, фильтры и движение камеры работают без квоты ZeroGPU. В MIDI нет вокала. InstructPix2Pix накладывает два фото друг на друга. Для движения камеры укажите направление или попросите приблизить либо отдалить кадр. Объекты останутся неподвижными.'
++          : 'MIDI, InstructPix2Pix, filters and camera motion work without ZeroGPU. MIDI is instrumental. InstructPix2Pix blends two photos. Camera motion reframes the photo and keeps subjects still.'}</p>
 +      </>}
 +    </>}
 +  </div>;
@@ -3974,6 +4195,71 @@ index 6961f62012013f3b7dce156b627adbcf64706d82..f636784af97175c278d055d735a21686
          ✓ {merged}
        </span>,
      );
+diff --git a/apps/desktop/src/renderer/components/PrimaryModel.tsx b/apps/desktop/src/renderer/components/PrimaryModel.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..8997894e4655667bb24ac2576645c263a7296c87
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/PrimaryModel.tsx
+@@ -0,0 +1,59 @@
++import { useEffect, useState } from 'react';
++import type { ProviderConfig } from '@nekko-agent/shared';
++import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../../atomic/kilo.js';
++import { russian } from '../russian.js';
++
++type Choice = {
++  providers: ProviderConfig[];
++  provider?: string | null;
++  model?: string | null;
++  offline?: boolean;
++  cloudOnly?: boolean;
++  disabled?: boolean;
++  choose: (provider: string, model: string) => void;
++};
++
++export function PrimaryModel({ providers, provider, model, offline, cloudOnly, disabled, choose }: Choice) {
++  const [swift, setSwift] = useState('');
++  const cloud = !offline && providers.some(p => p.enabled && p.id === KILO && p.baseUrl?.replace(/\/$/, '') === KILO_URL);
++  const local = !cloudOnly && providers.some(p => p.enabled && p.id === 'nekko-engine');
++  useEffect(() => {
++    if (!local || !window.nekko.engineModels) return;
++    let alive = true;
++    void window.nekko.engineModels().then(models => {
++      const id = models.find(m => /(?:^|\/)Swift-Qwen4-/i.test(m.id) && !/mmproj|mtp/i.test(m.id))?.id;
++      if (alive) setSwift(id ?? '');
++    }).catch(() => {});
++    return () => { alive = false; };
++  }, [local]);
++  const options = [
++    ...(local && swift ? [{ pid: 'nekko-engine', id: swift, label: russian ? 'Swift · на ПК' : 'Swift · local' }] : []),
++    ...(cloud ? kiloAgents.map(a => ({ pid: KILO, id: a.id, label: 'Kilo · ' + a.name })) : []),
++  ];
++  if (!options.length) return null;
++  const selected = options.find(o => o.pid === provider && o.id === model);
++  const sample = selected?.pid === KILO ? kiloSampling(selected.id) : {};
++  const vision = selected?.pid === KILO ? kiloSampling(selected.id, true) : {};
++  const params = Object.entries(sample);
++  const number = (v: unknown) => Number(v).toLocaleString(russian ? 'ru' : 'en');
++  return <div className="mb-3 min-w-0 space-y-1" data-primary-model>
++    <label className="block">
++      {russian ? 'Основная модель' : 'Primary model'}
++      <select className="quiet-field mt-1 block w-full min-w-0 max-w-full truncate" disabled={disabled}
++        value={selected?.id ?? ''} onChange={e => {
++          const next = options.find(o => o.id === e.target.value);
++          if (next) choose(next.pid, next.id);
++        }}>
++        {!selected && <option value="" disabled>{russian ? 'Выберите модель' : 'Select a model'}</option>}
++        {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
++      </select>
++    </label>
++    {params.length > 0 && <p className="text-xs text-ink-soft">{params.map(([name, value]) => (
++      (name === 'temperature' && russian ? 'Температура' : name) + ' ' + number(value)
++    )).join(' · ')}{'temperature' in vision && 'temperature' in sample && vision.temperature !== sample.temperature
++      ? (russian ? ' · с фото ' : ' · with photos ') + number(vision.temperature) : ''}</p>}
++    {cloud && <p className="text-xs leading-relaxed text-ink-soft">{russian
++      ? 'Kilo Free работает без роя. История чата и вложения передаются провайдеру, который может использовать их для обучения.'
++      : 'Kilo Free works without a swarm. Chat history and attachments go to the provider and may be used for training.'}</p>}
++  </div>;
++}
 diff --git a/apps/desktop/src/renderer/components/ResourceMonitor.tsx b/apps/desktop/src/renderer/components/ResourceMonitor.tsx
 index 2952b5c16148b8008d358a2b1ddb0a3216680bc8..87f410d1b145948ad7466914b90e3ee540a40b9f 100644
 --- a/apps/desktop/src/renderer/components/ResourceMonitor.tsx
@@ -4418,7 +4704,7 @@ index 6cf7b14abbb344d73671a5f85aa43897e726aa50..e9cd993c99a760838fbd03eb3e34c2bf
        </svg>
        <div className="member-plan" data-testid="account-plan">{m.plan}</div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
-index 4e6cf180b7338e7dbda9e45800d600418eddc3c7..078e8cabb50d03795b69a7920134e6beeaabadde 100644
+index e5914fa5eb8497daaa6722676d61f4c938f439f3..086437c1a76c1c27df357a4239d8c4c46336ba08 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 @@ -1,3 +1,4 @@
@@ -4426,7 +4712,7 @@ index 4e6cf180b7338e7dbda9e45800d600418eddc3c7..078e8cabb50d03795b69a7920134e6be
  import { memo, useEffect, useMemo, useRef, useState } from 'react';
  import { purposeHeadline, shortLiveStatus, summarizePurposes, summarizeThought, summarizeToolCall, toolPurpose, truncateWords, type LiveActivity, type PurposeCall } from '@nekko-agent/shared';
  import { ToolActivityIcon, toolIconKind, purposeIconKind } from './ToolActivityIcon.js';
-@@ -108,9 +109,9 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
+@@ -109,9 +110,9 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
    // The live state (thinking, writing, waiting) is the status line under the
    // conversation; the group only says what its steps did and are doing.
    const summary = paused
@@ -4438,7 +4724,7 @@ index 4e6cf180b7338e7dbda9e45800d600418eddc3c7..078e8cabb50d03795b69a7920134e6be
    const ordinary = agents.length === 0 && !watchOnly;
    // A deliberate expansion should reach the calls in one click. Keep the
    // automatic live preview compact and preserve groups that separate work.
-@@ -250,6 +251,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
+@@ -251,6 +252,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
  /** "0.4s", "12s", "2m 5s": sub-second calls keep a decimal, since most tools are. */
  export function fmtElapsed(ms: number): string {
    const s = Math.max(0, ms) / 1000;
@@ -4451,7 +4737,7 @@ index 4e6cf180b7338e7dbda9e45800d600418eddc3c7..078e8cabb50d03795b69a7920134e6be
    if (s < 10) return `${s.toFixed(1)}s`;
    if (s < 60) return `${Math.round(s)}s`;
    const m = Math.floor(s / 60);
-@@ -305,7 +312,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
+@@ -306,7 +313,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
      item.kind === 'tool' ? (item.call.name === 'spawn_agent' ? 'agent' : item.call.name === 'agent_watch' ? 'watch' : 'tool') : item.kind;
    const headline =
      item.kind === 'reasoning'
@@ -6118,10 +6404,10 @@ index 05e8b9de3e9914bda5fa6194cc25ae497be677c0..b590f35e04cf4d84fb70af4070a2d496
    "View on the web": "在网页上查看",
 diff --git a/apps/desktop/src/renderer/mediaRoutes.test.ts b/apps/desktop/src/renderer/mediaRoutes.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..9deca2a0733b27a1f2020992b6ca1aad35a10b1e
+index 0000000000000000000000000000000000000000..0cc22e2260caed0c6d59d5725e5eab2ef63c3bf7
 --- /dev/null
 +++ b/apps/desktop/src/renderer/mediaRoutes.test.ts
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,40 @@
 +import { it, expect, vi } from 'vitest';
 +import { mediaKinds, mediaSettings, mediaMode, runMedia } from '../mediaRoutes.js';
 +
@@ -6132,7 +6418,15 @@ index 0000000000000000000000000000000000000000..9deca2a0733b27a1f2020992b6ca1aad
 +  expect(mediaMode(config,'tts')).toBe('online');
 +  expect(mediaMode(config,'stt')).toBe('auto');
 +  expect(mediaMode(config,'music')).toBe('local');
++  expect(mediaSettings({alternatives:{ edit:'filters', video:'filters' }}).alternatives)
++    .toEqual({ music:false, edit:'filters', video:false });
 +  expect(config.routes).not.toHaveProperty('text');
++});
++
++it('only accepts explicit service choices for supported routes', () => {
++  const config = mediaSettings({ alternatives: { edit: 'true', music: true, video: false, tts: true } });
++  expect(config.alternatives).toEqual({edit: false, music: true, video: false});
++  expect(mediaMode(config, 'music')).toBe('local');
 +});
 +
 +it('never invokes the local model in online mode, even on quota or privacy errors', async () => {
@@ -6545,20 +6839,21 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb01fe6a4e6 100644
+index b4394b3696fe54767f4acbb16de83338d31d9623..142f3026cce0bcb350192715a81340fb33164a01 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
-@@ -1,5 +1,9 @@
+@@ -1,5 +1,10 @@
 +import localInstructions from '../../../../../crates/nekkod/src/local-assistant.txt?raw';
 +import { russian } from '../russian.js';
  import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
  import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
++import { PrimaryModel } from '../components/PrimaryModel.js';
 +import { MediaRoutes } from '../components/MediaRoutes.js';
 +import { AioModels } from '../components/AioModels.js';
  import { ImportChatsSection } from '../components/ImportChatsSection.js';
  import { allowModeChange } from '../components/YoloWarning.js';
  import { UsageSettings } from './UsageSettings.js';
-@@ -22,6 +26,7 @@ import { VoiceSettings } from '../components/VoiceSettings.js';
+@@ -22,6 +27,7 @@ import { VoiceSettings } from '../components/VoiceSettings.js';
  import { VoicePacksSection } from '../components/VoicePacks.js';
  import { RemoteAccess } from '../components/RemoteAccess.js';
  import { ComputersSection } from '../components/ComputersSection.js';
@@ -6566,7 +6861,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
  import { SecuritySettings } from '../components/security/SecuritySettings.js';
  import { AccountPage } from '../components/account/AccountPage.js';
  import { goToSettingsPanel, isPanelPage, openSettingsPanel, settingsPageOf } from '../components/settingsPanels.js';
-@@ -84,9 +89,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
+@@ -84,9 +90,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
  const ACTION_TEXT: Record<GuardrailAction, string> = { allow: 'text-success-text', ask: 'text-warning-text', deny: 'text-danger-text' };
  
  const CHAT_MODES: Array<{ value: ChatMode; label: string; desc: string }> = [
@@ -6579,7 +6874,24 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
  ];
  
  /**
-@@ -351,8 +356,12 @@ export function SettingsView() {
+@@ -336,6 +342,16 @@ export function SettingsView() {
+                 <SettingsPanel id="window" title={tx('Window and memory')} Icon={LaptopIcon} line={settings.desktopCloseBehavior === 'shutdown' ? tx('Shut down Nekko') : tx('Keep running in tray')}>
+                   <ErrorBoundary label="Desktop behavior"><DesktopBehaviorSection settings={settings} update={update} /></ErrorBoundary>
+                 </SettingsPanel>
++                {settings.providers?.some(p => p.id === 'kilo-free' && p.enabled) &&
++                  <SettingsPanel id="aio-model" title={russian ? 'Новые чаты' : 'New chats'} Icon={GlobeIcon}>
++                    <PrimaryModel providers={settings.providers} provider={settings.defaultProviderId}
++                      model={settings.defaultModelId} offline={settings.defaultSessionOptions?.offline}
++                      cloudOnly={settings.defaultSessionOptions?.cloudOnly}
++                      choose={(defaultProviderId, defaultModelId) => void update({
++                        defaultProviderId, defaultModelId,
++                        defaultSessionOptions: { ...settings.defaultSessionOptions, autoModel: false, autoProviderSwitch: false },
++                      })} />
++                  </SettingsPanel>}
+                 <SettingsPanel id="help" title={tr('settings.languageAndHelp')} Icon={GlobeIcon}>
+                   <SettingsSection id="language-and-help" title={tr('settings.languageAndHelp')}>
+                     <SettingRow
+@@ -351,8 +367,12 @@ export function SettingsView() {
                        detail={tr('settings.setupWizardHint')}
                        control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
                      />
@@ -6592,7 +6904,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
                  <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
                    <ErrorBoundary label="Voice settings"><VoiceSettings /></ErrorBoundary>
                    <ErrorBoundary label="Voice downloads"><VoicePacksSection /></ErrorBoundary>
-@@ -420,7 +429,7 @@ export function SettingsView() {
+@@ -420,7 +440,7 @@ export function SettingsView() {
              </SettingsGroup>
              <SettingsGroup id="agents">
                <div className="settings-panels">
@@ -6601,7 +6913,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
                    <SystemPromptSection settings={settings} update={update} />
                  </SettingsPanel>
                  <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
-@@ -548,7 +557,7 @@ export function SettingsView() {
+@@ -548,7 +568,7 @@ export function SettingsView() {
                  </SettingsPanel>
                  <SettingsPanel id="security" title={tx('Security')} Icon={LockIcon}>
                    {/* Hardware keys and step-up (SK-4) */}
@@ -6610,7 +6922,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
                  </SettingsPanel>
                  <SettingsPanel id="connections" title={tx('Connections')} Icon={GlobeIcon} line={settings.connections?.allOff ? tx('All connections off') : tx('On')} attention={settings.connections?.allOff === true}>
                    <ErrorBoundary label="Connections"><ConnectionsSettings settings={settings} update={update} /></ErrorBoundary>
-@@ -1186,6 +1195,14 @@ function WorktreeList() {
+@@ -1186,6 +1206,14 @@ function WorktreeList() {
  function SystemPromptSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
    return (
      <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
@@ -6625,7 +6937,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
        <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
      </SettingsSection>
-@@ -1197,7 +1214,7 @@ function PromptWrapperSection({ settings, update }: { settings: AppSettings; upd
+@@ -1197,7 +1225,7 @@ function PromptWrapperSection({ settings, update }: { settings: AppSettings; upd
      <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
        <PromptField label={tx('Server prompt wrapper')} value={settings.turnWrapper ?? DEFAULT_TURN_WRAPPER} save={(turnWrapper) => update({ turnWrapper })} />
        <div className="mt-(--q-inline) flex flex-wrap items-center gap-4">
@@ -6634,7 +6946,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
          <button className="btn btn-ghost py-1 text-xs" onClick={() => update({ turnWrapper: DEFAULT_TURN_WRAPPER })}>{tx('Reset wrapper to recommended points')}</button>
        </div>
      </SettingsSection>
-@@ -1259,7 +1276,7 @@ function GuardrailsSection({
+@@ -1259,7 +1287,7 @@ function GuardrailsSection({
      <SettingsSection
        id="guardrails"
        title={tx('Guardrails')}
@@ -6643,7 +6955,7 @@ index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb0
        actions={<button className="btn btn-ghost py-1 text-xs" onClick={() => (jsonMode ? setJsonMode(false) : openJson())}>{jsonMode ? 'Visual editor' : 'Edit as JSON'}</button>}
      >
  
-@@ -1308,7 +1325,7 @@ function GuardrailsSection({
+@@ -1308,7 +1336,7 @@ function GuardrailsSection({
  
        <div className="mt-(--q-inline) flex items-center justify-between gap-4">
          <p className="text-xs text-ink-faint">
@@ -10510,10 +10822,10 @@ index 0000000000000000000000000000000000000000..d7fd386cbca1375e53fc87623be0dbba
 +    }
 +}
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 353519ce87eb40241eb3c808d79a007d2d545181..02e57ffce7ce0e350826de707fea82b85c4dec7e 100644
+index 06e325b17831576eb9135db9a933721d76f8af2a..2334e846a866c2c39af807dc7e8b6990c1c9a16e 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -576,6 +576,7 @@ pub const MACHINE: &[&str] = &[
+@@ -577,6 +577,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -10521,7 +10833,7 @@ index 353519ce87eb40241eb3c808d79a007d2d545181..02e57ffce7ce0e350826de707fea82b8
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -774,6 +775,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -775,6 +776,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
