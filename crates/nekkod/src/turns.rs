@@ -2168,6 +2168,7 @@ impl Turns {
             "optimizedPrompt": facts.pointer("/promptProfile/optimized") == Some(&Value::Bool(true)) && !external && !sandbox && optimized_workflow,
         }));
         if !external
+            && !settings["compactRules"].is_string()
             && facts.get("provider").is_some_and(|p| {
                 turn::providers::runs_a_local_model(p) && crate::admission::offline_provider_allowed(p)
             })
@@ -2176,7 +2177,7 @@ impl Turns {
             system.push_str(include_str!("local-assistant.txt"));
         }
         if swarm_lead && !tools.iter().any(|tool| turn::catalog::name(tool) == "spawn_agent") {
-            system.push_str("\n\nSwarm lead: delegation is unavailable on this turn. Report the blocker instead of doing the work yourself.");
+            system.push_str("\n\nКоординатор роя, делегирование недоступно. Сообщите о препятствии, не выполняйте работу за участников.");
         }
         let role_guard = role.as_ref().map(|role| (role.worker, role.projected_children.clone()));
         let dynamic_role = role.map(|role| {

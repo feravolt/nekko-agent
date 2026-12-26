@@ -28,3 +28,7 @@ When the app language is Russian, daily, weekly, monthly and yearly summaries us
 ## Windows fork 0.12.1025
 
 The seven free routes include Flint 1.1 and LFM3-1.7B as unranked fallbacks after an HTTP 429 from Particle-1. The diffusion build enables Opus in WebM. The chat video pipeline still returns MP4. See the [usage settings](monitors-budget-split-and-icons.md) for paid API limits.
+
+## Windows fork 0.12.1028
+
+Opening Agents must render the swarm controls with the selected chat provider already available. Keep a user's explicit participants and show cloud data sharing before use. Apply the shared core instructions to local and Kilo consultations along with each role. Route limits and outages can change between builds. In the isolated desktop check the panel opens and sorts the seven routes. A live arithmetic check covered two Swift roles and seven concurrent Kilo routes. It does not establish the quality of their analysis.

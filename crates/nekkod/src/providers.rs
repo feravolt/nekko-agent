@@ -407,7 +407,21 @@ pub(crate) async fn list_saved(
     {
         return Ok(models);
     }
-    let models = build(&config)?.list_models().await.map_err(|e| e.to_string())?;
+    let mut models = build(&config)?.list_models().await.map_err(|e| e.to_string())?;
+    // The engine inventory also feeds Studio and speculative decoding. A chat
+    // picker may use vision models, never a diffusion checkpoint or draft.
+    if id == "nekko-engine"
+        && let Ok(inventory) = ctx.library.list().await
+    {
+        let excluded: std::collections::HashSet<_> = inventory
+            .iter()
+            .filter_map(|row| {
+                let kind = row.get("modality")?.as_str()?;
+                (!matches!(kind, "chat" | "vision")).then(|| row.get("id")?.as_str()).flatten()
+            })
+            .collect();
+        models.retain(|m| !excluded.contains(m.id.as_str()));
+    }
     // Keep every live listing as admission evidence, without changing which
     // providers reuse their listing instead of querying their server.
     catalog_cache().put(id, key, &models);

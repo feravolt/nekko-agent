@@ -1,3 +1,4 @@
+import { KILO, kiloRank } from '../../../atomic/kilo.js';
 import { engineText } from '../../russian.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -423,7 +424,11 @@ export function ModelPicker({
     // Quick-access copies never replace the original under its provider.
     for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
     for (const entry of recentModels) if (entry.provider.id === p.id) keepIds.add(entry.model.id);
-    const { featured, more } = q ? { featured: matches, more: [] }
+    // Kilo is already ranked at build time. The generic shortlist promotes
+    // recent and recommended rows, splitting the numbered ranking in two.
+    const { featured, more } = p.id === KILO
+      ? { featured: [...matches].sort((a, b) => kiloRank(a.id) - kiloRank(b.id)), more: [] }
+      : q ? { featured: matches, more: [] }
       : curateProviderModels(matches, { local: servesLocalModels(p), keepIds });
     const openMore = showMore.has(p.id);
     const missingDefault = defaultProvider?.id === p.id && !defaultModel && !q;

@@ -93,6 +93,21 @@ app.whenReady().then(async () => {
         report.checks.push(check);
         if (!check.open || check.clipped.length) report.errors.push({ id, clipped: check.clipped });
         if (['instructions', 'security', 'voice', 'agents-page'].includes(id)) await shot('ru-' + id);
+        if (id === 'instructions') {
+          await run(`(async () => {
+            const core = () => document.querySelector('[data-local-instructions] textarea');
+            const original = core().value;
+            if (!original.includes('Неко') || original.length > 1000) throw Error('Missing compact rules');
+            // A non-focusable evidence window needs the bubbling focusout that React handles.
+            core().value = 'Проверка правил';
+            core().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+            await new Promise(done => setTimeout(done, 130));
+            if (layoutFixture.store.getState().settings.promptProfiles?.coreInstructions !== 'Проверка правил') throw Error('Rules were not saved');
+            document.querySelector('[data-local-instructions] button').click();
+            await new Promise(done => setTimeout(done, 130));
+            if (core().value !== original) throw Error('Rules were not restored');
+          })()`);
+        }
         if (id === 'aio-model') {
           await run(`(async () => {
             const selector = document.querySelector('[data-primary-model] select');
@@ -113,15 +128,17 @@ app.whenReady().then(async () => {
           await run("document.querySelector('[data-media-routes]').scrollIntoView({block:'center'})");
           await shot('ru-media');
           const total = await run(`(async () => {
-            const list = [...document.querySelectorAll('[data-route]')];
-            for (const select of list) {
-              for (const mode of ['online','local','auto']) {
-                select.value = mode;
-                select.dispatchEvent(new Event('change',{bubbles:true}));
-                await new Promise(done => setTimeout(done,20));
-                if ((await window.nekkoStudio.routes()).routes[select.dataset.route] !== mode) throw Error('Failed to change '+select.dataset.route);
-              }
+            const list = [...document.querySelectorAll('[data-media-mode]')];
+            const select = list[0];
+            for (const mode of ['online','local','auto']) {
+              select.value = mode;
+              select.dispatchEvent(new Event('change',{bubbles:true}));
+              await new Promise(done => setTimeout(done,60));
+              const cfg = await window.nekkoStudio.routes();
+              if (cfg.enabled !== (mode !== 'local') || Object.keys(cfg.routes).length !== 8 ||
+                  Object.values(cfg.routes).some(m => m !== mode)) throw Error('Wrong global mode '+mode);
             }
+            document.querySelector('[data-media-routes] details').open = true;
             const services = [...document.querySelectorAll('[data-alternative]')];
             if (services.length !== 3) throw Error('Missing alternate providers');
             for (const opt of services) {
@@ -139,7 +156,7 @@ app.whenReady().then(async () => {
             return list.length;
           })()`);
           await shot('ru-alternatives');
-          if (total !== 8) report.errors.push('Missing media selections');
+          if (total !== 1) report.errors.push('Expected one global media selection');
         }
         if (id === 'voice') {
           await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");

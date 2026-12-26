@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { alternateKinds, mediaKinds, type MediaKind, type MediaMode, type MediaSettings } from '../../mediaRoutes.js';
 import { russian } from '../russian.js';
-import { Toggle } from './primitives/index.js';
+import { globalMediaMode, setMediaMode } from '../../mediaRoutes.js';
 
 const altLabels = {
   music: ['Kilo и MIDI · без вокала', 'Instrumental · Kilo and MIDI'],
@@ -38,35 +38,36 @@ export function MediaRoutes() {
   return <div className="space-y-3 text-sm" data-media-routes>
     {error && <p role="alert">{russian ? 'Не удалось прочитать или сохранить настройки.' : 'Cannot read or save media settings.'}</p>}
     {config && <>
-      <label className="flex items-center justify-between gap-3">
-        {russian ? 'Разрешить онлайн-обработку' : 'Allow online processing'}
-        <Toggle label={russian ? 'Онлайн-обработка' : 'Online processing'} value={config.enabled} disabled={saving}
-          onChange={enabled => void save({...config, enabled})} />
+      <label className="flex flex-wrap items-center justify-between gap-3">
+        {russian ? 'Режим для всех медиа' : 'Mode for all media'}
+        <select data-media-mode className="quiet-field min-w-0 max-w-full" value={globalMediaMode(config)}
+          disabled={saving} onChange={e => void save(setMediaMode(config, e.target.value as MediaMode))}>
+          {globalMediaMode(config) === 'mixed' && <option value="mixed" disabled>{russian ? 'Прежние настройки' : 'Previous settings'}</option>}
+          <option value="local">{russian ? 'Только на ПК' : 'Local only'}</option>
+          <option value="auto">{russian ? 'Авто' : 'Auto'}</option>
+          <option value="online">{russian ? 'Только онлайн' : 'Online only'}</option>
+        </select>
       </label>
       <p className="text-xs leading-relaxed text-ink-soft">{russian
-        ? 'Онлайн-сервис получит описание, приложенные фото, запись голоса или текст для озвучки. Фото по описанию создаёт Pollinations, запрос виден в URL. Для инструментальной музыки описание получает Kilo. Остальные сервисы работают в публичных приложениях Hugging Face. Файлы могут сохраняться на сервере. Не отправляйте личные данные.'
+        ? 'Один режим для голоса, звуков, музыки, фото и видео. В режиме «Авто» Неко сначала использует ПК. При ошибке запрос уйдёт в сеть. В режиме «Только онлайн» локальные модели не запускаются.'
+        : 'One mode for voice, sounds, music, pictures and video. Auto starts locally and sends requests online on failure. Online only skips local models.'}</p>
+      <p className="text-xs leading-relaxed text-ink-soft">{russian
+        ? 'Онлайн-сервис получит описание, приложенные фото, запись голоса или текст для озвучки. Фото по описанию создаёт Pollinations, запрос виден в URL. Для инструментальной музыки описание получает Kilo. Остальные сервисы работают в публичных приложениях Hugging Face. Файлы могут сохраняться на сервере. В инкогнито и автономных чатах отправка запрещена. Не передавайте личные данные.'
         : 'Online services receive the prompt, attached photos, voice recording or text to read. Pollinations receives image prompts in URLs. Instrumental prompts go to Kilo. Other services run on public Hugging Face Spaces. Files may be retained. Avoid sensitive data.'}</p>
-      {config.enabled && <>
-        <p className="text-xs leading-relaxed text-ink-soft">{russian
-          ? 'Авто — сначала на ПК, при ошибке онлайн. «Онлайн» запускает только внешний сервис. У бесплатных моделей есть очереди и лимиты. В инкогнито и без сети отправка заблокирована.'
-          : 'Auto tries locally first and goes online on failure. Online uses only the web service. Free services have queues and limits. Offline and incognito chats block uploads.'}</p>
+      {config.enabled && <details className="text-xs text-ink-soft">
+        <summary className="cursor-pointer">{russian ? 'Модели и онлайн-сервисы' : 'Models and online services'}</summary>
+        <div className="mt-2 space-y-3">
         {mediaKinds.map(kind => {
           const [ru, en, local, standard] = labels[kind];
           const alt = alternateKinds.find(k => k === kind);
           const choice = alt && config.alternatives?.[alt];
           const online = alt && choice ? altLabels[choice === 'filters' ? 'filters' : alt][russian ? 0 : 1] : standard;
           const mode = config.routes[kind];
-          return <div key={kind} className="space-y-1"><label className="flex flex-wrap items-center justify-between gap-2">
+          return <div key={kind} className="space-y-1"><div className="flex flex-wrap items-center justify-between gap-2">
             <span className="min-w-0 flex-1 basis-40">{russian ? ru : en}
               <span className="block text-xs text-ink-soft">{mode === 'auto' ? local + ' → ' + online : mode === 'online' ? online : local}</span>
             </span>
-            <select className="quiet-field w-36 max-w-full" value={mode} disabled={saving} data-route={kind}
-              onChange={e => void save({...config, routes:{...config.routes, [kind]:e.target.value as MediaMode}})}>
-              <option value="auto">{russian ? 'Авто' : 'Auto'}</option>
-              <option value="local">{russian ? 'Только на ПК' : 'Local only'}</option>
-              <option value="online">{russian ? 'Онлайн' : 'Online'}</option>
-            </select>
-          </label>
+          </div>
           {alt && mode !== 'local' && <label className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
             {russian ? (alt === 'video' ? 'Видео по фото' : 'Онлайн-сервис') : (alt === 'video' ? 'Photo to video' : 'Online service')}
             <select className="quiet-field min-w-0 max-w-full truncate" data-alternative={alt} disabled={saving}
@@ -85,7 +86,8 @@ export function MediaRoutes() {
         <p className="text-xs leading-relaxed text-ink-soft">{russian
           ? 'MIDI, InstructPix2Pix, фильтры и движение камеры работают без квоты ZeroGPU. В MIDI нет вокала. InstructPix2Pix накладывает два фото друг на друга. Для движения камеры укажите направление или попросите приблизить либо отдалить кадр. Объекты останутся неподвижными.'
           : 'MIDI, InstructPix2Pix, filters and camera motion work without ZeroGPU. MIDI is instrumental. InstructPix2Pix blends two photos. Camera motion reframes the photo and keeps subjects still.'}</p>
-      </>}
+        </div>
+      </details>}
     </>}
   </div>;
 }
