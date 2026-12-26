@@ -70,6 +70,7 @@ pub enum Hit {
     Close,
     Button,
     Link,
+    Tailscale,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -187,6 +188,15 @@ impl Scene {
             .unwrap_or(text.chars().count() as f32 * size * 0.55)
     }
 
+    fn tailscale_text(&self) -> &'static str {
+        if self.cyrillic { "Доступ с телефона · Настроить Tailscale" } else { "Phone access · Set up Tailscale" }
+    }
+
+    fn tailscale_rect(&self) -> Rect {
+        let w = self.measure(self.tailscale_text(), 13.0, 400);
+        Rect { x: (W - w) / 2.0, y: SUB_BASELINE + 12.0, w, h: 20.0 }
+    }
+
     pub fn button_rect(&self, label: &str) -> Rect {
         let w = (self.measure(label, 15.0, 600) + 56.0).max(BUTTON_MIN_W);
         Rect { x: (W - w) / 2.0, y: FOOT_Y, w, h: BUTTON_H }
@@ -229,6 +239,9 @@ impl Scene {
         {
             if self.button_rect(&action.button).contains(x, y) {
                 return Some(Hit::Button);
+            }
+            if cfg!(windows) && matches!(&action.sub, Sub::Guide(_)) && self.tailscale_rect().contains(x, y) {
+                return Some(Hit::Tailscale);
             }
             if self.link_rect(&action.sub).is_some_and(|r| r.contains(x, y)) {
                 return Some(Hit::Link);
@@ -287,6 +300,11 @@ impl Scene {
             );
             match &action.sub {
                 Sub::Guide(text) => {
+                    if cfg!(windows) {
+                        let fill = if f.hover == Some(Hit::Tailscale) { INK } else { SOFT };
+                        let _ = write!(s, r#"<text x="{}" y="{}" font-size="13" text-anchor="middle" fill="{fill}" text-decoration="underline">{}</text>"#,
+                            W / 2.0, self.tailscale_rect().y + 14.0, self.tailscale_text());
+                    }
                     let fill = if f.hover == Some(Hit::Link) { INK } else { SOFT };
                     let _ = write!(
                         s,

@@ -9,6 +9,7 @@ import { useStore, viewEnabled, type View } from '../store.js';
 import { useT } from '../i18n.js';
 import { hasAppChrome } from '../chrome.js';
 import { openSettingsGroup, saveSettings } from '../settingsIndex.js';
+import { productName } from '../personal.js';
 import { BrandMark } from './BrandMark.js';
 import { RailBackdrop } from './RailBackdrop.js';
 import { ContextAction, ContextMenu } from './ContextMenu.js';
@@ -183,8 +184,8 @@ export function NavRail({ profilesOn }: { profilesOn: boolean }) {
                 there is no title bar to carry it (web and phone builds), so the
                 name is never shown twice. */}
             {!hasAppChrome && <div className="mb-3 flex h-9 items-center gap-2 px-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center text-ink"><BrandMark size={24} title="FeraVolt AIO" /></span>
-              <span className="rail-label text-base font-semibold tracking-tight">FeraVolt AIO</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center text-ink"><BrandMark size={24} title={productName} /></span>
+              <span className="rail-label text-base font-semibold tracking-tight">{productName}</span>
             </div>}
             {rows.map((row) => {
               const { head } = row;

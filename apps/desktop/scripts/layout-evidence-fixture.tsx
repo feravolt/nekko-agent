@@ -27,6 +27,8 @@ const bridge: any = {
   onAgentEvent: (listener: (event: any) => void) => { agentListeners.add(listener); return () => agentListeners.delete(listener); },
   sendChat: async (opts: any) => { (window as any).layoutFixture.lastSend = opts; },
   getAppInfo: async () => ({ version: '0.0.0-fixture', platform: 'darwin' }),
+  engineDownloads: async () => [], listConnectorAccounts: async () => [],
+  claudeFolderTrust: async () => ({ trusted: [] }),
   getSettings: async () => settings, updateSettings: async (p: any) => ({ ...Object.assign(settings, p) }), listProviders: async () => [provider],
   listSessionSummaries: async () => [],
   // CiRunnersView mounts with the App: its list contract is an array, not null.

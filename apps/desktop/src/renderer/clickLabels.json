@@ -397,7 +397,6 @@
   "Variant to set up",
   "View",
   "Voice",
-  "Voice downloads",
   "Voice name",
   "Voice settings",
   "Waiting",
@@ -703,5 +702,6 @@
   "update-whats-new",
   "waitlist-email",
   "waitlist-join",
-  "waitlist-marketing"
+  "waitlist-marketing",
+  "Остановить рой"
 ]

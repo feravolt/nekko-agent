@@ -1,3 +1,5 @@
+import localInstructions from '../../../../../crates/nekkod/src/local-assistant.txt?raw';
+import { russian } from '../russian.js';
 import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AioModels } from '../components/AioModels.js';
@@ -22,6 +24,7 @@ import { VoiceSettings } from '../components/VoiceSettings.js';
 import { VoicePacksSection } from '../components/VoicePacks.js';
 import { RemoteAccess } from '../components/RemoteAccess.js';
 import { ComputersSection } from '../components/ComputersSection.js';
+import { LaunchPassword } from '../components/security/LaunchPassword.js';
 import { SecuritySettings } from '../components/security/SecuritySettings.js';
 import { AccountPage } from '../components/account/AccountPage.js';
 import { goToSettingsPanel, isPanelPage, openSettingsPanel, settingsPageOf } from '../components/settingsPanels.js';
@@ -84,9 +87,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
 const ACTION_TEXT: Record<GuardrailAction, string> = { allow: 'text-success-text', ask: 'text-warning-text', deny: 'text-danger-text' };
 
 const CHAT_MODES: Array<{ value: ChatMode; label: string; desc: string }> = [
-  { value: 'ask', label: CHAT_MODE_LABEL.ask, desc: 'Confirm every file write and command before it runs.' },
-  { value: 'guardrails', label: CHAT_MODE_LABEL.guardrails, desc: 'Edit files and run read-only commands (ls, cat, rg, git status) freely; ask before any other command.' },
-  { value: 'yolo', label: CHAT_MODE_LABEL.yolo, desc: 'Run everything without confirming (deny rules still block).' },
+  { value: 'ask', label: russian ? 'Всегда спрашивать' : CHAT_MODE_LABEL.ask, desc: 'Confirm every file write and command before it runs.' },
+  { value: 'guardrails', label: russian ? 'Перед командами' : CHAT_MODE_LABEL.guardrails, desc: 'Edit files and run read-only commands (ls, cat, rg, git status) freely; ask before any other command.' },
+  { value: 'yolo', label: russian ? 'Без ограничений' : CHAT_MODE_LABEL.yolo, desc: 'Run everything without confirming (deny rules still block).' },
 ];
 
 /**
@@ -417,7 +420,7 @@ export function SettingsView() {
             </SettingsGroup>
             <SettingsGroup id="agents">
               <div className="settings-panels">
-                <SettingsPanel id="instructions" title={tx('Your instructions')} Icon={DocTextIcon} line={settings.systemInstructions?.trim() ? tx('Added') : tx('None')} openByDefault>
+                <SettingsPanel id="instructions" title={tx('Your instructions')} Icon={DocTextIcon} line={settings.systemInstructions?.trim() ? tx('Added') : russian ? 'Встроенные правила' : 'Built-in rules'} openByDefault>
                   <SystemPromptSection settings={settings} update={update} />
                 </SettingsPanel>
                 <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
@@ -545,7 +548,7 @@ export function SettingsView() {
                 </SettingsPanel>
                 <SettingsPanel id="security" title={tx('Security')} Icon={LockIcon}>
                   {/* Hardware keys and step-up (SK-4) */}
-                  <ErrorBoundary label="Security"><SecuritySettings /></ErrorBoundary>
+                  <ErrorBoundary label="Security"><LaunchPassword /><SecuritySettings /></ErrorBoundary>
                 </SettingsPanel>
                 <SettingsPanel id="connections" title={tx('Connections')} Icon={GlobeIcon} line={settings.connections?.allOff ? tx('All connections off') : tx('On')} attention={settings.connections?.allOff === true}>
                   <ErrorBoundary label="Connections"><ConnectionsSettings settings={settings} update={update} /></ErrorBoundary>
@@ -1183,6 +1186,14 @@ function WorktreeList() {
 function SystemPromptSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
   return (
     <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
+      <details open className="mb-(--q-block) text-sm" data-local-instructions>
+        <summary className="cursor-pointer font-medium">{russian ? 'Встроенные правила для локальных моделей' : 'Built-in local model instructions'}</summary>
+        <p className="my-(--q-inline) text-xs text-ink-soft">{russian
+          ? 'Неко добавляет этот текст к запросу локальной модели. Он задаёт язык ответа, работу с файлами, проверку результата и защиту данных. Внешние агенты и облачные модели его не получают.'
+          : 'Nekko adds this text for local models only. It covers language, files, verification and privacy.'}</p>
+        <pre lang="ru" className="max-h-48 overflow-y-auto whitespace-pre-wrap text-xs text-ink-soft">{localInstructions.trim()}</pre>
+      </details>
+      <p className="mb-(--q-inline) text-sm font-medium">{russian ? 'Ваши дополнительные указания для всех моделей' : 'Your additional instructions for all models'}</p>
       <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
       <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
     </SettingsSection>
@@ -1256,7 +1267,7 @@ function GuardrailsSection({
     <SettingsSection
       id="guardrails"
       title={tx('Guardrails')}
-      help={<>In {CHAT_MODE_LABEL.guardrails}, only read-only commands run without asking. Allow lets a matching command run too, ask always asks, deny blocks in every mode. The dot marks each rule's default.</>}
+      help={russian ? 'В режиме «Перед командами» без подтверждения выполняются команды чтения. «Разрешить» добавляет исключение. «Спрашивать» требует подтверждения. «Запретить» блокирует команду во всех режимах. Точка отмечает исходное значение.' : <>In {CHAT_MODE_LABEL.guardrails}, only read-only commands run without asking. Allow lets a matching command run too, ask always asks, deny blocks in every mode. The dot marks each rule's default.</>}
       actions={<button className="btn btn-ghost py-1 text-xs" onClick={() => (jsonMode ? setJsonMode(false) : openJson())}>{jsonMode ? 'Visual editor' : 'Edit as JSON'}</button>}
     >
 
@@ -1305,7 +1316,7 @@ function GuardrailsSection({
 
       <div className="mt-(--q-inline) flex items-center justify-between gap-4">
         <p className="text-xs text-ink-faint">
-          {changedCount === 0 ? 'Using the default rules.' : `${changedCount} ${changedCount === 1 ? 'rule differs' : 'rules differ'} from the defaults.`}
+          {russian ? (changedCount ? 'Изменено правил · ' + changedCount : 'Действуют стандартные правила.') : changedCount === 0 ? 'Using the default rules.' : `${changedCount} ${changedCount === 1 ? 'rule differs' : 'rules differ'} from the defaults.`}
         </p>
         <button className="btn btn-ghost py-1 text-xs" onClick={resetToDefaults} disabled={changedCount === 0 && settings.guardrails.length === DEFAULT_GUARDRAILS.length}>
           Reset to defaults

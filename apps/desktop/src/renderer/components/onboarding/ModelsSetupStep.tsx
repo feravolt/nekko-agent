@@ -1,3 +1,4 @@
+import { russian } from '../../russian.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProviderConfig } from '@nekko-agent/shared';
 import { resolveCatalogLabel } from '../engine/catalogLabel.js';
@@ -165,11 +166,11 @@ export function ModelsReady({ c: picked, pending, startOn, onStartOn }: ReadyPro
     <div className="w-full" data-models-step="ready">
       <h1 className="text-center text-2xl font-semibold tracking-tight">{any && !allWaiting ? <>I&rsquo;m ready to run!</> : 'Almost there'}</h1>
       <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-ink-soft" data-models-lead>
-        {allWaiting ? `${joinNames(waiting)} ${waiting.length > 1 ? 'are' : 'is'} still downloading. Carry on; you can chat as soon as ${waiting.length > 1 ? 'one' : 'it'} is here.` : readySub(c)}
+        {allWaiting ? russian ? `Загружаются модели · ${joinNames(waiting)}. Можно продолжить. Чат станет доступен, когда загрузится первая модель.` : `${joinNames(waiting)} ${waiting.length > 1 ? 'are' : 'is'} still downloading. Carry on; you can chat as soon as ${waiting.length > 1 ? 'one' : 'it'} is here.` : readySub(c)}
       </p>
       {picked.cloud.length > 0 && (
         <p className="mx-auto mt-2 max-w-md text-center text-xs text-ink-faint" data-sign-in-later>
-          {joinNames(picked.cloud.map(cloudShort))} {picked.cloud.length > 1 ? 'aren’t' : 'isn’t'} signed in yet. Sign in any time in Models.
+          {russian ? `Вход не выполнен · ${joinNames(picked.cloud.map(cloudShort))}. Войти можно в разделе «Модели».` : `${joinNames(picked.cloud.map(cloudShort))} ${picked.cloud.length > 1 ? 'aren’t' : 'isn’t'} signed in yet. Sign in any time in Models.`}
         </p>
       )}
       <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label="Models">
@@ -177,7 +178,7 @@ export function ModelsReady({ c: picked, pending, startOn, onStartOn }: ReadyPro
           <li key={n} className="flex items-center gap-1 text-sm">
             {pending[n] === undefined && <span className="inline-flex" style={{ color: 'var(--success)' }}><CheckIcon className="h-4 w-4" /></span>}
             {n}
-            {pending[n] !== undefined && <span className="text-xs text-ink-faint"> · still downloading, {pending[n]}%</span>}
+            {pending[n] !== undefined && <span className="text-xs text-ink-faint">{russian ? ' · загрузка ' : ' · still downloading, '}{pending[n]}%</span>}
           </li>
         ))}
       </ul>

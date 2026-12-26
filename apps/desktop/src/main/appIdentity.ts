@@ -36,12 +36,12 @@ export function windowsAppId(packaged: boolean): string {
 }
 
 /** What the taskbar shows and starts for a window, read from the executable's own icon. */
-export function windowsAppDetails(packaged: boolean, exePath: string): AppDetailsOptions {
+export function windowsAppDetails(packaged: boolean, exePath: string, localIcon?: string): AppDetailsOptions {
   return {
     appId: windowsAppId(packaged),
-    appIconPath: exePath,
+    appIconPath: localIcon ?? exePath,
     appIconIndex: 0,
     relaunchCommand: `"${exePath}"`,
-    relaunchDisplayName: 'FeraVolt AIO',
+    relaunchDisplayName: localIcon ? 'Nekko Agent' : 'FeraVolt AIO',
   };
 }

@@ -48,7 +48,7 @@ function until<T>(signal: AbortSignal, setup: (resolve: (value: T) => void, reje
 }
 
 /** One utterance, as text. A cough or a tag like [Music] keeps listening. */
-async function listen(signal: AbortSignal): Promise<string> {
+async function listen(signal: AbortSignal, studio: Awaited<ReturnType<typeof localRecognizer>>): Promise<string> {
   const deadline = Date.now() + TALK_SILENCE_MS;
   for (;;) {
     set({ phase: 'listening', level: 0 });
@@ -64,7 +64,6 @@ async function listen(signal: AbortSignal): Promise<string> {
       }).then((opened) => { if (over) opened.abort(); else capture = opened; }, reject);
       return () => { over = true; clearTimeout(timer); capture?.abort(); };
     });
-    const studio = await localRecognizer();
     const text = (await (studio ? studio.hear(wav) : window.nekko.voiceTranscribe(wav))).trim();
     if (signal.aborted) throw new Error('stopped');
     if (text && !onlyAnnotations(text)) return spellNekko(text);
@@ -116,7 +115,10 @@ export const voiceTalk = {
   /** Runs until stopped. `setup` when dictation has no engine yet: Talk listens with the same one. */
   async start(sessionId: string, send: TalkSend): Promise<'ended' | 'setup'> {
     if (active) return 'ended';
-    if (!useStore.getState().settings?.voice?.enabled) return 'setup';
+    // A deliberate Talk click can use local Whisper for this conversation
+    // without enabling persistent dictation or changing the saved engine.
+    let dictation = !!useStore.getState().settings?.voice?.enabled;
+    if (!dictation && !window.nekkoStudio) return 'setup';
     const run = active = { sessionId, stop: new AbortController() };
     const { signal } = run.stop;
     // One microphone: Talk takes it over, and drops what dictation had not typed yet.
@@ -124,15 +126,20 @@ export const voiceTalk = {
     voiceListener.abort();
     set({ ...IDLE, sessionId, phase: 'starting' });
     const stop = () => { if (active === run) voiceTalk.stop(); };
-    const offs = [window.nekko.onVoiceLockStop?.(stop), useStore.subscribe((s) => { if (!s.settings?.voice?.enabled) stop(); })];
+    const offs = [window.nekko.onVoiceLockStop?.(stop), useStore.subscribe((s) => {
+      const enabled = !!s.settings?.voice?.enabled;
+      if (dictation && !enabled) stop();
+      dictation = enabled;
+    })];
     let error = '';
     try {
-      const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
+      const studio = await localRecognizer();
       if (signal.aborted) return 'ended';
-      if (!status.installed) return 'setup';
+      if (!studio && (!dictation || !(await window.nekko.voiceStatus()).installed)) return 'setup';
+      if (signal.aborted) return 'ended';
       void window.nekkoStudio?.warm().catch(() => {});
       for (;;) {
-        const said = await listen(signal);
+        const said = await listen(signal, studio);
         const reply = await ask(sessionId, said, send, signal);
         set({ phase: 'speaking' });
         await speakLocally(reply, signal, useStore.getState().settings?.voice?.language);

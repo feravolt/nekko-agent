@@ -1,3 +1,4 @@
+import { engineText } from '../russian.js';
 import React, { useEffect, useState } from 'react';
 import { NekkoLabsTag } from './NekkoLabsTag.js';
 import type { ConnectorConfig, ConnectorKind, ConnectorMeta, RepoExclusions } from '@nekko-agent/shared';
@@ -440,7 +441,7 @@ export function ConnectorRow({
           </span>
           <span role="status" aria-atomic="true" className="flex min-w-0 items-center gap-1 text-xs text-ink-soft" style={{ color }} data-via={via?.via}>
             <StatusDot tone={line.tone} pulse={line.pulse} size={6} />
-            <span key={line.word} className="fade-in truncate" title={line.word}>{line.word}</span>
+            <span key={line.word} className="fade-in truncate" title={engineText(line.word)}>{engineText(line.word)}</span>
           </span>
           {!connected && !busy && !open && <span className="truncate text-xs text-ink-faint" title={meta.description}>{meta.description}</span>}
         </span>

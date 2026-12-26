@@ -281,6 +281,9 @@ pub(crate) fn host_provider_config(ctx: &Ctx, config: &Value) -> Value {
         s(config, "kind") == "llamacpp" && config.get("baseUrl").and_then(Value::as_str) == Some(m.as_str())
     }) {
         out.insert("managedCachePrompt".into(), json!(true));
+        if let Some(key) = ctx.engine.router.serving().and_then(|c| c.api_key.clone()) {
+            out.insert("apiKey".into(), json!(key));
+        }
     }
     Value::Object(out)
 }

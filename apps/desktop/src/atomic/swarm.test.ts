@@ -60,10 +60,10 @@ describe('swarm', () => {
       },
       cancel: vi.fn(),
     };
-    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4], question, notes, new AbortController().signal, vi.fn());
-    expect(result.map(x=>x.answer)).toEqual(['42','42','42','42']);
-    expect(peak).toEqual(cloud ? 5 : 1);
-    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4]);
+    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4,5,6], question, notes, new AbortController().signal, vi.fn());
+    expect(result.map(x=>x.answer)).toEqual(Array(6).fill('42'));
+    expect(peak).toEqual(cloud ? 7 : 1);
+    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4,5,6]);
     for (const job of seen) {
       if (cloud) {
         expect(job.input).toBe(question);

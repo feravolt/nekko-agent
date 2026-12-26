@@ -9,6 +9,8 @@ const tasks = [
   ['reviewer', 'Check the premise, edge cases and likely errors. Independently verify the result.'],
   ['researcher', 'Identify missing evidence, factual uncertainty and ways to verify important claims.'],
   ['tester', 'Find counterexamples and suggest practical tests that distinguish a correct solution.'],
+  ['architect', 'Compare approaches and constraints. Recommend a design and explain its trade-offs.'],
+  ['engineer', 'Identify implementation details, integration risks and a practical way to verify the changes.'],
 ]
 // A future roster can have only index scores or only HLE results. Keep the
 // renderer type stable even if one whole JSON column currently contains null.

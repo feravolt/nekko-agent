@@ -1,9 +1,9 @@
 ---
 name: studio-sound
-description: Prepare ACE-Step music, lyrics and Stable Audio effects including film soundtracks.
+description: Подготовить музыку ACE-Step, вокал и эффекты Stable Audio.
 ---
-For music, use an English caption for genre, tempo, groove, instruments, arrangement, production, vocal character and requested vocal language. Keep lyrics separate. Use short singable lines and simple section tags such as [Verse] and [Chorus]. Preserve supplied words and script, including Cyrillic. For instrumental music leave lyrics empty. Keep dialogue out of song lyrics.
+Опиши по-английски жанр, темп, ритм, инструменты, аранжировку, звук, характер и язык вокала. Текст песни пиши отдельно короткими строками с тегами [Verse] и [Chorus]. Сохраняй заданные слова и алфавит. Для инструментальной музыки оставь текст пустым. Диалог хранится отдельно.
 
-Describe effects by audible source, physical action, texture, timing, distance and acoustic space. For example, a close metal latch clicks once, followed by a short concrete stairwell echo. Omit visual details and avoid music or voices in an isolated effect.
+Для эффекта укажи источник звука, действие, тембр, время, расстояние и акустику. Не добавляй картинку, музыку и речь к отдельному звуку.
 
-Guidance: https://github.com/ACE-Music/ACE-Step-1.5/blob/main/docs/en/Tutorial.md and https://kb.stability.ai/knowledge-base/stable-audio-3-prompt-guide
+https://github.com/ACE-Music/ACE-Step-1.5/blob/main/docs/en/Tutorial.md and https://kb.stability.ai/knowledge-base/stable-audio-3-prompt-guide

@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import { useVisibleInterval } from '../visibleInterval.js';
 import { PluginSlot } from '../mods/PluginSlot.js';
 import { monitorPickup } from './monitorPickup.js';
@@ -523,7 +524,7 @@ function Utilization({ providers, usage: localUsage, now, onOpenModels }: Pick<M
       const status = retiredClaudePlan ? 'Claude plan sign-in is no longer available. Add an Anthropic API key in Models.'
         : provider.kind === 'claude-code' && provider.account?.signedIn === false ? 'Not signed in.'
         : provider.kind !== 'claude-code' && provider.auth === 'subscription' && !provider.tokenKey ? 'Not signed in.'
-        : !key ? 'Usage API unavailable.'
+        : !key ? (russian ? 'Провайдер не сообщает статистику через API.' : 'Usage API unavailable.')
         : problem ? describeLimitsProblem(problem, now)
         : !limits ? (answered.has(key) ? provider.kind === 'claude-code' && provider.account?.plan ? 'No usage reported yet.' : 'Quota unavailable.' : 'Reading provider quota…')
         : windows.length === 0 ? 'No quota windows reported.' : null;
@@ -552,12 +553,12 @@ function Utilization({ providers, usage: localUsage, now, onOpenModels }: Pick<M
           const reset = !w.resetAt ? (used === 0 ? 'Idle' : '') : due ? 'Due' : resetPeriod(w.resetAt - now);
           const resetFull = !w.resetAt ? 'Reset time unavailable' : due ? 'Reset due · awaiting refresh' : `Resets in ${resetPeriod(w.resetAt - now, true)} · ${new Date(w.resetAt).toLocaleString()}`;
           const tone = used >= 80 ? 'var(--danger)' : used > 60 ? 'var(--warning)' : 'var(--success)';
-          return <div className="monitors-dock__quota" key={`${w.label}-${i}`} title={`${w.label} · ${Number.isFinite(percent) ? `${Math.round(percent)}% ${meaning}` : 'Unavailable'}\n${resetFull}`}>
+          return <div className="monitors-dock__quota" key={`${w.label}-${i}`} title={`${w.label} · ${Number.isFinite(percent) ? `${Math.round(percent)}% ${meaning}` : (russian ? 'Нет данных' : 'Unavailable')}\n${resetFull}`}>
             {/* "Current session" reads as "Session" here; the tooltip and meter keep the full name. */}
             <span>{w.label.replace(/^(?:current|this)\s+(\w)/i, (_, c: string) => c.toUpperCase())}</span>
             {Number.isFinite(percent) ? <div className="monitors-dock__bar" role="meter" aria-label={`${label} ${w.label} ${meaning}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ transform: `scaleX(${percent / 100})`, background: tone }} /></div> : <span />}
             {/* "used" is the default reading, so only "left" spends row width on a word. */}
-            <strong style={used > 60 ? { color: tone } : undefined}>{Number.isFinite(percent) ? <>{Math.round(percent)}%{showRemaining ? ' left' : <span className="sr-only"> used</span>}</> : 'Unavailable'}</strong>
+            <strong style={used > 60 ? { color: tone } : undefined}>{Number.isFinite(percent) ? <>{Math.round(percent)}%{showRemaining ? ' left' : <span className="sr-only"> used</span>}</> : (russian ? 'Нет данных' : 'Unavailable')}</strong>
             <small className="monitors-dock__reset">{reset}<span className="sr-only">. {resetFull}</span></small>
           </div>;
         })}</div>}
@@ -565,7 +566,7 @@ function Utilization({ providers, usage: localUsage, now, onOpenModels }: Pick<M
         {limits?.creditsState === 'disabled' && <p className="monitors-dock__note">Extra usage credits disabled</p>}
       </div>;
     })}
-    <div><div className="monitors-dock__metric-row"><span>Tokens today</span><strong title={todayTokens?.toLocaleString()}>{todayTokens == null ? 'Unavailable' : compact(todayTokens)}</strong></div>
+    <div><div className="monitors-dock__metric-row"><span>Tokens today</span><strong title={todayTokens?.toLocaleString()}>{todayTokens == null ? (russian ? 'Нет данных' : 'Unavailable') : compact(todayTokens)}</strong></div>
       <p className="monitors-dock__note">{weekDays ? `${compact(weekDays.reduce((sum, d) => sum + d.input, 0))} in · ${compact(weekDays.reduce((sum, d) => sum + d.output, 0))} out this week` : 'Weekly usage unavailable'} · UTC</p></div>
     {!computer && <button type="button" className="monitors-dock__text-button" onClick={onOpenModels}>Manage providers</button>}
   </div>;
@@ -677,12 +678,12 @@ function Budget({ usage, now, sessions, onOpenChat }: Pick<MonitorsDockProps, 'u
     <div className="monitors-dock__spend-grid">
       <section className="monitors-dock__spend" data-spend="actual" aria-label="API & cloud spend">
         <span className="monitors-dock__spend-label">API &amp; cloud spend</span>
-        <strong className="monitors-dock__spend-value">{spend == null ? 'Unavailable' : formatUSD(spend)}</strong>
+        <strong className="monitors-dock__spend-value">{spend == null ? (russian ? 'Нет данных' : 'Unavailable') : formatUSD(spend)}</strong>
         <span className="monitors-dock__spend-hint">Includes estimates · no plan fees</span>
       </section>
       <section className="monitors-dock__spend" data-spend="theoretical" aria-label="Estimated savings">
         <span className="monitors-dock__spend-label">Estimated savings</span>
-        <strong className="monitors-dock__spend-value">{savings == null ? 'Unavailable' : formatUSD(savings)}</strong>
+        <strong className="monitors-dock__spend-value">{savings == null ? (russian ? 'Нет данных' : 'Unavailable') : formatUSD(savings)}</strong>
         <span className="monitors-dock__spend-hint">Local and subscriptions</span>
       </section>
     </div>
@@ -693,13 +694,13 @@ function Budget({ usage, now, sessions, onOpenChat }: Pick<MonitorsDockProps, 'u
       <p className="monitors-dock__note">{formatUSD(atApiPrices!)} at API prices · {Math.round(meteredShare)}% metered</p>
     </div>}
     <dl className="monitors-dock__breakdown" aria-label={`Budget breakdown, ${BUDGET_RANGE_LABEL[range].toLowerCase()}`}>
-      <div data-row="local"><dt>Local model savings</dt><dd title={ranged?.localTokens != null ? `${ranged.localTokens.toLocaleString()} tokens` : undefined}>{avoided ? formatUSD(avoided.local) : 'Unavailable'}{ranged?.localTokens != null && <small>{compact(ranged.localTokens)} tokens</small>}</dd></div>
-      <div data-row="subscription"><dt>Plan usage value</dt><dd>{avoided ? formatUSD(avoided.subscription) : 'Unavailable'}</dd></div>
+      <div data-row="local"><dt>Local model savings</dt><dd title={ranged?.localTokens != null ? `${ranged.localTokens.toLocaleString()} tokens` : undefined}>{avoided ? formatUSD(avoided.local) : (russian ? 'Нет данных' : 'Unavailable')}{ranged?.localTokens != null && <small>{compact(ranged.localTokens)} tokens</small>}</dd></div>
+      <div data-row="subscription"><dt>Plan usage value</dt><dd>{avoided ? formatUSD(avoided.subscription) : (russian ? 'Нет данных' : 'Unavailable')}</dd></div>
       {ranged && ranged.pictures > 0 && <div data-row="pictures"><dt>Paid pictures</dt><dd>{formatUSD(ranged.pictureCost)}<small>{ranged.pictures === 1 ? '1 picture' : `${ranged.pictures.toLocaleString()} pictures`}</small></dd></div>}
       <div data-row="top"><dt>Top paid agent</dt><dd>{topSpend != null ? <>{topChat
         ? <button type="button" className="monitors-dock__breakdown-name monitors-dock__chat-link" title={`Open ${topChat.title || 'chat'}`} onClick={() => onOpenChat(topChat.id)}>{topChat.title || 'Chat'}</button>
-        : <span className="monitors-dock__breakdown-name">Chat unavailable</span>}{formatUSD(topSpend)}</> : ranged?.bySessionCost == null ? 'Unavailable' : 'No API spend'}</dd></div>
-      <div data-row="tokens"><dt>Tokens</dt><dd title={ranged ? `${ranged.input.toLocaleString()} in · ${ranged.output.toLocaleString()} out` : undefined}>{ranged ? `${compact(ranged.input)} in · ${compact(ranged.output)} out` : 'Unavailable'}</dd></div>
+        : <span className="monitors-dock__breakdown-name">Chat unavailable</span>}{formatUSD(topSpend)}</> : ranged?.bySessionCost == null ? (russian ? 'Нет данных' : 'Unavailable') : 'No API spend'}</dd></div>
+      <div data-row="tokens"><dt>Tokens</dt><dd title={ranged ? `${ranged.input.toLocaleString()} in · ${ranged.output.toLocaleString()} out` : undefined}>{ranged ? `${compact(ranged.input)} in · ${compact(ranged.output)} out` : (russian ? 'Нет данных' : 'Unavailable')}</dd></div>
     </dl>
     {ranged?.attribution && <UsageAttributionRows a={ranged.attribution} compact={compact} />}
     <details><summary>Cloud pricing comparison</summary>
@@ -730,18 +731,18 @@ function Budget({ usage, now, sessions, onOpenChat }: Pick<MonitorsDockProps, 'u
  * GPU sensor when the GPU probe has none, e.g. AMD on Linux or Apple Silicon).
  */
 export function hardwareRows(monitors: Record<MonitorKind, boolean>, system: SystemStats | null, gpu: GpuStats | null) {
-  const memory = (used: number, total: number) => total > 0 ? `${(used / 1024).toFixed(1)} / ${(total / 1024).toFixed(1)} GiB (${Math.round(used / total * 100)}%)` : 'Unavailable';
+  const memory = (used: number, total: number) => total > 0 ? `${(used / 1024).toFixed(1)} / ${(total / 1024).toFixed(1)} GiB (${Math.round(used / total * 100)}%)` : (russian ? 'Нет данных' : 'Unavailable');
   const devices: Array<{ name: string; utilizationPct?: number; temperatureC?: number }> = gpu?.devices.length ? gpu.devices : [{ name: '' }];
   return [
-    { label: 'CPU', value: !monitors.cpu ? null : system?.cpuPct ?? null, text: !monitors.cpu ? 'Monitor off' : system ? `${system.cpuPct}%` : 'Unavailable', color: 'var(--accent)', temp: monitors.cpu ? system?.temps?.cpuC : undefined },
-    { label: 'Memory', value: monitors.memory && system && system.memTotalMB > 0 ? system.memUsedMB / system.memTotalMB * 100 : null, text: !monitors.memory ? 'Monitor off' : system ? memory(system.memUsedMB, system.memTotalMB) : 'Unavailable', color: 'var(--accent-2)', temp: monitors.memory ? system?.temps?.memoryC : undefined },
+    { label: 'CPU', value: !monitors.cpu ? null : system?.cpuPct ?? null, text: !monitors.cpu ? 'Monitor off' : system ? `${system.cpuPct}%` : (russian ? 'Нет данных' : 'Unavailable'), color: 'var(--accent)', temp: monitors.cpu ? system?.temps?.cpuC : undefined },
+    { label: 'Memory', value: monitors.memory && system && system.memTotalMB > 0 ? system.memUsedMB / system.memTotalMB * 100 : null, text: !monitors.memory ? 'Monitor off' : system ? memory(system.memUsedMB, system.memTotalMB) : (russian ? 'Нет данных' : 'Unavailable'), color: 'var(--accent-2)', temp: monitors.memory ? system?.temps?.memoryC : undefined },
     ...devices.map((device, index) => {
       const value = monitors.gpu && Number.isFinite(device.utilizationPct) ? device.utilizationPct! : null;
       // A per-device reading wins; the board-level sensor fills in for the only GPU.
       const temp = monitors.gpu ? device.temperatureC ?? (devices.length === 1 ? system?.temps?.gpuC : undefined) : undefined;
-      return { label: device.name ? `GPU ${index + 1}: ${device.name}` : 'GPU', value, text: !monitors.gpu ? 'Monitor off' : value == null ? 'Unavailable' : `${value}%`, color: 'var(--success)', temp };
+      return { label: device.name ? `GPU ${index + 1}: ${device.name}` : 'GPU', value, text: !monitors.gpu ? 'Monitor off' : value == null ? (russian ? 'Нет данных' : 'Unavailable') : `${value}%`, color: 'var(--success)', temp };
     }),
-    { label: gpu ? gpuMemoryLabel(gpu) : 'VRAM', value: monitors.vram && gpu && gpu.totalMB > 0 ? gpu.usedMB / gpu.totalMB * 100 : null, text: !monitors.vram ? 'Monitor off' : gpu ? memory(gpu.usedMB, gpu.totalMB) : 'Unavailable', color: 'var(--warning)', temp: undefined as number | undefined },
+    { label: gpu ? gpuMemoryLabel(gpu) : 'VRAM', value: monitors.vram && gpu && gpu.totalMB > 0 ? gpu.usedMB / gpu.totalMB * 100 : null, text: !monitors.vram ? 'Monitor off' : gpu ? memory(gpu.usedMB, gpu.totalMB) : (russian ? 'Нет данных' : 'Unavailable'), color: 'var(--warning)', temp: undefined as number | undefined },
   ];
 }
 

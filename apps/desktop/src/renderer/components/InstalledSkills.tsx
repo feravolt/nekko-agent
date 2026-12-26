@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SKILLS, isMarketSkillPlugin, lostSkills, marketToSkillDef, normalizeInstallTarget, type InstalledSkillRecord, type LostSkill, type SkillDef, type SkillOrigin } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
@@ -114,7 +115,7 @@ export function InstalledSkills() {
           </Group>
         )}
         {q && lost.length + added.length + plugins.length + builtIn.length + apps.length === 0 && (
-          <p className="text-xs text-ink-faint">No installed skill matches “{query.trim()}”.</p>
+          <p className="text-xs text-ink-faint">{russian ? `По запросу «${query.trim()}» навыки не найдены.` : `No installed skill matches “${query.trim()}”.`}</p>
         )}
       </div>
     </div>

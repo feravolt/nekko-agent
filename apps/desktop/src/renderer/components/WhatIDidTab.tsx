@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store.js';
 import { QuietTabs } from './primitives/Quiet.js';
@@ -41,9 +42,9 @@ export function WhatIDidTab({ onOpenChat }: { onOpenChat: (id: string) => void }
     try {
       await window.nekko.createTask(whatIDidTask(period));
       track('what_i_did', 'set_up', period);
-      pushToast('info', `${info.title} is set up. Find it under Automations, System automations.`);
+      pushToast('info', russian ? `«${info.title}» включены. Расписание доступно в системных автоматизациях.` : `${info.title} is set up. Find it under Automations, System automations.`);
     } catch (e) {
-      pushToast('error', `Could not set it up: ${e instanceof Error ? e.message : String(e)}`);
+      pushToast('error', russian ? `Не удалось включить сводку. ${e instanceof Error ? e.message : String(e)}` : `Could not set it up: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -69,7 +70,9 @@ export function WhatIDidTab({ onOpenChat }: { onOpenChat: (id: string) => void }
     <QuietTabs label="Period" value={period} onChange={(p) => { track('what_i_did', 'viewed', p); setPeriod(p); }} items={WHAT_I_DID_PERIODS.map((p) => ({ value: p.id, label: p.label }))} />
     {tasks === null ? <p className="next-up__empty" role="status">Loading…</p>
       : !task ? <div className="next-up__did-setup" data-did-setup>
-        <p className="next-up__para">Nekko Agent can write what you did in {info.span}, {info.every}, from your chats on this computer: what you worked on, what agents did for you, and what is still open.</p>
+        <p className="next-up__para">{russian
+          ? `${info.every} Неко подведёт итоги за ${info.span} по чатам на этом компьютере. В сводке будут Ваши задачи, результаты работы агентов и открытые вопросы.`
+          : `Nekko Agent can write what you did in ${info.span}, ${info.every}, from your chats on this computer: what you worked on, what agents did for you, and what is still open.`}</p>
         <p className="next-up__did-note">It runs as a system automation with your default model, waits until you step away when that model is local, and leaves incognito chats out.</p>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void setUp()}>Set it up</button>
       </div>
@@ -85,10 +88,10 @@ export function WhatIDidTab({ onOpenChat }: { onOpenChat: (id: string) => void }
             <button type="button" className="next-up__text-button" onClick={copy}>Copy</button>
             <button type="button" className="next-up__text-button" onClick={save}>Save to computer</button>
           </div>
-        </> : <p className="next-up__empty">{writing ? `Reading your chats from ${info.span}…` : task.status === 'paused' ? 'Paused before it wrote anything.' : 'Not written yet. It runs soon.'}</p>}
+        </> : <p className="next-up__empty">{writing ? russian ? `Читаю чаты за ${info.span}…` : `Reading your chats from ${info.span}…` : task.status === 'paused' ? 'Paused before it wrote anything.' : 'Not written yet. It runs soon.'}</p>}
       </>}
     <p className="next-up__did-foot">
-      <a href="#system-automations" className="next-up__link" onClick={(e) => { e.preventDefault(); openSystem(); }}>System automations</a> lists what Nekko Agent runs for you.
+      <a href="#system-automations" className="next-up__link" onClick={(e) => { e.preventDefault(); openSystem(); }}>{russian ? 'Системные автоматизации' : 'System automations'}</a>{russian ? ' — задачи, которые Неко выполняет для Вас.' : ' lists what Nekko Agent runs for you.'}
     </p>
   </div>;
 }

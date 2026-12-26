@@ -89,6 +89,18 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1023 · Local speech readiness (2026-12-26)
+
+Area: Windows voice setup
+Result: lower cost for the readiness check
+Conditions: Windows x64, Xeon E5-1680 v3, installed local model tree, 16 calls per path in the same process. This measures file discovery only.
+
+| Metric | Full media check | Voice check |
+|---|---|---|
+| Mean per call | 3.1206999999999994 ms | 0.8902312499999994 ms |
+
+The voice path checks speech files directly and skips enumeration of unrelated video assets. No inference speed comparison was made.
+
 ### FeraVolt Windows 0.12.1021 · Local inference (2026-12-25)
 
 Windows x64, Haswell AVX2, RX 6700 XT 12 GB. The median of 11 warm single-text E5 calls through local IPC was 7.63 ms with the signed VNNI export and 5.49 ms with the Xenova UINT8 export. Selection was based on both latency and the car translation pair's cosine (0.7944 and 0.8102 respectively). Runs overlapped compilation, so the comparison is indicative. The final isolated run measured 5.07 ms. Two positive bilingual examples do not validate the threshold for every topic.

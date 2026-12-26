@@ -2416,11 +2416,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       const brain = requireBrain(goal, modelId === AUTO_MODEL_ID ? await autoPickForSend(goal) : null);
       if (!brain) return false;
       await window.nekko.createTask({
-        title: `Goal: ${goal.slice(0, 40)}`,
+        title: russian ? `Цель · ${goal.slice(0, 40)}` : `Goal: ${goal.slice(0, 40)}`,
         kind: 'background',
         keepAlive: 'until',
         condition: goal,
-        prompt: `Work autonomously toward this goal: ${goal}`,
+        prompt: russian ? `Самостоятельно работай над поставленной целью.\n${goal}` : `Work autonomously toward this goal: ${goal}`,
         workspaceId: session?.workspaceId,
         providerId: brain.providerId,
         modelId: brain.modelId,
@@ -4964,7 +4964,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                                     ) : (
                                       <PickList
                                         rows={savedPrompts.map((prompt) => ({
-                                          id: prompt.id, title: prompt.name, hint: prompt.from ? `From ${prompt.from} · ${prompt.body}` : prompt.body, checked: promptInDraft(draft, prompt.body),
+                                          id: prompt.id, title: prompt.name, hint: prompt.from ? russian ? `От ${prompt.from} · ${prompt.body}` : `From ${prompt.from} · ${prompt.body}` : prompt.body, checked: promptInDraft(draft, prompt.body),
                                           label: <span className="min-w-0 max-w-1/2 truncate text-xs text-ink">{prompt.name}</span>,
                                         }))}
                                         onToggle={(id) => { const p = savedPrompts.find((x) => x.id === id); if (p) togglePrompt(p.body); }}

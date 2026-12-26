@@ -1,3 +1,4 @@
+import { russian } from './russian.js';
 import type { ConnectorKind, ConnectorResource, MonitorsSide, Note, PendingInput, SessionSummary, Todo, TodoBook as Notebook, TodoRepeat } from '@nekko-agent/shared';
 import { CONNECTOR_CATALOG } from '@nekko-agent/shared';
 
@@ -11,11 +12,11 @@ import { CONNECTOR_CATALOG } from '@nekko-agent/shared';
 
 export type NextUpTab = 'brief' | 'next' | 'did' | 'todos' | 'notes';
 export const NEXT_UP_TABS: NextUpTab[] = ['brief', 'next', 'did', 'todos', 'notes'];
-export const NEXT_UP_TAB_LABEL: Record<NextUpTab, string> = { brief: 'Your brief', next: 'Next up', did: 'What I did', todos: 'To-dos', notes: 'Notes' };
+export const NEXT_UP_TAB_LABEL: Record<NextUpTab, string> = russian ? { brief: 'Сводка', next: 'На очереди', did: 'Итоги', todos: 'Задачи', notes: 'Заметки' } : { brief: 'Your brief', next: 'Next up', did: 'What I did', todos: 'To-dos', notes: 'Notes' };
 
 /** The sections of the Next up list, in the order they are read. */
 export type NextUpSection = 'needs' | 'unfinished' | 'suggestions' | 'assigned' | 'todos';
-export const NEXT_UP_SECTION_LABEL: Record<NextUpSection, string> = { needs: 'Needs you', unfinished: 'Unfinished', suggestions: 'Optional next steps', assigned: 'Assigned to you', todos: 'Your to-dos' };
+export const NEXT_UP_SECTION_LABEL: Record<NextUpSection, string> = russian ? { needs: 'Нужен Ваш ответ', unfinished: 'Не завершено', suggestions: 'Что ещё можно сделать', assigned: 'Поручено Вам', todos: 'Ваши задачи' } : { needs: 'Needs you', unfinished: 'Unfinished', suggestions: 'Optional next steps', assigned: 'Assigned to you', todos: 'Your to-dos' };
 
 export interface NextUpPrefs {
   show: boolean;
@@ -178,6 +179,11 @@ export function daysUntil(due: string, now = Date.now()): number | undefined {
 export function dueWords(due: string, now = Date.now()): { words: string; tone: DueTone } | undefined {
   const days = daysUntil(due, now);
   if (days === undefined) return undefined;
+  if (russian) {
+    if (days < 0) return { words: 'срок прошёл', tone: 'overdue' };
+    if (days <= 1) return { words: days ? 'срок завтра' : 'срок сегодня', tone: 'soon' };
+    return { words: 'до ' + new Date(dayStart(due)!).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), tone: 'later' };
+  }
   if (days < 0) return { words: 'overdue', tone: 'overdue' };
   if (days === 0) return { words: 'due today', tone: 'soon' };
   if (days === 1) return { words: 'due tomorrow', tone: 'soon' };
@@ -410,6 +416,7 @@ export interface Brief {
 /** "42 minutes", "3 hours", "2 days": how long something has been so. */
 export function waited(ms: number): string {
   const minutes = Math.max(1, Math.round(ms / 60000));
+  if (russian) return minutes < 60 ? minutes + ' мин' : minutes < 1440 ? Math.round(minutes / 60) + ' ч' : Math.round(minutes / 1440) + ' дн.';
   if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'}`;
@@ -422,6 +429,8 @@ export function when(at: number, now = Date.now()): string {
   const d = new Date(at), n = new Date(now);
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((day(n) - day(d)) / 86400000);
+  if (russian) return days <= 0 ? 'сегодня в ' + d.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' })
+    : days === 1 ? 'вчера' : d.toLocaleDateString('ru-RU', { day:'numeric', month:'long' });
   if (days <= 0) return `today at ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
   if (days === 1) return 'yesterday';
   if (days < 7) return `on ${d.toLocaleDateString(undefined, { weekday: 'long' })}`;
@@ -432,6 +441,10 @@ export function greeting(now = Date.now(), name?: string): string {
   const h = new Date(now).getHours();
   const part = h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const first = name?.trim().split(/\s+/)[0];
+  if (russian) {
+    const hello = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+    return first ? hello + ', ' + first + '!' : hello + '!';
+  }
   return first ? `${part}, ${first}.` : `${part}.`;
 }
 
@@ -468,6 +481,33 @@ export function composeBrief(input: { needs: NeedsItem[]; unfinished: Unfinished
   const { needs, unfinished, assigned } = input;
   const open = input.todos.filter((t) => !t.done);
   const pills: Brief['pills'] = [];
+  if (russian) {
+    const paragraphs: BriefPart[][] = [];
+    const count = (section: NextUpSection, label: string, n: number, attention = false) => {
+      if (n) pills.push({ text: label + ' · ' + n, to: { section }, tone: attention ? 'attention' : 'neutral' });
+    };
+    count('needs', 'Нужен ответ', needs.length, true);
+    count('unfinished', 'Не завершено', unfinished.length);
+    count('suggestions', 'Предложения', input.suggestions?.length ?? 0);
+    count('assigned', 'Просрочено', assigned.filter(a => a.task.due && (daysUntil(a.task.due, now) ?? 0) < 0).length, true);
+    count('assigned', 'Поручено Вам', assigned.length);
+    count('todos', 'Ваши задачи', open.length);
+    const waiting = needs[0];
+    if (waiting) {
+      const action = { approval: 'подтверждения', question: 'ответа', secret: 'ввода данных' }[waiting.kind];
+      paragraphs.push(['В чате «', { text: waiting.title, to: { section: 'needs', id: waiting.sessionId } },
+        '» агент ждёт ' + action + ' уже ' + waited(now - waiting.since) + '. ' + waiting.ask.replace(/\s+/g, ' ').slice(0, 160)]);
+    }
+    const task = assigned[0];
+    if (task) {
+      const due = task.task.due && dueWords(task.task.due, now);
+      paragraphs.push(['Вам поручено «', { text: task.task.title, to: { section: 'assigned', id: task.source + ':' + task.task.id } },
+        '» (' + sourceLabel(task.source) + (due ? ', ' + due.words : '') + ').']);
+    }
+    if (open.length) paragraphs.push(['Первая задача в списке — ', { text: open[0].text, to: { section: 'todos', id: open[0].id } }, '.']);
+    if (!pills.length) paragraphs.push(['Вмешательство не требуется. Агенты работают или уже закончили. Список задач пуст.']);
+    return { greeting: greeting(now, input.name), pills, paragraphs };
+  }
   if (needs.length) pills.push({ text: `${needs.length} waiting on you`, to: { section: 'needs' }, tone: 'attention' });
   if (unfinished.length) pills.push({ text: `${unfinished.length} unfinished`, to: { section: 'unfinished' }, tone: 'neutral' });
   if (input.suggestions?.length) pills.push({ text: plural(input.suggestions.length, 'suggestion'), to: { section: 'suggestions' }, tone: 'neutral' });

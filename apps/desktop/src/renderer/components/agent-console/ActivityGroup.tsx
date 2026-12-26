@@ -1,3 +1,4 @@
+import { russian } from '../../russian.js';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { purposeHeadline, shortLiveStatus, summarizePurposes, summarizeThought, summarizeToolCall, toolPurpose, truncateWords, type LiveActivity, type PurposeCall } from '@nekko-agent/shared';
 import { ToolActivityIcon, toolIconKind, purposeIconKind } from './ToolActivityIcon.js';
@@ -108,9 +109,9 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
   // The live state (thinking, writing, waiting) is the status line under the
   // conversation; the group only says what its steps did and are doing.
   const summary = paused
-    ? 'Paused until this computer is free'
+    ? (russian ? 'Жду, когда компьютер освободится' : 'Paused until this computer is free')
     : streaming && lastRow ? rowHeadline(lastRow, true)
-    : toolCount ? summarizePurposes(calls) : 'Thought it through';
+    : toolCount ? summarizePurposes(calls) : (russian ? 'Анализ завершён' : 'Thought it through');
   const ordinary = agents.length === 0 && !watchOnly;
   // A deliberate expansion should reach the calls in one click. Keep the
   // automatic live preview compact and preserve groups that separate work.
@@ -250,6 +251,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
 /** "0.4s", "12s", "2m 5s": sub-second calls keep a decimal, since most tools are. */
 export function fmtElapsed(ms: number): string {
   const s = Math.max(0, ms) / 1000;
+  if (russian) {
+    if (s < 10) return `${s.toFixed(1).replace('.', ',')} с`;
+    if (s < 60) return `${Math.round(s)} с`;
+    const minutes = Math.floor(s / 60);
+    return minutes < 60 ? `${minutes} мин ${Math.floor(s % 60)} с` : `${Math.floor(minutes / 60)} ч ${minutes % 60} мин`;
+  }
   if (s < 10) return `${s.toFixed(1)}s`;
   if (s < 60) return `${Math.round(s)}s`;
   const m = Math.floor(s / 60);
@@ -305,7 +312,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
     item.kind === 'tool' ? (item.call.name === 'spawn_agent' ? 'agent' : item.call.name === 'agent_watch' ? 'watch' : 'tool') : item.kind;
   const headline =
     item.kind === 'reasoning'
-      ? summarizeThought(item.text) || 'Thought it through'
+      ? summarizeThought(item.text) || (russian ? 'Анализ завершён' : 'Thought it through')
       : item.kind === 'note'
         ? truncateWords(item.text.replace(/\s+/g, ' ').trim(), 90)
         : item.call.name === 'spawn_agent' ? subagentSummary(item.call)

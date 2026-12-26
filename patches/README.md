@@ -4,16 +4,16 @@ The fork keeps its own application and two independently replayable engine serie
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [0af62aae2](https://github.com/nekko-labs/nekko-agent/commit/0af62aae21ea09a1da310d8347bd1d2194f603c4) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Nekko | [eb2e3c5fa](https://github.com/nekko-labs/nekko-agent/commit/eb2e3c5fac7461c3c7198220ef2024de19db02d1) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
 | Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [seven patches](atomic-engine/series) | Windows HIP, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
-| stable-diffusion.cpp | [6446e84f5](https://github.com/leejet/stable-diffusion.cpp/commit/6446e84f54c8fe4b5b32464ff2cd87566e3691e5) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
+| stable-diffusion.cpp | [b8d5494a8](https://github.com/leejet/stable-diffusion.cpp/commit/b8d5494a83852a6d359541b55274260434d0cdd5) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
-## Reproduce 0.12.1022
+## Reproduce 0.12.1023
 
 Check out the release tag. See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1022 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023 -Pinned
 python -B patches/export.py --check
 ```
 

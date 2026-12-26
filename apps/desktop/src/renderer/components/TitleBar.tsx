@@ -2,6 +2,7 @@ import { hasAppChrome, isMacChrome } from '../chrome.js';
 import { UpdateControl } from './UpdateBanner.js';
 import { DeveloperServerControls } from './DeveloperServerControls.js';
 import { DevStatePill } from './developer/DevStatePill.js';
+import { productName } from '../personal.js';
 import { BrandMark } from './BrandMark.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import { ResourceHud } from './ResourceMonitor.js';
@@ -30,7 +31,7 @@ export function TitleBar() {
   if (!hasAppChrome) return null;
   return (
     <div className={`titlebar ${isMacChrome ? 'titlebar-mac' : ''}`}>
-      <span className="titlebar-mark"><BrandMark size={28} title="FeraVolt AIO" /></span>
+      <span className="titlebar-mark"><BrandMark size={28} title={productName} /></span>
       <h1 className="titlebar-heading">{page ? page.label : t(`nav.${view === 'modelserver' ? 'models' : view}`)}</h1>
 
       <UpdateControl />

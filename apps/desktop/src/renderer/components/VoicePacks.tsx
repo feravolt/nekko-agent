@@ -1,3 +1,5 @@
+import { russian } from '../russian.js';
+import { beginReading, kokoroVoice, kokoroVoices, readWithKokoro, saveKokoroVoice, type KokoroVoice } from '../localVoice.js';
 import { useEffect, useRef, useState } from 'react';
 import type { VoiceFfmpeg, VoicePackStatus } from '@nekko-agent/shared';
 import { useStore } from '../store.js';
@@ -24,9 +26,9 @@ export function useVoicePacks(): [VoicePackStatus[] | null, (work: () => Promise
 }
 
 const FFMPEG_SOURCE: Record<VoiceFfmpeg['source'], string> = {
-  setting: 'chosen below',
-  system: 'found on this computer',
-  pack: 'downloaded LGPL build',
+  setting: russian ? 'выбран вручную' : 'chosen below',
+  system: russian ? 'найден на компьютере' : 'found on this computer',
+  pack: russian ? 'загруженная сборка LGPL' : 'downloaded LGPL build',
 };
 
 /** Which ffmpeg Voice runs, and a path to one of the user's own. */
@@ -45,9 +47,9 @@ export function FfmpegRowView({ ffmpeg, chosen, save }: { ffmpeg: VoiceFfmpeg | 
   const value = draft ?? chosen ?? '';
   return (
     <div className="mt-(--q-inline) flex flex-col gap-1 px-0" data-ffmpeg-row>
-      <p className="text-sm font-medium">ffmpeg</p>
+      <p className="text-sm font-medium">FFmpeg</p>
       <p className="text-xs text-ink-faint" data-ffmpeg-in-use>
-        {ffmpeg ? <>{tx('In use:')} <span className="font-mono text-ink-soft">{ffmpeg.path}</span> ({FFMPEG_SOURCE[ffmpeg.source]}).</> : tx('None yet: MP3 files, edits and voice overs need it. Get the LGPL build above, or choose your own.')}
+        {ffmpeg ? <>{tx('In use:')} <span className="font-mono break-all text-ink-soft">{ffmpeg.path}</span> ({FFMPEG_SOURCE[ffmpeg.source]}).</> : tx('None yet: MP3 files, edits and voice overs need it. Get the LGPL build above, or choose your own.')}
       </p>
       <div className="flex items-center gap-2">
         <input className="quiet-field min-w-0 flex-1 py-1 text-xs" aria-label={tx('Your own ffmpeg')} placeholder={tx('Find it automatically')} value={value}
@@ -121,20 +123,84 @@ export function TranscribeSetupCard({ onInstalled }: { onInstalled?: () => void 
   return <PackSetupCard id="transcribe" glyph="T" title={tx('Transcribe models')} line={(p) => `Speech, timestamps and who is speaking, on this computer · ${mb(p.bytes)} · ${p.licence}`} onInstalled={onInstalled} />;
 }
 
+const packLabels: Record<string, string> = {
+  kokoro: 'Дополнительные голоса Kokoro для озвучки на английском',
+  transcribe: 'Расшифровка файлов с отметками времени и разделением по голосам',
+  ffmpeg: 'Отдельная сборка FFmpeg (LGPL)',
+  openvoice: 'OpenVoice для изменения тембра голоса',
+};
+
+export function LocalSpeech() {
+  const [available, setAvailable] = useState<{ stt: boolean; tts: boolean }>();
+  const [voice, setVoice] = useState(kokoroVoice);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState('');
+  const preview = useRef<AbortController | null>(null);
+  useEffect(() => {
+    let live = true;
+    void window.nekkoStudio?.ready('voice').then(s => { if (live) setAvailable(s); })
+      .catch(e => { if (live) setError(e.message); });
+    return () => { live = false; preview.current?.abort(); preview.current = null; };
+  }, []);
+  if (!window.nekkoStudio) return null;
+  const listen = async () => {
+    if (preview.current) { preview.current.abort(); return; }
+    const controller = preview.current = beginReading();
+    setPlaying(true);
+    setError('');
+    try {
+      const ok = await readWithKokoro(['Привет! Так звучит мой голос.', 'Here is my English voice.'], controller.signal);
+      if (!ok) setError(russian ? 'Проверьте файлы Kokoro.' : 'Check the Kokoro files.');
+    } catch (e) {
+      if (!controller.signal.aborted) setError((e as Error).message);
+    } finally {
+      if (preview.current === controller) { preview.current = null; setPlaying(false); }
+    }
+  };
+  const status = (found: boolean) => found ? (russian ? 'Доступен' : 'Available') : (russian ? 'Не найдены файлы' : 'Files missing');
+  return <div className="flex flex-col gap-(--q-inline)" data-local-speech>
+    {available && <>
+      <p className="text-sm font-medium">Whisper Large v3 Turbo · {status(available.stt)}</p>
+      <p className="text-sm font-medium">Kokoro RU v2 · {status(available.tts)}</p>
+      {available.tts && <div className="flex flex-wrap items-center gap-2">
+        <label className="text-xs text-ink-soft">{russian ? 'Разговор и чтение вслух' : 'Talk and read aloud'} · RU / EN
+          <select className="quiet-field mt-1 w-full" value={voice} disabled={playing} onChange={e => {
+            try { const id = e.target.value as KokoroVoice; saveKokoroVoice(id); setVoice(id); }
+            catch (err) { setError((err as Error).message); }
+          }}>
+            {Object.entries(kokoroVoices).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn btn-ghost text-xs" onClick={() => void listen()}>
+          {playing ? (russian ? 'Стоп' : 'Stop') : (russian ? 'Прослушать' : 'Preview')}
+        </button>
+      </div>}
+    </>}
+    {error && <p role="alert" className="text-xs text-danger-text">{error}</p>}
+  </div>;
+}
+
 /** Settings: every voice download, its size, licence and notice, with Get and Remove. */
 export function VoicePacksSection() {
   useTexts();
   const [packs, act, error, ffmpeg] = useVoicePacks();
   return (
-    <SettingsSection id="voice-packs" title={tx('Voice downloads')} aria-label={tx('Voice downloads')}>
-      <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
+    <SettingsSection id="voice-packs" title={russian ? 'Голос и аудио' : tx('Voice downloads')} aria-label={russian ? 'Голос и аудио' : tx('Voice downloads')}>
+      <LocalSpeech />
+      <FfmpegRow ffmpeg={ffmpeg} />
+      <details className="mt-(--q-block)" open={!!packs?.some(pack => pack.installing)}>
+      <summary className="cursor-pointer text-sm font-medium">{russian ? 'Дополнительные пакеты для работы с файлами' : 'Additional voice packs'}</summary>
+      <p className="mt-(--q-tight) text-xs text-ink-faint">{russian ? 'Для разговора через локальные Whisper и Kokoro эти загрузки не нужны. Отдельные пакеты добавляют работу с файлами и другие голоса.' : tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
       <ul className="-mx-2 mt-(--q-inline)">
         {(packs ?? []).map((pack) => (
           <li key={pack.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row data-voice-pack={pack.id}>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{pack.label}{pack.installed && <span className="ml-2 text-xs font-normal text-ink-soft">{tx('Ready')}</span>}</p>
+              <p className="text-sm font-medium">{russian ? packLabels[pack.id] ?? pack.label : pack.label}{pack.installed && <span className="ml-2 text-xs font-normal text-ink-soft">{tx('Ready')}</span>}</p>
               <p className="mt-(--q-tight) text-xs text-ink-faint">{mb(pack.bytes)} · {pack.licence} · {pack.version}</p>
-              <p className="mt-(--q-tight) text-2xs text-ink-faint">{pack.notice}</p>
+              <details className="mt-(--q-tight) text-2xs text-ink-faint">
+                <summary className="cursor-pointer">{russian ? 'Лицензии и авторы' : 'Licences and credits'}</summary>
+                <p lang="en">{pack.notice}</p>
+              </details>
               {pack.error && <p role="alert" className="mt-(--q-tight) text-xs text-danger-text">{pack.error}</p>}
             </div>
             <PackAction pack={pack} act={act} />
@@ -143,7 +209,7 @@ export function VoicePacksSection() {
         {packs?.length === 0 && <li className="px-2 py-(--q-inline) text-xs text-ink-faint">{tx('No voice downloads are available for this computer yet.')}</li>}
         {!packs && <li className="px-2 py-(--q-inline) text-xs text-ink-faint">{tx('Checking voice downloads…')}</li>}
       </ul>
-      <FfmpegRow ffmpeg={ffmpeg} />
+      </details>
       {error && <p role="alert" className="mt-(--q-inline) text-xs text-danger-text">{error}</p>}
     </SettingsSection>
   );

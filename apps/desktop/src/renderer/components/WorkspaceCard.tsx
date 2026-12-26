@@ -573,16 +573,16 @@ function WorkspaceCardImpl({
               onKeyDown={(e) => e.stopPropagation()}
             >
               <Fact tone="var(--accent-2)" icon={<RobotIcon className="h-2.5 w-2.5 shrink-0" />}>
-                {subAgentCount} sub-agent{subAgentCount === 1 ? '' : 's'}
+                {russian ? `Субагенты · ${subAgentCount}` : `${subAgentCount} sub-agent${subAgentCount === 1 ? '' : 's'}`}
               </Fact>
             </button>
           ) : (
             <Fact
               tone="var(--accent-2)"
               icon={<RobotIcon className="h-2.5 w-2.5 shrink-0" />}
-              title={`${subAgentCount} sub-agent${subAgentCount === 1 ? '' : 's'} spawned by this chat`}
+              title={russian ? `Субагентов в этом чате — ${subAgentCount}` : `${subAgentCount} sub-agent${subAgentCount === 1 ? '' : 's'} spawned by this chat`}
             >
-              {subAgentCount} sub-agent{subAgentCount === 1 ? '' : 's'}
+              {russian ? `Субагенты · ${subAgentCount}` : `${subAgentCount} sub-agent${subAgentCount === 1 ? '' : 's'}`}
             </Fact>
           ))}
           {showWindows && windows > 1 && <span className="shrink-0">{windows} windows</span>}

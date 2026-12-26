@@ -513,12 +513,30 @@ const chrome: WindowChromeBridge = {
 };
 
 contextBridge.exposeInMainWorld('nekkoChrome', chrome);
+const localArt = process.argv.find(arg => arg.startsWith('--local-art='));
+if (localArt) {
+  try {
+    const { mark, face } = JSON.parse(decodeURIComponent(localArt.slice('--local-art='.length)));
+    if (typeof mark === 'string' && typeof face === 'string') {
+      contextBridge.exposeInMainWorld('nekkoArt', { mark, face });
+      window.addEventListener('DOMContentLoaded', () => { document.title = 'Nekko Agent'; }, { once: true });
+    }
+  } catch { /* Keep the packaged identity if a launch argument is invalid. */ }
+}
 if (process.isMainFrame && process.platform === 'win32') {
+  contextBridge.exposeInMainWorld('localApi', {
+    helpers: () => ipcRenderer.invoke('model-keys:helpers'),
+    copy: (id: string, decision: boolean) => ipcRenderer.invoke('model-keys:copy', id, decision),
+  });
+  contextBridge.exposeInMainWorld('launchPassword', {
+    enabled: () => ipcRenderer.invoke('launch:enabled'),
+    change: (current: string, next: string | null) => ipcRenderer.invoke('launch:change', current, next),
+  });
   contextBridge.exposeInMainWorld('nekkoStudio', {
-    ready: () => ipcRenderer.invoke('studio:ready'),
+    ready: (scope?: 'voice') => ipcRenderer.invoke('studio:ready', scope),
     warm: () => ipcRenderer.invoke('studio:warm'),
     film: (id: string) => ipcRenderer.invoke('studio:film', id),
     hear: (wav: number[]) => ipcRenderer.invoke('studio:hear', Uint8Array.from(wav)),
-    say: (text: string) => ipcRenderer.invoke('studio:say', text),
+    say: (text: string, voice?: string) => ipcRenderer.invoke('studio:say', text, voice),
   });
 }

@@ -4,6 +4,7 @@ import type { ChatMessage } from '@nekko-agent/shared';
 import { skillNamesOf } from '@nekko-agent/shared';
 import { PartRedo, RedoAll, type PartRedoHandlers } from './PartRedo.js';
 import { Markdown } from '../Markdown.js';
+import { summaryForDisplay } from '../../whatIDid.js';
 import { ReplyChoicesMessage } from '../ReplyChoices.js';
 import { ReplyArtifactCards, type ReplyCards } from '../../replyCards.js';
 import { ReasoningBlock } from './ReasoningBlock.js';
@@ -88,6 +89,7 @@ export const MessageBubble = memo(function MessageBubble({
   const isUser = message.role === 'user';
   const claudeCode = useClaudeCodeReply(message.turnStats);
   const displayText = isUser && message.skill ? message.skill.input : message.content;
+  const digest = isUser && !message.skill ? summaryForDisplay(displayText) : undefined;
   const [draft, setDraft] = useRowState('edit-draft', displayText);
   const editRequest = useContext(EditRequestContext);
   const editAsked = !!onResend && editRequest?.messageId === message.id;
@@ -234,7 +236,12 @@ export const MessageBubble = memo(function MessageBubble({
         {/* Your own messages render as markdown too: people type dashed lists and
             `code` in the composer and expect them to come out formatted. */}
         {message.transcript && <TranscriptReply transcript={message.transcript} text={message.content} entering={entering} />}
-        {displayText && !message.transcript && <div data-chat-search-text><ReplyArtifactCards.Provider value={isUser ? null : cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}><Markdown basePath={basePath} text={isUser ? displayText : message.content} runnable={!isUser} /></ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
+        {displayText && !message.transcript && <div data-chat-search-text><ReplyArtifactCards.Provider value={isUser ? null : cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}>{digest ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">{digest.label}</summary>
+            <Markdown basePath={basePath} text={digest.text} runnable={false} />
+          </details>
+        ) : <Markdown basePath={basePath} text={isUser ? displayText : message.content} runnable={!isUser} />}</ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
         {message.toolCalls?.map((c) => <ToolCard key={c.id} call={c} />)}
         {!isUser && !entering && <DoneRow done={!message.interrupted && !message.toolCalls?.length} stats={message.turnStats} />}
         {(displayText && message.content || (isUser && (message.images?.length || message.videos?.length))) && (

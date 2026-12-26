@@ -8,7 +8,7 @@ export type Worker = {
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
   answer: string;
 };
-export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Тестировщик'];
+export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Тестировщик', 'Архитектор', 'Инженер'];
 
 export async function swarm(
   bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,

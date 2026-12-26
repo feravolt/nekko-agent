@@ -1,3 +1,4 @@
+import { mascotHead } from '../../personal.js';
 import React from 'react';
 import type { CloudStatus } from '@nekko-agent/shared';
 import { tx, useTexts } from '../../texts.js';
@@ -58,7 +59,7 @@ export function MembershipCard({ action, ...facts }: MembershipFacts & { action:
   return (
     <section className="member-card" data-plan={m.kind} aria-label={tx('Your membership')} data-testid="membership-card">
       <svg className="member-cat" viewBox="0 0 32 32" aria-hidden="true" shapeRendering="crispEdges">
-        <path d="M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z" />
+        <path d={mascotHead} />
         <path className="member-cat-face" d="M11 15H13V18H11Z M20 15H22V18H20Z M15 20H17V21H15Z" />
       </svg>
       <div className="member-plan" data-testid="account-plan">{m.plan}</div>
