@@ -15,7 +15,7 @@ The normal Windows build resolves one shared desktop and daemon roster from Kilo
 
 While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses local Whisper when selected, the chat model answers and optional Kokoro reads the response.
 
-## Windows fork 0.12.1023
+## Windows fork 0.12.1024
 
 The public Windows update honours an existing per-user artwork directory outside the installation. Keep private artwork out of public packages. In narrow Focus chats reserve the extra vertical space only when a companion is actually open. The Russian settings pages distinguish built-in local instructions from editable additions. Seed the bundled Ponytail skill once per profile and respect removal.
 

@@ -9,7 +9,7 @@
 A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
 Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
 
-[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1023/NekkoAgent-Setup-0.12.1023-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1023/SHA256SUMS.txt)
+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1024/NekkoAgent-Setup-0.12.1024-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1024/SHA256SUMS.txt)
 
 </div>
 
@@ -72,7 +72,7 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 
 ## Follow upstream
 
-[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1023) · [Verify your models](scripts/check-aio.py)
+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1024) · [Verify your models](scripts/check-aio.py)
 
 The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
 
