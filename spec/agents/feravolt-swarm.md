@@ -24,3 +24,7 @@ When the packaged local speech stack is ready, Talk can start without enabling d
 When enabled, the desktop launch password gates startup before the daemon and normal windows. Closing the prompt must exit. This does not encrypt stored data, lock an existing session or protect the API. Autostart of the Windows bundled loopback server populates a missing server key. A scoped key must work for its named model only, including the decision and embedding routes. A mismatching model or service is rejected. Replacing the server key invalidates derived keys. Keep secrets out of logs and releases.
 
 When the app language is Russian, daily, weekly, monthly and yearly summaries use a Russian request, headings, local dates, progress and timing. Match the saved default template exactly before substituting a translated prompt for an old task. Display recognised stock requests as an expandable line. Leave stored transcripts, edited prompts, chat content and model identifiers unchanged. Keep the digest exclusions, clipping and no-tools instruction. The Russian settings check runs with `NEKKO_LAYOUT_SANDBOX=russian-settings-sandbox.cjs` and `node apps/desktop/scripts/layout-evidence-integration.cjs` in an isolated profile.
+
+## Windows fork 0.12.1025
+
+The seven free routes include Flint 1.1 and LFM3-1.7B as unranked fallbacks after an HTTP 429 from Particle-1. The diffusion build enables Opus in WebM. The chat video pipeline still returns MP4. See the [usage settings](monitors-budget-split-and-icons.md) for paid API limits.

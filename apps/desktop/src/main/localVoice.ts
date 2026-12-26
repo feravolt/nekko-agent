@@ -6,6 +6,9 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 
+import { setupMediaRoutes } from './mediaRoutes.js';
+import { mediaMode } from '../mediaRoutes.js';
+
 const run = promisify(execFile);
 
 export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean, dataDir: string) {
@@ -20,6 +23,7 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   const allow = (event: Electron.IpcMainInvokeEvent) => {
     if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
   };
+  const routes = setupMediaRoutes(dataDir, bin, allow);
   const voices = ['masha', 'sveta', 'dima'];
   const speechFiles = [
     'audio.json', 'gateway.py', 'english/config.json', 'english/voices/af_heart.bin', 'english/voices/am_michael.bin',
@@ -117,7 +121,7 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   }
   ipcMain.handle('studio:warm', event => {
     allow(event);
-    if (!worker && existsSync(script) && existsSync(python)) {
+    if (mediaMode(routes(), 'tts') !== 'online' && !worker && existsSync(script) && existsSync(python)) {
       worker = start();
       idle = setTimeout(stop, 300_000);
     }

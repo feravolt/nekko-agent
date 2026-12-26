@@ -63,9 +63,9 @@ export function pickVoice<V extends Pick<SpeechSynthesisVoice, 'lang' | 'default
 }
 
 /** Reads a reply aloud on this computer. Resolves when it is read, or at once when `signal` aborts. */
-export async function speakLocally(markdown: string, signal: AbortSignal, language?: string): Promise<void> {
+export async function speakLocally(markdown: string, signal: AbortSignal, language?: string, sessionId?: string | null): Promise<void> {
   const parts = speechParts(speakable(markdown));
-  if (await readWithKokoro(parts, signal)) return;
+  if (await readWithKokoro(parts, signal, sessionId)) return;
   const speech = window.speechSynthesis;
   const voice = speech && pickVoice(await localVoices(speech), language && language !== 'auto' ? language : navigator.language);
   if (!voice) throw new Error('Talk stopped: this computer has no voice to read replies with.');

@@ -10,6 +10,7 @@ Thank you to everyone who built and maintains these.
 
 | Name | Used for | Version | License | License file | Source |
 | --- | --- | --- | --- | --- | --- |
+| Opus | Built-in WebM audio support in stable-diffusion.cpp | 22244de | BSD-3-Clause | vendor/model-licenses/opus-COPYING.txt | [Xiph.Org](https://github.com/xiph/opus/tree/22244de5a79bd1d6d623c32e72bf1954b56235be) |
 | Ponytail | Russian adaptation of the coding skill for local agents | 356918e | MIT | skills/ponytail/LICENSE | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/356918eba965ee1eac64bd3a7f0dd02108350de5) |
 | MODNet | Optional local portrait matting for edits | fa2fa54 | Apache-2.0 | vendor/model-licenses/modnet-Apache-2.0.txt | [Authors](https://github.com/ZHKKKe/MODNet) · [Xenova ONNX](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12) |
 | Multilingual E5 small | Optional local CPU embeddings for Windows RSI, downloaded separately | 614241f / 761b726 | MIT | vendor/model-licenses/e5-MIT.txt | [Microsoft E5 tokenizer](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx) · [Xenova ONNX UINT8](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx) |
@@ -81,7 +82,7 @@ Thank you to everyone who built and maintains these.
 | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
 | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
 | whisper.cpp HIP | Speech recognition with the user's multilingual Large v3 Turbo weights, Windows x64 | v1.9.6 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) |
-| audio.cpp | YuE2 music on Vulkan, model-free Windows runtime | v0.9.9 | Apache-2.0 | - | [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) |
+| audio.cpp | ACE-Step music on Vulkan, model-free Windows runtime | v0.9.9 | Apache-2.0 | - | [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) |
 | sa3.cpp | Local sound effects on Vulkan, model-free Windows runtime | v0.2.7 | MIT | - | [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp/releases/tag/v0.2.7) |
 | rife-ncnn-vulkan | Interpolates video frames with user-supplied RIFE weights | 20221029 | MIT | - | [nihui/rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029) |
 | whisper.cpp and Whisper Tiny.en | Nekko Voice. Downloaded on first use, with its own notice beside it. | v1.9.2 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) |

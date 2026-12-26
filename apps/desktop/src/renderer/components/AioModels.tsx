@@ -6,7 +6,7 @@ const sections = [
   ['E5 · Laya', 'e5--laya'],
   ['MOSS · LoRA · MODNet', 'moss'],
   ['Wan 2.2', 'wan-22'],
-  ['ACE-Step · YuE2', 'ace-step--yue2'],
+  ['ACE-Step 1.5 Turbo', 'ace-step-15-turbo'],
   ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
 ];
 

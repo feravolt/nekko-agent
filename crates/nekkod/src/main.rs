@@ -92,6 +92,7 @@ mod mcp;
 mod mdns;
 mod media_configurations;
 mod media_tools;
+mod online_media;
 mod messaging;
 mod model_feed;
 mod model_server;

@@ -18,7 +18,7 @@ function Get-SourceRevision([string]$url, [string]$ref) {
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
-$sdPin='b8d5494a83852a6d359541b55274260434d0cdd5'
+$sdPin='34f31be367596fe8a7435eaf10b8bee5af921777'
 if (!$Pinned) {
     python -B scripts/refresh-kilo.py
     $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
@@ -52,7 +52,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5f410c83afa4dc7c34499e7b0c730a52f844a3c2'){throw 'Check the diffusion checkout'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'bf72bcc78b9ba65a75af4276b254a82766854fc3'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"
@@ -124,7 +124,7 @@ $env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 $env:CXXFLAGS=$env:CFLAGS
 $rp=$rocm.Replace('\','/')
 
-cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
+cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON -DSD_OPUS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
 cmake --build $build --target sd-server sd-cli -j 3
 python -B scripts/build-media.py
 $env:PATH=$oldPath
@@ -132,6 +132,10 @@ $env:CFLAGS=$null
 $env:CXXFLAGS=$null
 python -B scripts/stage-diffusion.py $rocm
 foreach ($dir in "diffusion","atomic/bin"){node scripts/vc-runtime.mjs --copy "target/release/$dir" --arch x64}
+foreach ($output in 'target/release','apps/desktop/resources/bin') {
+    $obsolete=Join-Path $output 'diffusion/media/audio/model_specs/yue2.json'
+    if(Test-Path -LiteralPath $obsolete){Remove-Item -LiteralPath $obsolete -Force}
+}
 python -B scripts/archive-gfx1031.py
 $bin="$PWD\apps\desktop\resources\bin"
 New-Item -Path $bin -ItemType Directory -Force | Out-Null
@@ -140,6 +144,7 @@ foreach($part in 'atomic','diffusion','.kpack'){
     if(!(Test-Path -LiteralPath $from)){throw "Missing $part"}
     Copy-Item -LiteralPath $from -Destination $bin -Recurse -Force
 }
+Copy-Item -LiteralPath 'apps/desktop/diffusion/online_media.py' -Destination $bin -Force
 Copy-Item -LiteralPath 'apps/desktop/src/atomic/LICENSE.atomic-chat' -Destination "$bin\LICENSE.atomic-chat" -Force
 $env:NEKKO_SETUP_VERSION=$Version
 $env:CSC_IDENTITY_AUTO_DISCOVERY='false'

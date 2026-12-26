@@ -114,8 +114,6 @@ def plan(request):
     p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
          for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
     p['kind'] = kind
-    p['yue'] = bool(re.search(r'\byue\s*2\b', text, re.I))
-    p['ace'] = bool(re.search(r'\bace[ -]?step', text, re.I))
     p['planned'] = bool(props)
     p['scene'] = p['scene'] or text[:1000]
     p['speed'] = number(props.get('speed'), 1, .75, 1.35)
@@ -204,11 +202,7 @@ def music(p, work):
     lyrics = p['lyrics'].strip()
     ru = bool(re.search('[А-Яа-яЁё]', lyrics))
     if not ACE.is_file():
-        if ru or p['seconds'] > 90 or p['ace']:
-            raise FileNotFoundError('Для русского вокала и длинных треков нужен ACE-Step 1.5 Turbo Q8. Откройте AIO GPT в настройках движков.')
-        return 'YuE2', yue(p, work)
-    if p['yue'] and not ru and p['seconds'] <= 90:
-        return 'YuE2', yue(p, work)
+        raise FileNotFoundError('Установите ACE-Step 1.5 Turbo Q8 или включите онлайн-музыку в настройках.')
     language = 'ru' if ru else 'en'
     style = p['style']
     if lyrics:
@@ -240,32 +234,6 @@ def music(p, work):
         if score >= .55:
             return 'ACE-Step Turbo Q8', best
     return 'ACE-Step Turbo Q8 · проверьте совпадение вокала с текстом', best
-
-
-def yue(p, work):
-    emit(stage='YuE2 · создаю музыку')
-    dest = work / 'music.wav'
-    lyrics = p['lyrics']
-    # Very short semantic windows tend to omit the requested words or change language.
-    count = (max(16, p['seconds']) if lyrics else p['seconds']) * 25
-    style = p['style']
-    guidance = []
-    if lyrics:
-        if not lyrics.startswith('['):
-            lyrics = '[Verse]\n' + lyrics
-        lang = 'Russian' if p['language'] == 'ru' else 'English'
-        style = f'{lang}, {lang} lyrics, {style}, clear lead vocal, no intro, lyrics start immediately'
-        guidance = ['--request-option', 'guidance_scale=2.2', '--request-option', 'lyrics_guidance_scale=3.2']
-    else:
-        style += ', instrumental, no vocals'
-    run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'yue2', '--model',
-         ROOT / 'music/yue2', '--backend', 'vulkan', '--threads', 8,
-         '--session-option', 'yue2.model_gguf='+model('music/yue2/yue2-3b-*.gguf').name,
-         '--session-option', 'yue2.vae_gguf='+model('music/yue2/yue2-vae-*.gguf').name,
-         '--lyrics', lyrics, '--request-option', 'style='+style, *guidance,
-         '--request-option', 'cot=off', '--request-option', f'semantic_min_tokens={count-5}',
-         '--request-option', f'semantic_max_tokens={count}', '--out', dest], work, 'YuE2')
-    return dest
 
 
 def speech(p, work):

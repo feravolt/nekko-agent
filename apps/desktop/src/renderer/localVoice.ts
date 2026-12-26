@@ -1,8 +1,11 @@
+import { mediaMode, runMedia, type MediaSettings } from '../mediaRoutes.js';
 import { useStore } from './store.js';
 
 declare global {
   interface Window {
     nekkoStudio?: {
+      routes(value?: MediaSettings): Promise<MediaSettings>;
+      onlineVoice(kind: 'tts' | 'stt', input: string | number[], voice?: string): Promise<string>;
       ready(scope?: 'voice'): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
       warm(): Promise<void>;
       film(id: string): Promise<Uint8Array<ArrayBuffer>>;
@@ -26,12 +29,28 @@ export function saveKokoroVoice(id: KokoroVoice) {
   if (Object.hasOwn(kokoroVoices, id)) localStorage.setItem(voiceKey, id);
 }
 
-export async function localRecognizer() {
+async function onlineAllowed(sessionId: string | null | undefined) {
+  if (!sessionId) return false;
+  const opts = useStore.getState().settings;
+  if (!opts || opts.connections?.allOff || opts.connections?.blocked?.includes('models')) return false;
+  const chat = await window.nekko.getSession(sessionId, {pictures:'refs'}).catch(() => null);
+  return !!chat && !chat.offline && !chat.incognito && !chat.home?.deviceId &&
+    (chat.privacy?.mode ?? opts.privacyMode ?? 'off') === 'off';
+}
+
+export async function localRecognizer(sessionId = useStore.getState().activeSessionId) {
   const studio = window.nekkoStudio;
   if (!studio) return undefined;
   const voice = useStore.getState().settings?.voice;
-  if (voice?.modelPath || voice?.runtimePath) return undefined;
-  return studio && (await studio.ready('voice')).stt ? studio : undefined;
+  const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
+  if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
+  if (mode === 'local') return (await studio.ready('voice')).stt ? studio : undefined;
+  return { hear: (wav: number[]) => runMedia(mode, () => true, () => studio.hear(wav), async () => {
+    if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
+    useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');
+    return studio.onlineVoice('stt', wav);
+  }) };
+
 }
 
 let reading: AbortController | undefined;
@@ -63,18 +82,27 @@ function play(src: string, signal: AbortSignal): Promise<void> {
   });
 }
 
-export async function readWithKokoro(parts: string[], signal: AbortSignal) {
+export async function readWithKokoro(parts: string[], signal: AbortSignal, sessionId?: string | null) {
   const studio = window.nekkoStudio;
-  if (!studio || !(await studio.ready('voice')).tts) return false;
+  if (!studio) return false;
+  const mode = sessionId && studio.routes ? mediaMode(await studio.routes(), 'tts') : 'local';
+  if (mode === 'local' && !(await studio.ready('voice')).tts) return false;
   const sections = parts.flatMap(p => p.match(/[\s\S]{1,1200}/gu) ?? []).filter(p => p.trim());
   if (!sections.length || signal.aborted) return true;
   const voice = kokoroVoice();
-  let next = studio.say(sections[0], voice);
+  let announced = false;
+  const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, voice), async () => {
+    if (!await onlineAllowed(sessionId) || signal.aborted) throw Error('Отправка текста для озвучки недоступна.');
+    if (!announced) useStore.getState().pushToast('info', 'Озвучка онлайн · Hugging Face');
+    announced = true;
+    return studio.onlineVoice('tts', text, voice);
+  });
+  let next = speak(sections[0]);
   for (let i = 0; i < sections.length; i++) {
     const data = await next;
     if (signal.aborted) return true;
     if (i + 1 < sections.length) {
-      next = studio.say(sections[i + 1], voice);
+      next = speak(sections[i + 1]);
       void next.catch(() => {});
     }
     await play(data, signal);

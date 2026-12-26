@@ -48,10 +48,10 @@
     "hle": null
   },
   {
-    "id": "particle-ai/particle-1:free",
-    "name": "Particle-1",
-    "slug": "particle-1",
-    "contextLength": 1048576,
+    "id": "liquid/lfm-3-1.7b:free",
+    "name": "LFM3-1.7B",
+    "slug": "lfm-3-1-7b",
+    "contextLength": 262144,
     "score": null,
     "hle": null
   }

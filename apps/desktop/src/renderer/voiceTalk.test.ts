@@ -1,3 +1,4 @@
+import { mediaSettings } from '../mediaRoutes.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentEvent, ChatMessage } from '@nekko-agent/shared';
 
@@ -51,7 +52,7 @@ describe('Talk', () => {
   it('warms Kokoro and sends the locally recognized words to this chat', async () => {
     const warm = vi.fn(async () => {});
     const hear = vi.fn(async () => 'Проверка голоса');
-    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
+    window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
     void voiceTalk.start('s1', send);
     await flush();
     expect(warm).toHaveBeenCalledOnce();
@@ -93,7 +94,7 @@ describe('Talk', () => {
     h.state.settings.voice.enabled = false;
     const ready = vi.fn(async () => ({ stt: true, tts: true }));
     const hear = vi.fn(async () => 'Что нового?');
-    window.nekkoStudio = { ready, warm: async () => {}, hear, say: async () => '', film: async () => new Uint8Array() };
+    window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready, warm: async () => {}, hear, say: async () => '', film: async () => new Uint8Array() };
     void voiceTalk.start('s1', send);
     await flush();
     h.storeSubs.forEach(fn => fn(h.state));
@@ -112,7 +113,7 @@ describe('Talk', () => {
 
   it('leaves capture closed when stopped during the local model check', async () => {
     h.state.settings.voice.enabled = false;
-    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm: async () => {}, hear: async () => '', say: async () => '', film: async () => new Uint8Array() };
+    window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready: async () => ({ stt: true, tts: true }), warm: async () => {}, hear: async () => '', say: async () => '', film: async () => new Uint8Array() };
     const started = voiceTalk.start('s1', send);
     lock();
     await started;

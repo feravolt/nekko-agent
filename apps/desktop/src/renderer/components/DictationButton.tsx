@@ -80,7 +80,7 @@ export function DictationButton({ offerTalk = false, onTalk, ...props }: VoiceTa
       ) : (
         <button type="button" className={`action-target composer-bar-button grid shrink-0 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40 ${snap.listening ? 'text-(--danger)' : 'text-ink-soft'}`}
           onClick={() => void toggle()} disabled={snap.busy === 'starting'} aria-pressed={snap.listening}
-          aria-label={russian ? (snap.listening ? 'Выключить диктовку' : 'Диктовать') : (snap.listening ? 'Stop listening' : 'Start listening')} title={russian ? 'Диктовка · Неко распознаёт речь на этом компьютере' : 'Dictate: always-on local dictation · Say ‘Nekko…’ for app commands'}>
+          aria-label={russian ? (snap.listening ? 'Выключить диктовку' : 'Диктовать') : (snap.listening ? 'Stop listening' : 'Start listening')} title={russian ? 'Диктовка · Способ обработки задаётся в разделе «Медиа и голос»' : 'Dictate · Say ‘Nekko…’ for app commands'}>
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" />
           </svg>

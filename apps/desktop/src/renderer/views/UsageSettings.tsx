@@ -1,3 +1,4 @@
+import { russian } from '../russian.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { limitsKeyFor, type AppSettings, type UsageSummary } from '@nekko-agent/shared';
 import { SettingRow, SettingsSection } from '../components/SettingsSection.js';
@@ -5,12 +6,12 @@ import { Toggle } from '../components/primitives/Toggle.js';
 import { saveSettings } from '../settingsIndex.js';
 import { useProviderLimitsPortfolio } from '../useLimits.js';
 
-const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
+const money = new Intl.NumberFormat(russian ? 'ru-RU' : undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
 const usd = (value: number) => money.format(value);
 
 function Amount({ label, value, save }: { label: string; value?: number | null; save: (amount?: number) => void }) {
   return <input key={value ?? 'none'} type="number" aria-label={label} defaultValue={value ?? ''} min={0} max={1e9} step="any"
-    className="quiet-field w-28 tabular-nums" placeholder="Not set" onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+    className="quiet-field w-28 tabular-nums" placeholder={russian ? '—' : 'Not set'} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
     onBlur={({ currentTarget: input }) => {
       if (!input.reportValidity()) return;
       const next = input.value === '' ? undefined : input.valueAsNumber;
@@ -40,11 +41,11 @@ function Billing({ provider }: { provider: 'openai' | 'anthropic' }) {
   }
   const name = provider === 'openai' ? 'OpenAI' : 'Claude';
   return <details className="py-2" onToggle={e => { if (e.currentTarget.open) void run('refresh'); }}>
-    <summary className="cursor-pointer">{name} organization billing</summary>
+    <summary className="cursor-pointer">{russian ? `Расходы организации · ${name}` : `${name} organization billing`}</summary>
     {error && <p role="alert">Could not update billing. Check the admin key and organization access.</p>}
-    {report && <SettingRow title={usd(report.organizationUsd)} detail={'Through ' + new Date(report.endExclusiveMs).toLocaleString()} />}
+    {report && <SettingRow title={usd(report.organizationUsd)} detail={(russian ? 'До ' : 'Through ') + new Date(report.endExclusiveMs).toLocaleString(russian ? 'ru-RU' : undefined)} />}
     <form className="flex flex-wrap gap-3 py-2" onSubmit={e => { e.preventDefault(); void run('connect'); }}>
-      <input className="quiet-field" type="password" ref={input} autoComplete="off" required placeholder={name + ' admin key'} aria-label={name + ' admin key'} />
+      <input className="quiet-field" type="password" ref={input} autoComplete="off" required placeholder={russian ? 'Ключ администратора ' + name : name + ' admin key'} aria-label={russian ? 'Ключ администратора ' + name : name + ' admin key'} />
       <button className="btn btn-ghost py-1 text-xs" disabled={busy} type="submit">{report ? 'Replace key' : 'Connect'}</button>
       <button className="btn btn-ghost py-1 text-xs" disabled={busy} type="button" onClick={() => void run('refresh')}>Refresh</button>
       {(report || error) && <button className="btn btn-ghost py-1 text-xs" type="button" disabled={busy} onClick={() => void run('disconnect')}>Disconnect</button>}
@@ -80,11 +81,11 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
       {error && <p role="alert">Current spending is unavailable.</p>}
       {!error && !data && <p>Reading usage…</p>}
       {data && paid != null && <>
-        <div className="text-2xl font-semibold tabular-nums">{usd(paid)}{cap != null && ' of ' + usd(cap)}</div>
+        <div className="text-2xl font-semibold tabular-nums">{usd(paid)}{cap != null && (russian ? ' из ' : ' of ') + usd(cap)}</div>
         {cap != null && cap > 0 && <div className="my-2 h-1 overflow-hidden rounded-full" style={{ background: 'var(--surface-2)' }} role="progressbar" aria-label="Monthly spending" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(paid / cap * 100))}>
           <div className="h-full rounded-full" style={{ width: Math.min(100, paid / cap * 100) + '%', background: paid >= cap ? 'var(--danger)' : paid >= cap * 0.8 ? 'var(--warning)' : 'var(--ink-soft)', transition: 'width var(--dur-slow) var(--ease-out)' }} />
         </div>}
-        {data.alertPercent && <p role="alert">Monthly spending reached the {data.alertPercent}% threshold.</p>}
+        {data.alertPercent && <p role="alert">{russian ? `Израсходовано ${data.alertPercent}% месячного лимита.` : `Monthly spending reached the ${data.alertPercent}% threshold.`}</p>}
         {data.peerUsd != null && <SettingRow title="Other computers" detail="Last synced paid usage" control={usd(data.peerUsd)} />}
         <SettingRow title="Reported charges" control={usd(data.reportedUsd)} />
         <SettingRow title="Estimated charges" control={usd(data.estimatedUsd)} />
@@ -93,13 +94,13 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
     </SettingsSection>
     {credentials.length > 0 && <SettingsSection title="Spending by API key" help="Included in the monthly total. Only calls matched to a key on this computer are shown.">
       {credentials.map(({ provider, spentUsd }, index) => <SettingRow key={provider.id}
-        title={provider.label || 'API key ' + (index + 1)} detail={provider.kind} control={usd(spentUsd)} />)}
+        title={provider.label || (russian ? 'Ключ API ' : 'API key ') + (index + 1)} detail={provider.kind} control={usd(spentUsd)} />)}
     </SettingsSection>}
     <SettingsSection title="Estimated savings" help="Compared with ordinary input prices. These amounts are not billing credits.">
       {data && <>
         <SettingRow title="Prompt caching" detail="Includes cache write costs" control={usd(data.cacheNetUsd)} />
-        <SettingRow title="Code mode" detail={data.codeModeNetTokens.toLocaleString() + ' net tokens'} control={usd(data.codeModeNetUsd)} />
-        <SettingRow title="GPU electricity" detail={data.gpuKwh == null ? 'No NVIDIA samples' : data.gpuKwh.toFixed(5) + ' kWh · GPU only'} control={data.gpuElectricityUsd == null ? 'Not counted' : usd(data.gpuElectricityUsd)} />
+        <SettingRow title="Code mode" detail={russian ? 'Разница в токенах — ' + data.codeModeNetTokens.toLocaleString('ru-RU') : data.codeModeNetTokens.toLocaleString() + ' net tokens'} control={usd(data.codeModeNetUsd)} />
+        <SettingRow title="GPU electricity" detail={data.gpuKwh == null ? 'No NVIDIA samples' : russian ? data.gpuKwh.toFixed(5).replace('.', ',') + ' кВт·ч · только GPU' : data.gpuKwh.toFixed(5) + ' kWh · GPU only'} control={data.gpuElectricityUsd == null ? (russian ? 'Не учтено' : 'Not counted') : usd(data.gpuElectricityUsd)} />
       </>}
       <SettingRow title="Electricity rate" detail="USD per kWh" control={<Amount label="Electricity rate" value={settings.electricityUsdPerKwh} save={electricityUsdPerKwh => void saveSettings({ electricityUsdPerKwh: electricityUsdPerKwh ?? null })} />} />
     </SettingsSection>
@@ -120,8 +121,8 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
           <option value="pauseBackground">Pause paid background work</option>
           <option value="stopPaid">Stop new paid replies</option>
         </select>} />
-      {data?.providers?.map(({provider,spentUsd,alertPercent}) => <SettingRow key={provider} title={provider} detail={usd(spentUsd) + (alertPercent ? ' · ' + alertPercent + '% threshold reached' : '')}
-        control={<Amount label={provider + ' limit'} value={settings.providerBudgetsUsd?.[provider]} save={v => {
+      {data?.providers?.map(({provider,spentUsd,alertPercent}) => <SettingRow key={provider} title={provider} detail={usd(spentUsd) + (alertPercent ? russian ? ' · достигнут порог ' + alertPercent + '%' : ' · ' + alertPercent + '% threshold reached' : '')}
+        control={<Amount label={russian ? 'Лимит · ' + provider : provider + ' limit'} value={settings.providerBudgetsUsd?.[provider]} save={v => {
           const limits = { ...settings.providerBudgetsUsd };
           if (v == null) delete limits[provider]; else limits[provider] = v;
           void saveSettings({providerBudgetsUsd: limits});

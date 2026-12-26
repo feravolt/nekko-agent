@@ -14,7 +14,7 @@ const sync = { enabled: false, recoveryConfirmed: true, keyEpoch: null, lastSync
 const signedOut = { signedIn: false, account: null, oauthPending: false, keysStoredIn: 'Windows Credential Manager', sync: { ...sync, phase: 'signed-out' } };
 app.whenReady().then(async () => {
   isolate(session, { devtools: true });
-  const win = new BrowserWindow({ width: 1280, height: 900, useContentSize: true, show: false, focusable: false, skipTaskbar: true, webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
+  const win = new BrowserWindow({ width: Number(process.env.NEKKO_SETTINGS_WIDTH) || 1280, height: 900, useContentSize: true, show: false, focusable: false, skipTaskbar: true, webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
   win.on('focus', () => report.errors.push('took focus'));
   win.webContents.on('console-message', (e) => { if (e.level === 'error') report.errors.push(e.message.slice(0, 500)); });
   const run = (s) => win.webContents.executeJavaScript(s, true);
@@ -28,11 +28,17 @@ app.whenReady().then(async () => {
       Object.assign(f.bridge, {
         cloudStatus: async () => (${js(signedOut)}), cloudRefresh: async () => (${js(signedOut)}),
         onCloudStatus: () => () => {}, connectionsStatus: async () => ({ connections: [] }),
+        getUsageSummary: async () => ({ spending: {
+          month: '2026-12', reportedUsd: 2.5, estimatedUsd: 0, unpricedRecords: 0,
+          cacheNetUsd: 0.3, codeModeNetUsd: 0, codeModeNetTokens: 0,
+          providers: [], credentials: [],
+        } }),
         voicePacks: async () => ({ packs: [], ffmpeg: { source: 'system', path: 'C:/WINDOWS/ffmpeg.exe' } }),
         voiceStatus: async () => ({ installed: false }), listInstalledSkills: async () => [],
         listExternalSkills: async () => [], engineModels: async () => [],
       });
-      window.nekkoStudio = { ready: async () => ({ stt: true, tts: true, wan: true }) };
+      let routes = { enabled:true, routes:Object.fromEntries(['tts','stt','sfx','music','image','edit','enhance','video'].map(k => [k,'auto'])) };
+      window.nekkoStudio = { routes: async value => routes = value || routes, ready: async () => ({ stt: true, tts: true, wan: true }) };
       window.launchPassword = { enabled: async () => false };
       f.store.setState({ settings: { ...f.settings, language: 'ru' }, view: 'chat' });
     })()`);
@@ -44,6 +50,13 @@ app.whenReady().then(async () => {
     for (let n = 0; n < pages.length; n++) {
       await run(`document.querySelectorAll('.settings-nav-item')[${n}].click()`);
       await sleep(400);
+      if (pages[n] === 'Расходы и лимиты') {
+        const words = await run("document.body.innerText");
+        if (!words.includes('Расходы на API за месяц') || /Monthly API spending|Not counted|Reported charges/.test(words)) {
+          report.errors.push('Missing Russian usage page');
+        }
+        await shot('ru-usage');
+      }
       const panels = await run(`[...document.querySelectorAll('[data-settings-panel]')]
         .filter(e => e.clientWidth).map(e => e.dataset.settingsPanel)`);
       for (const id of panels) {
@@ -62,18 +75,43 @@ app.whenReady().then(async () => {
             id: ${js(id)}, count: controls.length,
             open: section.querySelector('button')?.getAttribute('aria-expanded') === 'true',
             clipped: controls.filter(e => e.scrollWidth > e.clientWidth + 3 && e.innerText).map(e => e.innerText.slice(0, 48)),
+            placeholders: [...section.querySelectorAll('input[placeholder],textarea[placeholder]')].filter(e => {
+              if (!e.clientWidth || !e.placeholder) return false;
+              const style = getComputedStyle(e);
+              const ctx = document.createElement('canvas').getContext('2d');
+              ctx.font = style.font;
+              return ctx.measureText(e.placeholder).width > e.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            }).map(e => e.placeholder),
             words: section.innerText,
           };
         })()`);
         report.checks.push(check);
         if (!check.open || check.clipped.length) report.errors.push({ id, clipped: check.clipped });
         if (['instructions', 'security', 'voice', 'agents-page'].includes(id)) await shot('ru-' + id);
+        if (id === 'media-routing') {
+          await run("document.querySelector('[data-media-routes]').scrollIntoView({block:'center'})");
+          await shot('ru-media');
+          const total = await run(`(async () => {
+            const list = [...document.querySelectorAll('[data-route]')];
+            for (const select of list) {
+              for (const mode of ['online','local','auto']) {
+                select.value = mode;
+                select.dispatchEvent(new Event('change',{bubbles:true}));
+                await new Promise(done => setTimeout(done,20));
+                if ((await window.nekkoStudio.routes()).routes[select.dataset.route] !== mode) throw Error('Failed to change '+select.dataset.route);
+              }
+            }
+            return list.length;
+          })()`);
+          if (total !== 8) report.errors.push('Missing media selections');
+        }
         if (id === 'voice') {
           await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");
           await shot('voice-select');
         }
       }
     }
+    if (!pages.includes('Расходы и лимиты')) throw Error('Missing usage navigation');
     if (win.isVisible()) throw Error('fixture became visible');
     if (report.checks.length < 45) throw Error('Missing settings panels');
     console.log('Panels', report.checks.length, 'controls and labels', report.checks.reduce((sum, c) => sum + c.count, 0));

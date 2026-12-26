@@ -11,6 +11,7 @@
 //! labels are `nekko_turn::variants`. Stop (`chat:abort`) stops waiting; the
 //! model server may finish the image anyway and it is discarded.
 
+use crate::online_media::{self, Route};
 use crate::routes::Ctx;
 use nekko_js as js;
 use nekko_loop::Cancel;
@@ -129,7 +130,13 @@ impl ImageTurns {
         } else {
             None
         };
-        if !enhance
+        let action = inline.unwrap_or_default();
+        let route = online_media::route(&session, action);
+        if route == Route::Blocked {
+            return Err("Онлайн-обработка запрещена настройками приватности. Выберите локальную модель.".into());
+        }
+        if route == Route::Local
+            && !enhance
             && studio.is_none()
             && !ctx.library.find(model_id).await?.as_ref().is_some_and(nekko_remote::phone_image::eligible)
         {
@@ -201,7 +208,8 @@ impl ImageTurns {
         let video = can.iter().any(|c| c == "video");
         // Photos go only to a model that edits them or animates the first (decisions 0067
         // and 0069): the desktop asks first, but a phone reaches this turn directly.
-        if !enhance
+        if route == Route::Local
+            && !enhance
             && studio.is_none()
             && started.request.get("refImages").is_some()
             && !can.iter().any(|c| c == "edit" || c == "video")
@@ -233,30 +241,52 @@ impl ImageTurns {
         let label =
             |stage: &str| if video { v::clip_stage_label(stage, &size) } else { v::image_stage_label(stage, &size) };
         say(
-            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": if studio.is_some() { "Подготавливаю локальные модели".to_string() } else if enhance { "Улучшаю фото на этом компьютере".to_string() } else { label("generating") } }),
+            json!({ "type": "image_status", "sessionId": session_id, "stage": "generating", "label": if route == Route::Online { "Подключаюсь к Hugging Face".to_string() } else if studio.is_some() { "Подготавливаю локальные модели".to_string() } else if enhance { "Улучшаю фото на этом компьютере".to_string() } else { label("generating") } }),
         );
         let clock = std::time::Instant::now();
         let generated = {
             let mut on_stage = |stage: &str| {
                 let kind = if !stage.is_ascii() || stage.starts_with("step:") { "generating" } else { stage };
                 say(
-                    json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if studio.is_some() || !stage.is_ascii() { stage.to_owned() } else { label(stage) } }),
+                    json!({ "type": "image_status", "sessionId": session_id, "stage": kind, "label": if route == Route::Online { "Подключаюсь к Hugging Face".to_string() } else if studio.is_some() || !stage.is_ascii() { stage.to_owned() } else { label(stage) } }),
                 );
             };
             tokio::select! {
+                biased;
+                _ = cancel.cancelled() => None,
                 r = async {
+                    let local = async {
                     if let Some(kind) = studio {
                         let photo = if animate { source.as_deref() } else if opts.get("images").is_some() {
                             Some(crate::moss::photo(&Value::Null, opts.get("images"))?)
                         } else { None };
                         server.studio_media(kind, opts["prompt"].as_str().unwrap_or_default(), photo, incognito, &mut on_stage).await
-                    } else if enhance && let Some(photo) = source {
-                        server.enhance_image(&photo, params["upscale4x"] == true).await
+                    } else if enhance && let Some(photo) = source.as_deref() {
+                        server.enhance_image(photo, params["upscale4x"] == true).await
                     } else {
                         server.media_job(&started.request, video, &mut on_stage).await
                     }
+                    };
+                    let failure = if route != Route::Online {
+                        match local.await {
+                            Err(message) if route == Route::Fallback && !cancel.is_cancelled() => Some(message),
+                            result => return result,
+                        }
+                    } else {
+                        drop(local);
+                        None
+                    };
+                    if cancel.is_cancelled() {
+                        return Err("Остановлено.".to_string());
+                    }
+                    if source.is_some() && opts.get("images").is_none() {
+                        return Err("Чтобы отправить фото в онлайн-сервис, прикрепите его к запросу.".to_string());
+                    }
+                    on_stage(if failure.is_some() { "Локальная модель недоступна. Пробую Hugging Face" } else { "Обработка в Hugging Face" });
+                    online_media::generate(&session, action, &started.request, source.as_deref()).await.map_err(|e| {
+                        if let Some(reason) = failure { format!("На компьютере: {reason} Онлайн: {e}") } else { e }
+                    })
                 } => Some(r),
-                _ = cancel.cancelled() => None,
             }
         };
         let stopped = generated.is_none() || cancel.is_cancelled();
@@ -272,6 +302,18 @@ impl ImageTurns {
                 let make = if video { v::video_reply } else { v::image_reply };
                 let mut reply =
                     make(&result, &params, &started.seed, clock.elapsed().as_millis() as u64, nekko_js::now_ms());
+                if let Some(provider) = result["provider"].as_str() {
+                    reply["content"] = result["caption"].clone();
+                    reply["generated"]["modelId"] = json!(provider);
+                    for key in ["width", "height"] {
+                        reply["generated"][key] = result[key].clone();
+                    }
+                    if let Some(meta) = reply["generated"].as_object_mut() {
+                        for key in ["steps", "cfgScale", "seed"] {
+                            meta.shift_remove(key);
+                        }
+                    }
+                }
                 if let Some(count) = result["moss"]["combined"].as_u64() {
                     reply["content"] = if result["moss"]["matte"] == true {
                         json!("Сохранила человека с первого снимка и использовала второй снимок как фон.")
