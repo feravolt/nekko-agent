@@ -1,11 +1,12 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 451652e915d77e7bfd4624c2fa6daa754046d623..866774f7ddbded9f99a6918c1a0418ae3f86dd0a 100644
+index 451652e915d77e7bfd4624c2fa6daa754046d623..8b405e28b3d61d1c44932638c74cd26b3e0df574 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
-@@ -10,6 +10,10 @@ Thank you to everyone who built and maintains these.
+@@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
  
  | Name | Used for | Version | License | License file | Source |
  | --- | --- | --- | --- | --- | --- |
++| Opus | Built-in WebM audio support in stable-diffusion.cpp | 22244de | BSD-3-Clause | vendor/model-licenses/opus-COPYING.txt | [Xiph.Org](https://github.com/xiph/opus/tree/22244de5a79bd1d6d623c32e72bf1954b56235be) |
 +| Ponytail | Russian adaptation of the coding skill for local agents | 356918e | MIT | skills/ponytail/LICENSE | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/356918eba965ee1eac64bd3a7f0dd02108350de5) |
 +| MODNet | Optional local portrait matting for edits | fa2fa54 | Apache-2.0 | vendor/model-licenses/modnet-Apache-2.0.txt | [Authors](https://github.com/ZHKKKe/MODNet) · [Xenova ONNX](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12) |
 +| Multilingual E5 small | Optional local CPU embeddings for Windows RSI, downloaded separately | 614241f / 761b726 | MIT | vendor/model-licenses/e5-MIT.txt | [Microsoft E5 tokenizer](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx) · [Xenova ONNX UINT8](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx) |
@@ -13,12 +14,12 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..866774f7ddbded9f99a6918c1a0418ae
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -76,8 +80,13 @@ Thank you to everyone who built and maintains these.
+@@ -76,8 +81,13 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
 +| whisper.cpp HIP | Speech recognition with the user's multilingual Large v3 Turbo weights, Windows x64 | v1.9.6 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) |
-+| audio.cpp | YuE2 music on Vulkan, model-free Windows runtime | v0.9.9 | Apache-2.0 | - | [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) |
++| audio.cpp | ACE-Step music on Vulkan, model-free Windows runtime | v0.9.9 | Apache-2.0 | - | [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) |
 +| sa3.cpp | Local sound effects on Vulkan, model-free Windows runtime | v0.2.7 | MIT | - | [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp/releases/tag/v0.2.7) |
 +| rife-ncnn-vulkan | Interpolates video frames with user-supplied RIFE weights | 20221029 | MIT | - | [nihui/rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029) |
  | whisper.cpp and Whisper Tiny.en | Nekko Voice. Downloaded on first use, with its own notice beside it. | v1.9.2 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) |
@@ -27,7 +28,7 @@ index 451652e915d77e7bfd4624c2fa6daa754046d623..866774f7ddbded9f99a6918c1a0418ae
  | PDFium | Reads the text of attached PDFs. Ships beside the engine; the license file also covers the libraries inside it (FreeType, OpenJPEG, libjpeg-turbo, ICU and others). | chromium/8206 | BSD-3-Clause AND Apache-2.0 AND MIT | crates/nekko-docs/PDFIUM_LICENSE | [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206) |
  | Ubuntu 24.04 cloud image | The Linux CI runner VM. Downloaded from Canonical onto your Mac when you set up Linux slots; not bundled. | 24.04 (noble, current release) | Ubuntu licensing (GPL-2.0 and other free licenses) | - | [cloud-images.ubuntu.com](https://cloud-images.ubuntu.com/noble/current/) |
  | Docker Engine | Containers inside Linux CI runner VMs, installed from Ubuntu's archive at setup; not bundled. | Ubuntu's docker.io | Apache-2.0 | - | [moby/moby](https://github.com/moby/moby) |
-@@ -95,6 +104,10 @@ Thank you to everyone who built and maintains these.
+@@ -95,6 +105,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -62,10 +63,10 @@ index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c109
  ]
  
 diff --git a/README.md b/README.md
-index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..e77311e627f9c0b03914f38110167e23f1c648a4 100644
+index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..a7252d11f2ac3ec2b260e915cc504163dff714bf 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,74 +1,80 @@
+@@ -1,74 +1,82 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -83,7 +84,7 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..e77311e627f9c0b03914f38110167e23
 +Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1024/NekkoAgent-Setup-0.12.1024-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1024/SHA256SUMS.txt)
++[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1025/NekkoAgent-Setup-0.12.1025-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1025/SHA256SUMS.txt)
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
@@ -132,7 +133,7 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..e77311e627f9c0b03914f38110167e23
 +| Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
 +| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
 +| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
-+| Music and sound | ACE-Step 1.5 Turbo Q8, optional YuE2, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
++| Music and sound | ACE-Step 1.5 Turbo Q8, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
  
 -Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
 +Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
@@ -183,12 +184,14 @@ index 20f85e8c3fc8beb8c3927eb192fa306c890ba78c..e77311e627f9c0b03914f38110167e23
 -```bash
 -docker compose up    # same, in a container
 -```
-+**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
++**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. Choose local only, local with automatic online fallback, or online only for each. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. Text models are unaffected.
  
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
++**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
++
 +## Follow upstream
 +
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1024) · [Verify your models](scripts/check-aio.py)
++[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1025) · [Verify your models](scripts/check-aio.py)
 +
 +The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
  
@@ -1458,6 +1461,215 @@ index 0000000000000000000000000000000000000000..4a61a1dceca704591da224d8dcb32bcc
 +    except Exception as exc:
 +        print(json.dumps({'error': f'Не удалось обработать кадр MOSS. {str(exc)[:360]}'}))
 +        sys.exit(1)
+diff --git a/apps/desktop/diffusion/online_media.py b/apps/desktop/diffusion/online_media.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d475f225f0175da14ade4fdeefa8e85fc69f8fa0
+--- /dev/null
++++ b/apps/desktop/diffusion/online_media.py
+@@ -0,0 +1,203 @@
++"""Anonymous, bounded public APIs. No provider tokens, user paths or remote code."""
++import base64
++import io
++import json
++from pathlib import Path
++import re
++import secrets
++import sys
++import time
++from urllib import request, parse, error
++
++sys.path.insert(0, str(Path(__file__).resolve().parent / 'atomic/packages'))
++MB = 1024**2
++SPACES = {
++    'tts': ('qwen-qwen3-tts', 'generate_custom_voice', 'Qwen3-TTS'),
++    'silero': ('andreyboy-silero-tts-mcp-hf', 'generate', 'Silero'),
++    'stt': ('gobeldan-insanely-fast-whisper-webui', 'transcribe_webui', 'Whisper Base'),
++    'music': ('stabilityai-stable-audio-3', 'infer', 'Stable Audio 3 · Music'),
++    'sfx': ('stabilityai-stable-audio-3', 'infer', 'Stable Audio 3 · SFX'),
++    'film': ('lightricks-ltx-video-distilled', 'text_to_video', 'LTX Video'),
++    'animate': ('lightricks-ltx-video-distilled', 'image_to_video', 'LTX Video'),
++    'edit': ('linoyts-qwen-image-edit-2511-fast', 'infer', 'Qwen Image Edit'),
++    'enhance': ('guetlzy-real-esrgan-demo', 'enhance', 'Real-ESRGAN'),
++}
++
++
++class ServiceError(Exception):
++    pass
++
++
++class DirectOnly(request.HTTPRedirectHandler):
++    def redirect_request(self, *args, **kwargs):
++        raise ServiceError('Сервис перенаправил запрос. Данные не отправлены по новому адресу.')
++
++
++opener = request.build_opener(DirectOnly())
++
++
++def read(url, data=None, mime='application/json', limit=MB):
++    req = request.Request(url, data=data, headers={'Content-Type': mime} if data else {})
++    with opener.open(req, timeout=90) as response:
++        payload = response.read(limit + 1)
++    if len(payload) > limit:
++        raise ServiceError('Слишком большой ответ сервиса.')
++    return payload
++
++
++def call(base, method, args):
++    url = base + '/call/' + method
++    task = json.loads(read(url, json.dumps({'data': args}).encode()))['event_id']
++    if not re.fullmatch('[a-zA-Z0-9_-]{1,100}', task):
++        raise ServiceError('Некорректный номер задания.')
++    until = time.monotonic() + 260
++    with opener.open(url + '/' + task, timeout=120) as stream:
++        state = b''
++        while time.monotonic() < until:
++            line = stream.readline(MB)
++            if not line or len(line) == MB:
++                break
++            if line.startswith(b'event:'):
++                state = line[6:].strip()
++            if not line.startswith(b'data:'):
++                continue
++            if state == b'complete':
++                return json.loads(line[5:])[0]
++            if state == b'error':
++                if b'quota' in line.lower() or b'rate limit' in line.lower():
++                    raise ServiceError('Бесплатная квота Hugging Face исчерпана. Повторите позже.')
++                raise ServiceError('Hugging Face не выполнил задание. Проверьте доступность модели или повторите позже.')
++    raise ServiceError('Сервис не прислал результат вовремя.')
++
++
++def upload(base, payload, audio=False):
++    boundary = secrets.token_hex(16)
++    name, mime = ('voice.wav', 'audio/wav') if audio else ('picture.png', 'image/png')
++    header = (f'--{boundary}\r\nContent-Disposition: form-data; name="files"; filename="{name}"\r\n'
++              f'Content-Type: {mime}\r\n\r\n').encode()
++    blob = header + payload + f'\r\n--{boundary}--\r\n'.encode()
++    path = json.loads(read(base + '/upload', blob, 'multipart/form-data; boundary=' + boundary))[0]
++    if not re.fullmatch(r'/tmp/gradio/[\w-]+/[\w.-]+', path):
++        raise ServiceError('Ошибка загрузки вложения.')
++    return {'path': path, 'orig_name': name, 'meta': {'_type': 'gradio.FileData'}}
++
++
++def download(base, result):
++    if isinstance(result, list):
++        result = result[0]['image']
++    if 'video' in result:
++        result = result['video']
++    path = result['path']
++    if not re.fullmatch(r'/tmp/gradio/[\w-]+/[\w. -]+', path):
++        raise ServiceError('Некорректная ссылка на результат.')
++    # Reconstruct only a same-Space file path, ignoring any server-supplied URL.
++    return read(base + '/file=' + parse.quote(path), limit=24*MB)
++
++
++def encode(blob):
++    return base64.b64encode(blob).decode('ascii')
++
++
++def png(blob):
++    from PIL import Image, ImageOps
++    with Image.open(io.BytesIO(blob), formats=['PNG', 'JPEG', 'WEBP']) as img:
++        if img.width * img.height > 24_000_000:
++            raise ServiceError('Для онлайн-обработки выберите снимок до 24 Мп.')
++        output = io.BytesIO()
++        picture = ImageOps.exif_transpose(img).convert('RGB')
++        picture.info.clear()
++        picture.save(output, 'PNG', compress_level=2)
++        return output.getvalue(), picture.width, picture.height
++
++
++def picture(provider, data):
++    blob, width, height = png(data)
++    return dict(provider=provider, caption='Онлайн · ' + provider, width=width, height=height,
++                data=[{'b64_json': encode(blob)}])
++
++
++def execute(job):
++    kind = job['kind']
++    text = (job.get('text') or '').strip()
++    seed = int(job.get('seed') or secrets.randbelow(2**31)) % 2**31
++    if kind != 'stt' and not text:
++        raise ServiceError('Введите описание.')
++    if kind == 'generate':
++        if len(text.encode()) > 1800:
++            raise ServiceError('Сократите описание изображения для онлайн-сервиса.')
++        w, h = (max(256, min(1024, int(job.get(k) or 768))) for k in ('width', 'height'))
++        url = 'https://image.pollinations.ai/prompt/' + parse.quote(text, safe='')
++        query = parse.urlencode(dict(width=w, height=h, seed=seed, model='sana'))
++        return picture('Pollinations · Sana', read(url + '?' + query, limit=16*MB))
++    if kind == 'combine':
++        kind = 'edit'
++    russian = kind == 'tts' and re.search('[а-яё]', text, re.I)
++    host, method, label = SPACES['silero' if russian else kind]
++    base = 'https://' + host + '.hf.space/gradio_api'
++    if kind == 'tts':
++        voice = {'masha': 'Serena', 'sveta': 'Vivian', 'dima': 'Ryan'}[job['voice']]
++        args = ([text, 'eugene' if voice == 'Ryan' else 'xenia', False, 'eugene'] if russian else
++                [text, 'English', voice, '', '0.6B'])
++    elif kind == 'stt':
++        wav = base64.b64decode(job['wav'], validate=True)
++        if not (46 <= len(wav) <= 4000044 and wav[:4] == b'RIFF' and wav[8:12] == b'WAVE'):
++            raise ServiceError('Нужна запись WAV.')
++        args = ['openai/whisper-base', 'Automatic Detection', None, None, upload(base, wav, True),
++                'transcribe', False, 30, 8]
++    elif kind in ('sfx', 'music'):
++        match = re.search(r'(\d+)\s*(сек|мин|sec|min|s\b)', text.lower())
++        duration = int(match[1]) * (60 if match[2].startswith(('мин','min')) else 1) if match else (5 if kind == 'sfx' else 24)
++        maximum = 20 if kind == 'sfx' else 120
++        if not 1 <= duration <= maximum:
++            raise ServiceError(f'Онлайн-модель поддерживает от 1 до {maximum} секунд.')
++        args = ['small-' + kind, text, duration, 8, 1.0, 'pingpong', seed]
++    else:
++        refs = job.get('images') or []
++        if kind != 'film' and not 1 <= len(refs) <= (4 if kind == 'edit' else 1):
++            raise ServiceError('Прикрепите фото к запросу.')
++        files = []
++        for url in refs:
++            raw = base64.b64decode(url.split(',', 1)[1], validate=True)
++            blob, width, height = png(raw)
++            if len(blob) > 12*MB:
++                raise ServiceError('Размер одного снимка после преобразования превышает 12 МБ.')
++            files.append(upload(base, blob))
++        if kind == 'enhance':
++            args = [files[0], 'RealESRGAN_x4plus', 4 if job.get('upscale') else 1, True]
++        elif kind == 'edit':
++            args = [[{'image': f, 'caption': None} for f in files], text, seed, False, 1.0, 4, 256, 256, False]
++        else:
++            args = [text, 'blurry, distorted', files[0] if files else None, None,
++                    512, 704, 'image-to-video' if files else 'text-to-video', 2, 9, seed, False, 1, True]
++    result = call(base, method, args)
++    if kind == 'stt':
++        # Whisper returns a list of caption files. Only read the bounded SRT transcript.
++        caption = next(f for f in result if f['path'].endswith('.srt'))
++        srt = download(base, caption).decode('utf-8-sig').replace('\r', '')
++        result = ' '.join(' '.join(chunk.splitlines()[2:]) for chunk in srt.strip().split('\n\n')).strip()
++        if not result or len(result) > 20000:
++            raise ServiceError('Сервис не распознал речь.')
++        return dict(provider=label, text=result.strip())
++    data = download(base, result)
++    if kind in ('enhance', 'edit'):
++        return picture(label, data)
++    video = kind in ('film', 'animate')
++    if len(data) < 512 or not (data[4:8] == b'ftyp' if video else data[:4] == b'RIFF' and data[8:12] == b'WAVE'):
++        raise ServiceError('Сервис вернул неподдерживаемый формат.')
++    ext, mime = ('mp4', 'video/mp4') if video else ('wav', 'audio/wav')
++    return dict(provider=label, name='Nekko-' + kind + '.' + ext,
++                data='data:' + mime + ';base64,' + encode(data), caption='Онлайн · ' + label)
++
++
++if __name__ == '__main__':
++    try:
++        answer = execute(json.load(sys.stdin))
++    except ServiceError as exc:
++        answer = {'error': str(exc)}
++    except error.HTTPError as exc:
++        answer = {'error': 'Сервис временно ограничил запросы.' if exc.code == 429 else f'Сервис недоступен (HTTP {exc.code}).'}
++    except (OSError, TimeoutError):
++        answer = {'error': 'Не удалось подключиться к сервису. Проверьте сеть.'}
++    except Exception:
++        answer = {'error': 'Не удалось обработать ответ сервиса.'}
++    print(json.dumps(answer, ensure_ascii=False))
 diff --git a/apps/desktop/diffusion/speech.py b/apps/desktop/diffusion/speech.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700d2a32e26
@@ -1510,10 +1722,10 @@ index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb684a4703
+index 0000000000000000000000000000000000000000..f6962d2e4e757840e15d0ff2965ebdf15216656e
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,591 @@
+@@ -0,0 +1,559 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -1630,8 +1842,6 @@ index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb
 +    p = {key: textval(props, key, 4000 if key == 'lyrics' else 1000)
 +         for key in ('scene', 'style', 'lyrics', 'speech', 'sfx', 'voice', 'language')}
 +    p['kind'] = kind
-+    p['yue'] = bool(re.search(r'\byue\s*2\b', text, re.I))
-+    p['ace'] = bool(re.search(r'\bace[ -]?step', text, re.I))
 +    p['planned'] = bool(props)
 +    p['scene'] = p['scene'] or text[:1000]
 +    p['speed'] = number(props.get('speed'), 1, .75, 1.35)
@@ -1720,11 +1930,7 @@ index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb
 +    lyrics = p['lyrics'].strip()
 +    ru = bool(re.search('[А-Яа-яЁё]', lyrics))
 +    if not ACE.is_file():
-+        if ru or p['seconds'] > 90 or p['ace']:
-+            raise FileNotFoundError('Для русского вокала и длинных треков нужен ACE-Step 1.5 Turbo Q8. Откройте AIO GPT в настройках движков.')
-+        return 'YuE2', yue(p, work)
-+    if p['yue'] and not ru and p['seconds'] <= 90:
-+        return 'YuE2', yue(p, work)
++        raise FileNotFoundError('Установите ACE-Step 1.5 Turbo Q8 или включите онлайн-музыку в настройках.')
 +    language = 'ru' if ru else 'en'
 +    style = p['style']
 +    if lyrics:
@@ -1756,32 +1962,6 @@ index 0000000000000000000000000000000000000000..ccbe13c37eeed1037bfcc3b185beb8eb
 +        if score >= .55:
 +            return 'ACE-Step Turbo Q8', best
 +    return 'ACE-Step Turbo Q8 · проверьте совпадение вокала с текстом', best
-+
-+
-+def yue(p, work):
-+    emit(stage='YuE2 · создаю музыку')
-+    dest = work / 'music.wav'
-+    lyrics = p['lyrics']
-+    # Very short semantic windows tend to omit the requested words or change language.
-+    count = (max(16, p['seconds']) if lyrics else p['seconds']) * 25
-+    style = p['style']
-+    guidance = []
-+    if lyrics:
-+        if not lyrics.startswith('['):
-+            lyrics = '[Verse]\n' + lyrics
-+        lang = 'Russian' if p['language'] == 'ru' else 'English'
-+        style = f'{lang}, {lang} lyrics, {style}, clear lead vocal, no intro, lyrics start immediately'
-+        guidance = ['--request-option', 'guidance_scale=2.2', '--request-option', 'lyrics_guidance_scale=3.2']
-+    else:
-+        style += ', instrumental, no vocals'
-+    run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'yue2', '--model',
-+         ROOT / 'music/yue2', '--backend', 'vulkan', '--threads', 8,
-+         '--session-option', 'yue2.model_gguf='+model('music/yue2/yue2-3b-*.gguf').name,
-+         '--session-option', 'yue2.vae_gguf='+model('music/yue2/yue2-vae-*.gguf').name,
-+         '--lyrics', lyrics, '--request-option', 'style='+style, *guidance,
-+         '--request-option', 'cot=off', '--request-option', f'semantic_min_tokens={count-5}',
-+         '--request-option', f'semantic_max_tokens={count}', '--out', dest], work, 'YuE2')
-+    return dest
 +
 +
 +def speech(p, work):
@@ -2466,10 +2646,10 @@ index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874
        stdio: ['pipe', 'pipe', 'pipe'],
 diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8cec11fc2e10ee982dc0e6007e4abdb4615b8cc8
+index 0000000000000000000000000000000000000000..8cd7101a560ac12e97406e1bb7e2c32f172a343d
 --- /dev/null
 +++ b/apps/desktop/src/main/localVoice.ts
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,141 @@
 +import { app, ipcMain } from 'electron';
 +import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
 +import { existsSync, globSync } from 'node:fs';
@@ -2477,6 +2657,9 @@ index 0000000000000000000000000000000000000000..8cec11fc2e10ee982dc0e6007e4abdb4
 +import { dirname, join } from 'node:path';
 +import { createInterface } from 'node:readline';
 +import { promisify } from 'node:util';
++
++import { setupMediaRoutes } from './mediaRoutes.js';
++import { mediaMode } from '../mediaRoutes.js';
 +
 +const run = promisify(execFile);
 +
@@ -2492,6 +2675,7 @@ index 0000000000000000000000000000000000000000..8cec11fc2e10ee982dc0e6007e4abdb4
 +  const allow = (event: Electron.IpcMainInvokeEvent) => {
 +    if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
 +  };
++  const routes = setupMediaRoutes(dataDir, bin, allow);
 +  const voices = ['masha', 'sveta', 'dima'];
 +  const speechFiles = [
 +    'audio.json', 'gateway.py', 'english/config.json', 'english/voices/af_heart.bin', 'english/voices/am_michael.bin',
@@ -2589,7 +2773,7 @@ index 0000000000000000000000000000000000000000..8cec11fc2e10ee982dc0e6007e4abdb4
 +  }
 +  ipcMain.handle('studio:warm', event => {
 +    allow(event);
-+    if (!worker && existsSync(script) && existsSync(python)) {
++    if (mediaMode(routes(), 'tts') !== 'online' && !worker && existsSync(script) && existsSync(python)) {
 +      worker = start();
 +      idle = setTimeout(stop, 300_000);
 +    }
@@ -2606,6 +2790,66 @@ index 0000000000000000000000000000000000000000..8cec11fc2e10ee982dc0e6007e4abdb4
 +      worker!.stdin.write(JSON.stringify({ text, voice }) + '\n');
 +    });
 +  });
++}
+diff --git a/apps/desktop/src/main/mediaRoutes.ts b/apps/desktop/src/main/mediaRoutes.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..422a5fbe3c77c5ae7044ef3899644f7a7e772907
+--- /dev/null
++++ b/apps/desktop/src/main/mediaRoutes.ts
+@@ -0,0 +1,54 @@
++import { ipcMain } from 'electron';
++import { spawn } from 'node:child_process';
++import { join } from 'node:path';
++import { readFileSync } from 'node:fs';
++import { rename, writeFile } from 'node:fs/promises';
++import { mediaMode, mediaSettings } from '../mediaRoutes.js';
++
++export function setupMediaRoutes(dataDir: string, bin: string, allow: (event: Electron.IpcMainInvokeEvent) => void) {
++  const file = join(dataDir, 'media-routing.json');
++  function current() {
++    try { return mediaSettings(JSON.parse(readFileSync(file, 'utf8'))); }
++    catch { return mediaSettings(); }
++  }
++  ipcMain.handle('studio:routes', async (e, value?: unknown) => {
++    allow(e);
++    if (value !== undefined) {
++      const settings = mediaSettings(value);
++      await writeFile(file + '.tmp', JSON.stringify(settings), { flag: 'w', mode: 0o600 });
++      await rename(file + '.tmp', file);
++    }
++    return current();
++  });
++  ipcMain.handle('studio:online-voice', async (e, kind: 'stt' | 'tts', input: Uint8Array | string, voice?: string) => {
++    allow(e);
++    if ((kind !== 'tts' && kind !== 'stt') || mediaMode(current(), kind) === 'local') throw Error('Онлайн-обработка отключена.');
++    const valid = kind === 'stt' ? input instanceof Uint8Array && input.byteLength <= 4000044
++      : typeof input === 'string' && input.length <= 2000 && !!voice && ['sveta','masha','dima'].includes(voice);
++    if (!valid) throw Error('Проверьте длину реплики.');
++    const payload = typeof input === 'string' ? {kind, text: input, voice} : {kind, wav: Buffer.from(input).toString('base64')};
++    return new Promise<string>((resolve, reject) => {
++      const proc = spawn(join(bin, 'atomic/python/python.exe'), ['-I', '-B', '-X', 'utf8', join(bin, 'online_media.py')],
++        { windowsHide: true, timeout: 120000, stdio: ['pipe', 'pipe', 'ignore'] });
++      let output = '';
++      const fail = () => reject(Error('Голосовой сервис недоступен.'));
++      proc.once('error', fail);
++      proc.stdin.on('error', fail);
++      proc.stdout.setEncoding('utf8').on('data', part => {
++        output += part;
++        if (output.length > 26000000) proc.kill();
++      });
++      proc.once('close', () => {
++        try {
++          const { error, data, text } = JSON.parse(output);
++          if (error) return reject(Error(error));
++          if (kind === 'stt' && typeof text === 'string') return resolve(text);
++          if (kind === 'tts' && typeof data === 'string' && data.startsWith('data:audio/wav;base64,UklGR')) return resolve(data);
++          fail();
++        } catch { fail(); }
++      });
++      proc.stdin.end(JSON.stringify(payload));
++    });
++  });
++  return current;
 +}
 diff --git a/apps/desktop/src/main/memoryWatch.ts b/apps/desktop/src/main/memoryWatch.ts
 index c6af0d3aed6835d72c6781ebe147d4b1d7b12a71..5316ade7449e2f32f1d6c3c76eb32f0bbde26191 100644
@@ -2841,6 +3085,41 @@ index 0000000000000000000000000000000000000000..1efa20ffbc42c1632ba9a76cdd101b28
 +    }
 +  } finally { if (!win.isDestroyed()) win.destroy(); }
 +}
+diff --git a/apps/desktop/src/mediaRoutes.ts b/apps/desktop/src/mediaRoutes.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0bfdcdfa0dea73fdb44a71e57e940061fd229a5e
+--- /dev/null
++++ b/apps/desktop/src/mediaRoutes.ts
+@@ -0,0 +1,29 @@
++export const mediaKinds = ['tts', 'stt', 'sfx', 'music', 'image', 'edit', 'enhance', 'video'] as const;
++export type MediaKind = typeof mediaKinds[number];
++export type MediaMode = 'local' | 'auto' | 'online';
++export type MediaSettings = { enabled: boolean; routes: Record<MediaKind, MediaMode> };
++
++export function mediaSettings(raw?: unknown): MediaSettings {
++  const value = raw as Partial<MediaSettings> | undefined;
++  const routes = {} as MediaSettings['routes'];
++  for (const kind of mediaKinds) {
++    const mode = value?.routes?.[kind];
++    routes[kind] = mode === 'online' || mode === 'auto' ? mode : mode === 'local' || raw ? 'local' : 'auto';
++  }
++  return { enabled: value?.enabled === true, routes };
++}
++
++export function mediaMode(config: MediaSettings, key: MediaKind): MediaMode {
++  return config.enabled ? config.routes[key] : 'local';
++}
++
++export async function runMedia<T>(mode: MediaMode, allowed: () => boolean, local: () => Promise<T>, online: () => Promise<T>) {
++  if (mode === 'online') {
++    if (!allowed()) throw new Error('Настройки приватности запрещают онлайн-обработку.');
++    return online();
++  }
++  try { return await local(); } catch (e) {
++    if (mode !== 'auto' || !allowed()) throw e;
++    return online();
++  }
++}
 diff --git a/apps/desktop/src/renderer/artifactsIndex.ts b/apps/desktop/src/renderer/artifactsIndex.ts
 index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2e0d8e738 100644
 --- a/apps/desktop/src/renderer/artifactsIndex.ts
@@ -2880,10 +3159,10 @@ index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2
 +  return entries;
 +}
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 1849950fedf30b51e986cabecf119a109421d273..130ca99afdd93933d868ce13917eab64b020a4ed 100644
+index 8b6b1487bf7a3aba6cba0509017898e808858d2c..1abec22768d73190148b7b3bac67b7b4d3ca6008 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -370,7 +370,6 @@
+@@ -372,7 +372,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -2891,7 +3170,7 @@ index 1849950fedf30b51e986cabecf119a109421d273..130ca99afdd93933d868ce13917eab64
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -381,7 +380,6 @@
+@@ -383,7 +382,6 @@
    "Sync",
    "System automations",
    "Tag name",
@@ -2899,7 +3178,7 @@ index 1849950fedf30b51e986cabecf119a109421d273..130ca99afdd93933d868ce13917eab64
    "Telegram bot token",
    "The agent is asking a question",
    "This chat",
-@@ -399,7 +397,6 @@
+@@ -401,7 +399,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -2907,7 +3186,7 @@ index 1849950fedf30b51e986cabecf119a109421d273..130ca99afdd93933d868ce13917eab64
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -705,5 +702,6 @@
+@@ -707,5 +704,6 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -2965,7 +3244,7 @@ index d197dbcf835c29b329e3835b9aaa0d48462ba505..e72e23e0e5700f2b68b85d3fc24ed562
        })}
 diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..1f7a051644ccfe84f0ce7c8068e1b3e0f07c3af4
+index 0000000000000000000000000000000000000000..f3c65d5f2b1e221bfeb49b9f197477e9fa61e711
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AioModels.tsx
 @@ -0,0 +1,33 @@
@@ -2977,7 +3256,7 @@ index 0000000000000000000000000000000000000000..1f7a051644ccfe84f0ce7c8068e1b3e0
 +  ['E5 · Laya', 'e5--laya'],
 +  ['MOSS · LoRA · MODNet', 'moss'],
 +  ['Wan 2.2', 'wan-22'],
-+  ['ACE-Step · YuE2', 'ace-step--yue2'],
++  ['ACE-Step 1.5 Turbo', 'ace-step-15-turbo'],
 +  ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
 +];
 +
@@ -3211,7 +3490,7 @@ index 7c8547f3f85293a68dc0ed2a3dddcab222117e4f..5ee77c9d2a6daabe5b8deccdeb2c4c9f
            {!connected && !busy && !open && <span className="truncate text-xs text-ink-faint" title={meta.description}>{meta.description}</span>}
          </span>
 diff --git a/apps/desktop/src/renderer/components/DictationButton.tsx b/apps/desktop/src/renderer/components/DictationButton.tsx
-index bc229f0449d9c25314bd7fa6f70b94fd4401742e..a979b83977a9c852837584b6a4f00ed09af3a44e 100644
+index bc229f0449d9c25314bd7fa6f70b94fd4401742e..24951541c28bb113c9afa1e4a354ab15dd4014f4 100644
 --- a/apps/desktop/src/renderer/components/DictationButton.tsx
 +++ b/apps/desktop/src/renderer/components/DictationButton.tsx
 @@ -1,4 +1,5 @@
@@ -3246,7 +3525,7 @@ index bc229f0449d9c25314bd7fa6f70b94fd4401742e..a979b83977a9c852837584b6a4f00ed0
          <button type="button" className={`action-target composer-bar-button grid shrink-0 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-40 ${snap.listening ? 'text-(--danger)' : 'text-ink-soft'}`}
            onClick={() => void toggle()} disabled={snap.busy === 'starting'} aria-pressed={snap.listening}
 -          aria-label={snap.listening ? 'Stop listening' : 'Start listening'} title="Dictate: always-on local dictation · Say ‘Nekko…’ for app commands">
-+          aria-label={russian ? (snap.listening ? 'Выключить диктовку' : 'Диктовать') : (snap.listening ? 'Stop listening' : 'Start listening')} title={russian ? 'Диктовка · Неко распознаёт речь на этом компьютере' : 'Dictate: always-on local dictation · Say ‘Nekko…’ for app commands'}>
++          aria-label={russian ? (snap.listening ? 'Выключить диктовку' : 'Диктовать') : (snap.listening ? 'Stop listening' : 'Start listening')} title={russian ? 'Диктовка · Способ обработки задаётся в разделе «Медиа и голос»' : 'Dictate · Say ‘Nekko…’ for app commands'}>
            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
              <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" />
            </svg>
@@ -3447,6 +3726,79 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59
      {open && <MediaAgentIntro kind={kind} onClose={close} />}
    </>;
  }
+diff --git a/apps/desktop/src/renderer/components/MediaRoutes.tsx b/apps/desktop/src/renderer/components/MediaRoutes.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..bde16e5283f66770bc087708e7840d20d4544ad8
+--- /dev/null
++++ b/apps/desktop/src/renderer/components/MediaRoutes.tsx
+@@ -0,0 +1,67 @@
++import { useEffect, useState } from 'react';
++import { mediaKinds, type MediaKind, type MediaMode, type MediaSettings } from '../../mediaRoutes.js';
++import { russian } from '../russian.js';
++import { Toggle } from './primitives/index.js';
++
++const labels: Record<MediaKind, [string, string, string, string]> = {
++  tts: ['Озвучка ответов', 'Read aloud', 'Kokoro', 'Silero RU · Qwen3-TTS EN'],
++  stt: ['Диктовка', 'Dictation', 'Whisper Turbo', 'Whisper Base'],
++  sfx: ['Звуковые эффекты', 'Sound effects', 'SA3', 'Stable Audio 3 SFX'],
++  music: ['Музыка', 'Music', 'ACE-Step', 'Stable Audio 3 Music'],
++  image: ['Создание фото', 'Create pictures', 'MOSS', 'Pollinations · Sana'],
++  edit: ['Правка и объединение', 'Edit and combine', 'MOSS', 'Qwen Image Edit'],
++  enhance: ['Улучшение фото', 'Enhance pictures', 'GPEN · GaterV3', 'Real-ESRGAN'],
++  video: ['Видео', 'Video', 'Wan 2.2', 'LTX Video · 2 с'],
++};
++
++export function MediaRoutes() {
++  const [config, set] = useState<MediaSettings>();
++  const [saving, setSaving] = useState(false);
++  const [error, setError] = useState(false);
++  useEffect(() => { void window.nekkoStudio?.routes?.().then(set, () => setError(true)); }, []);
++  async function save(next: MediaSettings) {
++    setSaving(true);
++    try {
++      set(await window.nekkoStudio!.routes(next));
++      setError(false);
++      window.dispatchEvent(new Event('nekko-media-routes'));
++    } catch { setError(true); }
++    finally { setSaving(false); }
++  }
++  return <div className="space-y-3 text-sm" data-media-routes>
++    {error && <p role="alert">{russian ? 'Не удалось прочитать или сохранить настройки.' : 'Cannot read or save media settings.'}</p>}
++    {config && <>
++      <label className="flex items-center justify-between gap-3">
++        {russian ? 'Разрешить онлайн-обработку' : 'Allow online processing'}
++        <Toggle label={russian ? 'Онлайн-обработка' : 'Online processing'} value={config.enabled} disabled={saving}
++          onChange={enabled => void save({...config, enabled})} />
++      </label>
++      <p className="text-xs leading-relaxed text-ink-soft">{russian
++        ? 'Онлайн-сервис получит описание, приложенные фото, запись голоса или текст для озвучки. Фото по описанию создаёт Pollinations, запрос виден в URL. Остальные модели работают в публичных приложениях Hugging Face. Файлы могут сохраняться на сервере. Не отправляйте личные данные.'
++        : 'Online services receive the prompt, attached photos, voice recording or text to read. Pollinations receives image prompts in URLs. Other models run on public Hugging Face Spaces. Files may be retained. Avoid sensitive data.'}</p>
++      {config.enabled && <>
++        <p className="text-xs leading-relaxed text-ink-soft">{russian
++          ? 'Авто — сначала на ПК, при ошибке онлайн. «Онлайн» запускает только внешний сервис. У бесплатных моделей есть очереди и лимиты. В инкогнито и без сети отправка заблокирована.'
++          : 'Auto tries locally first and goes online on failure. Online uses only the web service. Free services have queues and limits. Offline and incognito chats block uploads.'}</p>
++        {mediaKinds.map(kind => {
++          const [ru, en, local, online] = labels[kind];
++          const mode = config.routes[kind];
++          return <label key={kind} className="flex flex-wrap items-center justify-between gap-2">
++            <span className="min-w-0 flex-1 basis-40">{russian ? ru : en}
++              <span className="block text-xs text-ink-soft">{mode === 'auto' ? local + ' → ' + online : mode === 'online' ? online : local}</span>
++            </span>
++            <select className="quiet-field w-36 max-w-full" value={mode} disabled={saving} data-route={kind}
++              onChange={e => void save({...config, routes:{...config.routes, [kind]:e.target.value as MediaMode}})}>
++              <option value="auto">{russian ? 'Авто' : 'Auto'}</option>
++              <option value="local">{russian ? 'Только на ПК' : 'Local only'}</option>
++              <option value="online">{russian ? 'Онлайн' : 'Online'}</option>
++            </select>
++          </label>;
++        })}
++        <p className="text-xs leading-relaxed text-ink-soft">{russian
++          ? 'Онлайн-видео длится 2 секунды. Для песен с заданным текстом, длинных роликов и точного сохранения лиц выбирайте локальные модели.'
++          : 'Online video lasts 2 seconds. Use local models for lyrics, longer videos and face preservation.'}</p>
++      </>}
++    </>}
++  </div>;
++}
 diff --git a/apps/desktop/src/renderer/components/MonitorsDock.tsx b/apps/desktop/src/renderer/components/MonitorsDock.tsx
 index d1d2faa9340636aab886e91f3933662ab27aea37..1ec96c10d00a2ceaed9785583cb0fb1828fc793b 100644
 --- a/apps/desktop/src/renderer/components/MonitorsDock.tsx
@@ -3891,10 +4243,15 @@ index 79eae33fbf080c3c28fd7b9e69edbb909594f1f5..8420f3ea97ef318bc35a21b4bfbdc786
      </SettingsSection>
    );
 diff --git a/apps/desktop/src/renderer/components/VoiceSettings.tsx b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..6720f0291794a82594bafc0a341e0f35ff5f5b71 100644
+index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..b7bca82f108b8f66af667ba52263a1bff914fefd 100644
 --- a/apps/desktop/src/renderer/components/VoiceSettings.tsx
 +++ b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-@@ -65,14 +65,23 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -1,3 +1,4 @@
++import { russian } from '../russian.js';
+ import { useVisibleInterval } from '../visibleInterval.js';
+ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+ import type { VoiceStatus, VoiceSettings as Preferences } from '@nekko-agent/shared';
+@@ -65,14 +66,31 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        setError((e as Error).message);
      }
    };
@@ -3902,25 +4259,33 @@ index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..6720f0291794a82594bafc0a341e0f35
 +  const [studio, setStudio] = useState(false);
 +  const [speech, setSpeech] = useState(false);
 +  useEffect(() => { void window.nekkoStudio?.ready('voice').then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
++  const [network, setNetwork] = useState(false);
++  useEffect(() => {
++    if (!window.nekkoStudio?.routes) return;
++    const refresh = () => { void window.nekkoStudio?.routes().then(s => setNetwork(s.enabled && (s.routes.tts !== 'local' || s.routes.stt !== 'local'))).catch(() => {}); };
++    refresh();
++    window.addEventListener('nekko-media-routes', refresh);
++    return () => window.removeEventListener('nekko-media-routes', refresh);
++  }, []);
 +  const local = studio && !voice.modelPath && !voice.runtimePath;
 +  const rows = local ? [] : engineRows(status, voice);
    const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
    const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
    const body = <>
 -    <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
-+    <p className="mt-(--q-tight) text-xs text-ink-faint">{local ? 'Голосовой режим работает и без диктовки. Звук обрабатывается на компьютере. В чат отправляется только текст.' : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
++    <p className="mt-(--q-tight) text-xs text-ink-faint">{network ? (russian ? 'Разрешена онлайн-обработка голоса. Проверьте режимы диктовки и озвучки в разделе «Медиа и голос».' : 'Online voice processing is enabled. Check Media and voice for routing.') : local ? 'Голосовой режим работает и без диктовки. Звук обрабатывается на компьютере. В чат отправляется только текст.' : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
      <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
      {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
      <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
-+      {local && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
-+        <span className="basis-full text-sm">Whisper Large v3 Turbo · RU / EN
-+          <span className="block text-xs text-ink-soft">Распознаёт речь. Отвечает выбранная модель чата. {speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
++      {(local || network) && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
++        <span className="basis-full text-sm">{network ? 'RU / EN · Медиа и голос' : 'Whisper Large v3 Turbo · RU / EN'}
++          <span className="block text-xs text-ink-soft">Отвечает выбранная модель чата. {network ? '' : speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
 +        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? 'Отключить диктовку' : 'Включить диктовку'}</button>
 +      </li>}
        {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
          <div className="min-w-0 flex-1">
            <p className={`text-sm font-medium ${row.active ? 'text-accent' : ''}`}>{row.name}{row.active && <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}</p>
-@@ -86,15 +95,15 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -86,15 +104,15 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
          {row.installing && row.id === 'apple' && <span className="text-xs text-ink-soft">{tx('Downloading…')}</span>}
          {row.action === 'remove' && !row.installing && <button className="btn btn-quiet-danger" onClick={() => { if (window.confirm(row.id === 'apple' ? 'Release the Apple speech language pack? macOS may keep it for other apps.' : 'Remove the downloaded Nekko Voice runtime and model? Custom files are not deleted.')) void act(async () => { if (row.active) await update({ enabled: false }); await window.nekko.voiceUninstall(row.id); }); }}>{row.id === 'apple' ? tx('Remove') : tx('Uninstall')}</button>}
        </li>)}
@@ -3935,11 +4300,11 @@ index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..6720f0291794a82594bafc0a341e0f35
        <label className={row}>{tx('Custom whisper-server path')}<input className={field} value={voice.runtimePath ?? ''} placeholder={tx('Use downloaded runtime')} onChange={e => void update({ runtimePath: e.target.value || undefined })} /></label>
        </>}
 -      <label className={row}>{tx('Recognition language')}<input className={field} value={voice.language ?? 'en'} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
-+      <label className={row}>{tx('Recognition language')}<input className={field} value={local ? 'auto · RU / EN' : (voice.language ?? 'en')} readOnly={local} onChange={e => void update({ language: e.target.value })} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
++      <label className={row}>{tx('Recognition language')}<input className={field} value={local ? 'auto · RU / EN' : (voice.language ?? 'en')} readOnly={local} onChange={e => void update({ language: e.target.value })} title={russian ? 'Автоопределение доступно только в многоязычных моделях' : undefined} placeholder={tx('en, es, fr, auto (multilingual only)')} /></label>
        <label className={row}>{tx('Microphone')}<select className={field} value={voice.deviceId ?? ''} onChange={e => void update({ deviceId: e.target.value || undefined })}><option value="">{tx('System default')}</option>{devices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || tx('Microphone')}</option>)}</select></label>
        <div className="mt-(--q-inline) flex flex-wrap gap-2"><button className="btn btn-ghost py-1 text-xs" onClick={() => void test()}>{level === null ? tx('Test microphone / grant access') : tx('Stop microphone test')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('settings'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Open microphone privacy settings')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('status'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Check access')}</button></div>
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx(permission)}. {tx('OS blocks must be changed in system settings. On Linux, check your desktop sound/privacy settings.')}</p>
-@@ -103,7 +112,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -103,7 +121,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Higher detects quieter speech but may pick up background noise. This does not change model accuracy.')}</p>
        <label className={row}>{tx('End utterance after silence (ms)')}<input className={`${field} max-w-[120px]`} type="number" min="300" max="5000" value={voice.silenceMs ?? 1200} onChange={e => void update({ silenceMs: Number(e.target.value) })} /></label>
        <div className={row}>{tx('Enable “Nekko…” commands')}<Toggle label={tx('Enable “Nekko…” commands')} value={voice.commandsEnabled !== false} onChange={v => void update({ commandsEnabled: v })} /></div>
@@ -4367,13 +4732,15 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..192950d865f31bae42c3f5f2f1845342
            </div>}
          </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-index 1fd71155ed8a35e4ede80be3d87b167d6d283639..c5e12914d60ce19ddf0e978354af558215c816c4 100644
+index 1fd71155ed8a35e4ede80be3d87b167d6d283639..36601a500944159e902c09047b9e891597cbe170 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-@@ -4,6 +4,7 @@ import type { ChatMessage } from '@nekko-agent/shared';
+@@ -3,7 +3,8 @@ import React, { memo, useContext, useEffect, useRef, useState } from 'react';
+ import type { ChatMessage } from '@nekko-agent/shared';
  import { skillNamesOf } from '@nekko-agent/shared';
  import { PartRedo, RedoAll, type PartRedoHandlers } from './PartRedo.js';
- import { Markdown } from '../Markdown.js';
+-import { Markdown } from '../Markdown.js';
++import { Markdown, MarkdownSession } from '../Markdown.js';
 +import { summaryForDisplay } from '../../whatIDid.js';
  import { ReplyChoicesMessage } from '../ReplyChoices.js';
  import { ReplyArtifactCards, type ReplyCards } from '../../replyCards.js';
@@ -4426,18 +4793,19 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..c5e12914d60ce19ddf0e978354af5582
          {message.toolCalls?.map((c) => <ToolCard key={c.id} call={c} />)}
          {!isUser && !entering && <DoneRow done={!message.interrupted && !message.toolCalls?.length} stats={message.turnStats} />}
          {(displayText && message.content || (isUser && (message.images?.length || message.videos?.length))) && (
-@@ -374,6 +386,51 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
+@@ -374,6 +386,53 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
    return bits.join(' \u00B7 ');
  }
  
 +function ReadReply({ text }: { text: string }) {
++  const sessionId = useContext(MarkdownSession);
 +  const [reader, setReader] = useState<AbortController | null>(null);
 +  useEffect(() => () => reader?.abort(), [reader]);
 +  const read = async () => {
 +    if (reader) { reader.abort(); setReader(null); return; }
 +    const current = beginReading();
 +    setReader(current);
-+    try { await speakLocally(text, current.signal); }
++    try { await speakLocally(text, current.signal, undefined, sessionId); }
 +    catch { if (!current.signal.aborted) useStore.getState().pushToast('error', 'Не удалось прочитать сообщение. Проверьте Kokoro.'); }
 +    finally { setReader(old => old === current ? null : old); }
 +  };
@@ -4465,12 +4833,13 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..c5e12914d60ce19ddf0e978354af5582
 +  const data = ref ? clip!.url : media.data;
 +  if (typeof data !== 'string') return null;
 +  const video = !!ref || data.startsWith('data:video/mp4;base64,');
-+  if (!video && !data.startsWith('data:audio/mpeg;base64,')) return null;
++  const wav = data.startsWith('data:audio/wav;base64,');
++  if (!video && !wav && !data.startsWith('data:audio/mpeg;base64,')) return null;
 +  return <div data-local-media className="flex w-full max-w-[640px] flex-col gap-2">
 +    {video ? <video controls preload="metadata" src={data} className="max-h-[60vh] w-full rounded-lg" aria-label={media.caption} />
 +      : <audio controls preload="metadata" src={data} className="w-full" aria-label={media.caption} />}
-+    <a download={video ? 'Nekko.mp4' : 'Nekko.mp3'} href={data} className="self-start text-xs text-accent hover:underline">
-+      {tx('Save')} {video ? 'MP4' : 'MP3'}
++    <a download={video ? 'Nekko.mp4' : wav ? 'Nekko.wav' : 'Nekko.mp3'} href={data} className="self-start text-xs text-accent hover:underline">
++      {tx('Save')} {video ? 'MP4' : wav ? 'WAV' : 'MP3'}
 +    </a>
 +  </div>;
 +}
@@ -4478,7 +4847,7 @@ index 1fd71155ed8a35e4ede80be3d87b167d6d283639..c5e12914d60ce19ddf0e978354af5582
  const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
  
  /**
-@@ -542,7 +599,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
+@@ -542,7 +601,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
            Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
          </button>
        ))}
@@ -4738,11 +5107,11 @@ index 0000000000000000000000000000000000000000..c32fdd7b2cf7fe33692fa3fdc5e7193a
 +});
 diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..3a981f1d4b91dfa1b05d7435d91a60e637172b21
+index 0000000000000000000000000000000000000000..fb79a56de1e9e1b05a712dbf42b731d336baf408
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/agent-console/localMedia.ts
 @@ -0,0 +1,26 @@
-+const models = { film: 'studio/wan22', music: 'studio/yue2', sfx: 'studio/sa3' };
++const models = { film: 'studio/wan22', music: 'studio/ace-step', sfx: 'studio/sa3' };
 +const want = /^(?:(?:создай|сгенерируй|сделай|сними|запиши|сочини|спой|напиши|синтезируй)(?:те)?(?:\s+мне)?|хочу|(?:create|make|generate|compose|sing|render|produce)(?:\s+me)?)\s+/iu;
 +
 +/** Only an explicit media command leaves the normal text path. */
@@ -5497,15 +5866,18 @@ index 0000000000000000000000000000000000000000..8f5d34acefbc47d6f2359cd1857327da
 +});
 diff --git a/apps/desktop/src/renderer/localVoice.ts b/apps/desktop/src/renderer/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a77ed379d431a91c5db4696ba4eebd150f51e8c0
+index 0000000000000000000000000000000000000000..dab9683b9c861cc92471ce86454973cb996b8780
 --- /dev/null
 +++ b/apps/desktop/src/renderer/localVoice.ts
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,112 @@
++import { mediaMode, runMedia, type MediaSettings } from '../mediaRoutes.js';
 +import { useStore } from './store.js';
 +
 +declare global {
 +  interface Window {
 +    nekkoStudio?: {
++      routes(value?: MediaSettings): Promise<MediaSettings>;
++      onlineVoice(kind: 'tts' | 'stt', input: string | number[], voice?: string): Promise<string>;
 +      ready(scope?: 'voice'): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
 +      warm(): Promise<void>;
 +      film(id: string): Promise<Uint8Array<ArrayBuffer>>;
@@ -5529,12 +5901,28 @@ index 0000000000000000000000000000000000000000..a77ed379d431a91c5db4696ba4eebd15
 +  if (Object.hasOwn(kokoroVoices, id)) localStorage.setItem(voiceKey, id);
 +}
 +
-+export async function localRecognizer() {
++async function onlineAllowed(sessionId: string | null | undefined) {
++  if (!sessionId) return false;
++  const opts = useStore.getState().settings;
++  if (!opts || opts.connections?.allOff || opts.connections?.blocked?.includes('models')) return false;
++  const chat = await window.nekko.getSession(sessionId, {pictures:'refs'}).catch(() => null);
++  return !!chat && !chat.offline && !chat.incognito && !chat.home?.deviceId &&
++    (chat.privacy?.mode ?? opts.privacyMode ?? 'off') === 'off';
++}
++
++export async function localRecognizer(sessionId = useStore.getState().activeSessionId) {
 +  const studio = window.nekkoStudio;
 +  if (!studio) return undefined;
 +  const voice = useStore.getState().settings?.voice;
-+  if (voice?.modelPath || voice?.runtimePath) return undefined;
-+  return studio && (await studio.ready('voice')).stt ? studio : undefined;
++  const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
++  if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
++  if (mode === 'local') return (await studio.ready('voice')).stt ? studio : undefined;
++  return { hear: (wav: number[]) => runMedia(mode, () => true, () => studio.hear(wav), async () => {
++    if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
++    useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');
++    return studio.onlineVoice('stt', wav);
++  }) };
++
 +}
 +
 +let reading: AbortController | undefined;
@@ -5566,18 +5954,27 @@ index 0000000000000000000000000000000000000000..a77ed379d431a91c5db4696ba4eebd15
 +  });
 +}
 +
-+export async function readWithKokoro(parts: string[], signal: AbortSignal) {
++export async function readWithKokoro(parts: string[], signal: AbortSignal, sessionId?: string | null) {
 +  const studio = window.nekkoStudio;
-+  if (!studio || !(await studio.ready('voice')).tts) return false;
++  if (!studio) return false;
++  const mode = sessionId && studio.routes ? mediaMode(await studio.routes(), 'tts') : 'local';
++  if (mode === 'local' && !(await studio.ready('voice')).tts) return false;
 +  const sections = parts.flatMap(p => p.match(/[\s\S]{1,1200}/gu) ?? []).filter(p => p.trim());
 +  if (!sections.length || signal.aborted) return true;
 +  const voice = kokoroVoice();
-+  let next = studio.say(sections[0], voice);
++  let announced = false;
++  const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, voice), async () => {
++    if (!await onlineAllowed(sessionId) || signal.aborted) throw Error('Отправка текста для озвучки недоступна.');
++    if (!announced) useStore.getState().pushToast('info', 'Озвучка онлайн · Hugging Face');
++    announced = true;
++    return studio.onlineVoice('tts', text, voice);
++  });
++  let next = speak(sections[0]);
 +  for (let i = 0; i < sections.length; i++) {
 +    const data = await next;
 +    if (signal.aborted) return true;
 +    if (i + 1 < sections.length) {
-+      next = studio.say(sections[i + 1], voice);
++      next = speak(sections[i + 1]);
 +      void next.catch(() => {});
 +    }
 +    await play(data, signal);
@@ -5711,6 +6108,61 @@ index 05e8b9de3e9914bda5fa6194cc25ae497be677c0..b590f35e04cf4d84fb70af4070a2d496
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
+diff --git a/apps/desktop/src/renderer/mediaRoutes.test.ts b/apps/desktop/src/renderer/mediaRoutes.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9deca2a0733b27a1f2020992b6ca1aad35a10b1e
+--- /dev/null
++++ b/apps/desktop/src/renderer/mediaRoutes.test.ts
+@@ -0,0 +1,32 @@
++import { it, expect, vi } from 'vitest';
++import { mediaKinds, mediaSettings, mediaMode, runMedia } from '../mediaRoutes.js';
++
++it('denies uploads before opt-in and isolates the 8 routes from text', () => {
++  const defaults = mediaSettings();
++  for (const k of mediaKinds) expect(mediaMode(defaults, k)).toBe('local');
++  const config = mediaSettings({enabled:true, routes:{tts:'online',stt:'auto',text:'online',music:'random'}});
++  expect(mediaMode(config,'tts')).toBe('online');
++  expect(mediaMode(config,'stt')).toBe('auto');
++  expect(mediaMode(config,'music')).toBe('local');
++  expect(config.routes).not.toHaveProperty('text');
++});
++
++it('never invokes the local model in online mode, even on quota or privacy errors', async () => {
++  const local = vi.fn(async () => 'speech');
++  const quota = vi.fn(async () => { throw Error('quota'); });
++  await expect(runMedia('online', () => true, local, quota)).rejects.toThrow('quota');
++  await expect(runMedia('online', () => false, local, quota)).rejects.toThrow('приватности');
++  expect(local).not.toHaveBeenCalled();
++  expect(quota).toHaveBeenCalledTimes(1);
++});
++
++it('tries online only after a failure while auto remains allowed', async () => {
++  const online = vi.fn(async () => 'audio');
++  const missing = async () => { throw Error('missing'); };
++  await expect(runMedia('local', () => true, missing, online)).rejects.toThrow('missing');
++  await expect(runMedia('auto', () => false, missing, online)).rejects.toThrow('missing');
++  expect(await runMedia('auto', () => true, async () => 'local', online)).toBe('local');
++  expect(online).not.toHaveBeenCalled();
++  expect(await runMedia('auto', () => true, missing, online)).toBe('audio');
++  expect(online).toHaveBeenCalledTimes(1);
++});
+diff --git a/apps/desktop/src/renderer/mods/ModFrame.test.tsx b/apps/desktop/src/renderer/mods/ModFrame.test.tsx
+index f22ef2d1ac1ddd0280396450e4651854ffc296e1..79a2f364cf14f9f08bf392757c761356eb90a3c9 100644
+--- a/apps/desktop/src/renderer/mods/ModFrame.test.tsx
++++ b/apps/desktop/src/renderer/mods/ModFrame.test.tsx
+@@ -152,8 +152,10 @@ describe('ModFrame chat panels (#5069)', () => {
+     const replies: unknown[] = [];
+     page.onmessage = (e: MessageEvent) => replies.push(e.data);
+     page.postMessage({ id: 4, method: 'chatStore.set', params: { key: 'big', value: 'x' } });
+-    await settle();
+-    expect(replies).toEqual([{ id: 4, error: { code: 'too_large', message: 'chatStore.set failed' } }]);
++    // The two MessagePort hops can outlast a timer tick on a busy runner.
++    await vi.waitFor(() => expect(replies).toEqual([
++      { id: 4, error: { code: 'too_large', message: 'chatStore.set failed' } },
++    ]));
+   });
+ 
+   it('gives no chat store to another slot, and refuses it when there is no chat', async () => {
 diff --git a/apps/desktop/src/renderer/nextUp.ts b/apps/desktop/src/renderer/nextUp.ts
 index c9695591c93dd29dc75576d2e609f066da105029..3d729b1aee438d650f8f16b735aa54b174c1fa34 100644
 --- a/apps/desktop/src/renderer/nextUp.ts
@@ -5818,8 +6270,30 @@ index 0000000000000000000000000000000000000000..6e5fb27605589f93dea3ce7069f91f9a
 +export const localArt = typeof window === 'undefined' ? undefined : window.nekkoArt;
 +export const productName = localArt ? 'Nekko Agent' : 'FeraVolt AIO';
 +export const mascotHead = localArt?.face ?? 'M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z';
+diff --git a/apps/desktop/src/renderer/settingsIndex.ts b/apps/desktop/src/renderer/settingsIndex.ts
+index 9e1edaac85310f28f2e8532b8dc0fadbe054a84b..e0873a0cbb658c9cba75173d5acf1e12391130d3 100644
+--- a/apps/desktop/src/renderer/settingsIndex.ts
++++ b/apps/desktop/src/renderer/settingsIndex.ts
+@@ -82,7 +82,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
+ 
+ /** Each Settings group with the sections it holds, so searching "hooks" or "guardrails" can jump there. */
+ export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: string }> = [
+-  { group: 'usage', label: 'Usage and limits', keywords: 'spending budget electricity savings admin billing' },
++  { group: 'usage', label: 'Usage and limits', keywords: 'spending budget electricity savings admin billing расходы бюджет электричество экономия лимиты' },
+   { group: 'account', label: 'Account', keywords: 'membership plan sign in sign out milestones achievements member since' },
+   { group: 'plan', label: 'Plan and billing', keywords: 'subscription pro enterprise trial invoices payment card upgrade cancel' },
+   { group: 'profile', label: 'Profiles and about you', keywords: 'about you name email what you do role work profile account me' },
+@@ -92,7 +92,7 @@ export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: str
+   { group: 'hosting', label: 'Nekko Cloud or your own server', keywords: 'nekko cloud self host self-host own server relay switch' },
+   { group: 'storage', label: 'Storage', keywords: 'disk space cleanup caches chat history size nekko cloud storage' },
+   { group: 'data', label: 'Privacy and data', keywords: 'account download export email preferences signed-in devices close delete account display name' },
+-  { group: 'general', label: 'General', keywords: 'voice dictation voice downloads kokoro ffmpeg mp3 notifications chat history chats archive complete idle delete confirm desktop behavior close window tray low memory language tips setup wizard' },
++  { group: 'general', label: 'General', keywords: 'медиа голос онлайн фото видео музыка озвучка распознавание auto online media voice dictation voice downloads kokoro ffmpeg mp3 notifications chat history chats archive complete idle delete confirm desktop behavior close window tray low memory language tips setup wizard' },
+   { group: 'customize', label: 'Look and layout', keywords: 'appearance look layout message box composer panel card terminal dock bottom ide your look export style plugin sync follow other computers this computer only customize view theme agents wall fun style fonts text size accessibility bigger larger smaller sidebar motion animation animations reduce what shows show hide pieces controls simple detailed working steps smart tool calls fold reasoning hide show developer screens desktops monitors new agents placement balanced main screen' },
+   { group: 'agents', label: 'Agents', keywords: 'system prompt wrapper customization prompt size profiles hooks spec-driven development orchestration delegation routes automations' },
+   { group: 'safety', label: 'Safety', keywords: 'chat modes default mode no restrictions yolo ask security step-up sandbox guardrails permissions' },
 diff --git a/apps/desktop/src/renderer/speakLocally.ts b/apps/desktop/src/renderer/speakLocally.ts
-index f85706fd8c0d2b29f5d613dd010972f9a7f0a7b2..f0b7307ba90c106bedbb8724f98f4900c16a6cd3 100644
+index f85706fd8c0d2b29f5d613dd010972f9a7f0a7b2..707ecbc6b2326eb52002e987559ffeb54f6a248c 100644
 --- a/apps/desktop/src/renderer/speakLocally.ts
 +++ b/apps/desktop/src/renderer/speakLocally.ts
 @@ -1,3 +1,5 @@
@@ -5828,11 +6302,14 @@ index f85706fd8c0d2b29f5d613dd010972f9a7f0a7b2..f0b7307ba90c106bedbb8724f98f4900
  /** Removes HTML tags until none are left: taking one out can join the text around it into another. */
  function withoutTags(text: string): string {
    let before: string;
-@@ -63,6 +65,7 @@ export function pickVoice<V extends Pick<SpeechSynthesisVoice, 'lang' | 'default
+@@ -61,8 +63,9 @@ export function pickVoice<V extends Pick<SpeechSynthesisVoice, 'lang' | 'default
+ }
+ 
  /** Reads a reply aloud on this computer. Resolves when it is read, or at once when `signal` aborts. */
- export async function speakLocally(markdown: string, signal: AbortSignal, language?: string): Promise<void> {
+-export async function speakLocally(markdown: string, signal: AbortSignal, language?: string): Promise<void> {
++export async function speakLocally(markdown: string, signal: AbortSignal, language?: string, sessionId?: string | null): Promise<void> {
    const parts = speechParts(speakable(markdown));
-+  if (await readWithKokoro(parts, signal)) return;
++  if (await readWithKokoro(parts, signal, sessionId)) return;
    const speech = window.speechSynthesis;
    const voice = speech && pickVoice(await localVoices(speech), language && language !== 'auto' ? language : navigator.language);
    if (!voice) throw new Error('Talk stopped: this computer has no voice to read replies with.');
@@ -6028,6 +6505,24 @@ index 66639892a2fdeca67cd374ddd9942169e90135b5..df4290231a5d8180e5285fff0a4c26c1
      expect(title).toContain('width="28"');
      expect(title).toContain('class="titlebar-heading');
      expect(title.indexOf('>Agents</h1>')).toBeLessThan(title.indexOf('data-version'));
+diff --git a/apps/desktop/src/renderer/views/CommandCenterView.tsx b/apps/desktop/src/renderer/views/CommandCenterView.tsx
+index 6ecaae043ade99bab3d2adb66247ced009e236d6..63c40c7027d41271d452858af838222a619e7425 100644
+--- a/apps/desktop/src/renderer/views/CommandCenterView.tsx
++++ b/apps/desktop/src/renderer/views/CommandCenterView.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../russian.js';
+ import { budgetAlerts } from '../budgetAlerts.js';
+ import { calmly } from '../typingNow.js';
+ import { useCalmSessions } from '../useCalmSessions.js';
+@@ -121,7 +122,7 @@ export function CommandCenterView() {
+     for (const row of [{ provider: 'All providers', alertPercent: m.alertPercent }, ...(m.providers ?? [])]) {
+       const profile = useStore.getState().settings?.activeProfileId ?? 'p_personal';
+       if (!announce(profile, m.month, row.provider, row.alertPercent)) continue;
+-      useStore.getState().pushToast('info', row.provider + ': reached ' + row.alertPercent + '% of the monthly spending limit.');
++      useStore.getState().pushToast('info', russian ? `${row.provider === 'All providers' ? 'Все провайдеры' : row.provider} · израсходовано ${row.alertPercent}% месячного лимита.` : row.provider + ': reached ' + row.alertPercent + '% of the monthly spending limit.');
+     }
+   }, [usage, announce]);
+   // Read after every tool result and turn of every agent, and usually unchanged:
 diff --git a/apps/desktop/src/renderer/views/PluginsView.test.tsx b/apps/desktop/src/renderer/views/PluginsView.test.tsx
 index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd785212be9 100644
 --- a/apps/desktop/src/renderer/views/PluginsView.test.tsx
@@ -6042,19 +6537,20 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b275601bb 100644
+index b4394b3696fe54767f4acbb16de83338d31d9623..a75dd6c17d2422c9fbbc8a3b57701fb01fe6a4e6 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
-@@ -1,5 +1,8 @@
+@@ -1,5 +1,9 @@
 +import localInstructions from '../../../../../crates/nekkod/src/local-assistant.txt?raw';
 +import { russian } from '../russian.js';
  import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
  import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
++import { MediaRoutes } from '../components/MediaRoutes.js';
 +import { AioModels } from '../components/AioModels.js';
  import { ImportChatsSection } from '../components/ImportChatsSection.js';
  import { allowModeChange } from '../components/YoloWarning.js';
- import { CHAT_MODE_ICON, GfIcon, GfServerIcon, SettingsIcon } from '../gentleface-icons.js';
-@@ -21,6 +24,7 @@ import { VoiceSettings } from '../components/VoiceSettings.js';
+ import { UsageSettings } from './UsageSettings.js';
+@@ -22,6 +26,7 @@ import { VoiceSettings } from '../components/VoiceSettings.js';
  import { VoicePacksSection } from '../components/VoicePacks.js';
  import { RemoteAccess } from '../components/RemoteAccess.js';
  import { ComputersSection } from '../components/ComputersSection.js';
@@ -6062,7 +6558,7 @@ index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b
  import { SecuritySettings } from '../components/security/SecuritySettings.js';
  import { AccountPage } from '../components/account/AccountPage.js';
  import { goToSettingsPanel, isPanelPage, openSettingsPanel, settingsPageOf } from '../components/settingsPanels.js';
-@@ -83,9 +87,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
+@@ -84,9 +89,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
  const ACTION_TEXT: Record<GuardrailAction, string> = { allow: 'text-success-text', ask: 'text-warning-text', deny: 'text-danger-text' };
  
  const CHAT_MODES: Array<{ value: ChatMode; label: string; desc: string }> = [
@@ -6075,15 +6571,20 @@ index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b
  ];
  
  /**
-@@ -346,6 +350,7 @@ export function SettingsView() {
+@@ -351,8 +356,12 @@ export function SettingsView() {
                        detail={tr('settings.setupWizardHint')}
                        control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
                      />
 +                    <AioModels categories />
                    </SettingsSection>
                  </SettingsPanel>
++                {typeof window !== 'undefined' && window.nekkoStudio?.routes && <SettingsPanel id="media-routing" title={russian ? 'Медиа и голос' : 'Media and voice'} Icon={GlobeIcon}>
++                  <MediaRoutes />
++                </SettingsPanel>}
                  <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
-@@ -415,7 +420,7 @@ export function SettingsView() {
+                   <ErrorBoundary label="Voice settings"><VoiceSettings /></ErrorBoundary>
+                   <ErrorBoundary label="Voice downloads"><VoicePacksSection /></ErrorBoundary>
+@@ -420,7 +429,7 @@ export function SettingsView() {
              </SettingsGroup>
              <SettingsGroup id="agents">
                <div className="settings-panels">
@@ -6092,7 +6593,7 @@ index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b
                    <SystemPromptSection settings={settings} update={update} />
                  </SettingsPanel>
                  <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
-@@ -543,7 +548,7 @@ export function SettingsView() {
+@@ -548,7 +557,7 @@ export function SettingsView() {
                  </SettingsPanel>
                  <SettingsPanel id="security" title={tx('Security')} Icon={LockIcon}>
                    {/* Hardware keys and step-up (SK-4) */}
@@ -6101,7 +6602,7 @@ index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b
                  </SettingsPanel>
                  <SettingsPanel id="connections" title={tx('Connections')} Icon={GlobeIcon} line={settings.connections?.allOff ? tx('All connections off') : tx('On')} attention={settings.connections?.allOff === true}>
                    <ErrorBoundary label="Connections"><ConnectionsSettings settings={settings} update={update} /></ErrorBoundary>
-@@ -1181,6 +1186,14 @@ function WorktreeList() {
+@@ -1186,6 +1195,14 @@ function WorktreeList() {
  function SystemPromptSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
    return (
      <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
@@ -6116,7 +6617,16 @@ index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b
        <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
      </SettingsSection>
-@@ -1254,7 +1267,7 @@ function GuardrailsSection({
+@@ -1197,7 +1214,7 @@ function PromptWrapperSection({ settings, update }: { settings: AppSettings; upd
+     <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
+       <PromptField label={tx('Server prompt wrapper')} value={settings.turnWrapper ?? DEFAULT_TURN_WRAPPER} save={(turnWrapper) => update({ turnWrapper })} />
+       <div className="mt-(--q-inline) flex flex-wrap items-center gap-4">
+-        <p className="min-w-0 flex-1 text-xs text-ink-faint">{tx('An empty wrapper turns off the extra per-turn instructions.')}</p>
++        <p className="min-w-0 flex-1 basis-56 text-xs text-ink-faint">{tx('An empty wrapper turns off the extra per-turn instructions.')}</p>
+         <button className="btn btn-ghost py-1 text-xs" onClick={() => update({ turnWrapper: DEFAULT_TURN_WRAPPER })}>{tx('Reset wrapper to recommended points')}</button>
+       </div>
+     </SettingsSection>
+@@ -1259,7 +1276,7 @@ function GuardrailsSection({
      <SettingsSection
        id="guardrails"
        title={tx('Guardrails')}
@@ -6125,7 +6635,7 @@ index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b
        actions={<button className="btn btn-ghost py-1 text-xs" onClick={() => (jsonMode ? setJsonMode(false) : openJson())}>{jsonMode ? 'Visual editor' : 'Edit as JSON'}</button>}
      >
  
-@@ -1303,7 +1316,7 @@ function GuardrailsSection({
+@@ -1308,7 +1325,7 @@ function GuardrailsSection({
  
        <div className="mt-(--q-inline) flex items-center justify-between gap-4">
          <p className="text-xs text-ink-faint">
@@ -6134,8 +6644,89 @@ index b717457ca73e488d3ce7700e9d4eb62fd8668559..202536701d55da27af2860fa670b670b
          </p>
          <button className="btn btn-ghost py-1 text-xs" onClick={resetToDefaults} disabled={changedCount === 0 && settings.guardrails.length === DEFAULT_GUARDRAILS.length}>
            Reset to defaults
+diff --git a/apps/desktop/src/renderer/views/UsageSettings.tsx b/apps/desktop/src/renderer/views/UsageSettings.tsx
+index 41d7110394ca9eab9823076c6af3a49d53233e1c..c9602ac2222f4f020a476df4f6f148a8fbf82d23 100644
+--- a/apps/desktop/src/renderer/views/UsageSettings.tsx
++++ b/apps/desktop/src/renderer/views/UsageSettings.tsx
+@@ -1,3 +1,4 @@
++import { russian } from '../russian.js';
+ import React, { useEffect, useRef, useState } from 'react';
+ import { limitsKeyFor, type AppSettings, type UsageSummary } from '@nekko-agent/shared';
+ import { SettingRow, SettingsSection } from '../components/SettingsSection.js';
+@@ -5,12 +6,12 @@ import { Toggle } from '../components/primitives/Toggle.js';
+ import { saveSettings } from '../settingsIndex.js';
+ import { useProviderLimitsPortfolio } from '../useLimits.js';
+ 
+-const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
++const money = new Intl.NumberFormat(russian ? 'ru-RU' : undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
+ const usd = (value: number) => money.format(value);
+ 
+ function Amount({ label, value, save }: { label: string; value?: number | null; save: (amount?: number) => void }) {
+   return <input key={value ?? 'none'} type="number" aria-label={label} defaultValue={value ?? ''} min={0} max={1e9} step="any"
+-    className="quiet-field w-28 tabular-nums" placeholder="Not set" onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
++    className="quiet-field w-28 tabular-nums" placeholder={russian ? '—' : 'Not set'} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+     onBlur={({ currentTarget: input }) => {
+       if (!input.reportValidity()) return;
+       const next = input.value === '' ? undefined : input.valueAsNumber;
+@@ -40,11 +41,11 @@ function Billing({ provider }: { provider: 'openai' | 'anthropic' }) {
+   }
+   const name = provider === 'openai' ? 'OpenAI' : 'Claude';
+   return <details className="py-2" onToggle={e => { if (e.currentTarget.open) void run('refresh'); }}>
+-    <summary className="cursor-pointer">{name} organization billing</summary>
++    <summary className="cursor-pointer">{russian ? `Расходы организации · ${name}` : `${name} organization billing`}</summary>
+     {error && <p role="alert">Could not update billing. Check the admin key and organization access.</p>}
+-    {report && <SettingRow title={usd(report.organizationUsd)} detail={'Through ' + new Date(report.endExclusiveMs).toLocaleString()} />}
++    {report && <SettingRow title={usd(report.organizationUsd)} detail={(russian ? 'До ' : 'Through ') + new Date(report.endExclusiveMs).toLocaleString(russian ? 'ru-RU' : undefined)} />}
+     <form className="flex flex-wrap gap-3 py-2" onSubmit={e => { e.preventDefault(); void run('connect'); }}>
+-      <input className="quiet-field" type="password" ref={input} autoComplete="off" required placeholder={name + ' admin key'} aria-label={name + ' admin key'} />
++      <input className="quiet-field" type="password" ref={input} autoComplete="off" required placeholder={russian ? 'Ключ администратора ' + name : name + ' admin key'} aria-label={russian ? 'Ключ администратора ' + name : name + ' admin key'} />
+       <button className="btn btn-ghost py-1 text-xs" disabled={busy} type="submit">{report ? 'Replace key' : 'Connect'}</button>
+       <button className="btn btn-ghost py-1 text-xs" disabled={busy} type="button" onClick={() => void run('refresh')}>Refresh</button>
+       {(report || error) && <button className="btn btn-ghost py-1 text-xs" type="button" disabled={busy} onClick={() => void run('disconnect')}>Disconnect</button>}
+@@ -80,11 +81,11 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
+       {error && <p role="alert">Current spending is unavailable.</p>}
+       {!error && !data && <p>Reading usage…</p>}
+       {data && paid != null && <>
+-        <div className="text-2xl font-semibold tabular-nums">{usd(paid)}{cap != null && ' of ' + usd(cap)}</div>
++        <div className="text-2xl font-semibold tabular-nums">{usd(paid)}{cap != null && (russian ? ' из ' : ' of ') + usd(cap)}</div>
+         {cap != null && cap > 0 && <div className="my-2 h-1 overflow-hidden rounded-full" style={{ background: 'var(--surface-2)' }} role="progressbar" aria-label="Monthly spending" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(paid / cap * 100))}>
+           <div className="h-full rounded-full" style={{ width: Math.min(100, paid / cap * 100) + '%', background: paid >= cap ? 'var(--danger)' : paid >= cap * 0.8 ? 'var(--warning)' : 'var(--ink-soft)', transition: 'width var(--dur-slow) var(--ease-out)' }} />
+         </div>}
+-        {data.alertPercent && <p role="alert">Monthly spending reached the {data.alertPercent}% threshold.</p>}
++        {data.alertPercent && <p role="alert">{russian ? `Израсходовано ${data.alertPercent}% месячного лимита.` : `Monthly spending reached the ${data.alertPercent}% threshold.`}</p>}
+         {data.peerUsd != null && <SettingRow title="Other computers" detail="Last synced paid usage" control={usd(data.peerUsd)} />}
+         <SettingRow title="Reported charges" control={usd(data.reportedUsd)} />
+         <SettingRow title="Estimated charges" control={usd(data.estimatedUsd)} />
+@@ -93,13 +94,13 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
+     </SettingsSection>
+     {credentials.length > 0 && <SettingsSection title="Spending by API key" help="Included in the monthly total. Only calls matched to a key on this computer are shown.">
+       {credentials.map(({ provider, spentUsd }, index) => <SettingRow key={provider.id}
+-        title={provider.label || 'API key ' + (index + 1)} detail={provider.kind} control={usd(spentUsd)} />)}
++        title={provider.label || (russian ? 'Ключ API ' : 'API key ') + (index + 1)} detail={provider.kind} control={usd(spentUsd)} />)}
+     </SettingsSection>}
+     <SettingsSection title="Estimated savings" help="Compared with ordinary input prices. These amounts are not billing credits.">
+       {data && <>
+         <SettingRow title="Prompt caching" detail="Includes cache write costs" control={usd(data.cacheNetUsd)} />
+-        <SettingRow title="Code mode" detail={data.codeModeNetTokens.toLocaleString() + ' net tokens'} control={usd(data.codeModeNetUsd)} />
+-        <SettingRow title="GPU electricity" detail={data.gpuKwh == null ? 'No NVIDIA samples' : data.gpuKwh.toFixed(5) + ' kWh · GPU only'} control={data.gpuElectricityUsd == null ? 'Not counted' : usd(data.gpuElectricityUsd)} />
++        <SettingRow title="Code mode" detail={russian ? 'Разница в токенах — ' + data.codeModeNetTokens.toLocaleString('ru-RU') : data.codeModeNetTokens.toLocaleString() + ' net tokens'} control={usd(data.codeModeNetUsd)} />
++        <SettingRow title="GPU electricity" detail={data.gpuKwh == null ? 'No NVIDIA samples' : russian ? data.gpuKwh.toFixed(5).replace('.', ',') + ' кВт·ч · только GPU' : data.gpuKwh.toFixed(5) + ' kWh · GPU only'} control={data.gpuElectricityUsd == null ? (russian ? 'Не учтено' : 'Not counted') : usd(data.gpuElectricityUsd)} />
+       </>}
+       <SettingRow title="Electricity rate" detail="USD per kWh" control={<Amount label="Electricity rate" value={settings.electricityUsdPerKwh} save={electricityUsdPerKwh => void saveSettings({ electricityUsdPerKwh: electricityUsdPerKwh ?? null })} />} />
+     </SettingsSection>
+@@ -120,8 +121,8 @@ export function UsageSettings({ settings }: { settings: AppSettings }) {
+           <option value="pauseBackground">Pause paid background work</option>
+           <option value="stopPaid">Stop new paid replies</option>
+         </select>} />
+-      {data?.providers?.map(({provider,spentUsd,alertPercent}) => <SettingRow key={provider} title={provider} detail={usd(spentUsd) + (alertPercent ? ' · ' + alertPercent + '% threshold reached' : '')}
+-        control={<Amount label={provider + ' limit'} value={settings.providerBudgetsUsd?.[provider]} save={v => {
++      {data?.providers?.map(({provider,spentUsd,alertPercent}) => <SettingRow key={provider} title={provider} detail={usd(spentUsd) + (alertPercent ? russian ? ' · достигнут порог ' + alertPercent + '%' : ' · ' + alertPercent + '% threshold reached' : '')}
++        control={<Amount label={russian ? 'Лимит · ' + provider : provider + ' limit'} value={settings.providerBudgetsUsd?.[provider]} save={v => {
+           const limits = { ...settings.providerBudgetsUsd };
+           if (v == null) delete limits[provider]; else limits[provider] = v;
+           void saveSettings({providerBudgetsUsd: limits});
 diff --git a/apps/desktop/src/renderer/voiceActions.ts b/apps/desktop/src/renderer/voiceActions.ts
-index d3ec2dddcba647605b6b6dc1666090eba4d70b99..4b1da00cbe76f749a7bfe0c6d415fde3780c3e41 100644
+index d3ec2dddcba647605b6b6dc1666090eba4d70b99..d11c63595492708ea6cd5392abaf331bf74d2feb 100644
 --- a/apps/desktop/src/renderer/voiceActions.ts
 +++ b/apps/desktop/src/renderer/voiceActions.ts
 @@ -1,5 +1,6 @@
@@ -6153,7 +6744,7 @@ index d3ec2dddcba647605b6b6dc1666090eba4d70b99..4b1da00cbe76f749a7bfe0c6d415fde3
 +    const result = transcribing.then(async () => {
        if (epoch !== generation) return '';
        const pair = textTarget()?.().interpret;
-+      const studio = !pair && await localRecognizer();
++      const studio = !pair && await localRecognizer(textTarget()?.().sessionId);
 +      if (studio) return studio.hear(wav);
        return pair ? window.nekko.voiceTranscribe(wav, pair) : window.nekko.voiceTranscribe(wav);
      });
@@ -6200,17 +6791,22 @@ index 3c5a69279370336eb460445565ad40cec8a5bc11..5eaf5ca8198ba93e64a7d1992f341418
  /** Splits a transcript at sentence ends and parses each piece; adjacent dictation pieces rejoin. */
  export function splitVoiceSegments(text: string, commands: readonly VoiceCommand[] = []): VoiceIntent[] {
 diff --git a/apps/desktop/src/renderer/voiceTalk.test.ts b/apps/desktop/src/renderer/voiceTalk.test.ts
-index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..f79b50fdc34b4d840039f90a8c3f83535cc68e67 100644
+index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..9d40d6de2f86e968ec05faf980feaa910040c80c 100644
 --- a/apps/desktop/src/renderer/voiceTalk.test.ts
 +++ b/apps/desktop/src/renderer/voiceTalk.test.ts
-@@ -48,6 +48,19 @@ describe('Talk', () => {
+@@ -1,3 +1,4 @@
++import { mediaSettings } from '../mediaRoutes.js';
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+ import type { AgentEvent, ChatMessage } from '@nekko-agent/shared';
+ 
+@@ -48,6 +49,19 @@ describe('Talk', () => {
    const send = vi.fn(async (text: string) => { h.messages.push(msg('u1', 'user', text)); return true; });
    const say = async () => { h.segment!([1]); await flush(); };
  
 +  it('warms Kokoro and sends the locally recognized words to this chat', async () => {
 +    const warm = vi.fn(async () => {});
 +    const hear = vi.fn(async () => 'Проверка голоса');
-+    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
++    window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
 +    void voiceTalk.start('s1', send);
 +    await flush();
 +    expect(warm).toHaveBeenCalledOnce();
@@ -6223,7 +6819,7 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..f79b50fdc34b4d840039f90a8c3f8353
    it('listens, sends, reads the reply aloud with the microphone closed, then listens again', async () => {
      let read!: () => void;
      h.speak.mockImplementationOnce(() => new Promise<void>((r) => { read = r; }));
-@@ -76,7 +89,37 @@ describe('Talk', () => {
+@@ -76,7 +90,37 @@ describe('Talk', () => {
      expect(phase()).toBe('listening');
    });
  
@@ -6232,7 +6828,7 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..f79b50fdc34b4d840039f90a8c3f8353
 +    h.state.settings.voice.enabled = false;
 +    const ready = vi.fn(async () => ({ stt: true, tts: true }));
 +    const hear = vi.fn(async () => 'Что нового?');
-+    window.nekkoStudio = { ready, warm: async () => {}, hear, say: async () => '', film: async () => new Uint8Array() };
++    window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready, warm: async () => {}, hear, say: async () => '', film: async () => new Uint8Array() };
 +    void voiceTalk.start('s1', send);
 +    await flush();
 +    h.storeSubs.forEach(fn => fn(h.state));
@@ -6251,7 +6847,7 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..f79b50fdc34b4d840039f90a8c3f8353
 +
 +  it('leaves capture closed when stopped during the local model check', async () => {
 +    h.state.settings.voice.enabled = false;
-+    window.nekkoStudio = { ready: async () => ({ stt: true, tts: true }), warm: async () => {}, hear: async () => '', say: async () => '', film: async () => new Uint8Array() };
++    window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready: async () => ({ stt: true, tts: true }), warm: async () => {}, hear: async () => '', say: async () => '', film: async () => new Uint8Array() };
 +    const started = voiceTalk.start('s1', send);
 +    lock();
 +    await started;
@@ -6263,7 +6859,7 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..f79b50fdc34b4d840039f90a8c3f8353
      expect(await voiceTalk.start('s1', send)).toBe('setup');
      h.state.settings.voice.enabled = true;
 diff --git a/apps/desktop/src/renderer/voiceTalk.ts b/apps/desktop/src/renderer/voiceTalk.ts
-index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..4aba3293d620cd517f4dda1d1a9c3f28c9d09276 100644
+index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..f951e4bae6e11adcba60b98aaef7354a374fa884 100644
 --- a/apps/desktop/src/renderer/voiceTalk.ts
 +++ b/apps/desktop/src/renderer/voiceTalk.ts
 @@ -6,6 +6,7 @@ import { startVoiceCapture } from './voiceCapture.js';
@@ -6292,7 +6888,7 @@ index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..4aba3293d620cd517f4dda1d1a9c3f28
      if (signal.aborted) throw new Error('stopped');
      if (text && !onlyAnnotations(text)) return spellNekko(text);
    }
-@@ -114,21 +115,31 @@ export const voiceTalk = {
+@@ -114,24 +115,34 @@ export const voiceTalk = {
    /** Runs until stopped. `setup` when dictation has no engine yet: Talk listens with the same one. */
    async start(sessionId: string, send: TalkSend): Promise<'ended' | 'setup'> {
      if (active) return 'ended';
@@ -6317,7 +6913,7 @@ index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..4aba3293d620cd517f4dda1d1a9c3f28
      let error = '';
      try {
 -      const status = await window.nekko.voiceStatus();
-+      const studio = await localRecognizer();
++      const studio = await localRecognizer(sessionId);
        if (signal.aborted) return 'ended';
 -      if (!status.installed) return 'setup';
 +      if (!studio && (!dictation || !(await window.nekko.voiceStatus()).installed)) return 'setup';
@@ -6328,7 +6924,11 @@ index 4c8621585754e87d4bdc3b89b27b8cf85ba86fd8..4aba3293d620cd517f4dda1d1a9c3f28
 +        const said = await listen(signal, studio);
          const reply = await ask(sessionId, said, send, signal);
          set({ phase: 'speaking' });
-         await speakLocally(reply, signal, useStore.getState().settings?.voice?.language);
+-        await speakLocally(reply, signal, useStore.getState().settings?.voice?.language);
++        await speakLocally(reply, signal, useStore.getState().settings?.voice?.language, sessionId);
+         if (signal.aborted) return 'ended';
+       }
+     } catch (e) {
 diff --git a/apps/desktop/src/renderer/whatIDid.ts b/apps/desktop/src/renderer/whatIDid.ts
 index 4ac9c4de769eff81286f1e56a340de42d96eff32..3ef580a968cef3466cd5439c3b329d7bc707d388 100644
 --- a/apps/desktop/src/renderer/whatIDid.ts
@@ -6742,7 +7342,7 @@ index 201dba765ad93c3c926344afec0827c84bc10aef..bd37d5c433bfc4051af788b8aa7fc9a2
  //! installation metadata, or unrelated settings are accepted from the wire.
  
 diff --git a/crates/nekko-cloud/src/state.rs b/crates/nekko-cloud/src/state.rs
-index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272cad85f96fa 100644
+index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5d344df71 100644
 --- a/crates/nekko-cloud/src/state.rs
 +++ b/crates/nekko-cloud/src/state.rs
 @@ -234,6 +234,7 @@ pub struct State {
@@ -6753,7 +7353,7 @@ index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272ca
      pub reusable: BTreeMap<String, crate::reusable::Synced>,
      /// The person's look (#4335), per field: what was last taken or sent.
      #[serde(default)]
-@@ -281,9 +282,6 @@ pub struct State {
+@@ -285,9 +286,6 @@ pub struct State {
      /// of it are passed over without being applied or remembered; turning it back
      /// on moves the cursor back to where it was turned off, so they are pulled again.
      pub kinds_off: BTreeMap<String, u64>,
@@ -6763,7 +7363,7 @@ index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272ca
      /// Counts the times a kind came back on (and moved the cursor back), so a
      /// pull under way doesn't move the cursor past what it passed over. Not saved.
      #[serde(skip)]
-@@ -300,23 +298,7 @@ impl State {
+@@ -304,23 +302,7 @@ impl State {
      }
  
      pub fn load(dir: &Path) -> State {
@@ -6788,7 +7388,7 @@ index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272ca
      }
  
      pub fn save(&self, dir: &Path) -> Result<(), String> {
-@@ -336,7 +318,6 @@ impl State {
+@@ -340,7 +322,6 @@ impl State {
              account: keep.0,
              device_label: keep.1,
              kinds_off,
@@ -6796,7 +7396,7 @@ index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272ca
              chat_groups,
              rewinds: self.rewinds + 1,
              project_icons_version: self.project_icons_version + 1,
-@@ -346,7 +327,7 @@ impl State {
+@@ -350,7 +331,7 @@ impl State {
  
      /// This kind of record syncs (see `kinds_off`).
      pub fn kind_on(&self, kind: &str) -> bool {
@@ -6805,7 +7405,7 @@ index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272ca
      }
  
      /// Turn one kind of record on or off. Off remembers the cursor; back on moves
-@@ -356,6 +337,15 @@ impl State {
+@@ -360,6 +341,15 @@ impl State {
          if !KINDS.contains(&kind) {
              return false;
          }
@@ -6821,7 +7421,7 @@ index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272ca
          if on {
              if let Some(at) = self.kinds_off.remove(kind) {
                  self.cursor = self.cursor.min(at);
-@@ -376,9 +366,7 @@ impl State {
+@@ -380,9 +370,7 @@ impl State {
              crate::library::LIBRARY => !self.kind_on("library"),
              crate::prefs::COLLECTION => !self.kind_on(crate::prefs::COLLECTION),
              crate::reusable::COLLECTION => {
@@ -6832,7 +7432,7 @@ index c6de5aeb57dd65e02f8098aee09af7d5b007b482..154d66af6ee0549052f164e7507272ca
              }
              _ => false,
          }
-@@ -418,30 +406,11 @@ mod tests {
+@@ -422,30 +410,11 @@ mod tests {
          let old = br#"{"enabled":true,"keyId":2,"cursor":9}"#;
          let s: State = serde_json::from_slice(old).unwrap();
          assert!(s.kind_on("chats") && s.kind_on("library"));
@@ -7858,7 +8458,7 @@ index 8246be5212fc8ff7a9afd378c40cc03a794e8a4f..917e8c6217821b8a472a0fc105e9ac1c
  /// A panel or dock monitor drawn in the sandboxed frame.
  #[derive(Clone, Debug, PartialEq, Serialize)]
 diff --git a/crates/nekko-remote/src/phone_image.rs b/crates/nekko-remote/src/phone_image.rs
-index 0da610d72472d37f33237d30d5aa127b1d7438ac..e194008bd8249ac27e0249be242a72921b8a0f62 100644
+index 0da610d72472d37f33237d30d5aa127b1d7438ac..b758b27335275189e9b6947454a1bdeabd497282 100644
 --- a/crates/nekko-remote/src/phone_image.rs
 +++ b/crates/nekko-remote/src/phone_image.rs
 @@ -62,7 +62,15 @@ pub fn params_problem(value: &Value, require_model: bool) -> Option<String> {
@@ -7895,7 +8495,7 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..e194008bd8249ac27e0249be242a7292
 +            && matches!(
 +                (value[key].as_str(), value["params"]["modelId"].as_str()),
 +                (Some("film" | "animate"), Some("studio/wan22"))
-+                    | (Some("music"), Some("studio/yue2"))
++                    | (Some("music"), Some("studio/ace-step"))
 +                    | (Some("sfx"), Some("studio/sa3"))
 +            )
 +        {
@@ -7914,7 +8514,7 @@ index 0da610d72472d37f33237d30d5aa127b1d7438ac..e194008bd8249ac27e0249be242a7292
              return Some(key.clone());
          }
 diff --git a/crates/nekko-remote/tests/phone_image.rs b/crates/nekko-remote/tests/phone_image.rs
-index adae47a657499ff26538a3c71eee4853a0d4aa32..b61ba7c63145359b0355bc26bf0309d3302cc218 100644
+index adae47a657499ff26538a3c71eee4853a0d4aa32..5b4102696c24419a85983afe3dcb4140a7f3a801 100644
 --- a/crates/nekko-remote/tests/phone_image.rs
 +++ b/crates/nekko-remote/tests/phone_image.rs
 @@ -2,6 +2,20 @@
@@ -7923,7 +8523,7 @@ index adae47a657499ff26538a3c71eee4853a0d4aa32..b61ba7c63145359b0355bc26bf0309d3
  
 +#[test]
 +fn studio_routes_are_paired_and_desktop_only() {
-+    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/yue2")] {
++    for (action, model) in [("film", "studio/wan22"), ("sfx", "studio/sa3"), ("music", "studio/ace-step")] {
 +        let mut opts = json!({
 +            "sessionId": "s_local", "localAction": action, "prompt": "ocean",
 +            "params": {"modelId": model, "width": 832, "height": 512, "cfgScale": 1, "steps": 4, "seed": -1}
@@ -8914,30 +9514,33 @@ index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..19f57b9287e28b012d1b691d9ccb8b7f
      }
  }
 diff --git a/crates/nekkod/src/chat_client.rs b/crates/nekkod/src/chat_client.rs
-index ad84719cf6461b313aba6fd1550e1e3071b91583..985fdb95f76280550ead24ec9fc8cbed5efe0b24 100644
+index 608b476cbb5c9875e4f26149f85c8e1e09990475..361b22db4fd3f246a5786285beb375ec4fefc565 100644
 --- a/crates/nekkod/src/chat_client.rs
 +++ b/crates/nekkod/src/chat_client.rs
-@@ -25,16 +25,17 @@ pub use yielding::{GateFuture, YieldGate, YieldingClient};
- pub struct ProviderClient {
+@@ -26,11 +26,12 @@ pub struct ProviderClient {
      provider: AnyProvider,
+     meter: Option<Arc<crate::accounts::Accounts>>,
      on_headers: Option<HeadersHook>,
 +    pub(crate) local_vision: bool,
  }
  
  impl ProviderClient {
      pub fn new(provider: AnyProvider) -> Self {
--        Self { provider, on_headers: None }
-+        Self { provider, on_headers: None, local_vision: false }
+-        Self { provider, meter: None, on_headers: None }
++        Self { provider, meter: None, on_headers: None, local_vision: false }
      }
+ 
+     pub fn metered(mut self, accounts: Arc<crate::accounts::Accounts>) -> Self {
+@@ -40,7 +41,7 @@ impl ProviderClient {
  
      /// Hand every response's headers to `hook` (an Anthropic subscription's rate limits).
      pub fn with_headers(provider: AnyProvider, hook: HeadersHook) -> Self {
--        Self { provider, on_headers: Some(hook) }
-+        Self { provider, on_headers: Some(hook), local_vision: false }
+-        Self { provider, meter: None, on_headers: Some(hook) }
++        Self { provider, meter: None, on_headers: Some(hook), local_vision: false }
      }
  }
  
-@@ -74,7 +75,11 @@ impl ModelClient for ProviderClient {
+@@ -86,7 +87,11 @@ impl ModelClient for ProviderClient {
      type Stream = ProviderStream;
  
      async fn chat(&self, req: nekko_loop::ChatRequest, cancel: Cancel) -> Result<ProviderStream, String> {
@@ -9101,10 +9704,15 @@ index 0000000000000000000000000000000000000000..193f0226f4958eaa18961d8cd2459d8e
 +
 +Начни с итога. Кратко укажи проверки, допущения и ограничения. Не выдумывай действия и результаты.
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index 9a3ed2cd4dd1f8acea3c177e682de9386e83732d..0ce24ce29acb4b4653c33c5197421cd89aaf02e3 100644
+index a0e15a1cb0895d96d112eb381b423b0b0d943027..8313f2e5f778d8d8fceecf73a55b77c41c5b0a51 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -94,6 +94,7 @@ mod messaging;
+@@ -92,10 +92,12 @@ mod mcp;
+ mod mdns;
+ mod media_configurations;
+ mod media_tools;
++mod online_media;
+ mod messaging;
  mod model_feed;
  mod model_server;
  mod model_tunnel;
@@ -9778,11 +10386,126 @@ index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..2db8d18a7bec0c07f796a1df53da6d81
  /// Wait before the first automatic check, as main waited.
  const AUTO_CHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(4);
  
+diff --git a/crates/nekkod/src/online_media.rs b/crates/nekkod/src/online_media.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d7fd386cbca1375e53fc87623be0dbba5a4f0a6e
+--- /dev/null
++++ b/crates/nekkod/src/online_media.rs
+@@ -0,0 +1,109 @@
++//! Only explicit desktop media turns may use the owner's per-device routes.
++//! No cloud credentials, agent tools, implicit transcript or phone requests.
++use serde_json::{Value, json};
++use std::{path::PathBuf, process::Stdio, time::Duration};
++use tokio::io::AsyncWriteExt;
++
++#[derive(Clone, Copy, PartialEq, Debug)]
++pub enum Route {
++    Local,
++    Fallback,
++    Online,
++    Blocked,
++}
++
++fn choice(settings: &Value, action: &str, private: bool) -> Route {
++    if settings["enabled"] != true {
++        return Route::Local;
++    }
++    let key = match action {
++        "generate" => "image",
++        "edit" | "combine" => "edit",
++        "enhance" => "enhance",
++        "film" | "animate" => "video",
++        "sfx" | "music" => action,
++        _ => return Route::Local,
++    };
++    match settings["routes"][key].as_str() {
++        Some("online") if private => Route::Blocked,
++        Some("online") => Route::Online,
++        _ if private => Route::Local,
++        Some("auto") => Route::Fallback,
++        _ => Route::Local,
++    }
++}
++
++pub fn route(session: &Value, action: &str) -> Route {
++    if action.is_empty() {
++        return Route::Local;
++    }
++    let file = std::env::var_os("NEKKO_FILMS_DIR")
++        .map(PathBuf::from)
++        .and_then(|p| p.parent().map(|d| d.join("media-routing.json")));
++    let config = file.and_then(|p| std::fs::read(p).ok()).and_then(|v| serde_json::from_slice(&v).ok());
++    let private = nekko_js::truthy(session.get("incognito"))
++        || crate::connections::offline(session)
++        || !nekko_net::allowed("models")
++        || session["privacy"]["mode"].as_str().is_some_and(|m| m != "off");
++    choice(&config.unwrap_or(Value::Null), action, private)
++}
++
++pub async fn generate(session: &Value, action: &str, request: &Value, source: Option<&str>) -> Result<Value, String> {
++    if !matches!(route(session, action), Route::Online | Route::Fallback) {
++        return Err("Отправка медиа в сеть отключена.".into());
++    }
++    let bin = std::env::current_exe().map_err(|e| e.to_string())?;
++    let bin = bin.parent().ok_or("Не найден каталог приложения")?;
++    let mut cmd = tokio::process::Command::new(bin.join("atomic/python/python.exe"));
++    cmd.args(["-I", "-B", "-X", "utf8"]).arg(bin.join("online_media.py"));
++    #[cfg(windows)]
++    cmd.creation_flags(0x0800_0000);
++    let mut worker = cmd
++        .stdin(Stdio::piped())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::null())
++        .kill_on_drop(true)
++        .spawn()
++        .map_err(|_| "Не удалось запустить модуль онлайн-медиа.")?;
++    let job = json!({
++        "kind":action, "text":request["prompt"], "width":request["width"], "height":request["height"],
++        "seed":request["seed"], "upscale":request["upscale4x"],
++        "images":if let Some(photo) = source { json!([photo]) } else { request["refImages"].clone() }
++    });
++    let run = async move {
++        let mut input = worker.stdin.take().ok_or("Нет входного канала")?;
++        input.write_all(job.to_string().as_bytes()).await.map_err(|_| "Ошибка отправки задания")?;
++        drop(input);
++        let out = worker.wait_with_output().await.map_err(|_| "Ошибка онлайн-медиа")?;
++        let result: Value = serde_json::from_slice(&out.stdout).map_err(|_| "Не удалось прочитать ответ сервиса.")?;
++        if let Some(message) = result["error"].as_str() {
++            return Err(message.to_string());
++        }
++        if !out.status.success() || !result["provider"].is_string() {
++            return Err("Нет результата от сервиса.".into());
++        }
++        Ok(result)
++    };
++    tokio::time::timeout(Duration::from_secs(330), run).await.map_err(|_| "Сервис не ответил за 5 минут.")?
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn explicit_desktop_media_only() {
++        let mut config =
++            json!({"enabled":true,"routes":{"video":"auto","image":"online","edit":"auto","music":"other"}});
++        for action in ["animate", "film", "combine", "edit"] {
++            assert_eq!(choice(&config, action, false), Route::Fallback);
++            assert_eq!(choice(&config, action, true), Route::Local);
++        }
++        for action in ["", "text", "music", "sfx", "tts"] {
++            assert_eq!(choice(&config, action, false), Route::Local);
++        }
++        assert_eq!(choice(&config, "generate", false), Route::Online);
++        assert_eq!(choice(&config, "generate", true), Route::Blocked);
++        config["enabled"] = json!(false);
++        assert_eq!(choice(&config, "generate", false), Route::Local);
++    }
++}
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 4fd4d5782fbd2872b9aca82cc17f8087bfe287a6..a19f9bebd69a4707a37bcb5e0f5e9947cc97c2a8 100644
+index 353519ce87eb40241eb3c808d79a007d2d545181..02e57ffce7ce0e350826de707fea82b85c4dec7e 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -573,6 +573,7 @@ pub const MACHINE: &[&str] = &[
+@@ -576,6 +576,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -9790,7 +10513,7 @@ index 4fd4d5782fbd2872b9aca82cc17f8087bfe287a6..a19f9bebd69a4707a37bcb5e0f5e9947
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -771,6 +772,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -774,6 +775,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
@@ -10421,3 +11144,53 @@ index 0000000000000000000000000000000000000000..261eeb9e9f8b2b4b0d119366dda99c6f
 +   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 +   See the License for the specific language governing permissions and
 +   limitations under the License.
+diff --git a/vendor/model-licenses/opus-COPYING.txt b/vendor/model-licenses/opus-COPYING.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..75711467a3eb220f35f72afdb55a4734ee5cdb47
+--- /dev/null
++++ b/vendor/model-licenses/opus-COPYING.txt
+@@ -0,0 +1,44 @@
++Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic,
++                    Jean-Marc Valin, Timothy B. Terriberry,
++                    CSIRO, Gregory Maxwell, Mark Borgerding,
++                    Erik de Castro Lopo, Mozilla, Amazon
++
++Redistribution and use in source and binary forms, with or without
++modification, are permitted provided that the following conditions
++are met:
++
++- Redistributions of source code must retain the above copyright
++notice, this list of conditions and the following disclaimer.
++
++- Redistributions in binary form must reproduce the above copyright
++notice, this list of conditions and the following disclaimer in the
++documentation and/or other materials provided with the distribution.
++
++- Neither the name of Internet Society, IETF or IETF Trust, nor the
++names of specific contributors, may be used to endorse or promote
++products derived from this software without specific prior written
++permission.
++
++THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
++OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
++LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
++NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++Opus is subject to the royalty-free patent licenses which are
++specified at:
++
++Xiph.Org Foundation:
++https://datatracker.ietf.org/ipr/1524/
++
++Microsoft Corporation:
++https://datatracker.ietf.org/ipr/1914/
++
++Broadcom Corporation:
++https://datatracker.ietf.org/ipr/1526/

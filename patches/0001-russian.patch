@@ -173,10 +173,10 @@ index 0000000000000000000000000000000000000000..b55ac24bb754a3ec30a6cfcb70fb7e8a
 +});
 diff --git a/apps/desktop/scripts/russian-settings-sandbox.cjs b/apps/desktop/scripts/russian-settings-sandbox.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..804dfc95869b9bfe8d26a732b73bcab5c03ba68a
+index 0000000000000000000000000000000000000000..058c6267e1106bf645897d06508fe4ace3792a51
 --- /dev/null
 +++ b/apps/desktop/scripts/russian-settings-sandbox.cjs
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,122 @@
 +// Set NEKKO_LAYOUT_SANDBOX=russian-settings-sandbox.cjs and run layout-evidence-integration.cjs.
 +// Exercise the real navigation and panels with synthetic local services in a hidden profile.
 +const { app, BrowserWindow, session } = require('electron');
@@ -193,7 +193,7 @@ index 0000000000000000000000000000000000000000..804dfc95869b9bfe8d26a732b73bcab5
 +const signedOut = { signedIn: false, account: null, oauthPending: false, keysStoredIn: 'Windows Credential Manager', sync: { ...sync, phase: 'signed-out' } };
 +app.whenReady().then(async () => {
 +  isolate(session, { devtools: true });
-+  const win = new BrowserWindow({ width: 1280, height: 900, useContentSize: true, show: false, focusable: false, skipTaskbar: true, webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
++  const win = new BrowserWindow({ width: Number(process.env.NEKKO_SETTINGS_WIDTH) || 1280, height: 900, useContentSize: true, show: false, focusable: false, skipTaskbar: true, webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
 +  win.on('focus', () => report.errors.push('took focus'));
 +  win.webContents.on('console-message', (e) => { if (e.level === 'error') report.errors.push(e.message.slice(0, 500)); });
 +  const run = (s) => win.webContents.executeJavaScript(s, true);
@@ -207,11 +207,17 @@ index 0000000000000000000000000000000000000000..804dfc95869b9bfe8d26a732b73bcab5
 +      Object.assign(f.bridge, {
 +        cloudStatus: async () => (${js(signedOut)}), cloudRefresh: async () => (${js(signedOut)}),
 +        onCloudStatus: () => () => {}, connectionsStatus: async () => ({ connections: [] }),
++        getUsageSummary: async () => ({ spending: {
++          month: '2026-12', reportedUsd: 2.5, estimatedUsd: 0, unpricedRecords: 0,
++          cacheNetUsd: 0.3, codeModeNetUsd: 0, codeModeNetTokens: 0,
++          providers: [], credentials: [],
++        } }),
 +        voicePacks: async () => ({ packs: [], ffmpeg: { source: 'system', path: 'C:/WINDOWS/ffmpeg.exe' } }),
 +        voiceStatus: async () => ({ installed: false }), listInstalledSkills: async () => [],
 +        listExternalSkills: async () => [], engineModels: async () => [],
 +      });
-+      window.nekkoStudio = { ready: async () => ({ stt: true, tts: true, wan: true }) };
++      let routes = { enabled:true, routes:Object.fromEntries(['tts','stt','sfx','music','image','edit','enhance','video'].map(k => [k,'auto'])) };
++      window.nekkoStudio = { routes: async value => routes = value || routes, ready: async () => ({ stt: true, tts: true, wan: true }) };
 +      window.launchPassword = { enabled: async () => false };
 +      f.store.setState({ settings: { ...f.settings, language: 'ru' }, view: 'chat' });
 +    })()`);
@@ -223,6 +229,13 @@ index 0000000000000000000000000000000000000000..804dfc95869b9bfe8d26a732b73bcab5
 +    for (let n = 0; n < pages.length; n++) {
 +      await run(`document.querySelectorAll('.settings-nav-item')[${n}].click()`);
 +      await sleep(400);
++      if (pages[n] === 'Расходы и лимиты') {
++        const words = await run("document.body.innerText");
++        if (!words.includes('Расходы на API за месяц') || /Monthly API spending|Not counted|Reported charges/.test(words)) {
++          report.errors.push('Missing Russian usage page');
++        }
++        await shot('ru-usage');
++      }
 +      const panels = await run(`[...document.querySelectorAll('[data-settings-panel]')]
 +        .filter(e => e.clientWidth).map(e => e.dataset.settingsPanel)`);
 +      for (const id of panels) {
@@ -241,18 +254,43 @@ index 0000000000000000000000000000000000000000..804dfc95869b9bfe8d26a732b73bcab5
 +            id: ${js(id)}, count: controls.length,
 +            open: section.querySelector('button')?.getAttribute('aria-expanded') === 'true',
 +            clipped: controls.filter(e => e.scrollWidth > e.clientWidth + 3 && e.innerText).map(e => e.innerText.slice(0, 48)),
++            placeholders: [...section.querySelectorAll('input[placeholder],textarea[placeholder]')].filter(e => {
++              if (!e.clientWidth || !e.placeholder) return false;
++              const style = getComputedStyle(e);
++              const ctx = document.createElement('canvas').getContext('2d');
++              ctx.font = style.font;
++              return ctx.measureText(e.placeholder).width > e.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
++            }).map(e => e.placeholder),
 +            words: section.innerText,
 +          };
 +        })()`);
 +        report.checks.push(check);
 +        if (!check.open || check.clipped.length) report.errors.push({ id, clipped: check.clipped });
 +        if (['instructions', 'security', 'voice', 'agents-page'].includes(id)) await shot('ru-' + id);
++        if (id === 'media-routing') {
++          await run("document.querySelector('[data-media-routes]').scrollIntoView({block:'center'})");
++          await shot('ru-media');
++          const total = await run(`(async () => {
++            const list = [...document.querySelectorAll('[data-route]')];
++            for (const select of list) {
++              for (const mode of ['online','local','auto']) {
++                select.value = mode;
++                select.dispatchEvent(new Event('change',{bubbles:true}));
++                await new Promise(done => setTimeout(done,20));
++                if ((await window.nekkoStudio.routes()).routes[select.dataset.route] !== mode) throw Error('Failed to change '+select.dataset.route);
++              }
++            }
++            return list.length;
++          })()`);
++          if (total !== 8) report.errors.push('Missing media selections');
++        }
 +        if (id === 'voice') {
 +          await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");
 +          await shot('voice-select');
 +        }
 +      }
 +    }
++    if (!pages.includes('Расходы и лимиты')) throw Error('Missing usage navigation');
 +    if (win.isVisible()) throw Error('fixture became visible');
 +    if (report.checks.length < 45) throw Error('Missing settings panels');
 +    console.log('Panels', report.checks.length, 'controls and labels', report.checks.reduce((sum, c) => sum + c.count, 0));
@@ -930,7 +968,7 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc402183f39747
+index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bfce7ce493
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
 @@ -0,0 +1,4621 @@
@@ -1258,7 +1296,7 @@ index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc4021
 +  "An accessible product page and a model with web tools.": "Доступная страница продукта и модель с веб-инструментами.",
 +  "An accessible web page and a model with web tools.": "Доступная вебстраница и модель с вебинструментами.",
 +  "An agent's fetch and browser tools, and photos shown in replies.": "Запросы агента к сайтам, работа браузера и загрузка изображений в ответах.",
-+  "An empty wrapper turns off the extra per-turn instructions.": "Оставьте шаблон пустым, чтобы отключить дополнительные инструкции для каждого сообщения.",
++  "An empty wrapper turns off the extra per-turn instructions.": "Оставьте поле пустым, чтобы не добавлять инструкции к запросам.",
 +  "An interface on this machine, e.g. 192.168.1.20 or ::1.": "Интерфейс на этом механизме, например 192.168.1.20 или:1.",
 +  "An organization needs at least one owner.": "Организации нужен по крайней мере один владелец.",
 +  "Announces this computer so your phone can find it.": "Позволяет телефону обнаружить этот компьютер в сети.",
@@ -1668,7 +1706,7 @@ index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc4021
 +  "Code expires in {minutes} minutes {seconds} seconds": "Код истекает через {minutes} минут {seconds} секунды",
 +  "Code font": "Шрифт кода",
 +  "Code index": "Индекс кода",
-+  "Code mode": "Режим кода",
++  "Code mode": "Работа с кодом",
 +  "Collapse Done subagents": "Свернуть завершивших работу субагентов",
 +  "Collapse files": "Свернуть файлы",
 +  "Collapse model settings": "Свернуть настройки модели",
@@ -3207,7 +3245,7 @@ index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc4021
 +  "Not saved": "Не сохранено",
 +  "Not sent": "Не отправлено",
 +  "Not sent yet": "Еще не отправлено",
-+  "Not set": "Не установлен",
++  "Not set": "Без лимита",
 +  "Not set up": "Не настроено",
 +  "Not set up by Nekko. These may need extra files, or not start.": "Не установлено Nekko. Им могут понадобиться дополнительные файлы или не начинать.",
 +  "Not set. Used on invoices.": "Использовался на счетах.",
@@ -3494,7 +3532,7 @@ index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc4021
 +  "Plan a small project": "Спланировать небольшой проект",
 +  "Plan and billing": "Планирование и выставление счетов",
 +  "Plan and limit checks": "Планирование и ограничение проверок",
-+  "Plan display": "Отображение плана",
++  "Plan display": "План",
 +  "Plan stories and edit footage with approved tools. Direct video generation is not connected.": "Составляйте сценарии и монтируйте видео с помощью разрешённых инструментов. Прямая генерация видео пока не подключена.",
 +  "Plan: {plan}": "План: {plan}",
 +  "Planner result for the smallest downloaded variant": "Результат планирования для наименьшего загруженного варианта",
@@ -3788,7 +3826,7 @@ index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc4021
 +  "Reset to defaults": "Восстановить настройки по умолчанию",
 +  "Reset to suggested": "Переключиться на предлагаемый",
 +  "Reset unavailable": "Перезагрузить невозможно",
-+  "Reset wrapper to recommended points": "Восстановить рекомендуемые пункты шаблона",
++  "Reset wrapper to recommended points": "Вернуть шаблон",
 +  "Resets {time}": "Сброс {time}",
 +  "Resize companions": "Изменить размер соседних окон",
 +  "Resize the Folders section": "Изменить размер раздела «Папки»",
@@ -4734,7 +4772,7 @@ index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc4021
 +  "Upgrade to Pro": "Модернизация Pro",
 +  "Uploading to Nekko Cloud": "Загрузка в Nekko Cloud",
 +  "Usage and crash reports": "Статистика и отчёты о сбоях",
-+  "Usage and limits": "Использование и лимиты",
++  "Usage and limits": "Расходы и лимиты",
 +  "Usage limits": "Пределы использования",
 +  "Usage reports": "Отчёты об использовании",
 +  "Use": "Использовать",
@@ -5095,7 +5133,7 @@ index 0000000000000000000000000000000000000000..d4a7aa3b86ad126c4f9f46d7dbcc4021
 +  "e.g. DE123456789": "например, DE123456789",
 +  "e.g. Nightly test run": "Например, ночной запуск тестов",
 +  "e.g. eu_vat": "Например, eu_vat",
-+  "en, es, fr, auto (multilingual only)": "ru, en, es, auto (только для многоязычных моделей)",
++  "en, es, fr, auto (multilingual only)": "ru, en, es, auto",
 +  "estimated": "Сметные ",
 +  "estimated, rough": "Оценочные, необработанные",
 +  "experts of {n} layers in RAM": "экспертов {n} слоя в RAM",
@@ -5738,10 +5776,10 @@ index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a53558
  export type OnboardingKey = keyof typeof onboardingMessages;
 diff --git a/apps/desktop/src/renderer/ru.json b/apps/desktop/src/renderer/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8cb3e1658
+index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b26c372ac
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ru.json
-@@ -0,0 +1,9904 @@
+@@ -0,0 +1,9943 @@
 +{
 +  "\n\nHost: {0}": "\n\nХост — {0}",
 +  "\nError generating stack: ": "\nОшибка формирования стека — ",
@@ -6783,7 +6821,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "An agent's fetch and browser tools, and photos shown in replies.": "Запросы агента к сайтам, работа браузера и загрузка изображений в ответах.",
 +  "An approving review is required": "Необходимо утвердить пересмотр",
 +  "An empty place for a window": "Свободное место для окна",
-+  "An empty wrapper turns off the extra per-turn instructions.": "Пустая обертка отключает дополнительные инструкции на один поворот.",
++  "An empty wrapper turns off the extra per-turn instructions.": "Оставьте поле пустым, чтобы не добавлять инструкции к запросам.",
 +  "An extra week of Nekko Cloud, on me.": "Дополнительная неделя Nekko Cloud в подарок.",
 +  "An interface on this machine, e.g. 192.168.1.20 or ::1.": "Интерфейс на этом механизме, например 192.168.1.20 или:1.",
 +  "An org": "Орг",
@@ -7544,7 +7582,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Code font": "Шрифт кода",
 +  "Code from the app": "Код из приложения",
 +  "Code index": "Индекс кода",
-+  "Code mode": "Режим кода",
++  "Code mode": "Работа с кодом",
 +  "Code mode (estimated, ~4 characters a token): {0}": "Кодовый режим (оценочный, ~4 символа символа): {0}",
 +  "Code mode cost · this chat": "Стоимость режима кода · вот эта чата",
 +  "Code review": "Проверка кода",
@@ -8491,7 +8529,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Estimated list price per 1M tokens": "Расчетная цена списка на 1М символы",
 +  "Estimated over ": "Прогнозируемый перерасход средств ",
 +  "Estimated prompt size: ": "Сметный объем заявок: ",
-+  "Estimated savings": "Расчетная экономия",
++  "Estimated savings": "Расчётная экономия",
 +  "Estimated tokens per second from streamed text and reasoning; replaced by provider usage when available": "Оценочные символы в секунду, полученные от потокового текста и рассуждений; заменены использованием провайдера, когда он имеется",
 +  "Even before their base model.": "Даже до их базовой модели.",
 +  "Even when the app was closed.": "Даже когда приложение закрыто.",
@@ -9051,7 +9089,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Hide again": "Скрыть снова",
 +  "Hide agents": "Скрыть агенты",
 +  "Hide archived": "Скрыть архив",
-+  "Hide entirely": "Полностью скрыть",
++  "Hide entirely": "Скрыть",
 +  "Hide extra chips": "Скрыть дополнительные чипсы",
 +  "Hide how it works": "Скрыть, как это работает",
 +  "Hide images": "Скрыть изображения",
@@ -10083,7 +10121,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Name the speakers": "Фамилия ораторов",
 +  "Name this configuration": "Назовите эту конфигурацию",
 +  "Name this voice": "Назови этот голос",
-+  "Name, e.g. YubiKey 5C": "Название, например YubiKey 5C",
++  "Name, e.g. YubiKey 5C": "Имя ключа (YubiKey)",
 +  "Name, like Azure DevOps": "Имя, как Azure DevOps",
 +  "Names and terms to spell your way, like a project or a teammate.": "Укажите правильное написание имён, названий и терминов.",
 +  "Names no tools.": "Имена без инструментов.",
@@ -10538,7 +10576,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Not run yet": "Еще не убежала",
 +  "Not saved": "Не сохранено",
 +  "Not sent yet": "Еще не отправлено",
-+  "Not set": "Не установлен",
++  "Not set": "Без лимита",
 +  "Not set up by Nekko. These may need extra files, or not start.": "Не установлено Nekko. Им могут понадобиться дополнительные файлы или не начинать.",
 +  "Not set. Used on invoices.": "Использовался на счетах.",
 +  "Not shown: ": "Не указано: ",
@@ -10914,7 +10952,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Other apps and files {0}": "Другие приложения и файлы {0}",
 +  "Other apps hold {0} of the GPU right now. Close them to give this model the room.": "Другие приложения держат {0} GPU прямо сейчас. Закройте их, чтобы дать этой модели комнату.",
 +  "Other apps {0}": "Другие приложения {0}",
-+  "Other computers": "Прочие компьютеры",
++  "Other computers": "Другие компьютеры",
 +  "Other helpers": "Другие помощники",
 +  "Other services · custom connection": "Другие сервисы и свои подключения",
 +  "Other sizes and builds": "Прочие размеры и сооружения",
@@ -11135,7 +11173,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Plan and limit checks": "Планирование и ограничение проверок",
 +  "Plan and sub-agents": "Планы и субагенты",
 +  "Plan approach": "Спланировать подход",
-+  "Plan display": "Отображение плана",
++  "Plan display": "План",
 +  "Plan my week": "Распланируй мою неделю",
 +  "Plan steps": "Шаги плана",
 +  "Plan stories and edit footage with approved tools. Direct video generation is not connected.": "Планировать истории и редактировать видео с утвержденными инструментами. Прямое видеозапись не подключена.",
@@ -11263,7 +11301,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Prompt cache is warm until ": "Запрашиваемый кэш тепло до тех пор, пока ",
 +  "Prompt cache: {0} left": "Запрашиваемый тайник: {0} левый",
 +  "Prompt cache: {0}% of the input reused, not computed again": "Запрашиваемый тайник: {0}% вводимых ресурсов повторно используется, но не рассчитывается повторно",
-+  "Prompt caching": "Запрашиваемая клетка",
++  "Prompt caching": "Кэширование запросов",
 +  "Prompt copied.": "Запрос скопирован.",
 +  "Prompt guidance (CFG)": "Точность следования описанию (CFG)",
 +  "Prompt name": "Название запроса",
@@ -11686,7 +11724,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Reset to suggested": "Переключиться на предлагаемый",
 +  "Reset to this theme's colors": "Вернуть цвета темы",
 +  "Reset unavailable": "Перезагрузить невозможно",
-+  "Reset wrapper to recommended points": "Перестановить обёртку в рекомендованные точки",
++  "Reset wrapper to recommended points": "Вернуть шаблон",
 +  "Resets ": "Сброс ",
 +  "Resets in {0} · {1}": "Перезагрузка в {0} · {1}",
 +  "Resets {0}": "Сброс {0}",
@@ -12303,7 +12341,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Show fewer": "Показать меньше",
 +  "Show fewer {0}": "Показать меньше {0}",
 +  "Show full command": "Показать команду целиком",
-+  "Show full plan": "Показывать весь план",
++  "Show full plan": "Весь план",
 +  "Show in the panel": "Показать в панели",
 +  "Show in {0}": "Показать {0}",
 +  "Show less": "Свернуть",
@@ -13267,8 +13305,8 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Tight: slower replies": "Крепкие: медленные ответы",
 +  "Time budget (min)": "Бюджет времени (мин)",
 +  "Time since this reply started": "Время, прошедшее с момента начала представления ответа",
-+  "Timeline and current step (default)": "Ход работы и текущий шаг (по умолчанию)",
-+  "Timeline only": "Только ход работы",
++  "Timeline and current step (default)": "Этапы и текущий шаг",
++  "Timeline only": "Только этапы",
 +  "Timeout (s)": "Время ожидания (s)",
 +  "Timer watch · wakes after {0}": "Часы времени · просыпается после {0}",
 +  "Timer watcher": "Наблюдатель времени",
@@ -14171,7 +14209,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "Your recent Google Docs, newest edit first, with their text.": "Недавние документы Google и создание новых документов.",
 +  "Your recent notes in Notes on this Mac, with their text. No account needed.": "Недавние заметки из приложения «Заметки».",
 +  "Your recording": "Твоя запись",
-+  "Your role, experience, goals and how you like answers. Sent to the chosen model with every chat, so leave secrets out.": "Опишите свой опыт, цели и пожелания к ответам. Эти сведения передаются выбранной модели в каждом чате. Не указывайте секретные данные.",
++  "Your role, experience, goals and how you like answers. Sent to the chosen model with every chat, so leave secrets out.": "Опыт, цели и пожелания. Модель видит их в каждом чате. Не указывайте секреты.",
 +  "Your second method is a one-time code app. If it is on a phone you paired, losing that phone loses both the phone and the code: keep your recovery codes safe, or add a second security key.": "Ваш второй метод — это одноразовое приложение кода. Если оно есть на телефоне, который вы спарили, потеря телефона теряет и телефон, и код: держите свои коды в безопасности или добавьте второй ключ защиты.",
 +  "Your second method is a one-time code app. If it is on a phone you paired, one lost phone could take both methods: keep your recovery codes safe, or add a security key.": "Ваш второй метод — одноразовое приложение с кодом. Если он есть на телефоне, который вы соединили, один потерянный телефон может использовать оба метода: сохранить коды восстановления или добавить ключ безопасности.",
 +  "Your settings came with your account, so I skipped the questions. Let’s just set up models on this computer.": "Ваши настройки уже загружены из аккаунта. Осталось настроить модели на этом компьютере.",
@@ -14347,7 +14385,7 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "empty chats were": "пустые разговоры",
 +  "empty or oversized entries": "пустые или завышенные записи",
 +  "empty or oversized entry": "порожний или чрезмерно большой вход",
-+  "en, es, fr, auto (multilingual only)": "ru, en, es, auto (только для многоязычных моделей)",
++  "en, es, fr, auto (multilingual only)": "ru, en, es, auto",
 +  "estimated, rough": "Оценочные, необработанные",
 +  "every": "каждые",
 +  "every day": "каждый день",
@@ -15644,7 +15682,46 @@ index 0000000000000000000000000000000000000000..bff49bedc22ddb93caf02dcd7f0df3e8
 +  "When an agent chat opens a PR, it files an issue for the change first and links the PR to it. Choose what of yours goes in them. You can change this later in Settings.": "Перед открытием запроса на слияние агент создаёт задачу и связывает её с запросом. Выберите, что можно включать в их описание. Позже это можно изменить в настройках.",
 +  "vLLM serves one model per process and takes its whole configuration at launch, so these settings are a command to run rather than controls Nekko Agent can apply.": "Каждый процесс vLLM обслуживает одну модель. Параметры задаются при запуске. Скопируйте и выполните команду с нужными настройками.",
 +  ". Insert or tap it, then touch it.": ". Вставьте или приложите ключ, затем коснитесь его.",
-+  "Tool list": "Инструменты"
++  "Tool list": "Инструменты",
++  "Monthly API spending": "Расходы на API за месяц",
++  "Recorded calls only. Provider bills can include other apps.": "Здесь учтены только записанные запросы. В счёт провайдера могут входить расходы других приложений.",
++  "Current spending is unavailable.": "Не удалось получить данные о расходах.",
++  "Reading usage…": "Загружаю статистику…",
++  "Monthly spending": "Расходы за месяц",
++  "Last synced paid usage": "Расходы на момент последней синхронизации",
++  "Reported charges": "По данным провайдера",
++  "Estimated charges": "По расчётам Неко",
++  "Some records have no price.": "Для части запросов стоимость неизвестна.",
++  "Spending by API key": "Расходы по ключам API",
++  "Included in the monthly total. Only calls matched to a key on this computer are shown.": "Включены в расходы за месяц. Показаны только запросы, для которых на этом компьютере удалось определить ключ.",
++  "Compared with ordinary input prices. These amounts are not billing credits.": "Экономия по сравнению с обычной стоимостью входных токенов. Эти суммы не зачисляются на баланс.",
++  "Includes cache write costs": "С учётом стоимости записи в кэш",
++  "GPU electricity": "Расходы на питание видеокарты",
++  "No NVIDIA samples": "Нет показаний NVIDIA",
++  "Not counted": "Не учтено",
++  "Electricity rate": "Тариф на электроэнергию",
++  "USD per kWh": "Доллары США за кВт·ч",
++  "Monthly limits": "Лимиты на месяц",
++  "USD. Leave blank for no limit. Alerts at 80% and 100%.": "Сумма в долларах США. Пустое поле означает, что лимита нет. Предупреждения появятся при расходе 80% и 100%.",
++  "Sync spending limits": "Синхронизировать лимиты",
++  "Use Nekko Cloud sync for caps and actions. Turn this on for each computer. Usage logs stay local.": "Лимиты и действия синхронизируются через Nekko Cloud. Включите на каждом компьютере. Журналы остаются на устройстве.",
++  "Share monthly spending": "Синхронизировать расходы за месяц",
++  "Sync monthly provider amounts through Nekko Cloud. No chats or keys. Offline updates can be late. OpenRouter uses its own key reports.": "Nekko Cloud передаёт суммы по провайдерам без чатов и ключей. При работе без сети данные могут запаздывать. Для OpenRouter используются отчёты по ключам.",
++  "All paid providers": "Все платные провайдеры",
++  "Monthly limit": "Месячный лимит",
++  "At the limit": "При достижении лимита",
++  "Local and subscription replies stay available.": "Локальные модели и ответы по подписке останутся доступны.",
++  "Notify only": "Только уведомить",
++  "Pause paid background work": "Приостановить платные фоновые задачи",
++  "Stop new paid replies": "Остановить новые платные запросы",
++  "Subscriptions": "Подписки",
++  "Plan usage is separate from paid API calls.": "Расход по подписке учитывается отдельно от платных запросов API.",
++  "No limits reported": "Нет данных о лимитах",
++  "Organization billing": "Расходы организации",
++  "Stored in the local keystore. Organization costs are shown separately. Claude reports completed UTC days.": "Ключ хранится на этом компьютере. Расходы организации показаны отдельно. Claude передаёт данные за полные сутки по UTC.",
++  "Could not update billing. Check the admin key and organization access.": "Не удалось обновить расходы. Проверьте ключ администратора и доступ к организации.",
++  "Replace key": "Заменить ключ",
++  "Usage and limits": "Расходы и лимиты"
 +}
 diff --git a/apps/desktop/src/renderer/ruEngine.json b/apps/desktop/src/renderer/ruEngine.json
 new file mode 100644
