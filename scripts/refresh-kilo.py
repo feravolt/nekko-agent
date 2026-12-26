@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 BASE = 'https://ai-gateway.kilo.ai/api/v1'
 LEADERBOARD = 'https://artificialanalysis.ai/leaderboards/models'
 DEST = Path(__file__).resolve().parents[1] / 'apps/desktop/src/atomic/kilo-models.json'
+PROFILES = json.loads(DEST.with_name('kilo-sampling.json').read_text(encoding='utf-8'))
 ALIASES = {
     'reflection/beam-contributor': 'reflection-beam',
     'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
@@ -109,8 +110,9 @@ def candidates(catalog, ranked):
 
 def probe(model):
     try:
+        sampling = {k: v for k, v in PROFILES.get(model['id'], {}).items() if k != 'visionTemperature'}
         status, body = request(BASE + '/chat/completions', dict(model=model['id'], stream=True, max_tokens=512,
-                               messages=[dict(role='user', content='Reply only OK')]))
+                               messages=[dict(role='user', content='Reply only OK')], **sampling))
     except (subprocess.CalledProcessError, ValueError):
         print(f"Skipping {model['id']} (unreachable)", flush=True)
         return False

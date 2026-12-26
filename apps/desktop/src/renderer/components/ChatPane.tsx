@@ -107,6 +107,7 @@ import {
 } from './agent-console/index.js';
 import type { PendingApproval } from './agent-console/index.js';
 import { subagentModelPatch } from './SubagentModelControl.js';
+import { PrimaryModel } from './PrimaryModel.js';
 import { useAtomicPanel } from './AtomicPanel.js';
 import { FusionColumn, fusionStarterSettings, type FusionCatalog } from './agent-console/FusionColumn.js';
 import { replyIconState } from './agent-console/ReplyStatus.js';
@@ -844,7 +845,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const [firstDraftSending, setFirstDraftSending] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [localStage, setLocalStage] = useState('');
-  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile);
+  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, () =>
+    <PrimaryModel providers={providers} provider={providerId} model={modelId}
+      offline={session?.offline} cloudOnly={session?.cloudOnly} disabled={streaming || readOnly}
+      choose={(pid, mid) => chooseChatModel(pid, mid, true)} />);
   // Mirrors for the long-lived agent-event listener, so a token does not set
   // state that is already set.
   const streamingRef = useRef(false);
@@ -4024,12 +4028,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     setContextChangeNotice(null);
     store.showNewChat(next.id);
   };
-  const chooseChatModel = (pid: string, mid: string) => {
+  const chooseChatModel = (pid: string, mid: string, fixed = false) => {
     if (session?.messages.length && contextChangeNoticeEnabled && (pid !== pickerProviderId || mid !== pickerModelId)) {
       contextNoticeTrigger.current = paneRef.current?.querySelector('button[aria-haspopup="listbox"]') ?? null;
       setContextChangeNotice('model');
     }
-    const patch = chatModelChoice(session, pid, mid);
+    const patch = chatModelChoice(fixed ? null : session, pid, mid);
     void window.nekko.setSessionOptions(sessionId, patch).then((saved) => {
       if (!saved) return;
       pickedModel.current = { sessionId, providerId: pid, modelId: saved.autoModel ? AUTO_MODEL_ID : mid };

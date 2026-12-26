@@ -8,7 +8,15 @@ it('denies uploads before opt-in and isolates the 8 routes from text', () => {
   expect(mediaMode(config,'tts')).toBe('online');
   expect(mediaMode(config,'stt')).toBe('auto');
   expect(mediaMode(config,'music')).toBe('local');
+  expect(mediaSettings({alternatives:{ edit:'filters', video:'filters' }}).alternatives)
+    .toEqual({ music:false, edit:'filters', video:false });
   expect(config.routes).not.toHaveProperty('text');
+});
+
+it('only accepts explicit service choices for supported routes', () => {
+  const config = mediaSettings({ alternatives: { edit: 'true', music: true, video: false, tts: true } });
+  expect(config.alternatives).toEqual({edit: false, music: true, video: false});
+  expect(mediaMode(config, 'music')).toBe('local');
 });
 
 it('never invokes the local model in online mode, even on quota or privacy errors', async () => {

@@ -19,7 +19,7 @@ function enabled(key: string) { return localStorage.getItem(key + '.enabled') !=
 const safe = (s: Session) => !s.incognito && !s.parentSessionId && !s.home?.deviceId && !s.imported &&
   (s.privacy?.mode ?? useStore.getState().settings?.privacyMode ?? 'off') === 'off';
 
-export function useAtomicPanel(sessionId: string, chat: Session | null, remote: boolean) {
+export function useAtomicPanel(sessionId: string, chat: Session | null, remote: boolean, primary?: () => React.ReactNode) {
   const bridge = typeof window === 'undefined' ? undefined : window.nekkoChrome?.atomic;
   const [profile, setProfile] = useState('');
   const [open, setOpen] = useState(false);
@@ -176,6 +176,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     {open && createPortal(<div ref={popup} data-atomic-panel style={anchor}
       className="fixed z-[200] overflow-y-auto overscroll-contain rounded-xl bg-surface p-3 text-sm text-ink shadow-xl"
       onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') setOpen(false); }}>
+      {primary?.()}
       <label className="block">Участники роя
         <select className="quiet-field mt-1 w-full" value={mode} disabled={busy} onChange={e => setMode(e.target.value as typeof mode)}>
           <option value="off">Выключен</option>

@@ -95,6 +95,10 @@ impl OpenAiCompatProvider {
         HttpRequest::post(format!("{}/chat/completions", self.base()), self.headers(), Value::Object(body))
     }
 
+    fn kilo_free(&self) -> bool {
+        self.config.id == "kilo-free" && self.base().trim_end_matches('/') == "https://ai-gateway.kilo.ai/api/v1"
+    }
+
     fn body(&self, req: &ChatRequest) -> Map<String, Value> {
         // `chat_template_kwargs.enable_thinking` (Qwen3 and friends) only goes
         // to local kinds: cloud endpoints reject unknown body fields.
@@ -105,7 +109,8 @@ impl OpenAiCompatProvider {
             && reqwest::Url::parse(&self.config.base_url)
                 .ok()
                 .is_some_and(|url| matches!(url.host_str(), Some("generativelanguage.googleapis.com" | "ollama.com")));
-        let local = !compatible_cloud
+        let local = !self.kilo_free()
+            && !compatible_cloud
             && matches!(
                 self.config.kind,
                 ProviderKind::Lmstudio | ProviderKind::Vllm | ProviderKind::Llamacpp | ProviderKind::OpenaiCompat
@@ -129,7 +134,7 @@ impl OpenAiCompatProvider {
         {
             body.insert("cache_control".into(), json!({ "type": "ephemeral" }));
         }
-        if knob.is_none() {
+        if knob.is_none() && !self.kilo_free() {
             body.insert("temperature".into(), json!(req.temperature.unwrap_or(0.7)));
         }
         // Output cap: without it a looping local model streams until its
@@ -140,7 +145,29 @@ impl OpenAiCompatProvider {
             let field = if knob == Some(EffortKnob::ReasoningEffort) { "max_completion_tokens" } else { "max_tokens" };
             body.insert(field.into(), json!(max));
         }
-        body.insert("messages".into(), Value::Array(to_openai_messages(req)));
+        let messages = to_openai_messages(req);
+        if self.kilo_free() {
+            static PROFILES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+                serde_json::from_str(include_str!("../../../../apps/desktop/src/atomic/kilo-sampling.json"))
+                    .expect("bundled Kilo sampling profiles")
+            });
+            let profile = &PROFILES[&req.model];
+            for field in ["temperature", "top_p", "top_k", "repetition_penalty"] {
+                if let Some(value) = profile.get(field) {
+                    body.insert(field.into(), value.clone());
+                }
+            }
+            if let Some(temp) = req.temperature {
+                body.insert("temperature".into(), json!(temp));
+            } else if let Some(temp) = profile.get("visionTemperature")
+                && messages.iter().any(|m| {
+                    m["content"].as_array().is_some_and(|parts| parts.iter().any(|part| part["type"] == "image_url"))
+                })
+            {
+                body.insert("temperature".into(), temp.clone());
+            }
+        }
+        body.insert("messages".into(), Value::Array(messages));
         if self.config.kind == ProviderKind::Openrouter
             && super::prompt_caching::gemini_model(&req.model)
             && req.prompt_caching != Some(false)
@@ -306,7 +333,7 @@ impl OpenAiCompatProvider {
     pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
         // A curated no-key provider, not Kilo's full catalog (which includes
         // paid endpoints). Listing it should not contact the cloud on startup.
-        if self.config.id == "kilo-free" && self.base().trim_end_matches('/') == "https://ai-gateway.kilo.ai/api/v1" {
+        if self.kilo_free() {
             let roster: Vec<Value> =
                 serde_json::from_str(include_str!("../../../../apps/desktop/src/atomic/kilo-models.json"))
                     .map_err(|e| ProviderError::new(format!("Kilo catalog: {e}")))?;
@@ -938,6 +965,34 @@ mod cache_policy_tests {
             assert_eq!(body.get("chat_template_kwargs").is_some(), base.starts_with("http://localhost"));
             assert!(!body["messages"].as_array().unwrap().is_empty());
         }
+    }
+
+    #[test]
+    fn kilo_sampling_is_specific_to_the_model_and_respects_explicit_temperature() {
+        let fixtures: Value = serde_json::from_str(include_str!("../../tests/golden/request-cases.json")).unwrap();
+        let mut req: ChatRequest = serde_json::from_value(fixtures["requests"]["cache-default"].clone()).unwrap();
+        let config = json!({"id":"kilo-free", "kind":"openai-compat", "label":"Kilo",
+            "baseUrl":"https://ai-gateway.kilo.ai/api/v1", "enabled":true});
+        let provider = OpenAiCompatProvider::new(serde_json::from_value(config).unwrap(), Io::default());
+        req.temperature = None;
+        req.think = Some(true);
+        let profiles: Value =
+            serde_json::from_str(include_str!("../../../../apps/desktop/src/atomic/kilo-sampling.json")).unwrap();
+        for (id, profile) in profiles.as_object().unwrap() {
+            req.model = id.clone();
+            let body = provider.chat_request(&req).body.unwrap();
+            assert_eq!(body["temperature"], profile["temperature"]);
+            for key in ["top_p", "top_k", "repetition_penalty"] {
+                assert_eq!(body.get(key), profile.get(key));
+            }
+            assert!(body.get("visionTemperature").is_none());
+            assert!(body.get("chat_template_kwargs").is_none());
+        }
+        req.model = "unknown".into();
+        assert!(provider.chat_request(&req).body.unwrap().get("temperature").is_none());
+        req.model = "liquid/lfm-3-1.7b:free".into();
+        req.temperature = Some(0.0);
+        assert_eq!(provider.chat_request(&req).body.unwrap()["temperature"], 0.0);
     }
 
     #[test]

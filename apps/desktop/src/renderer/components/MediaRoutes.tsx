@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
-import { mediaKinds, type MediaKind, type MediaMode, type MediaSettings } from '../../mediaRoutes.js';
+import { alternateKinds, mediaKinds, type MediaKind, type MediaMode, type MediaSettings } from '../../mediaRoutes.js';
 import { russian } from '../russian.js';
 import { Toggle } from './primitives/index.js';
+
+const altLabels = {
+  music: ['Kilo и MIDI · без вокала', 'Instrumental · Kilo and MIDI'],
+  edit: ['InstructPix2Pix · до двух фото', 'InstructPix2Pix · up to two photos'],
+  video: ['Движение камеры по фото', 'Camera motion from a photo'],
+  filters: ['Фильтры и замена фона', 'Filters and background replacement'],
+};
 
 const labels: Record<MediaKind, [string, string, string, string]> = {
   tts: ['Озвучка ответов', 'Read aloud', 'Kokoro', 'Silero RU · Qwen3-TTS EN'],
@@ -37,16 +44,19 @@ export function MediaRoutes() {
           onChange={enabled => void save({...config, enabled})} />
       </label>
       <p className="text-xs leading-relaxed text-ink-soft">{russian
-        ? 'Онлайн-сервис получит описание, приложенные фото, запись голоса или текст для озвучки. Фото по описанию создаёт Pollinations, запрос виден в URL. Остальные модели работают в публичных приложениях Hugging Face. Файлы могут сохраняться на сервере. Не отправляйте личные данные.'
-        : 'Online services receive the prompt, attached photos, voice recording or text to read. Pollinations receives image prompts in URLs. Other models run on public Hugging Face Spaces. Files may be retained. Avoid sensitive data.'}</p>
+        ? 'Онлайн-сервис получит описание, приложенные фото, запись голоса или текст для озвучки. Фото по описанию создаёт Pollinations, запрос виден в URL. Для инструментальной музыки описание получает Kilo. Остальные сервисы работают в публичных приложениях Hugging Face. Файлы могут сохраняться на сервере. Не отправляйте личные данные.'
+        : 'Online services receive the prompt, attached photos, voice recording or text to read. Pollinations receives image prompts in URLs. Instrumental prompts go to Kilo. Other services run on public Hugging Face Spaces. Files may be retained. Avoid sensitive data.'}</p>
       {config.enabled && <>
         <p className="text-xs leading-relaxed text-ink-soft">{russian
           ? 'Авто — сначала на ПК, при ошибке онлайн. «Онлайн» запускает только внешний сервис. У бесплатных моделей есть очереди и лимиты. В инкогнито и без сети отправка заблокирована.'
           : 'Auto tries locally first and goes online on failure. Online uses only the web service. Free services have queues and limits. Offline and incognito chats block uploads.'}</p>
         {mediaKinds.map(kind => {
-          const [ru, en, local, online] = labels[kind];
+          const [ru, en, local, standard] = labels[kind];
+          const alt = alternateKinds.find(k => k === kind);
+          const choice = alt && config.alternatives?.[alt];
+          const online = alt && choice ? altLabels[choice === 'filters' ? 'filters' : alt][russian ? 0 : 1] : standard;
           const mode = config.routes[kind];
-          return <label key={kind} className="flex flex-wrap items-center justify-between gap-2">
+          return <div key={kind} className="space-y-1"><label className="flex flex-wrap items-center justify-between gap-2">
             <span className="min-w-0 flex-1 basis-40">{russian ? ru : en}
               <span className="block text-xs text-ink-soft">{mode === 'auto' ? local + ' → ' + online : mode === 'online' ? online : local}</span>
             </span>
@@ -56,11 +66,25 @@ export function MediaRoutes() {
               <option value="local">{russian ? 'Только на ПК' : 'Local only'}</option>
               <option value="online">{russian ? 'Онлайн' : 'Online'}</option>
             </select>
-          </label>;
+          </label>
+          {alt && mode !== 'local' && <label className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
+            {russian ? (alt === 'video' ? 'Видео по фото' : 'Онлайн-сервис') : (alt === 'video' ? 'Photo to video' : 'Online service')}
+            <select className="quiet-field min-w-0 max-w-full truncate" data-alternative={alt} disabled={saving}
+              value={choice === 'filters' ? 'filters' : choice ? 'alt' : 'standard'}
+              onChange={e => void save({...config, alternatives:{ ...config.alternatives, [alt]: alt === 'edit' && e.target.value === 'filters' ? 'filters' : e.target.value === 'alt' }})}>
+              <option value="standard">{standard}</option>
+              <option value="alt">{altLabels[alt][russian ? 0 : 1]}</option>
+              {alt === 'edit' && <option value="filters">{altLabels.filters[russian ? 0 : 1]}</option>}
+            </select>
+          </label>}
+          {mode !== 'local' && choice === 'filters' && <p className="text-xs leading-relaxed text-ink-soft">{russian
+            ? 'OpenCV может сделать фото чёрно-белым, теплее или резче, размыть фон. Если фото два, rembg перенесёт объект с первого на фон второго.'
+            : 'OpenCV offers grayscale, warmth, sharpening and background blur. With two photos, rembg places the first subject on the second background.'}</p>}
+          </div>;
         })}
         <p className="text-xs leading-relaxed text-ink-soft">{russian
-          ? 'Онлайн-видео длится 2 секунды. Для песен с заданным текстом, длинных роликов и точного сохранения лиц выбирайте локальные модели.'
-          : 'Online video lasts 2 seconds. Use local models for lyrics, longer videos and face preservation.'}</p>
+          ? 'MIDI, InstructPix2Pix, фильтры и движение камеры работают без квоты ZeroGPU. В MIDI нет вокала. InstructPix2Pix накладывает два фото друг на друга. Для движения камеры укажите направление или попросите приблизить либо отдалить кадр. Объекты останутся неподвижными.'
+          : 'MIDI, InstructPix2Pix, filters and camera motion work without ZeroGPU. MIDI is instrumental. InstructPix2Pix blends two photos. Camera motion reframes the photo and keeps subjects still.'}</p>
       </>}
     </>}
   </div>;

@@ -1,5 +1,17 @@
 // Adapted from Atomic Chat (Apache-2.0). See LICENSE.atomic-chat.
 import roster from './kilo-models.json'
+import profiles from './kilo-sampling.json'
+
+export function kiloSampling(model: string, vision = false) {
+  const profile = profiles[model as keyof typeof profiles]
+  if (!profile || !Object.hasOwn(profiles, model)) return {}
+  if ('visionTemperature' in profile) {
+    const { visionTemperature, ...params } = profile
+    return vision ? { ...params, temperature: visionTemperature } : params
+  }
+  return profile
+}
+
 
 export const KILO = 'kilo-free'
 export const KILO_URL = 'https://ai-gateway.kilo.ai/api/v1'
