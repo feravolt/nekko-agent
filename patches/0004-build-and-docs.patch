@@ -262,10 +262,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0fcab5d359
+index 0000000000000000000000000000000000000000..fef7a10a2c66ecefb40f634d35660ff1fcd4e5f3
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,241 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -278,11 +278,11 @@ index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0f
 +
 +## Медиа и голос
 +
-+Откройте **Настройки → Основные → Медиа и голос**. В новом профиле онлайн-обработка выключена. После её включения для каждой задачи можно отдельно выбрать режим.
++Откройте **Настройки → Основные → Медиа и голос**. В поле «Режим для всех медиа» выберите один вариант для восьми задач. В новом профиле выбран режим «Только на ПК». Если раньше режимы различались, прежние настройки действуют до первого выбора общего режима.
 +
 +- **Только на ПК** исключает обращения к онлайн-моделям.
 +- **Авто** сначала запускает локальную модель. Если обработка завершилась ошибкой, Неко передаёт текущий запрос выбранному сервису. При отмене запроса резервный запуск не нужен.
-+- **Онлайн** обращается сразу к сервису. Если он занят или исчерпана квота, Неко сообщает об ошибке. Локальная генерация не запускается.
++- **Только онлайн** обращается сразу к сервису. Если он занят или исчерпана квота, Неко сообщает об ошибке. Локальная генерация не запускается.
 +
 +| Задача | На ПК | Онлайн без ключа |
 +|---|---|---|
@@ -300,7 +300,7 @@ index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0f
 +
 +### Сервисы без ZeroGPU
 +
-+В разделе «Медиа и голос» разрешите онлайн-обработку. В строке задачи выберите «Авто» или «Онлайн», затем сервис под ней. Настройки сохраняются на этом компьютере. Эти варианты работают без входа и без [квоты ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu). Они зависят от доступности публичных серверов Hugging Face и очередей.
++В разделе «Медиа и голос» выберите «Авто» или «Только онлайн». Раскройте «Модели и онлайн-сервисы» и выберите сервис для музыки, правки фото или видео по снимку. Настройки сохраняются на этом компьютере. Эти варианты работают без входа и без [квоты ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu). Они зависят от доступности публичных серверов Hugging Face и очередей.
 +
 +| Сервис | Пример запроса | Что получится |
 +|---|---|---|
@@ -310,6 +310,16 @@ index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0f
 +| Движение камеры по фото | «Сделай видео по фото. Медленно приблизь камеру» | [FILM](https://huggingface.co/spaces/freealise/video_frame_interpolation) строит промежуточные кадры между двумя вариантами кадрирования. Можно указать «отдали», «влево», «вправо», «вверх» или «вниз». Получится короткий MP4 без звука. Для движения самих объектов доступны LTX и локальный Wan. |
 +
 +Проверка без сети — `python -B scripts/test-online-media.py`. Флаг `--live` проверяет исходные сервисы. С флагом `--alternatives` тест отправит фразы и геометрические фигуры в Kilo, MIDI Renderer, FILM и InstructPix2Pix. В версии 0.12.1026 все семь основных моделей ответили через `chat:send`. Через `chat:generateImage` получены WAV, ролик, чёрно-белый снимок и замена фона. В отдельном MP4 проверено 17 разных кадров. InstructPix2Pix в прямом тесте изменил цвет объекта вместе с фоном. Часть запросов превысила время ожидания.
++
++### Правила чата и агентов
++
++Откройте **Настройки → Агенты → Ваши инструкции → Основные правила**. Измените текст и щёлкните вне поля, чтобы сохранить. Встроенный вариант можно вернуть. Личные пожелания добавляются отдельно. Общие правила действуют и для участников роя. Если выбран облачный провайдер, он может получить эти правила. Не указывайте в них ключи и пароли. Изолированные задачи без доступа к личным настройкам используют стандартные инструкции.
++
++В этом же разделе можно изменить шаблон запроса и проверить три варианта системной инструкции. Для чата доступны только разговорные модели и модели со зрением. Ускоритель DFlash 2 и генератор MOSS остаются в каталоге сервера моделей.
++
++### Дополнительные речевые пакеты
++
++Для диктовки и беседы достаточно локальных Whisper и Kokoro. Для других задач в настройках голоса можно загрузить английские голоса Kokoro, Transcribe для расшифровки файлов, FFmpeg и OpenVoice для смены тембра. Чтобы хранить пакеты рядом с моделями, загрузите все четыре пакета, убедитесь, что папка `C:\AI\MODELS\audio` существует, закройте приложение и выполните из папки проекта `pwsh -File scripts/connect-voice-packs.ps1`. Скрипт перенесёт пакеты в `C:\AI\MODELS\audio\voice-packs` и оставит ссылку на эту папку в профиле. Личные записи останутся в профиле. Установленный FFmpeg можно выбрать в настройках голоса.
 +
 +### Основная модель
 +
@@ -429,18 +439,18 @@ index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0f
 +
 +В чате нажмите «Рой» у выбора модели. Выберите до семи ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
 +
-+При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1027 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. INTELLECT-4 и Flint 1.1 прошли проверку без рейтинга. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
++При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1028 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Flint 1.1 и LFM3-1.7B прошли проверку без рейтинга. Выбор модели и история использования не меняют порядок списка. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
 +
 +В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1027 взяты Nekko `d6734bc52`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `bebb0a450` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1028 взяты Nekko `1fbec694f`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `bebb0a450` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1027 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1028 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -482,7 +492,7 @@ index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0f
 +
 +### Личная сборка Windows
 +
-+Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1025 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1027`. Содержимое `apps/desktop/release-private` не публикуется.
++Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1025 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1028`. Содержимое `apps/desktop/release-private` не публикуется.
 +
 +### Итоги по чатам
 +
@@ -493,7 +503,7 @@ index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0f
 +- В разделе «Расходы и лимиты» можно задать общий месячный лимит и отдельные лимиты для платных провайдеров. Выберите уведомление, приостановку платных фоновых задач или остановку новых платных запросов. Суммы указаны в долларах США. Показания расхода энергии видеокарты требуют NVIDIA. На Radeon отсутствие показаний не означает нулевое потребление.
 +
 +- В разделе голоса проверьте состояние Whisper, Kokoro и путь к FFmpeg. Выберите Машу, Свету или Диму и прослушайте пример. Для английского используются Heart и Michael. Отдельные пакеты для загрузки нужны для дополнительных функций. Если FFmpeg уже найден, загружать ещё одну сборку не нужно.
-+- В разделе «Ваши инструкции» раскройте встроенные правила для локальных моделей. Свои пожелания пишите в отдельном поле. Пустое поле не отменяет встроенные правила. Навык Ponytail помогает ограничить правки задачей и проверять результат. Его можно удалить.
++- В разделе «Ваши инструкции» можно задать основные правила и отдельно добавить свои пожелания. Навык Ponytail помогает ограничить правки задачей и проверять результат. Его можно удалить.
 +- В настройках безопасности задайте пароль длиной от 10 до 512 символов. Он запрашивается после полного выхода из приложения. Сворачивание в трей сеанс не блокирует. Пароль не шифрует профиль и не защищает сервер моделей от других программ на компьютере.
 +- При автоматическом запуске штатного локального сервера на Windows создаётся основной ключ, если его ещё нет. В разделе сервера откройте «Ключи отдельных моделей». Скопируйте ключ нужной модели и передавайте как Bearer в заголовке Authorization. Прежним клиентам без ключа понадобится обновить настройки. Замена основного ключа меняет все ключи моделей. Клиенты E5 и Laya получают отдельные ключи. У внутренних компонентов, таких как голос, адаптеры и фильтры, нет отдельного HTTP API.
 +- На последнем экране установщика можно открыть Tailscale или запустить его установку через WinGet. Войдите на компьютере и телефоне в одну сеть [Tailscale](https://tailscale.com/docs/install/windows). Затем подключите телефон в настройках Неко. Установка не выполняет вход и не открывает доступ из интернета.
@@ -1018,6 +1028,46 @@ index 0000000000000000000000000000000000000000..459aefe3032ee8ece74220a2fccda731
 +
 +if __name__ == '__main__':
 +    sys.exit(main())
+diff --git a/scripts/connect-voice-packs.ps1 b/scripts/connect-voice-packs.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..57c79075a41931f27880ac26a7feafedc8f524a2
+--- /dev/null
++++ b/scripts/connect-voice-packs.ps1
+@@ -0,0 +1,34 @@
++# Run after installing the optional voice packs. Keep the application's own
++# checksums and subfolders, and leave the user's voice library in the profile.
++$ErrorActionPreference = 'Stop'
++$source = Join-Path $env:USERPROFILE '.nekko\nekko-agent\voice-packs'
++$target = 'C:\AI\MODELS\audio\voice-packs'
++$parent = Get-Item -LiteralPath (Split-Path -LiteralPath $target)
++if (!$parent.PSIsContainer -or $parent.LinkType) { throw 'Check the audio models directory.' }
++if (Get-Process -Name NekkoAgent,nekkod -ErrorAction SilentlyContinue) { throw 'Close Nekko Agent before moving its voice packs.' }
++$dir = Get-Item -LiteralPath $source -ErrorAction SilentlyContinue
++if ($dir -and $dir.LinkType -eq 'Junction' -and $dir.Target -eq $target) { return }
++if ($dir) {
++    if ($dir.LinkType -or !$dir.PSIsContainer -or $dir.FullName -ne $source -or $dir.PSDrive.Name -ne 'C') {
++        throw 'Expected the ordinary voice-packs directory on drive C.'
++    }
++    if (Test-Path -LiteralPath $target) { throw 'Both locations exist. No folders were merged.' }
++} elseif (!(Test-Path -LiteralPath $target -PathType Container)) {
++    throw 'Install the four voice packs in Settings first.'
++}
++$check = if ($dir) { $source } else { $target }
++if ((Get-Item -LiteralPath $check).LinkType) { throw 'Unexpected link in the pack location.' }
++foreach ($name in 'kokoro','transcribe','ffmpeg','openvoice') {
++    $pack = Get-Content -LiteralPath (Join-Path $check "$name\pack.json") -Raw | ConvertFrom-Json
++    if (!$pack.version -or !$pack.files.Count) { throw "Incomplete pack: $name" }
++}
++if ($dir) { Move-Item -LiteralPath $source -Destination $target }
++try {
++    New-Item -ItemType Junction -Path $source -Target $target -ErrorAction Stop | Out-Null
++} catch {
++    if ($dir -and !(Test-Path -LiteralPath $source) -and (Get-Item -LiteralPath $target).FullName -eq $target) {
++        Move-Item -LiteralPath $target -Destination $source
++    }
++    throw
++}
++Get-Item -LiteralPath $source | Select-Object FullName, LinkType, Target
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..2593203a2dcbd6c202d24862db03ad695408832d
@@ -1422,10 +1472,10 @@ index 0000000000000000000000000000000000000000..48be9d54c4e5bec1839ecd4fe3af4d07
 +(output / "version.txt").write_text("bebb0a450-gfx1031.8\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..22a063b7be5b25464c668925424c80b8a2f3b4fa
+index 0000000000000000000000000000000000000000..c8c8bb230744a9d72189ffda9e58f8fcec3d758b
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,205 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -1558,6 +1608,7 @@ index 0000000000000000000000000000000000000000..22a063b7be5b25464c668925424c80b8
 +            raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
 +        catalog = api('models:listStatus', 'nekko-engine')
 +        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see Swift'
++        assert not any(m['id'].startswith('moss/') or m['id'] == 'swift/Swift-Qwen4' for m in catalog['models'])
 +        assert not any(secret == p.get('apiKey') for p in api('providers:list'))
 +        print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
 +        assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
@@ -2137,10 +2188,10 @@ index 0000000000000000000000000000000000000000..216aef2ed28e4700a4e978e1f9aa7887
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..0ab918ea538cd0447d4cc448ce3751380679b5fa
+index 0000000000000000000000000000000000000000..85d22068653cad87846baac75190028c10002fe6
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,34 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -2171,8 +2222,12 @@ index 0000000000000000000000000000000000000000..0ab918ea538cd0447d4cc448ce375138
 +## Windows fork 0.12.1025
 +
 +The seven free routes include Flint 1.1 and LFM3-1.7B as unranked fallbacks after an HTTP 429 from Particle-1. The diffusion build enables Opus in WebM. The chat video pipeline still returns MP4. See the [usage settings](monitors-budget-split-and-icons.md) for paid API limits.
++
++## Windows fork 0.12.1028
++
++Opening Agents must render the swarm controls with the selected chat provider already available. Keep a user's explicit participants and show cloud data sharing before use. Apply the shared core instructions to local and Kilo consultations along with each role. Route limits and outages can change between builds. In the isolated desktop check the panel opens and sorts the seven routes. A live arithmetic check covered two Swift roles and seven concurrent Kilo routes. It does not establish the quality of their analysis.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index 2faad032b174e24ce9b8054dff279fecd6127594..25aed19fa81746a9b5699fbcd602f768849305ca 100644
+index 2faad032b174e24ce9b8054dff279fecd6127594..f9ad30f65ffdff602f2362c271ea831e053c7f5e 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
 @@ -1,151 +1,197 @@
@@ -2517,7 +2572,7 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..25aed19fa81746a9b5699fbcd602f768
 +
 +## Desktop media routing (Windows fork)
 +
-+The owner can enable anonymous online models per device for read-aloud, dictation, music, sound effects, image creation, editing or combining photos, restoration and short clips. Each selector separates local-only, local-first with fallback on failure, and online-only. The last mode must not load a local generator even if the service fails. Fresh profiles require opt-in. Offline, incognito and blocked connections must not upload. The service receives the explicit input for a task, never the transcript, credentials, filenames, or previous pictures pulled from history. A picture must be attached for online editing. Text, RSI, tools, phones and file narration do not inherit this permission.
++The owner can enable anonymous online models per device for read-aloud, dictation, music, sound effects, image creation, editing or combining photos, restoration and short clips. One desktop selector sets all eight routes to local-only, local-first with fallback on failure, or online-only. Preserve mixed settings from older profiles until a mode is chosen. Service choices for music, editing and photo animation stay independent. The last mode must not load a local generator even if the service fails. Fresh profiles require opt-in. Offline, incognito and blocked connections must not upload. The service receives the explicit input for a task, never the transcript, credentials, filenames, or previous pictures pulled from history. A picture must be attached for online editing. Text, RSI, tools, phones and file narration do not inherit this permission.
 +
 +Implemented for desktop shortcuts and voice conversation. Recheck live availability and anonymous quotas with the [media guide](../../docs/feravolt.md#медиа-и-голос). A service returning a valid schema does not establish generation success.
 +
@@ -2628,6 +2683,18 @@ index 0aab3c8db8502f5c3c33a6ea2a4f3ad72d4437ea..8ce3b3f035d61706ba04819183e41eb9
  
  ### A chat keeps the mode it was put in (2026-12-15, #5026)
  
+diff --git a/spec/context/model-sized-system-prompts.md b/spec/context/model-sized-system-prompts.md
+index 0d2c712e3471aafe801ff261b8f7ec1116197b0c..72a8f662b4cb5ca27a5813984193770ba5ccf5c6 100644
+--- a/spec/context/model-sized-system-prompts.md
++++ b/spec/context/model-sized-system-prompts.md
+@@ -62,3 +62,7 @@ Built-in text with `o200k_base` tokens (the prompt with `ask_user` and `update_p
+ | Small | 483 | 732 |
+ | Medium | 1,904 | 2,371 |
+ | Large | 3,367 | 3,834 |
++
++## Windows fork 0.12.1028
++
++Settings → Agents → Your instructions lets the owner edit or reset a concise common rule set. Keep the server request wrapper, additional instructions and the three profile previews distinct. Ordinary chat, child agents with personal settings and swarm consultations reuse the common rules. Isolated sandboxes ignore the personal replacement. Preserve tool permissions and context boundaries. Warn that cloud participants can receive the rules. The desktop check covers save and restore. A local Swift chat also followed a custom rule in a temporary profile.
 diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
 index c9d4abf7873f3205689910c3a7cb210cb045dc52..20ad68ee86499dbb3d3de5a68732dc043b347927 100644
 --- a/spec/desktop/library-and-first-visit-guide.md
@@ -2647,10 +2714,10 @@ index c9d4abf7873f3205689910c3a7cb210cb045dc52..20ad68ee86499dbb3d3de5a68732dc04
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index d99c4101a44fbadb1a9e6619286a452d5f1447cd..b9f65f482615e594aef2ec1d0ade238a0c9da970 100644
+index d99c4101a44fbadb1a9e6619286a452d5f1447cd..67a27efd398ab918410a734e644f3a8478b2da2c 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-@@ -40,3 +40,7 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
+@@ -40,3 +40,11 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
  - Soften the chip's shadow and top highlight without changing its height or open and focus states. The shorter composer control height is tracked separately in #4855.
  
  **Status:** Implemented in the shared desktop renderer. No change to provider catalog requests, saved selections, permissions, or telemetry. Packaged desktop and the Local Web UI are not independently verified.
@@ -2658,6 +2725,10 @@ index d99c4101a44fbadb1a9e6619286a452d5f1447cd..b9f65f482615e594aef2ec1d0ade238a
 +## Protected local catalog on Windows (fork 0.12.1027)
 +
 +A saved Swift chat should reopen with its selected model even if the built-in server takes time to respond. The catalog and chat resolve the active listener credential at request time for the built-in provider's exact loopback URL only. The provider list does not receive a stored copy. The picker retries startup failures and preserves the selection on catalog errors. An authentication failure points to Model Server settings. A successful inventory can still report that a model is missing. Covered by provider isolation tests and a protected local catalog check in the desktop smoke test.
++
++## Windows fork 0.12.1028
++
++The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
 index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179f7d48901 100644
 --- a/spec/models/models-providers.md
@@ -2692,7 +2763,7 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..ca0d31e7dcaa3be2ad1223c1d2e4c873
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
-index 45ccde746c8dc1d5850103985c7552edf0d06bc6..53b6946776891277a360751a17bc3961509cb823 100644
+index 45ccde746c8dc1d5850103985c7552edf0d06bc6..00a5f939913d1590edcf4ab2c646bccd4386b484 100644
 --- a/spec/models/system-speech-models.md
 +++ b/spec/models/system-speech-models.md
 @@ -5,6 +5,8 @@ area: models
@@ -2704,6 +2775,14 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..53b6946776891277a360751a17bc3961
  The block also holds the optional model that reads scans and photos: see [Attached files](../chat/attached-files-and-what-the-model-reads.md#scans-and-photos-ocr).
  
  **Intent.** Dictation should work the moment someone clicks the microphone, with no download where the operating system already has a speech model. Speech recognizers are models too, but the OS or Nekko Voice runs them rather than the engine, so they get their own **System models** block on the Models page with install, remove and "use for dictation" instead of a Load button. Audio never leaves the computer.
+@@ -79,3 +81,7 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
+ **Boundaries.** Recording is 16 kHz mono PCM, at most 30 seconds per always-on segment (60 for the settings' microphone test), validated before anything runs. A Mac without the helper (a build staged without `swiftc`) reports Apple as unsupported and dictation falls back to Whisper's row. Phones that dictate through the computer (`voice:transcribe`) use whichever engine is active.
+ 
+ **Planned, not built.** A **Bark 3.0** row (Underdog's Parakeet-derived English model: the 163 MB file is a packed format for Underdog's own runtimes; the ONNX export runs on the in-tree `ort` crate at about 685 MB int8), Whisper on macOS, streaming partial results, spoken conversation with the agent, and voice-driven computer control beyond the "Nekko, ..." commands (the [offline PC-control plan](../automation/one-click-setup-for-safe-offline-pc-control.md), AN9d/AN9e).
++
++## Windows fork 0.12.1028
++
++Whisper and Kokoro for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
 index 523dfb8dd65500c30570064dfc75f6bfe80ea801..95d418ec7e40e5f7e32663a2d0ec21e32dbc773d 100644
 --- a/spec/platform/plugins.md
