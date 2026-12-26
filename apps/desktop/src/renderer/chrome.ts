@@ -14,6 +14,7 @@
  */
 
 interface WindowChrome {
+  removeLibraryFile?: import('../windowChrome.js').WindowChromeBridge['removeLibraryFile'];
   serviceControl: (action: import('../engineChannels.js').ServiceAction) => Promise<import('../engineChannels.js').ServiceStatus>;
   platform: string;
   titleBarHeight: number;

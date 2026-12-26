@@ -262,10 +262,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..56946abfd053ffd059973dfff88756b03eaf49c7
+index 0000000000000000000000000000000000000000..b0fccb7b3e7f2d6a2828e5307cb19f0fcab5d359
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,231 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -325,6 +325,7 @@ index 0000000000000000000000000000000000000000..56946abfd053ffd059973dfff88756b0
 +| [Nemotron 3.5 Lightning](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16) | Температура 1,0 и top_p 0,95. |
 +| [Nemotron 3 Nano Omni](https://huggingface.co/nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16) | Для рассуждений температура 0,6 и top_p 0,95. |
 +| [Flint 1.1](https://huggingface.co/RecursiveSI/flint-v1.1) | Температура 1,0 и top_p 0,95. Маршрут не заявляет top_k. |
++| [INTELLECT-4](https://huggingface.co/PrimeIntellect/INTELLECT-4) | Температура 1, top_p 0,95. |
 +| [LFM3](https://huggingface.co/LiquidAI/LFM3-1.7B) | Температура 0,1, top_k 50 и штраф за повторения 1,1. |
 +
 +## Локальный запуск
@@ -367,6 +368,16 @@ index 0000000000000000000000000000000000000000..56946abfd053ffd059973dfff88756b0
 +При локальной правке Swift оценивает границы объекта. MOSS обрабатывает кадр, а приложение возвращает исходные пиксели за пределами области с мягким краем. Автоматическое выделение может ошибаться. Лицо защищено при совпадающем положении, если пользователь не просит его изменить. Для свободной перерисовки добавьте «без защиты». При объединении снимков первым приложите основной портрет. Второй и последующие снимки описывает Swift Vision. Если нужно только сменить фон, напишите «Объедини фото. Человек с первого, фон со второго». В этом случае MODNet накладывает человека на второй снимок без генерации. Для этого режима нужна установленная модель [MODNet](aio-gpt.md#moss). Если зрение недоступно, один снимок можно перерисовать с исходным запросом. Объединение требует работающей Swift Vision. Входы принимаются в PNG, JPEG или WebP, до 20 МиБ суммарно после кодирования для MOSS. Для точного текстового запроса без доработки в режиме «Фото» начните с `raw:`.
 +
 +Подсказки [MOSS](../skills/moss-scene/SKILL.md), [Wan](../skills/wan-motion/SKILL.md) и [ACE-Step и SA3](../skills/studio-sound/SKILL.md) встроены в локальный сервер. Он передаёт Swift нужную инструкцию перед запуском генератора. Встроенный профиль для локального помощника описан в [исходнике](../crates/nekkod/src/local-assistant.txt).
++
++### Локальные модели и библиотека в 0.12.1027
++
++При запуске Nekko получает список моделей и отправляет запросы к своему серверу с его текущим ключом. Если сервер ещё запускается, чат повторяет запрос. Если ключ отклонён, проверьте настройки сервера моделей. Повторно скачивать Swift из-за ошибки ключа не нужно.
++
++В библиотеке нажмите значок корзины у файла или в окне просмотра.
++
++- **Убрать из библиотеки** скрывает запись в текущем профиле. Файл на диске, изображение в чате и копия на другом компьютере сохраняются. Вернуть запись можно в разделе **Скрытые**.
++- **В корзину** перемещает выбранный файл с диска в системную корзину. Проверьте путь в окне подтверждения. Для макета с несколькими версиями удаляется только выбранная версия. Восстановить такой файл можно через корзину Windows.
++- Для копии, полученной по ссылке, удаляется локальная копия. Откройте ссылку повторно, чтобы вернуть её.
 +
 +### Чат и библиотека в 0.12.1022
 +
@@ -418,18 +429,18 @@ index 0000000000000000000000000000000000000000..56946abfd053ffd059973dfff88756b0
 +
 +В чате нажмите «Рой» у выбора модели. Выберите до семи ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
 +
-+При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1026 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Flint 1.1 и LFM3-1.7B прошли проверку без рейтинга. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
++При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1027 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. INTELLECT-4 и Flint 1.1 прошли проверку без рейтинга. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
 +
 +В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1026 взяты Nekko `6bd1ba4d1`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `bebb0a450` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1027 взяты Nekko `d6734bc52`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `bebb0a450` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1026 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1027 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -471,7 +482,7 @@ index 0000000000000000000000000000000000000000..56946abfd053ffd059973dfff88756b0
 +
 +### Личная сборка Windows
 +
-+Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1025 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1026`. Содержимое `apps/desktop/release-private` не публикуется.
++Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1025 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1027`. Содержимое `apps/desktop/release-private` не публикуется.
 +
 +### Итоги по чатам
 +
@@ -1411,10 +1422,10 @@ index 0000000000000000000000000000000000000000..48be9d54c4e5bec1839ecd4fe3af4d07
 +(output / "version.txt").write_text("bebb0a450-gfx1031.8\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ee6714167fb0d1c3f80ca8b16ef349944865f36
+index 0000000000000000000000000000000000000000..22a063b7be5b25464c668925424c80b8a2f3b4fa
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,204 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -1545,6 +1556,9 @@ index 0000000000000000000000000000000000000000..4ee6714167fb0d1c3f80ca8b16ef3499
 +            time.sleep(.1)
 +        else:
 +            raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
++        catalog = api('models:listStatus', 'nekko-engine')
++        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see Swift'
++        assert not any(secret == p.get('apiKey') for p in api('providers:list'))
 +        print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
 +        assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
 +        assert status['precision'] == 'fp16' and status['embeddings']['precision'] == 'int8'
@@ -2615,10 +2629,10 @@ index 0aab3c8db8502f5c3c33a6ea2a4f3ad72d4437ea..8ce3b3f035d61706ba04819183e41eb9
  ### A chat keeps the mode it was put in (2026-12-15, #5026)
  
 diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
-index c9d4abf7873f3205689910c3a7cb210cb045dc52..f23931c891d0f351d5133bef87e6e5378d7775fe 100644
+index c9d4abf7873f3205689910c3a7cb210cb045dc52..20ad68ee86499dbb3d3de5a68732dc043b347927 100644
 --- a/spec/desktop/library-and-first-visit-guide.md
 +++ b/spec/desktop/library-and-first-visit-guide.md
-@@ -191,3 +191,7 @@ The guide uses original inline artwork and reads no files or external resources.
+@@ -191,3 +191,13 @@ The guide uses original inline artwork and reads no files or external resources.
  - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
  - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
  - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.
@@ -2626,6 +2640,24 @@ index c9d4abf7873f3205689910c3a7cb210cb045dc52..f23931c891d0f351d5133bef87e6e537
 +## Windows fork 0.12.1022
 +
 +Images includes stills generated in saved local chats, including the first turn of a Photo chat. Read references lazily, skip uploads, private chats, remote sessions, subagents and imported chats. Preview and save the original from the local session blob. Keep this view out of the persistent file index, filesystem actions and the Library cloud manifest. Deleting a chat removes its entries after the next scan.
++
++## Removing a Library item on Windows (fork 0.12.1027)
++
++A person can remove an item in the list, tiles or preview without deleting a chat. Hidden entries stay out of the local profile's view across rescans and can be restored from Hidden. A chat picture stays in its message. Hiding a cloud item leaves its source and sync policy intact. Removing a received copy uses its existing removal operation.
++
++Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
+diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
+index d99c4101a44fbadb1a9e6619286a452d5f1447cd..b9f65f482615e594aef2ec1d0ade238a0c9da970 100644
+--- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
++++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
+@@ -40,3 +40,7 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
+ - Soften the chip's shadow and top highlight without changing its height or open and focus states. The shorter composer control height is tracked separately in #4855.
+ 
+ **Status:** Implemented in the shared desktop renderer. No change to provider catalog requests, saved selections, permissions, or telemetry. Packaged desktop and the Local Web UI are not independently verified.
++
++## Protected local catalog on Windows (fork 0.12.1027)
++
++A saved Swift chat should reopen with its selected model even if the built-in server takes time to respond. The catalog and chat resolve the active listener credential at request time for the built-in provider's exact loopback URL only. The provider list does not receive a stored copy. The picker retries startup failures and preserves the selection on catalog errors. An authentication failure points to Model Server settings. A successful inventory can still report that a model is missing. Covered by provider isolation tests and a protected local catalog check in the desktop smoke test.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
 index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179f7d48901 100644
 --- a/spec/models/models-providers.md

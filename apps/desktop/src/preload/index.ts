@@ -453,6 +453,7 @@ if (process.env.NEKKO_PRESENTER === '1') {
  * desktop shell.
  */
 const chrome: WindowChromeBridge = {
+  removeLibraryFile: (file, ru) => ipcRenderer.invoke('nekko:library:remove', file, ru),
   serviceControl: (action) => ipcRenderer.invoke(SERVICE_CONTROL_CHANNEL, action),
   reportNotificationVisibility: report => { if (process.isMainFrame) ipcRenderer.send(NOTIFICATION_VISIBILITY_CHANNEL, report); },
   postBillingNotice: (kind, id) => { if (process.isMainFrame) ipcRenderer.send(BILLING_NOTICE_CHANNEL, kind, id); },

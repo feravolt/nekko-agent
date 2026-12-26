@@ -1,4 +1,5 @@
-import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { removeLibraryFile } from './libraryRemoval.js';
+import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import { type EngineStatus, IpcChannels } from '@nekko-agent/shared';
 import type { EngineProcess } from './engine-process.js';
 import type { ShellBridge, ShellDialog } from './agentBrowser.js';
@@ -120,6 +121,23 @@ export function fromAppMainFrame(event: Pick<IpcMainInvokeEvent, 'sender' | 'sen
 }
 
 export function registerIpc(engine: EngineProcess, isAppWindow: (sender: WebContents) => boolean): void {
+  ipcMain.handle('nekko:library:remove', async (event, file: string, ru: boolean) => {
+    if (!fromAppMainFrame(event, isAppWindow)) throw new Error('Only available in the application window.');
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    if (!owner) return 'cancel';
+    return removeLibraryFile(file, async path => {
+      const buttons = ru ? ['Отмена', 'Убрать из библиотеки'] : ['Cancel', 'Remove from Library'];
+      if (path) buttons.push(ru ? 'В корзину' : 'Move to Trash');
+      const note = ru ? 'Если убрать файл только из библиотеки, он останется на диске.'
+        : 'Removing the entry from Library keeps the file on disk.';
+      const { response } = await dialog.showMessageBox(owner, {
+        type: 'question', buttons, defaultId: 0, cancelId: 0, noLink: true,
+        message: ru ? 'Убрать файл из библиотеки?' : 'Remove file from Library?',
+        detail: path ? path + '\n\n' + note : note,
+      });
+      return response === 2 ? 'trash' : response === 1 ? 'hide' : 'cancel';
+    }, path => shell.trashItem(path));
+  });
   ipcMain.handle(ENGINE_ENDPOINT_CHANNEL, async (event, operation = 'connection retry') => {
     if (!fromAppMainFrame(event, isAppWindow)) throw new Error('The engine endpoint is only given to the application window.');
     const requester = `renderer ${event.sender.id} (${event.sender.getURL()})`;

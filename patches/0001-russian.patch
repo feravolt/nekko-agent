@@ -1005,11 +1005,28 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bfce7ce493
+index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c09863ef5c
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4621 @@
+@@ -0,0 +1,4638 @@
 +{
++  "Office files": "Офисные документы",
++  "Data": "Данные",
++  "Diagrams": "Схемы",
++  "Designs": "Макеты",
++  "Documents": "Документы",
++  "Web pages": "Веб-страницы",
++  "{action} — {name}": "{action} — {name}",
++  "Could not remove the item. Check file permissions and try again.": "Не удалось убрать файл. Проверьте права доступа и повторите попытку.",
++  "Could not restore the item.": "Не удалось вернуть файл в библиотеку.",
++  "File moved to Trash.": "Файл перемещён в корзину.",
++  "Removed from Library.": "Убрано из библиотеки.",
++  "Remove this item from Library? The original will be kept.": "Убрать из библиотеки? Оригинал сохранится.",
++  "Remove this shared copy? The link will open it again.": "Убрать копию из библиотеки? Её можно снова открыть по ссылке.",
++  "Restore to Library": "Вернуть в библиотеку",
++  "Hidden ({n})": "Скрытые ({n})",
++  "Could not load local models. Check that Model Server is running.": "Не удалось получить список локальных моделей. Проверьте, запущен ли сервер моделей.",
++  "The local server rejected the API key. Check Model Server settings.": "Сервер отклонил ключ API. Проверьте настройки локального сервера моделей.",
 +  " (estimated)": " (оценочные данные)",
 +  " (model max)": " (максимум модели)",
 +  " (optional)": " (необязательно)",
@@ -1062,7 +1079,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "1 hr ago": "1 ч назад",
 +  "1 image": "1 изображение",
 +  "1 install": "1 установка",
-+  "1 item": "1 элемент",
++  "1 item": "1 объект",
 +  "1 language": "1 язык",
 +  "1 layout": "1 раскладка",
 +  "1 min ago": "1 мин назад",
@@ -1433,8 +1450,8 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "Away after": "Статус «Нет на месте» через",
 +  "Away after, in minutes": "Время до статуса «Нет на месте», мин",
 +  "Back": "Назад",
-+  "Back to Library": "Назад в библиотеку",
-+  "Back to Library (Esc)": "Вернемся в библиотеку (Esc)",
++  "Back to Library": "К библиотеке",
++  "Back to Library (Esc)": "К библиотеке (Esc)",
 +  "Back to active agents": "К активным агентам",
 +  "Back to device approval": "Вернемся к утверждению устройства",
 +  "Back to ideas": " Назад к идеям",
@@ -2295,7 +2312,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "Expires in": "Срок годности",
 +  "Explanatory": "Пояснительный",
 +  "Explore Connectors": "Обзор подключений",
-+  "Explore Library": "Открыть медиатеку",
++  "Explore Library": "Открыть библиотеку",
 +  "Explore Memory": "Открыть память",
 +  "Explore Plugins": "Обзор плагинов",
 +  "Explore Skills": "Перейти к навыкам",
@@ -2331,8 +2348,8 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "Fill the GPU, rest in RAM": "Заполните GPU, отдохните в RAM",
 +  "Fills the skill's $ARGUMENTS ($1, $2… word by word).": "Заполняет $ARGUMENTS навыка ($1, $2… слово за словом).",
 +  "Filter": "Фильтр",
-+  "Filter Library": "Фильтровая библиотека",
-+  "Filter by name, file or chat…": "Фильтр по имени, файлу или чату…",
++  "Filter Library": "Поиск в библиотеке",
++  "Filter by name, file or chat…": "Поиск по названию, имени файла или чату…",
 +  "Filter models": "Поиск моделей",
 +  "Filter models…": "Фильтрационные модели…",
 +  "Filter subagent models": "Фильтрационные модели подагента",
@@ -2493,7 +2510,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "GitHub username (anyone)": "Имя пользователя GitHub (любой)",
 +  "GitHub, Slack, Linear and the others you connect": "GitHub, Slack, Linear и других, которые вы соединяете",
 +  "Give it a target and clear instructions. This is only a draft.": "Дайте ему цель и четкие указания.",
-+  "Give the file the whole of Library": "Отдай папку всей Библиотеки",
++  "Give the file the whole of Library": "Развернуть файл на всю библиотеку",
 +  "Give the profile a name.": "Назовите профиль.",
 +  "Global notes are read by every chat. Workspace notes are read only by chats in that workspace.": "Общие заметки доступны всем чатам. Заметки рабочей области доступны только её чатам.",
 +  "Go back to starting with the current project's folder": "Снова начинать в папке текущего проекта",
@@ -2647,7 +2664,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "In use: running": "Используется: запущено",
 +  "In use: written in the last 3 days": "Используется: изменено за последние 3 дня",
 +  "In-app browser": "Встроенный браузер",
-+  "Include archived chats": "Вставить архивные чаты",
++  "Include archived chats": "Показывать файлы из архивных чатов",
 +  "Include draft PRs": "Включение проектов PR",
 +  "Include {name}": "Включить {name}",
 +  "Included": "Включено",
@@ -2819,7 +2836,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "Let’s get photo mode set up.": "Настроим режим работы с фотографиями.",
 +  "Library": "Библиотека",
 +  "Library files": "Библиотечные досье",
-+  "Library guide": "Справка по медиатеке",
++  "Library guide": "Справка",
 +  "Licence": "Лицензия",
 +  "License": "Лицензия",
 +  "Light and dark, colours and themes from plugins are in Plugins › Themes.": "Светлая и тёмная темы, цвета и темы плагинов находятся в разделе «Плагины → Темы».",
@@ -3778,7 +3795,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "Remove 1 worktree?": "Удалить 1 рабочий дерево?",
 +  "Remove account": "Удалить аккаунт",
 +  "Remove build cache? Frees about {size}.": "Удалить кэш сборки? Освободится около {size}.",
-+  "Remove from Library": "Удалить из библиотеки",
++  "Remove from Library": "Убрать из библиотеки",
 +  "Remove from favorites": "Удалить из любимых",
 +  "Remove from list": "Удалить из списка",
 +  "Remove from queue": "Убрать из очереди",
@@ -4175,7 +4192,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "Show only the subagent count for Done chats you aren't viewing": "В завершённых чатах, которые Вы сейчас не просматриваете, показывать только число субагентов",
 +  "Show snippet": "Показать снимок",
 +  "Show steps for coding requests. Fold them for other conversations.": "Показывать шаги при программировании и сворачивать их в остальных чатах.",
-+  "Show the Library list beside the file": "Показать список Библиотеки рядом с файлом",
++  "Show the Library list beside the file": "Показать список рядом с файлом",
 +  "Show the agent panel": "Показать панель агентов",
 +  "Show the agent what you want, by drawing it or saying it, and it makes a design you can click through.": "Покажите агенту, что вы хотите, рисуя его или произнося, и он создаёт дизайн, через который вы можете щелкнуть.",
 +  "Show the design as": "Показать дизайн как",
@@ -4913,7 +4930,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "Weights": "Веса",
 +  "Weights, the conversation's memory at this task's context, and the engine's working buffers": "Весы, память разговора в контексте этой задачи, и рабочие буферы двигателя",
 +  "Welcome back": "С возвращением",
-+  "Welcome to your Library": "Добро пожаловать в медиатеку",
++  "Welcome to your Library": "Добро пожаловать в библиотеку",
 +  "Welcome to {name}": "Добро пожаловать в {name}",
 +  "What Nekko does to protect you": "То, что Nekko делает, чтобы защитить тебя",
 +  "What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.": "Компоненты голосовых чатов. Неко загружает и проверяет определённые версии. Всё работает на этом компьютере.",
@@ -5371,7 +5388,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "{low} to {high}": "от {low} до {high}",
 +  "{memory} of {budget} at {context} context": "{memory} из {budget} при контексте {context}",
 +  "{method}, expires {date}": "{method}, истекает {date}",
-+  "{model} is not available right now. Pick a model again.": "{model} сейчас недоступен. Выбери еще раз модель.",
++  "{model} is not available right now. Pick a model again.": "{model} сейчас недоступна. Выберите модель заново.",
 +  "{model} is the usual choice, marked below.": "{model} — обычный выбор, отмечен ниже.",
 +  "{model} is the usual choice.": "{model} — обычный выбор.",
 +  "{model} isn't used in this chat: Claude Code runs its sub-agents on its own default model.": "{model} не используется в этом чате: Claude Code запускает своих суб-агентов на собственной модели по умолчанию.",
@@ -5394,7 +5411,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "{name} build": "{name} Строить",
 +  "{name} can edit": "{name} может редактировать",
 +  "{name} connected.": "{name} связан.",
-+  "{name} designs folder": "{name} папка дизайна",
++  "{name} designs folder": "Макеты проекта «{name}»",
 +  "{name} details": "{name} подробные сведения",
 +  "{name} didn't answer at {url}. Is it running?": "{name} не ответил в {url}. Он работает?",
 +  "{name} filling {pool}": "{name} заполнение {pool}",
@@ -5452,7 +5469,7 @@ index 0000000000000000000000000000000000000000..18611ff312370fd71cd27f7d910911bf
 +  "{n} images": "{n} изображений",
 +  "{n} in 24 h": "{n} в 24 часа",
 +  "{n} installs": "{n} установок",
-+  "{n} items": "{n} элементов",
++  "{n} items": "{n} объектов",
 +  "{n} languages": "{n} языков",
 +  "{n} layers": "{n} слоёв",
 +  "{n} layouts": "{n} раскладок",
@@ -5813,7 +5830,7 @@ index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a53558
  export type OnboardingKey = keyof typeof onboardingMessages;
 diff --git a/apps/desktop/src/renderer/ru.json b/apps/desktop/src/renderer/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b26c372ac
+index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee2934d71c238
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ru.json
 @@ -0,0 +1,9943 @@
@@ -7077,8 +7094,8 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Away after, in minutes": "Через несколько минут",
 +  "BECS debit": "Дебет BECS",
 +  "Back": "Назад",
-+  "Back to Library": "Назад в библиотеку",
-+  "Back to Library (Esc)": "Вернемся в библиотеку (Esc)",
++  "Back to Library": "К библиотеке",
++  "Back to Library (Esc)": "К библиотеке (Esc)",
 +  "Back to active agents": "Назад к активным агентам",
 +  "Back to device approval": "Вернемся к утверждению устройства",
 +  "Back to models": "Назад к модели",
@@ -8319,7 +8336,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Diagram theme": "Тема диаграммы",
 +  "Diagram theme: {0}": "Тема диаграммы: {0}",
 +  "Diagram, full window": "Схема, полное окно",
-+  "Diagrams": "Диаграммы",
++  "Diagrams": "Схемы",
 +  "Dictation": "Диктовка",
 +  "Digit {0}": "Цифра {0}",
 +  "Direct": "Напрямую",
@@ -8647,7 +8664,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Explain what No restrictions lets through before a chat or the default switches to it.": "Перед включением режима «Без ограничений» в чате или по умолчанию объяснять, какие действия станут доступны.",
 +  "Explanation": "Пояснение",
 +  "Explore Connectors": "Обзор подключений",
-+  "Explore Library": "Открыть медиатеку",
++  "Explore Library": "Открыть библиотеку",
 +  "Explore Memory": "Открыть память",
 +  "Explore Skills": "Перейти к навыкам",
 +  "Exploring": "Знакомство с ИИ",
@@ -8724,9 +8741,9 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Fill the chat with the message box": "Заполните чат коробкой сообщений",
 +  "Fills the skill's $ARGUMENTS ($1, $2… word by word). Templates such as ": "Заполняет $$1,2… слово за словом ",
 +  "Filter": "Фильтр",
-+  "Filter Library": "Фильтровая библиотека",
++  "Filter Library": "Поиск в библиотеке",
 +  "Filter by date range": "Фильтр в разбивке по срокам",
-+  "Filter by name, file or chat…": "Фильтр по имени, файлу или чату…",
++  "Filter by name, file or chat…": "Поиск по названию, имени файла или чату…",
 +  "Filter by type": "Фильтр по типу",
 +  "Filter models": "Поиск моделей",
 +  "Filter models…": "Фильтрационные модели…",
@@ -9010,7 +9027,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Give a star": "Дай звезду",
 +  "Give it a target and clear instructions. This is only a draft.": "Дайте ему цель и четкие указания.",
 +  "Give the agent an instruction and let it work.": "Дайте агенту инструкции и пусть это сработает.",
-+  "Give the file the whole of Library": "Отдай папку всей Библиотеки",
++  "Give the file the whole of Library": "Развернуть файл на всю библиотеку",
 +  "Give the profile a name.": "Назовите профиль.",
 +  "Give us a GitHub star!": "Дай нам звезду GitHub!",
 +  "Glad you like it. What works for you?": "Спасибо! Что Вам особенно понравилось?",
@@ -9322,7 +9339,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "In-app browser": "Встроенный браузер",
 +  "In-progress surfaces, kept out of the sidebar until you switch them on.": "Поверхности, держащиеся подальше от боковой панели, пока вы не включите их.",
 +  "Include app info": "Включить информацию о приложении",
-+  "Include archived chats": "Вставить архивные чаты",
++  "Include archived chats": "Показывать файлы из архивных чатов",
 +  "Include draft PRs": "Включение проектов PR",
 +  "Include my name and email": "Включите мое имя и электронную почту",
 +  "Include my prompt in PR descriptions": "Включить мою просьбу в описание PR",
@@ -9695,7 +9712,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Library": "Библиотека",
 +  "Library files": "Библиотечные досье",
 +  "Library files stay on this computer. Turn this back on to catch up.": "Библиотечные файлы остаются на этом компьютере.",
-+  "Library guide": "Справка по медиатеке",
++  "Library guide": "Справка",
 +  "Library on every device": "Библиотека на каждом устройстве",
 +  "Library on iPhone and Android": "Библиотека на iPhone и Android",
 +  "Licence": "Лицензия",
@@ -10711,7 +10728,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Offer code ": "Код предложения ",
 +  "Offer {0} saved. It applies when you upgrade to Nekko Cloud Pro.": "Предложение {0} сохранено. Это применимо, когда вы модернизируете Nekko Cloud Pro.",
 +  "Office document: {0}": "Служебный документ: {0}",
-+  "Office files": "Служебные файлы",
++  "Office files": "Офисные документы",
 +  "Official VAE (optional)": "Официальный VAE (необязательно)",
 +  "Offline": "Не в сети",
 +  "Offline chats stay on this computer": "Оставайтесь на этом компьютере",
@@ -11612,7 +11629,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Remove background noise": "Удалить фоновый шум",
 +  "Remove custom colour {0}": "Удалить свой цвет {0}",
 +  "Remove file": "Удалить файл",
-+  "Remove from Library": "Удалить из библиотеки",
++  "Remove from Library": "Убрать из библиотеки",
 +  "Remove from favorites": "Удалить из любимых",
 +  "Remove from list": "Удалить из списка",
 +  "Remove from queue": "Удалить из очереди",
@@ -12400,7 +12417,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Show steps for coding requests. Fold them for other conversations.": "Показывать шаги при программировании и сворачивать их в остальных чатах.",
 +  "Show summary": "Показать резюме",
 +  "Show the Design tab: sketch or describe a UI and generate live prototypes.": "Показать вкладку Design: нарисовать или описать UI и создать живые прототипы.",
-+  "Show the Library list beside the file": "Показать список Библиотеки рядом с файлом",
++  "Show the Library list beside the file": "Показать список рядом с файлом",
 +  "Show the Memory tab: browse and edit global and per-project memory.": "Показать вкладку Память: просмотр и редактирование глобальной и каждой проектной памяти.",
 +  "Show the Training tab: launch and watch data-scientist agent runs.": "Показать вкладку Тренировки: запуск и наблюдение за работой научного агента.",
 +  "Show the agent panel": "Показать панель агента",
@@ -13820,7 +13837,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "We sent a 6-digit code to ": "Мы отправили шестизначный код ",
 +  "We work out where everything goes before loading and pass it to llama.cpp as is (": "Мы выясним, куда все идет перед погрузкой и передадим его llama.cpp как (",
 +  "We'll email you when Nekko Cloud opens.": "Мы отправим тебе письмо, когда Nekko Cloud opens.",
-+  "Web pages": "Вебстраницы",
++  "Web pages": "Веб-страницы",
 +  "Web tools": "Веб-инструменты",
 +  "Web tools, connectors and MCP can reach the internet.": "Веб-инструменты, соединители и MCP могут поступать в Интернет.",
 +  "Webhook": "Вебхук",
@@ -13839,7 +13856,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "Welcome back": "С возвращением",
 +  "Welcome back!": "С возвращением!",
 +  "Welcome back, {name}!": "С возвращением, {name}!",
-+  "Welcome to your Library": "Добро пожаловать в медиатеку",
++  "Welcome to your Library": "Добро пожаловать в библиотеку",
 +  "Welcome to {0}": "Добро пожаловать в {0}",
 +  "What & why, vision, users, requirements.": "Что и почему, зрение, пользователи, требования.",
 +  "What Anthropic allows": "Что разрешает Anthropic",
@@ -14989,7 +15006,7 @@ index 0000000000000000000000000000000000000000..58552ec07a0a402477c2186a7a5eca3b
 +  "{0} is loaded": "{0} загружена",
 +  "{0} is not a readable GGUF{1}, so the engine cannot serve it.": "{0} не является удобочитаемым GGUF {1}, поэтому двигатель не может его обслуживать.",
 +  "{0} is not available": "{0} отсутствует",
-+  "{0} is not available right now. Pick a model again.": "{0} сейчас недоступен. Выбери еще раз модель.",
++  "{0} is not available right now. Pick a model again.": "{0} сейчас недоступна. Выберите модель заново.",
 +  "{0} is not available right now{1}. Select a model again.": "{0} в данный момент недоступен {1}. Выберите модель снова.",
 +  "{0} is not in the speed table yet, so no figure is guessed.": "{0} пока не в таблице скорости, так что никаких догадок.",
 +  "{0} is offline": "{0} отключена",
@@ -16015,7 +16032,7 @@ index 0d14a183951147e6c813f44574df6ddf9d7fdc25..15c852c985cf6f37fb23b388c72283b0
        expect(tx('Added {n} days ago', { n: 3 })).toBe('Added 3 days ago');
        expect(tx('{a} and {b}', { a: '$&' })).toBe('$& and {b}');
 diff --git a/apps/desktop/src/renderer/texts.ts b/apps/desktop/src/renderer/texts.ts
-index d7492f7ba513a736226843504d2e1c7d21dc6888..b64f884c2d17dbcafc802b0706807475ab398e71 100644
+index d7492f7ba513a736226843504d2e1c7d21dc6888..0fc8f4edf5411b9a9a5e5c312a042f35fbb09df5 100644
 --- a/apps/desktop/src/renderer/texts.ts
 +++ b/apps/desktop/src/renderer/texts.ts
 @@ -24,6 +24,7 @@ import { fillText, isShipped, packOf, type ShippedLanguage, type TextVars } from
@@ -16026,12 +16043,13 @@ index d7492f7ba513a736226843504d2e1c7d21dc6888..b64f884c2d17dbcafc802b0706807475
    es: () => import('./locales/es.json'),
    fr: () => import('./locales/fr.json'),
    de: () => import('./locales/de.json'),
-@@ -43,9 +44,38 @@ export async function loadTexts(lang: Language): Promise<void> {
+@@ -43,9 +44,39 @@ export async function loadTexts(lang: Language): Promise<void> {
    } catch { /* English stays. */ }
  }
  
 +// The main catalog stores the many form. English plural keys also cover e.g. 21 and 22.
 +const russianCounts: Record<string, [string, string]> = {
++  '{n} items': ['{n} объект', '{n} объекта'],
 +  'Added {n} days ago': ['Добавлено {n} день назад', 'Добавлено {n} дня назад'],
 +  'Added {n} weeks ago': ['Добавлено {n} неделю назад', 'Добавлено {n} недели назад'],
 +  '{n} connectors': ['{n} подключение', '{n} подключения'],

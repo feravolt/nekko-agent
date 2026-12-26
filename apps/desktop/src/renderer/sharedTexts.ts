@@ -1,4 +1,5 @@
 import { CONNECTION_GROUPS, CONNECTIONS, FUSION_APPROACHES, ORCHESTRATION_CHOICES, simpleAreas, SUBAGENT_MODEL_CHOICES, WORKING_STEPS } from '@nekko-agent/shared';
+import { ARTIFACT_KINDS } from './artifactsIndex.js';
 import { TONES } from './experienceTone.js';
 
 /*
@@ -11,6 +12,7 @@ import { TONES } from './experienceTone.js';
 const CONNECTIONS_IN_ENGLISH = new Set(['cloud-sync', 'connectors', 'decide', 'telemetry', 'plugins', 'updates-email', 'model-providers', 'model-server-lan', 'local-relay', 'phone-relay', 'api-server']);
 
 export const SHARED_TEXTS: readonly string[] = [
+  ...ARTIFACT_KINDS.map(kind => kind.label),
   ...CONNECTION_GROUPS.flatMap((g) => [g.label, g.desc]),
   ...CONNECTIONS.map((c) => c.label),
   // An address is not translated, a description of one is.

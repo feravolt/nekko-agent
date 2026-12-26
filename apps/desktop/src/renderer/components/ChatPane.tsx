@@ -1261,6 +1261,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // Listed again when the catalog may have changed (a download landed, a
   // provider changed), so an open chat sees a new model without reopening.
   const activeProvider = providers.find((p) => p.id === providerId);
+  const [engineNotice, setEngineNotice] = useState<'auth' | 'connection' | null>(null);
+  const checkEngine = !computer && providerId === 'nekko-engine' && !!window.nekko.listModelsStatus;
   const checkChatGptCatalog = !computer && !session?.offline && activeProvider?.kind === 'chatgpt' && activeProvider.enabled;
   const chatGptReconnectNeeded = chatGptCatalogError?.providerId === providerId
     && checkChatGptCatalog && isChatGptSignInRequired(activeProvider, chatGptCatalogError.error);
@@ -1268,6 +1270,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const listedProvider = useRef<string | null>(null);
   useEffect(() => {
     setChatGptCatalogError(null);
+    setEngineNotice(null);
+    let retry: ReturnType<typeof setTimeout> | undefined;
     if (!providerId) { listedProvider.current = null; setModels([]); setModelsLoaded(false); setUnavailableModel(null); return; }
     // Only a new provider starts from "not loaded"; a refresh keeps the list it has meanwhile.
     const refresh = listedProvider.current === providerId;
@@ -1291,25 +1295,35 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         });
         setModelsLoaded(true);
       };
-      if (checkChatGptCatalog) {
+      if (checkChatGptCatalog || checkEngine) {
+        let retries = 0;
         const failed = (error?: string) => {
           if (!live) return;
+          if (checkEngine) {
+            if (retries < 3) {
+              retry = setTimeout(requestCatalog, 500 * 3 ** retries++);
+              return;
+            }
+            setEngineNotice(/401|invalid api key/i.test(error ?? '') ? 'auth' : 'connection');
+          }
           if (error === CHATGPT_SIGN_IN_REQUIRED) setChatGptCatalogError({ providerId, error });
           // Failure is not evidence that a model was removed. Keep the saved choice,
           // but never show another provider's model list after a switch.
           if (!refresh) { setModels([]); setUnavailableModel(null); }
           setModelsLoaded(true);
         };
-        window.nekko.listModelsStatus(providerId).then((result) => {
-          if (result.error) failed(result.error);
+        const requestCatalog = () => window.nekko.listModelsStatus(providerId).then((result) => {
+          if (!live) return;
+          if (result.error || (checkEngine && !result.models.length && retries < 3)) failed(result.error);
           else settle(result.models);
         }).catch(() => failed());
+        void requestCatalog();
       } else {
         window.nekko.listModels(providerId).then(settle).catch(() => settle(null));
       }
     });
-    return () => { live = false; cancel(); };
-  }, [providerId, catalog, checkChatGptCatalog]);
+    return () => { live = false; clearTimeout(retry); cancel(); };
+  }, [providerId, catalog, checkChatGptCatalog, checkEngine]);
 
   // Per-chat cost at the model's published API prices. Subscription chats are
   // priced too (listCost), so the composer can say what the chat is worth in
@@ -3635,8 +3649,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // (always the selected window's) or a full pane. A wall of transcript windows
   // must not each grow a popup when one provider goes away.
   const drivesChat = surface === 'transcript' ? selected === true : true;
-  const modelHint =
-    needsModel && !modelHintDone && drivesChat
+  const modelHint = checkEngine && engineNotice && drivesChat
+    ? engineNotice === 'auth'
+      ? tx('The local server rejected the API key. Check Model Server settings.')
+      : tx('Could not load local models. Check that Model Server is running.')
+    : needsModel && !modelHintDone && drivesChat
       ? unavailableModel
         ? `${unavailableModel} is not available right now${models.length === 0 ? ' (this provider has no models loaded)' : ''}. Select a model again.`
         : models.length === 0
@@ -4116,7 +4133,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // The chat's details: a row of the composer itself, holding the pieces
   // Settings > What shows has on. In the drawer under the card; in a panel, inside it.
-  const detailsRow = !cleanStart && !imageMode && !voiceMode && surface !== 'composer' && (!wallWindow || modelHint || planUsageNotice) && (
+  const detailsRow = (!cleanStart || (checkEngine && engineNotice)) && !imageMode && !voiceMode && surface !== 'composer' && (!wallWindow || modelHint || planUsageNotice) && (
     <div className="composer-details is-open empty:hidden" data-composer-details aria-label={tx('Chat details')}>
       {modelHint && <p role="status" data-model-note className="mb-1 flex items-center gap-2 text-xs" style={{ color: unavailableModel ? 'var(--warning)' : 'var(--accent)' }}><span aria-hidden>●</span>{modelHint}</p>}
       {!modelHint && planUsageNotice && <p role="status" data-plan-usage-note={planUsageNotice.kind} className="mb-1 flex items-center gap-2 text-xs" style={{ color: planUsageNotice.kind === 'near-limit' ? 'var(--warning)' : 'var(--ink-soft)' }}><span aria-hidden>●</span>{planUsageNotice.text}</p>}

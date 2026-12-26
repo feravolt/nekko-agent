@@ -31,7 +31,7 @@ export function ChatPicture({ item, className }: { item: ArtifactEntry; classNam
   </span>;
 }
 
-export function ChatPictureViewer({ item, close }: { item: ArtifactEntry; close: () => void }) {
+export function ChatPictureViewer({ item, close, action }: { item: ArtifactEntry; action?: React.ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const url = usePicture(item.picture);
   useEffect(() => {
@@ -43,6 +43,7 @@ export function ChatPictureViewer({ item, close }: { item: ArtifactEntry; close:
     className="m-auto max-h-[94vh] max-w-[94vw] rounded-xl bg-surface-2 p-4 text-ink shadow-xl">
     <div className="mb-2 flex items-center justify-between gap-4">
       <span className="truncate text-sm">{item.title}</span>
+      {action}
       {url && <a href={url} download={item.filename} className="btn btn-ghost">{russian ? 'Сохранить' : 'Save'}</a>}
       <button type="button" className="btn btn-ghost" onClick={close}>{russian ? 'Закрыть' : 'Close'}</button>
     </div>
