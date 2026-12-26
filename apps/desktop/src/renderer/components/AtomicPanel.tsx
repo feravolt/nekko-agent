@@ -133,7 +133,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     } else setWorkers([]);
     if (epoch.current !== generation) throw new Error('Чат изменился.');
     const brief = candidates.length ? JSON.stringify(candidates) : '';
-    const body = [advice, brief && 'Independent peer proposals (JSON). Check errors before synthesizing an answer.\n' + brief].filter(Boolean).join('\n');
+    const body = [advice, brief && 'Предложения участников роя в JSON. Проверьте их перед ответом.\n' + brief].filter(Boolean).join('\n');
     setSummary({ ...empty(), used });
     async function review() {
       if (!learning || epoch.current !== generation || !enabled(key)) return;
@@ -185,14 +185,14 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
         </select>
       </label>
       {mode !== 'off' && kiloAgents.map((a,i) => <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-2" key={a.id}>
-        <input className="shrink-0 accent-accent" type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e => setSelected(e.target.checked ? [...selected,i] : selected.filter(n => n !== i))}/>
+        <input className="shrink-0 accent-accent" type="checkbox" checked={selected.includes(i)} disabled={busy} onChange={e => setSelected(e.target.checked ? [...selected,i].sort((a,b) => a-b) : selected.filter(n => n !== i))}/>
         {mode === 'local' ? roles[i] : <span className="min-w-0 break-words leading-snug">
           {a.name}<span className="block text-2xs text-ink-soft">{roles[i]} · {a.score != null
             ? 'AA Intelligence Index ' + a.score.toFixed(1).replace('.', ',')
             : a.hle != null ? 'HLE ' + (a.hle * 100).toFixed(1).replace('.', ',') + '%' : 'Без оценки AA и HLE'}</span>
         </span>}
       </label>)}
-      {mode === 'cloud' && <p className="mt-2 text-xs text-ink-soft">Kilo получит текущий вопрос без файлов и истории. Провайдеры могут использовать его для обучения.</p>}
+      {mode === 'cloud' && <p className="mt-2 text-xs text-ink-soft">Kilo получит вопрос, основные правила и общие рекомендации RSI без файлов и истории. Провайдеры могут использовать его для обучения.</p>}
       {canLearn && <details className="mt-3" data-version={revision}><summary>Память RSI · {notes.length}</summary>
         <label className="my-2 flex gap-2"><input type="checkbox" checked={learning} onChange={e => {
           stopReviews(); write(key+'.enabled',e.target.checked); refresh(n => n+1);

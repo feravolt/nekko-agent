@@ -9,7 +9,7 @@
 A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
 Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
 
-[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1027/NekkoAgent-Setup-0.12.1027-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1027/SHA256SUMS.txt)
+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1028/NekkoAgent-Setup-0.12.1028-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1028/SHA256SUMS.txt)
 
 </div>
 
@@ -24,6 +24,48 @@ Start in a regular chat. Attach a portrait, ask for a red scarf, then combine th
 [Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
 
 For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
+
+## Что добавлено в форке
+
+В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
+
+### Чат, агенты и память
+
+| Возможность | Что изменилось |
+|---|---|
+| Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
+| Правила | В **Настройки → Агенты → Ваши инструкции** можно изменить и восстановить [основные правила](crates/nekkod/src/local-assistant.txt), добавить свои пожелания, настроить [шаблон запроса](crates/nekkod/src/local-wrapper.txt) и посмотреть три размера системной инструкции. Навык Ponytail помогает ограничить правки задачей и проверить результат. |
+| Основная модель | В **Настройки → Основные → Новые чаты** доступны локальная Swift и семь бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). В меню чата видна одна Swift. Черновая модель и генератор изображений MOSS остаются в каталоге сервера. |
+| Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Оставшиеся места занимают доступные модели без оценки. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в выпуске. |
+| Рой | На один запрос можно выбрать до семи ролей — аналитика, исполнителя, рецензента, исследователя, тестировщика, архитектора и инженера. Swift выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
+| Память RSI | Swift разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется E5 Small INT8 на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
+| Решения | Laya FP16 на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
+
+### Медиа и голос прямо в чате
+
+| Возможность | Что изменилось |
+|---|---|
+| Работа с запросами | Запрос сразу попадает в историю, результат открывается в чате. [Навыки](skills) помогают уточнить описание кадра, движения и звука. Можно прикрепить исходник или продолжить работу с предыдущим результатом. |
+| Фото | MOSS Qizhen V4 Q8, 8 шагов, 736 × 1104, Cache-DiT и пара LoRA для фотореализма. Поддерживаются генерация, правка по описанию, перенос деталей с нескольких фото и улучшение готового снимка. |
+| Сохранение деталей | Для локальных правок Swift Vision помогает выбрать область перерисовки. Вне границы маски возвращаются исходные пиксели. MODNet позволяет перенести человека на фон со второго снимка без перерисовки лица. При полной смене сцены сходство может снизиться. |
+| Восстановление и увеличение | YuNet находит лица, GPEN обрабатывает до двух, SFace проверяет сходство. Затем идут GaterV3 Restore 1× и ClearReality 4×. Для новых фото в чате увеличение включено, его можно отменить словами «без увеличения». |
+| Видео | Wan 2.2 TI2V 5B Turbo создаёт MP4 по тексту или фото. UMT5 XXL, LoRA DR34ML4Y, Cache-DiT, полный Wan VAE на входе, LightVAE Pro на выходе. Повышение разрешения с 480p до 720p, восстановление деталей и промежуточные кадры RIFE. До минуты по частям. |
+| Звук | ACE-Step 1.5 Turbo Q8 создаёт музыку до пяти минут. Доступны инструментальные треки и песни, качество русского вокала меняется от запуска к запуску. SA3 Small SFX создаёт эффекты длительностью до 20 секунд. К видео можно добавить музыку, эффекты, речь и синхронизацию губ через Wav2Lip. |
+| Голос | Whisper Large v3 Turbo Q8 распознаёт речь, выбранная модель отвечает, Kokoro RU v2 читает ответ. Есть диктовка, выбор голоса, прослушивание примера и чтение сообщений вслух. [Скрипт подключения](scripts/connect-voice-packs.ps1) переносит уже загруженные дополнительные пакеты Kokoro, Transcribe, FFmpeg и OpenVoice в папку моделей. |
+| Библиотека | Сгенерированные снимки обычных локальных чатов видны в разделе «Изображения». Запись можно скрыть и вернуть. Для файлов на диске отдельно доступно перемещение в корзину Windows. |
+| Один режим для всех медиа | В **Настройки → Основные → Медиа и голос** выберите «Только на ПК», «Авто» с отправкой в сеть при ошибке или «Только онлайн». По умолчанию обработка локальная. Режим охватывает диктовку, озвучку, эффекты, музыку, генерацию, правку и улучшение фото, а также видео. Для онлайн-обработки можно выбрать [публичные сервисы без регистрации](docs/feravolt.md#медиа-и-голос). Есть [варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) для инструментальной музыки, правки фото и движения камеры по снимку. Очереди и лимиты зависят от сервиса. |
+
+### Движки, установка и доступ
+
+| Возможность | Что изменилось |
+|---|---|
+| Текст и зрение | [Atomic Engine](patches/atomic-engine) с профилем Swift-Qwen4 35B A3B IQ3_S, контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
+| Видеопамять | Atomic и [stable-diffusion.cpp](patches/stable-diffusion.cpp) входят в установщик. Тяжёлые задачи по очереди используют видеокарту, освобождая память при переключении. E5 и Laya могут запускаться вместе с приложением на процессоре. |
+| Доступ | Можно установить пароль на запуск приложения и выпустить ключ API для конкретной локальной модели. Пароль не шифрует данные на диске. В установщике доступна установка Tailscale через WinGet для подключения с телефона. |
+| Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
+| Сборка | Windows x64, Haswell AVX2, Rust O3 и полная LTO, C/C++ с ThinLTO, ROCm/HIP gfx1031. [Патчи трёх проектов](patches/README.md) отделены от исходных ревизий. Доступны [инструкция по сборке](docs/feravolt.md#сборка-и-проверка) и [замеры](docs/perf-history.md). |
+
+**Конфиденциальность.** Облачная модель может получить историю чата, вложения и общие правила. Онлайн-сервисы медиа получают данные для выбранной задачи. Не добавляйте пароли и ключи в инструкции. Для работы без отправки данных выберите локальный чат и режим медиа «Только на ПК».
 
 ## What runs locally
 
@@ -59,7 +101,7 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 
 | Area | FeraVolt additions |
 |---|---|
-| Agent | Russian defaults, bilingual local [assistant instructions](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
+| Agent | Russian defaults, editable [shared rules](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
 | Text and vision | [Atomic Engine](patches/atomic-engine) with Swift-Qwen4 35B A3B IQ3_S, 128K context, MTP, Loop T2 and Q8_0 KV. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
 | Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
 | Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
@@ -68,15 +110,15 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 | Desktop | Optional launch password, per-model API keys, local RU/EN speech controls, built-in Russian agent instructions, Ponytail and an optional Tailscale setup link |
 | Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
 
-**Choose your chat model.** In Settings → General → New chats, pick Swift or any of seven free Kilo models. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Cloud providers receive chat context and may use it for training.
+**Choose your chat model.** In Settings → General → New chats, pick Swift or any of seven free Kilo models. The picker keeps the build-time order by Intelligence Index, then HLE, with unrated routes last. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Settings → Agents → Your instructions lets you edit or reset the shared rules. Cloud providers can receive these rules and chat context and may use them for training.
 
-**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. Choose local only, local with automatic online fallback, or online only for each. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. [Alternatives without ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, photo editing, background replacement and camera moves on a still photo. Public servers still have queues and limits.
+**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. One selector sets all eight tasks to local only (default), local with automatic online fallback, or online only. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. [Alternatives without ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, photo editing, background replacement and camera moves on a still photo. Public servers still have queues and limits.
 
 **Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
 
 ## Follow upstream
 
-[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1027) · [Verify your models](scripts/check-aio.py)
+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1028) · [Verify your models](scripts/check-aio.py)
 
 The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
 

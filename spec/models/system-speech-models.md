@@ -81,3 +81,7 @@ A command starts with "Nekko" (or how a recognizer spells it: Neco, Necco, Necko
 **Boundaries.** Recording is 16 kHz mono PCM, at most 30 seconds per always-on segment (60 for the settings' microphone test), validated before anything runs. A Mac without the helper (a build staged without `swiftc`) reports Apple as unsupported and dictation falls back to Whisper's row. Phones that dictate through the computer (`voice:transcribe`) use whichever engine is active.
 
 **Planned, not built.** A **Bark 3.0** row (Underdog's Parakeet-derived English model: the 163 MB file is a packed format for Underdog's own runtimes; the ONNX export runs on the in-tree `ort` crate at about 685 MB int8), Whisper on macOS, streaming partial results, spoken conversation with the agent, and voice-driven computer control beyond the "Nekko, ..." commands (the [offline PC-control plan](../automation/one-click-setup-for-safe-offline-pc-control.md), AN9d/AN9e).
+
+## Windows fork 0.12.1028
+
+Whisper and Kokoro for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.

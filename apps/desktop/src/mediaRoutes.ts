@@ -25,6 +25,19 @@ export function mediaMode(config: MediaSettings, key: MediaKind): MediaMode {
   return config.enabled ? config.routes[key] : 'local';
 }
 
+// Preserve old mixed choices until the user explicitly applies one policy.
+// Rust and the voice bridge both read the complete routes map.
+export function globalMediaMode(config: MediaSettings): MediaMode | 'mixed' {
+  const first = mediaMode(config, 'tts');
+  return mediaKinds.every(k => mediaMode(config, k) === first) ? first : 'mixed';
+}
+
+export function setMediaMode(config: MediaSettings, mode: MediaMode): MediaSettings {
+  const routes = { ...config.routes };
+  for (const kind of mediaKinds) routes[kind] = mode;
+  return { ...config, enabled: mode !== 'local', routes };
+}
+
 export async function runMedia<T>(mode: MediaMode, allowed: () => boolean, local: () => Promise<T>, online: () => Promise<T>) {
   if (mode === 'online') {
     if (!allowed()) throw new Error('Настройки приватности запрещают онлайн-обработку.');

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { AppSettings, PromptProfileName } from '@nekko-agent/shared';
 import { SettingRow, SettingsLabel, SettingsSection } from './SettingsSection.js';
 import { Toggle } from './primitives/Toggle.js';
+import { engineText } from '../russian.js';
 import { useStore } from '../store.js';
 import { msg, tx, useTexts } from '../texts.js';
 
@@ -84,6 +85,16 @@ export function PromptProfilesSettings({ settings, update }: { settings: AppSett
   });
   const selected = instructionKeys.includes(instructionModel) ? instructionModel : '';
   const savedText = typeof instructions[selected] === 'string' ? instructions[selected] : '';
+  const core = settings.promptProfiles?.coreInstructions?.trim();
+  const preview = texts && core && texts[tab].startsWith(texts.small) ? core + texts[tab].slice(texts.small.length) : texts?.[tab];
+  const labelFor = (id: string) => {
+    const label = providerFor(id)?.label ?? id;
+    return id === 'nekko-engine' ? engineText(label) : label;
+  };
+  const nameFor = (key: string) => {
+    const [provider, model] = modelRoute(key);
+    return models.find(m => m.providerId === provider && m.id === model)?.name ?? model;
+  };
   const active = PROFILES.find((p) => p.id === tab)!;
   return (
     <SettingsSection id="prompt-profiles" title={tx('System prompt size')} help={tx('Nekko can give small models a shorter built-in prompt. Your own system prompt is added to every size.')}>
@@ -98,14 +109,14 @@ export function PromptProfilesSettings({ settings, update }: { settings: AppSett
         ))}
       </div>
       <p className="mt-(--q-tight) text-xs text-ink-faint">{tx(active.about)}</p>
-      <pre role="tabpanel" aria-label={tx('{size} built-in prompt', { size: tx(active.label) })} className="quiet-field mt-(--q-inline) max-h-[240px] overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed" tabIndex={0}>{texts?.[tab] ?? tx('Not available right now.')}</pre>
+      <pre role="tabpanel" aria-label={tx('{size} built-in prompt', { size: tx(active.label) })} className="quiet-field mt-(--q-inline) max-h-[240px] overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed" tabIndex={0}>{preview ?? tx('Not available right now.')}</pre>
       <div className="mt-(--q-group) quiet-group-label">{tx('Default for a provider')}</div>
       {settings.providers.map((p) => (
-        <SettingRow key={p.id} title={p.label} htmlFor={`prompt-profile-provider-${p.id}`} control={<ProfileSelect id={`prompt-profile-provider-${p.id}`} label={tx('{provider} default', { provider: p.label })} value={settings.promptProfiles?.providers?.[p.id] ?? 'auto'} onChange={(v) => pick('providers', p.id, v)} />} />
+        <SettingRow key={p.id} title={labelFor(p.id)} htmlFor={`prompt-profile-provider-${p.id}`} control={<ProfileSelect id={`prompt-profile-provider-${p.id}`} label={tx('{provider} default', { provider: p.label })} value={settings.promptProfiles?.providers?.[p.id] ?? 'auto'} onChange={(v) => pick('providers', p.id, v)} />} />
       ))}
       <div className="mt-(--q-group) quiet-group-label">{tx('Override for a model')}</div>
       {[...keys].map((key) => (
-        <SettingRow key={key} title={modelRoute(key)[1]} detail={providerFor(modelRoute(key)[0])?.label} htmlFor={`prompt-profile-model-${key}`} control={<ProfileSelect id={`prompt-profile-model-${key}`} label={tx('{model} override', { model: key })} value={overrides[key] ?? 'auto'} onChange={(v) => pick('models', key, v)} />} />
+        <SettingRow key={key} title={nameFor(key)} detail={labelFor(modelRoute(key)[0])} htmlFor={`prompt-profile-model-${key}`} control={<ProfileSelect id={`prompt-profile-model-${key}`} label={tx('{model} override', { model: key })} value={overrides[key] ?? 'auto'} onChange={(v) => pick('models', key, v)} />} />
       ))}
       {addable.length > 0 && (
         <SettingRow title={tx('Add a model')} detail={tx('From the provider you are using now.')} htmlFor="prompt-profile-add" control={
@@ -121,8 +132,8 @@ export function PromptProfilesSettings({ settings, update }: { settings: AppSett
           <select id="prompt-profile-instructions-model" className="quiet-field w-[180px] py-1" value={selected} onChange={(e) => setInstructionModel(e.target.value)}>
             <option value="">{tx('Choose...')}</option>
             {instructionKeys.map((key) => {
-              const [providerId, modelId] = modelRoute(key);
-              return <option key={key} value={key}>{modelId} · {providerFor(providerId)?.label ?? providerId}</option>;
+              const [providerId] = modelRoute(key);
+              return <option key={key} value={key}>{nameFor(key)} · {labelFor(providerId)}</option>;
             })}
           </select>
         } />

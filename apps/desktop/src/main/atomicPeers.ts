@@ -1,3 +1,4 @@
+import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 import type { AppSettings, Session } from '@nekko-agent/shared';
 import { IpcChannels } from '@nekko-agent/shared';
 import { ipcMain } from 'electron';
@@ -48,7 +49,7 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   }
   const rules = (job.rules ?? []).filter(isRule).slice(0,3).map(rule => ({ kind: 'solution' as const, rule, key:'', text:'' }));
   const instruction = job.kind === 'review' ? reviewInstructions :
-    [peer.instruction, 'Answer in the language of the question. Be concise. Do not call tools.', cloud ? cloudAdvice(rules, job.input) : ''].join(' ');
+    [settings.promptProfiles?.coreInstructions?.trim() || localRules.trim(), peer.instruction, 'Ответьте кратко на языке вопроса без вызова инструментов.', cloud ? cloudAdvice(rules, job.input) : ''].join(' ');
   const res = await fetch(url + '/chat/completions', {
     method:'POST', headers, redirect:'error', signal,
     body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],

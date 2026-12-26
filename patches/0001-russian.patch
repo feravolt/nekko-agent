@@ -173,10 +173,10 @@ index 0000000000000000000000000000000000000000..b55ac24bb754a3ec30a6cfcb70fb7e8a
 +});
 diff --git a/apps/desktop/scripts/russian-settings-sandbox.cjs b/apps/desktop/scripts/russian-settings-sandbox.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..a01986b4d955f7b9eb5b1174d5f8b1e97497df27
+index 0000000000000000000000000000000000000000..44f070f1a4da9e9b529170a0a467960470fc80a1
 --- /dev/null
 +++ b/apps/desktop/scripts/russian-settings-sandbox.cjs
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,176 @@
 +// Set NEKKO_LAYOUT_SANDBOX=russian-settings-sandbox.cjs and run layout-evidence-integration.cjs.
 +// Exercise the real navigation and panels with synthetic local services in a hidden profile.
 +const { app, BrowserWindow, session } = require('electron');
@@ -272,6 +272,21 @@ index 0000000000000000000000000000000000000000..a01986b4d955f7b9eb5b1174d5f8b1e9
 +        report.checks.push(check);
 +        if (!check.open || check.clipped.length) report.errors.push({ id, clipped: check.clipped });
 +        if (['instructions', 'security', 'voice', 'agents-page'].includes(id)) await shot('ru-' + id);
++        if (id === 'instructions') {
++          await run(`(async () => {
++            const core = () => document.querySelector('[data-local-instructions] textarea');
++            const original = core().value;
++            if (!original.includes('Неко') || original.length > 1000) throw Error('Missing compact rules');
++            // A non-focusable evidence window needs the bubbling focusout that React handles.
++            core().value = 'Проверка правил';
++            core().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
++            await new Promise(done => setTimeout(done, 130));
++            if (layoutFixture.store.getState().settings.promptProfiles?.coreInstructions !== 'Проверка правил') throw Error('Rules were not saved');
++            document.querySelector('[data-local-instructions] button').click();
++            await new Promise(done => setTimeout(done, 130));
++            if (core().value !== original) throw Error('Rules were not restored');
++          })()`);
++        }
 +        if (id === 'aio-model') {
 +          await run(`(async () => {
 +            const selector = document.querySelector('[data-primary-model] select');
@@ -292,15 +307,17 @@ index 0000000000000000000000000000000000000000..a01986b4d955f7b9eb5b1174d5f8b1e9
 +          await run("document.querySelector('[data-media-routes]').scrollIntoView({block:'center'})");
 +          await shot('ru-media');
 +          const total = await run(`(async () => {
-+            const list = [...document.querySelectorAll('[data-route]')];
-+            for (const select of list) {
-+              for (const mode of ['online','local','auto']) {
-+                select.value = mode;
-+                select.dispatchEvent(new Event('change',{bubbles:true}));
-+                await new Promise(done => setTimeout(done,20));
-+                if ((await window.nekkoStudio.routes()).routes[select.dataset.route] !== mode) throw Error('Failed to change '+select.dataset.route);
-+              }
++            const list = [...document.querySelectorAll('[data-media-mode]')];
++            const select = list[0];
++            for (const mode of ['online','local','auto']) {
++              select.value = mode;
++              select.dispatchEvent(new Event('change',{bubbles:true}));
++              await new Promise(done => setTimeout(done,60));
++              const cfg = await window.nekkoStudio.routes();
++              if (cfg.enabled !== (mode !== 'local') || Object.keys(cfg.routes).length !== 8 ||
++                  Object.values(cfg.routes).some(m => m !== mode)) throw Error('Wrong global mode '+mode);
 +            }
++            document.querySelector('[data-media-routes] details').open = true;
 +            const services = [...document.querySelectorAll('[data-alternative]')];
 +            if (services.length !== 3) throw Error('Missing alternate providers');
 +            for (const opt of services) {
@@ -318,7 +335,7 @@ index 0000000000000000000000000000000000000000..a01986b4d955f7b9eb5b1174d5f8b1e9
 +            return list.length;
 +          })()`);
 +          await shot('ru-alternatives');
-+          if (total !== 8) report.errors.push('Missing media selections');
++          if (total !== 1) report.errors.push('Expected one global media selection');
 +        }
 +        if (id === 'voice') {
 +          await run("document.querySelector('[data-local-speech]').scrollIntoView({block:'center'})");
@@ -1005,7 +1022,7 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c09863ef5c
+index 0000000000000000000000000000000000000000..b4284025e298ca6959e656bbe633fd63965e5343
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
 @@ -0,0 +1,4638 @@
@@ -1230,7 +1247,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Add plugin": "Добавить плагин",
 +  "Add provider": "Добавить провайдера",
 +  "Add repository…": "Добавить репозиторий…",
-+  "Add saved prompts to this chat's system prompt, search them, or open the saved prompts to edit.": "Добавить сохраненные запросы в запрос этой системы чата, поискать их или открыть сохраненные запросы для редактирования.",
++  "Add saved prompts to this chat's system prompt, search them, or open the saved prompts to edit.": "Найдите готовые подсказки, добавьте их к инструкциям чата или откройте для правки.",
 +  "Add skill": "Добавить навык",
 +  "Add step": " Добавить шаг",
 +  "Add this computer": "Добавить этот компьютер",
@@ -1264,7 +1281,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Adding window…": "Добавление окна…",
 +  "Adding…": "Добавление…",
 +  "Additional instructions": "Дополнительные инструкции",
-+  "Additional standing instructions for how Nekko should work with you.": "Дополнительные постоянные инструкции для Неко.",
++  "Additional standing instructions for how Nekko should work with you.": "Здесь можно изменить поведение Неко.",
 +  "Address": "Адрес",
 +  "Address clients use": "Использование адресов клиентов",
 +  "Address line 1": "Адрес 1",
@@ -1371,7 +1388,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "App default": "По умолчанию",
 +  "App updates": "Обновления",
 +  "Apple Pay and Google Pay open in your browser.": "Apple Pay и Google Pay открыты в вашем браузере.",
-+  "Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.": "Сервер применяет шаблон при каждом запросе. Исходный текст сообщения сохраняется. Для заголовков и планов используются инструменты приложения, если они доступны.",
++  "Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.": "Неко добавляет эти указания к каждому запросу. В истории остаётся исходное сообщение.",
 +  "Applies to every chat. A picked model never falls back.": "Применяется к каждой чате, выбранная модель никогда не отступает.",
 +  "Applies to native text chats. A workflow command overrides this for one message.": "Применяется к исходным текстовым чатам. Команда рабочего потока перекрывает это для одного сообщения.",
 +  "Apply": "Применить",
@@ -2061,7 +2078,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Decline": "Отклонить",
 +  "Default": "По умолчанию",
 +  "Default ({label})": "По умолчанию ({label})",
-+  "Default for a provider": "Неисправность для провайдера",
++  "Default for a provider": "Профиль провайдера по умолчанию",
 +  "Default for chats. No subagents blocks delegation in all Nekko chats.": "Настройка по умолчанию для чатов. Режим «Без субагентов» запрещает делегирование во всех чатах Неко.",
 +  "Default for new chats": "По умолчанию новые чаты",
 +  "Default for new chats (click to clear)": "По умолчанию новые чаты (отменить)",
@@ -2279,7 +2296,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Every night's build, signed like a release. Newest features, and sometimes new bugs.": "Ночные сборки с подписью, как у релизов. В них раньше появляются новые функции и возможны ошибки.",
 +  "Every plan, feature by feature": "Каждый план, элемент по параметру",
 +  "Every plugin from Nekko is installed.": "Все плагины Неко установлены.",
-+  "Every rule in full. What every model gets until you change it.": "Все правила целиком. То, что получает каждая модель, пока вы не измените.",
++  "Every rule in full. What every model gets until you change it.": "Расширенные правила для работы с кодом, файлами и медиа.",
 +  "Every scheduled task can run by hand, even one whose other triggers are off.": "Каждую запланированную задачу можно запустить вручную, даже если остальные триггеры отключены.",
 +  "Everyday": "Повседневный",
 +  "Everyday help": "Повседневные задачи",
@@ -2699,7 +2716,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Installs Claude Code": "Устанавливает Claude Code",
 +  "Installs {name} first": "Установка {name}",
 +  "Installs {name} first ({size})": "Устанавливает {name} первым {size})",
-+  "Instructions for a model": "Инструкции по образцу",
++  "Instructions for a model": "Дополнительные инструкции модели",
 +  "Interactive isolated previews require the desktop app. Static preview remains available.": "Интерактивные изолированные презентации требуют приложения для рабочего стола. Статический просмотр остается открытым.",
 +  "Interface font": "Шрифт интерфейса",
 +  "Internet access": "Доступ к Интернету",
@@ -3106,7 +3123,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Nekko Cloud: {used} used of {limit}": "Nekko Cloud: {used} использования {limit}",
 +  "Nekko asks above the tray whether to close the app holding the most memory, shut down Nekko's local models (agents using them stop), or ignore it. A remembered choice is used without asking.": "Неко предложит над значком в трее закрыть самое требовательное к памяти приложение, выгрузить локальные модели или ничего не делать. Выгрузка остановит использующих их агентов. Сохранённое решение применяется без запроса.",
 +  "Nekko benchmarks": "Результаты тестов Неко",
-+  "Nekko can give small models a shorter built-in prompt. Your own system prompt is added to every size.": "Для небольших моделей Неко может сократить встроенную инструкцию. Ваша системная инструкция добавляется в любом случае.",
++  "Nekko can give small models a shorter built-in prompt. Your own system prompt is added to every size.": "Основные правила действуют во всех профилях. Для отдельных моделей можно задать свой профиль и дополнительные инструкции.",
 +  "Nekko checks the key and connects by itself.": "Nekko проверяет ключ и сам соединяется.",
 +  "Nekko could not read what {name} needs. It installs whatever its release lists.": "Nekko не мог прочитать то, что нужно {name}.",
 +  "Nekko is working on your report…": "Nekko работает над вашим отчетом…",
@@ -3479,7 +3496,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Outside its hours, {hours}.": "Вне его часов, {hours}.",
 +  "Overload protection": "Защита от перегрузки",
 +  "Overnight.": "Ночью.",
-+  "Override for a model": "Отмена модели",
++  "Override for a model": "Профиль отдельной модели",
 +  "Owner": "Владелец",
 +  "PR merged": "PR объединён",
 +  "PR status every 20 seconds while a PR card is open, and git fetches for PR checkouts.": "Пока открыта карточка запроса на слияние, проверяет его статус каждые 20 секунд. Загружает данные Git при переключении на его ветку.",
@@ -3880,7 +3897,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Reset to defaults": "Восстановить настройки по умолчанию",
 +  "Reset to suggested": "Переключиться на предлагаемый",
 +  "Reset unavailable": "Перезагрузить невозможно",
-+  "Reset wrapper to recommended points": "Вернуть шаблон",
++  "Reset wrapper to recommended points": "Восстановить шаблон",
 +  "Resets {time}": "Сброс {time}",
 +  "Resize companions": "Изменить размер соседних окон",
 +  "Resize the Folders section": "Изменить размер раздела «Папки»",
@@ -4010,7 +4027,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Saved next to the original as {file}": "Сохранено рядом с оригиналом как {file}",
 +  "Saved prompt": "Сохранённый промпт",
 +  "Saved prompts": "Сохранённые подсказки",
-+  "Saved prompts add their text to this chat's system prompt, in the order you add them.": "Сохранённые промпты добавляют свой текст к системному промпту этого чата в порядке добавления.",
++  "Saved prompts add their text to this chat's system prompt, in the order you add them.": "Подсказки дополняют инструкции чата в том порядке, в котором Вы их добавили.",
 +  "Saved prompts, modes and skills": "Сэкономленные запросы, методы и навыки",
 +  "Saved repository projects": "Сохранённые проекты репозиториев",
 +  "Saved setup": "Сохранённая настройка",
@@ -4096,7 +4113,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Server": "Сервер",
 +  "Server address": "Адрес сервера",
 +  "Server logs": "Журналы сервера",
-+  "Server prompt wrapper": "Серверный шаблон запроса",
++  "Server prompt wrapper": "Правила для каждого запроса",
 +  "Server settings, runtimes and logs": "Настройки сервера, среды выполнения и журналы",
 +  "Servers": "Серверы",
 +  "Serving": "Обслуживание",
@@ -4167,7 +4184,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Shipped inside the app and linked from {folder}. No Node or npm needed.": "Встроено в приложение и связано из {folder}. Node и npm не нужны.",
 +  "Shipped with the model and needed by some tools that load it.": "Отправлено с моделью, и нужно с помощью некоторых инструментов, которые загружают ее.",
 +  "Shopping & web browsing": "Покупки и веб-поиск",
-+  "Short and concrete, for small local models and short context windows.": "Короткий и конкретный, для небольших локальных моделей и коротких окон контекста.",
++  "Short and concrete, for small local models and short context windows.": "Краткие правила для небольших моделей и короткого контекста.",
 +  "Short video clips from a description or a first picture.": "Короткие видеоклипы по описанию или первому кадру.",
 +  "Shorten older tool results when nearing the context limit.": "Сокращать старые результаты вызова инструментов при приближении к лимиту контекста.",
 +  "Show": "Показать",
@@ -4276,7 +4293,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "Slower than the {n} tok/s this task wants; the fastest that fits here.": "Медленнее {n} ток/с, которые нужно для этой задачи; самый быстрый, который помещается здесь.",
 +  "Small": "Маленький",
 +  "Small and quick, and it can also edit photos.": "Небольшая и быстрая, умеет также редактировать фото.",
-+  "Small for small local models and short windows, Large for big ones, Medium otherwise. Off gives every model the Large prompt.": "Маленькие для небольших локальных моделей и коротких окон, большие для больших, средние в остальном.",
++  "Small for small local models and short windows, Large for big ones, Medium otherwise. Off gives every model the Large prompt.": "Неко учитывает размер модели и доступный контекст. Если выключить, по умолчанию используется полный профиль.",
 +  "Small icons": "Маленькие иконы",
 +  "Smaller layers read from disk faster and need less free disk, at some cost in quality. Each choice is split once.": "Меньшие слои считывают с диска быстрее и нуждаются в меньшем бесплатном диске с некоторой ценой по качеству. Каждый выбор делится один раз.",
 +  "Smaller than parent": "Меньше, чем родитель",
@@ -4480,8 +4497,8 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "System default": "Как в системе",
 +  "System memory (RAM)": "Память системы (RAM)",
 +  "System models": "Системные модели",
-+  "System prompt": "Системный запрос",
-+  "System prompt size": "Размер системного промпта",
++  "System prompt": "Системные инструкции",
++  "System prompt size": "Объём инструкций",
 +  "Tablet · 768": "Планшет · 768",
 +  "Tabs": "Вкладки",
 +  "Tailscale connected: {address}": "Tailscale подключён: {address}",
@@ -4613,7 +4630,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "The whole thing: steps (an agent prompt, a shell command, a skill, another scheduled task) plus the triggers that set them off. A verify step that finds problems can send the run back to build and try again.": "Всё это: шаги (запрос агента, команда панциря, навык, другая запланированная задача) плюс спусковые устройства, которые их запустили. Проверочный шаг, который находит проблемы, может отправить бег назад, чтобы построить и попробовать снова.",
 +  "The work so far is saved; Continue picks up from here.": "Текущая работа сохранена; «Продолжить» начнёт отсюда.",
 +  "The work so far is saved; Retry picks up from here.": "Работа до сих пор спасена, Ретри поднимается отсюда.",
-+  "The working rules, with the pull request, CI and verification detail shortened.": "Правила работы с сокращёнными деталями запроса на слияние, CI и проверки.",
++  "The working rules, with the pull request, CI and verification detail shortened.": "Основные правила, работа с медиа и проверка результата.",
 +  "Theme and text": "Тема и текст",
 +  "Themes": "Темы",
 +  "Then make it repeat": "Тогда заставь это повторить",
@@ -5394,7 +5411,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "{model} isn't used in this chat: Claude Code runs its sub-agents on its own default model.": "{model} не используется в этом чате: Claude Code запускает своих суб-агентов на собственной модели по умолчанию.",
 +  "{model} loads when the engine starts.": "{model} загружается при запуске двигателя.",
 +  "{model} no longer loads on start.": "{model} больше не загружается при запуске.",
-+  "{model} override": "Переопределение {model}",
++  "{model} override": "Профиль модели {model}",
 +  "{model} reloaded.": "{model} перезагружен.",
 +  "{model} unloaded.": "{model} выгружен.",
 +  "{names} and other apps hold {used} of the GPU right now. Unload it to give this model the room.": "{names} и другие приложения сейчас используют {used} GPU. Выгрузите его, чтобы освободить место для этой модели.",
@@ -5561,7 +5578,7 @@ index 0000000000000000000000000000000000000000..5058d4b72751950fdb8b4e3cbc7107c0
 +  "{plan}, ends {date}": "{plan}, заканчивается {date}",
 +  "{plan}, renews {date}": "{plan}, продление {date}",
 +  "{pool} in use": "{pool} в эксплуатации",
-+  "{provider} default": "{provider} по умолчанию",
++  "{provider} default": "Профиль по умолчанию для {provider}",
 +  "{received} of {total}": "{received} из {total}",
 +  "{repo} is cloned into this chat's sandbox, not onto this computer": "Репозиторий {repo} клонируется в песочницу чата. На компьютере локальная копия не создаётся",
 +  "{role} at {fleet}": "{role} в {fleet}",
@@ -5830,7 +5847,7 @@ index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a53558
  export type OnboardingKey = keyof typeof onboardingMessages;
 diff --git a/apps/desktop/src/renderer/ru.json b/apps/desktop/src/renderer/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee2934d71c238
+index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf421292d52253
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ru.json
 @@ -0,0 +1,9943 @@
@@ -6669,7 +6686,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Add plugin ": "Добавить плагин ",
 +  "Add provider": "Добавить провайдера",
 +  "Add repos on GitHub": "Добавить реплику на GitHub",
-+  "Add saved prompts to this chat's system prompt, search them, or open the saved prompts to edit.": "Добавить сохраненные запросы в запрос этой системы чата, поискать их или открыть сохраненные запросы для редактирования.",
++  "Add saved prompts to this chat's system prompt, search them, or open the saved prompts to edit.": "Найдите готовые подсказки, добавьте их к инструкциям чата или откройте для правки.",
 +  "Add security key": "Добавить ключ безопасности",
 +  "Add this task to the message box": "Добавить эту задачу в графу сообщения",
 +  "Add to Hypergate": "Добавить в Hypergate",
@@ -6710,7 +6727,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Adding window…": "Добавление окна…",
 +  "Adding…": "Добавление…",
 +  "Additional instructions": "Дополнительные инструкции",
-+  "Additional standing instructions for how Nekko should work with you.": "Эти правила определяют, как Неко отвечает и выполняет задачи.",
++  "Additional standing instructions for how Nekko should work with you.": "Здесь можно изменить поведение Неко.",
 +  "Address (optional)": "Адрес (факультативно)",
 +  "Address clients use": "Использование адресов клиентов",
 +  "Address line 1": "Адрес 1",
@@ -6944,7 +6961,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Apple Silicon Macs only": "Apple Только кремниевые маски",
 +  "Apple allows 2 per Mac": "Apple позволяет 2 на Mac",
 +  "Apple’s framework, installed with uv into its own Python. It uses the Mac’s unified memory, shared by the GPU and the CPU.": "AppleРама, установленная с uv в свой собственный Python. Он использует MacЕдиная память, общая GPU и другими CPU.",
-+  "Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.": "Применяемая сторона сервера к каждому повороту пользователя без изменения сохраненного сообщения пользователя. Заголовки и планы используют инструменты приложения, когда они доступны.",
++  "Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.": "Неко добавляет эти указания к каждому запросу. В истории остаётся исходное сообщение.",
 +  "Applies to every Fusion chat": "Применяется к каждой фьюзиной чат",
 +  "Applies to every chat. A picked model never falls back.": "Применяется к каждой чате, выбранная модель никогда не отступает.",
 +  "Applies to native text chats. A workflow command overrides this for one message.": "Применяется к исходным текстовым чатам. Команда рабочего потока перекрывает это для одного сообщения.",
@@ -8200,7 +8217,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Deep, multi-source research with a cited report": "Подробное исследование по нескольким источникам с отчётом и ссылками",
 +  "Default": "По умолчанию",
 +  "Default (": "По умолчанию",
-+  "Default for a provider": "Неисправность для провайдера",
++  "Default for a provider": "Профиль провайдера по умолчанию",
 +  "Default for chats. No subagents blocks delegation in all Nekko chats.": "По умолчанию для чатов. Ни один субагент не блокирует делегирование Nekko чаты.",
 +  "Default for new chats": "По умолчанию новые чаты",
 +  "Default for new chats (click to clear)": "По умолчанию новые чаты (отменить)",
@@ -9430,7 +9447,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Installs?": "Закреплять?",
 +  "Instance URL": "Адрес экземпляра",
 +  "Instructions": "Инструкции",
-+  "Instructions for a model": "Инструкции по образцу",
++  "Instructions for a model": "Дополнительные инструкции модели",
 +  "Interactive isolated previews require the desktop app. Static preview remains available.": "Интерактивные изолированные презентации требуют приложения для рабочего стола. Статический просмотр остается открытым.",
 +  "Interested in contributing? Nekko Agent is open source. ": "Nekko Agent — открытый источник информации. ",
 +  "Interface font": "Шрифт интерфейса",
@@ -11031,7 +11048,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Overload protection": "Защита от перегрузки",
 +  "Overload protection keeps the last {0} free": "Защита от перегрузки не дает последней {0}",
 +  "Overload protection stops it if less than {0} is left.": "Защита от перегрузки останавливает его, если осталось меньше {0}.",
-+  "Override for a model": "Отмена модели",
++  "Override for a model": "Профиль отдельной модели",
 +  "Overview": "Обзор",
 +  "Owner": "Владелец",
 +  "PDFs over 8 MB can’t be downloaded here. Open the original file instead.": "PDF более 8 MB не могут быть загружены здесь. Откройте оригинальный файл.",
@@ -11778,7 +11795,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Reset to suggested": "Переключиться на предлагаемый",
 +  "Reset to this theme's colors": "Вернуть цвета темы",
 +  "Reset unavailable": "Перезагрузить невозможно",
-+  "Reset wrapper to recommended points": "Вернуть шаблон",
++  "Reset wrapper to recommended points": "Восстановить шаблон",
 +  "Resets ": "Сброс ",
 +  "Resets in {0} · {1}": "Перезагрузка в {0} · {1}",
 +  "Resets {0}": "Сброс {0}",
@@ -12239,7 +12256,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Server address": "Адрес сервера",
 +  "Server logs": "Журналы сервера",
 +  "Server output": "Выход из сервера",
-+  "Server prompt wrapper": "Обертка запроса сервера",
++  "Server prompt wrapper": "Правила для каждого запроса",
 +  "Server settings, runtimes and logs": "Настройки сервера, среды выполнения и журналы",
 +  "Servers and channels": "Серверы и каналы",
 +  "Servers and channels via a bot token.": "Серверы и каналы по токену бота.",
@@ -12578,7 +12595,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "Slots": "Слоты",
 +  "Slower than the ": "Менее ",
 +  "Small": "Маленький",
-+  "Small for small local models and short windows, Large for big ones, Medium otherwise. Off gives every model the Large prompt.": "Маленькие для небольших локальных моделей и коротких окон, большие для больших, средние в остальном.",
++  "Small for small local models and short windows, Large for big ones, Medium otherwise. Off gives every model the Large prompt.": "Неко учитывает размер модели и доступный контекст. Если выключить, по умолчанию используется полный профиль.",
 +  "Small icons": "Маленькие иконы",
 +  "Smaller layers read from disk faster and need less free disk, at some cost in quality. Each choice is split once.": "Меньшие слои считывают с диска быстрее и нуждаются в меньшем бесплатном диске с некоторой ценой по качеству. Каждый выбор делится один раз.",
 +  "Smaller than parent": "Меньше, чем родитель",
@@ -12910,7 +12927,7 @@ index 0000000000000000000000000000000000000000..a02de871d540ad0009f114c88b5ee293
 +  "System memory (RAM)": "Память системы (RAM)",
 +  "System models": "Системные модели",
 +  "System prompt": "Системные инструкции",
-+  "System prompt size": "Размер системного промпта",
++  "System prompt size": "Объём инструкций",
 +  "System voice": "Голос системы",
 +  "Tablet · 768": "Планшет · 768",
 +  "Tabs": "Вкладки",

@@ -126,6 +126,7 @@ pub fn preview(
     let turn_wrapper = match settings.get("turnWrapper") {
         Some(Value::String(t)) => t.clone(),
         Some(v) if !v.is_null() => nekko_js::display(v),
+        _ if crate::prompt_profile::bundled() => crate::prompt_profile::WRAPPER.into(),
         _ => catalog.default_turn_wrapper.clone(),
     };
     let system_instructions = [
@@ -153,22 +154,32 @@ pub fn preview(
     let model_name = session.and_then(|s| s.get("modelId")).and_then(Value::as_str).unwrap_or_default();
     let profile = crate::prompt_profile::resolve(settings, provider_id, kind, model_name, Some(window as f64))
         .for_sandbox(session.is_some_and(|s| crate::worktrees::execution_mode(s) == "sandbox"));
-    let system_text = nekko_context::build_system_prompt(&nekko_context::PromptContext {
-        workspaces: &folders,
-        system_instructions: Some(&system_instructions),
-        model_instructions: if session.is_some_and(|s| crate::worktrees::execution_mode(s) == "sandbox") {
-            None
-        } else {
-            crate::prompt_profile::model_instructions(settings, provider_id, kind, model_name)
-        },
-        turn_wrapper: Some(&turn_wrapper),
-        about_user: settings.get("aboutUser").and_then(Value::as_str),
-        context_block: "",
-        platform,
-        profile: profile.profile,
-        optimized: profile.optimized,
-        ..Default::default()
+    let core = crate::prompt_profile::bundled().then(|| {
+        crate::prompt_profile::rules(
+            settings,
+            profile.profile,
+            session.is_some_and(|s| crate::worktrees::execution_mode(s) == "sandbox"),
+        )
     });
+    let system_text = nekko_context::build_with_rules(
+        &nekko_context::PromptContext {
+            workspaces: &folders,
+            system_instructions: Some(&system_instructions),
+            model_instructions: if session.is_some_and(|s| crate::worktrees::execution_mode(s) == "sandbox") {
+                None
+            } else {
+                crate::prompt_profile::model_instructions(settings, provider_id, kind, model_name)
+            },
+            turn_wrapper: Some(&turn_wrapper),
+            about_user: settings.get("aboutUser").and_then(Value::as_str),
+            context_block: "",
+            platform,
+            profile: profile.profile,
+            optimized: profile.optimized,
+            ..Default::default()
+        },
+        core.as_deref(),
+    );
     let mut attached = strings(session.and_then(|s| s.get("attachedPaths")));
     attached.extend(attached_paths.iter().cloned());
     let paths: Vec<String> = workspaces.iter().map(|w| s(w, "path").to_string()).collect();
@@ -233,7 +244,13 @@ pub fn preview(
 pub async fn route(ctx: &Ctx, channel: &str, args: Vec<Value>) -> Result<Value, String> {
     if channel == "context:promptProfiles" {
         // The built-in text of each profile, for the read-only tabs in Settings.
-        let text = |p| nekko_context::intro(p);
+        let text = |p| {
+            if crate::prompt_profile::bundled() {
+                crate::prompt_profile::rules(&Value::Null, p, false)
+            } else {
+                nekko_context::intro(p)
+            }
+        };
         return Ok(
             json!({ "small": text(nekko_context::PromptProfile::Small), "medium": text(nekko_context::PromptProfile::Medium), "large": text(nekko_context::PromptProfile::Large) }),
         );

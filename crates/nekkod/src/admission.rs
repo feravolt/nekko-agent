@@ -847,6 +847,12 @@ async fn admit(
     if session.get("orchestrationMode").is_some() {
         spec_settings["orchestration"]["strategy"] = json!(orchestration);
     }
+    if crate::prompt_profile::bundled() {
+        spec_settings["compactRules"] = json!(crate::prompt_profile::rules(&settings, choice.profile, sandbox));
+        if sandbox || !spec_settings["turnWrapper"].is_string() {
+            spec_settings["turnWrapper"] = json!(crate::prompt_profile::WRAPPER);
+        }
+    }
     // Carry only the selected overlay; other models' instructions are not turn inputs.
     if !sandbox
         && let Some(text) = crate::prompt_profile::model_instructions(&settings, s(&provider, "id"), kind, model_id)

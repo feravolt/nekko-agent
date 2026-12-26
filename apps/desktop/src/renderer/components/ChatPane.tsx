@@ -845,10 +845,6 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const [firstDraftSending, setFirstDraftSending] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [localStage, setLocalStage] = useState('');
-  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, () =>
-    <PrimaryModel providers={providers} provider={providerId} model={modelId}
-      offline={session?.offline} cloudOnly={session?.cloudOnly} disabled={streaming || readOnly}
-      choose={(pid, mid) => chooseChatModel(pid, mid, true)} />);
   // Mirrors for the long-lived agent-event listener, so a token does not set
   // state that is already set.
   const streamingRef = useRef(false);
@@ -987,6 +983,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const [modelId, setModelId] = useState<string | null>(() => {
     return session ? initialBrain(session).modelId : null;
   });
+  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, () =>
+    <PrimaryModel providers={providers} provider={providerId} model={modelId}
+      offline={session?.offline} cloudOnly={session?.cloudOnly} disabled={streaming || readOnly}
+      choose={(pid, mid) => chooseChatModel(pid, mid, true)} />);
   useEffect(() => {
     const changed = (event: Event) => {
       const { id, session: fresh } = (event as CustomEvent<{id: string; session: Session}>).detail;

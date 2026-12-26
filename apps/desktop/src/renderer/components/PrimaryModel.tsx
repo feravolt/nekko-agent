@@ -52,7 +52,7 @@ export function PrimaryModel({ providers, provider, model, offline, cloudOnly, d
       (name === 'temperature' && russian ? 'Температура' : name) + ' ' + number(value)
     )).join(' · ')}{'temperature' in vision && 'temperature' in sample && vision.temperature !== sample.temperature
       ? (russian ? ' · с фото ' : ' · with photos ') + number(vision.temperature) : ''}</p>}
-    {cloud && <p className="text-xs leading-relaxed text-ink-soft">{russian
+    {selected?.pid === KILO && <p className="text-xs leading-relaxed text-ink-soft">{russian
       ? 'Kilo Free работает без роя. История чата и вложения передаются провайдеру, который может использовать их для обучения.'
       : 'Kilo Free works without a swarm. Chat history and attachments go to the provider and may be used for training.'}</p>}
   </div>;

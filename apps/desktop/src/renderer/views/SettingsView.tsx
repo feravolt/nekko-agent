@@ -1,3 +1,4 @@
+import localWrapper from '../../../../../crates/nekkod/src/local-wrapper.txt?raw';
 import localInstructions from '../../../../../crates/nekkod/src/local-assistant.txt?raw';
 import { russian } from '../russian.js';
 import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
@@ -21,7 +22,7 @@ import { openWhatsNew } from '../whatsNew.js';
 import { hasNotices, OpenSourceLicenses } from '../components/OpenSourceLicenses.js';
 import { themeName, ThemeLine } from '../components/ThemeGallery.js';
 import { pixelWaveFor } from '../components/PixelWaveBackground.js';
-import { DEFAULT_SPEC_METHODOLOGY, SPEC_METHODOLOGIES, ORCHESTRATION_CHOICES, DEFAULT_ORCHESTRATION, updateChecks, DEFAULT_TURN_WRAPPER } from '@nekko-agent/shared';
+import { DEFAULT_SPEC_METHODOLOGY, SPEC_METHODOLOGIES, ORCHESTRATION_CHOICES, DEFAULT_ORCHESTRATION, updateChecks } from '@nekko-agent/shared';
 import { ArchiveIcon, BellIcon, BoltIcon, BranchIcon, ChatIcon, CodeIcon, DocTextIcon, DownloadIcon, GlobeIcon, HandIcon, LaptopIcon, LayoutIcon, LockIcon, MoonIcon, PanelLeftIcon, PhoneIcon, PhotoIcon, PlugIcon, RepeatIcon, RobotIcon, RouteIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, SparkleIcon, SunIcon, TerminalIcon, TrashIcon, UserIcon, WaveformIcon, WorktreeIcon, WrenchIcon } from '../icons.js';
 import { VoiceSettings } from '../components/VoiceSettings.js';
 import { VoicePacksSection } from '../components/VoicePacks.js';
@@ -440,7 +441,7 @@ export function SettingsView() {
             </SettingsGroup>
             <SettingsGroup id="agents">
               <div className="settings-panels">
-                <SettingsPanel id="instructions" title={tx('Your instructions')} Icon={DocTextIcon} line={settings.systemInstructions?.trim() ? tx('Added') : russian ? 'Встроенные правила' : 'Built-in rules'} openByDefault>
+                <SettingsPanel id="instructions" title={tx('Your instructions')} Icon={DocTextIcon} line={settings.systemInstructions?.trim() || settings.promptProfiles?.coreInstructions?.trim() ? tx('Added') : russian ? 'Встроенные правила' : 'Built-in rules'} openByDefault>
                   <SystemPromptSection settings={settings} update={update} />
                 </SettingsPanel>
                 <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
@@ -1206,13 +1207,19 @@ function WorktreeList() {
 function SystemPromptSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
   return (
     <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
-      <details open className="mb-(--q-block) text-sm" data-local-instructions>
-        <summary className="cursor-pointer font-medium">{russian ? 'Встроенные правила для локальных моделей' : 'Built-in local model instructions'}</summary>
+      <div className="mb-4 mt-3 text-sm [&_textarea]:min-h-48" data-local-instructions>
+        <p className="font-medium">{russian ? 'Основные правила' : 'Core instructions'}</p>
         <p className="my-(--q-inline) text-xs text-ink-soft">{russian
-          ? 'Неко добавляет этот текст к запросу локальной модели. Он задаёт язык ответа, работу с файлами, проверку результата и защиту данных. Внешние агенты и облачные модели его не получают.'
-          : 'Nekko adds this text for local models only. It covers language, files, verification and privacy.'}</p>
-        <pre lang="ru" className="max-h-48 overflow-y-auto whitespace-pre-wrap text-xs text-ink-soft">{localInstructions.trim()}</pre>
-      </details>
+          ? 'Для чата, субагентов и роя. Правила сохраняются при выходе из поля. Облачные модели тоже их получают. Не указывайте пароли и ключи.'
+          : 'Used by chat, subagents and swarm members, including cloud models. Saved on blur. Keep credentials out.'}</p>
+        <PromptField label={russian ? 'Основные правила' : 'Core instructions'}
+          value={settings.promptProfiles?.coreInstructions?.trim() || localInstructions.trim()}
+          save={value => update({ promptProfiles: { ...settings.promptProfiles, coreInstructions: value.trim() || undefined } })} />
+        <button type="button" className="btn btn-ghost mt-1 py-1 text-xs"
+          onClick={() => update({promptProfiles: {...settings.promptProfiles, coreInstructions: undefined}})}>
+          {russian ? 'Вернуть основные правила' : 'Restore default rules'}
+        </button>
+      </div>
       <p className="mb-(--q-inline) text-sm font-medium">{russian ? 'Ваши дополнительные указания для всех моделей' : 'Your additional instructions for all models'}</p>
       <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
       <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
@@ -1223,10 +1230,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
 function PromptWrapperSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
   return (
     <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
-      <PromptField label={tx('Server prompt wrapper')} value={settings.turnWrapper ?? DEFAULT_TURN_WRAPPER} save={(turnWrapper) => update({ turnWrapper })} />
+      <PromptField label={tx('Server prompt wrapper')} value={settings.turnWrapper ?? localWrapper.trim()} save={(turnWrapper) => update({ turnWrapper })} />
       <div className="mt-(--q-inline) flex flex-wrap items-center gap-4">
         <p className="min-w-0 flex-1 basis-56 text-xs text-ink-faint">{tx('An empty wrapper turns off the extra per-turn instructions.')}</p>
-        <button className="btn btn-ghost py-1 text-xs" onClick={() => update({ turnWrapper: DEFAULT_TURN_WRAPPER })}>{tx('Reset wrapper to recommended points')}</button>
+        <button className="btn btn-ghost py-1 text-xs" onClick={() => update({ turnWrapper: localWrapper.trim() })}>{tx('Reset wrapper to recommended points')}</button>
       </div>
     </SettingsSection>
   );

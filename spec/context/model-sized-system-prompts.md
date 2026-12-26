@@ -62,3 +62,7 @@ Built-in text with `o200k_base` tokens (the prompt with `ask_user` and `update_p
 | Small | 483 | 732 |
 | Medium | 1,904 | 2,371 |
 | Large | 3,367 | 3,834 |
+
+## Windows fork 0.12.1028
+
+Settings → Agents → Your instructions lets the owner edit or reset a concise common rule set. Keep the server request wrapper, additional instructions and the three profile previews distinct. Ordinary chat, child agents with personal settings and swarm consultations reuse the common rules. Isolated sandboxes ignore the personal replacement. Preserve tool permissions and context boundaries. Warn that cloud participants can receive the rules. The desktop check covers save and restore. A local Swift chat also followed a custom rule in a temporary profile.

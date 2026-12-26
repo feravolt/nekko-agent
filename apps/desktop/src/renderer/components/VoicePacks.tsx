@@ -123,6 +123,13 @@ export function TranscribeSetupCard({ onInstalled }: { onInstalled?: () => void 
   return <PackSetupCard id="transcribe" glyph="T" title={tx('Transcribe models')} line={(p) => `Speech, timestamps and who is speaking, on this computer · ${mb(p.bytes)} · ${p.licence}`} onInstalled={onInstalled} />;
 }
 
+const creditNotes: Record<string, string> = {
+  kokoro: 'Синтез речи использует sherpa-onnx от k2-fsa и модель Kokoro-82M от hexgrad. Оба проекта распространяются по Apache-2.0. Модель преобразована командой sherpa-onnx.',
+  transcribe: 'Распознавание — Whisper Base от OpenAI (MIT). Обнаружение речи — Silero VAD от Silero Team (MIT). Разметка — pyannote 3.0 от CNRS (MIT). Различение голосов — WeSpeaker CAM++ (код Apache-2.0, модель по CC BY 4.0, авторы WeSpeaker и набора VoxCeleb). Для привязки английских слов ко времени используется NeMo Conformer CTC Small от NVIDIA (CC BY 4.0). Среда и экспорт моделей — sherpa-onnx от k2-fsa (Apache-2.0).',
+  ffmpeg: 'FFmpeg запускается отдельно. Можно выбрать свою сборку. Лицензия разработчиков FFmpeg — LGPL-2.1 или новее. Для сборок Windows и Linux действует LGPL-3.0 или новее. Исходники доступны на ffmpeg.org. Ссылки на точные версии есть в выпусках BtbN/FFmpeg-Builds и nekko-labs/nekko-agent (ffmpeg-lgpl-macos).',
+  openvoice: 'Изменение тембра — OpenVoice V2 и веса MyShell.ai (MIT). Используются отдельный Python 3.11 (python-build-standalone, PSF-2.0), PyTorch 2.9.1 (BSD-3-Clause), filelock и Silero VAD 6.3 (MIT), typing-extensions (PSF-2.0). Пакеты проверяются по хешам и устанавливаются без сети. Модули извлечения голоса через Whisper (GPL-3.0) и водяных знаков исключены.',
+};
+
 const packLabels: Record<string, string> = {
   kokoro: 'Дополнительные голоса Kokoro для озвучки на английском',
   transcribe: 'Расшифровка файлов с отметками времени и разделением по голосам',
@@ -190,7 +197,7 @@ export function VoicePacksSection() {
       <FfmpegRow ffmpeg={ffmpeg} />
       <details className="mt-(--q-block)" open={!!packs?.some(pack => pack.installing)}>
       <summary className="cursor-pointer text-sm font-medium">{russian ? 'Дополнительные пакеты для работы с файлами' : 'Additional voice packs'}</summary>
-      <p className="mt-(--q-tight) text-xs text-ink-faint">{russian ? 'Для разговора через локальные Whisper и Kokoro эти загрузки не нужны. Отдельные пакеты добавляют работу с файлами и другие голоса.' : tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
+      <p className="mt-(--q-tight) text-xs text-ink-faint">{russian ? 'Для диктовки и разговора используются Whisper и Kokoro. Эти пакеты добавляют голоса, расшифровку записей, преобразование файлов и смену тембра.' : tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
       <ul className="-mx-2 mt-(--q-inline)">
         {(packs ?? []).map((pack) => (
           <li key={pack.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row data-voice-pack={pack.id}>
@@ -199,7 +206,10 @@ export function VoicePacksSection() {
               <p className="mt-(--q-tight) text-xs text-ink-faint">{mb(pack.bytes)} · {pack.licence} · {pack.version}</p>
               <details className="mt-(--q-tight) text-2xs text-ink-faint">
                 <summary className="cursor-pointer">{russian ? 'Лицензии и авторы' : 'Licences and credits'}</summary>
-                <p lang="en">{pack.notice}</p>
+                {russian && creditNotes[pack.id] ? <>
+                  <p lang="ru">{creditNotes[pack.id]}</p>
+                  <details><summary className="cursor-pointer">Оригинал на английском</summary><p lang="en">{pack.notice}</p></details>
+                </> : <p lang="en">{pack.notice}</p>}
               </details>
               {pack.error && <p role="alert" className="mt-(--q-tight) text-xs text-danger-text">{pack.error}</p>}
             </div>

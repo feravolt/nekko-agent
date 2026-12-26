@@ -451,6 +451,39 @@ pub fn optimized_intro() -> String {
 }
 
 pub fn build_system_prompt(ctx: &PromptContext) -> String {
+    build_with_rules(ctx, None)
+}
+
+pub fn build_with_rules(ctx: &PromptContext, rules: Option<&str>) -> String {
+    if let Some(core) = rules {
+        let mut parts = vec![core.trim().to_owned(), format!("Платформа — {}", ctx.platform)];
+        if ctx.can_ask {
+            parts.push("При необходимости задайте вопрос через ask_user.".into());
+        }
+        if ctx.can_plan {
+            parts.push("Обновляйте план через update_plan по мере выполнения.".into());
+        }
+        for (label, value) in [
+            ("Делегирование", Some(ctx.orchestration_hint)),
+            ("Указания пользователя", ctx.system_instructions),
+            ("Уточнения для модели", ctx.model_instructions),
+            ("О пользователе", ctx.about_user),
+            ("Правила запроса", ctx.turn_wrapper),
+            ("Контекст", Some(ctx.context_block)),
+            ("Рабочая копия", ctx.checkout_notice),
+        ] {
+            if let Some(s) = value.map(str::trim).filter(|s| !s.is_empty()) {
+                parts.push(format!("{label}\n{s}"));
+            }
+        }
+        if !ctx.workspaces.is_empty() {
+            parts.push(format!(
+                "Папки проекта\n{}",
+                ctx.workspaces.iter().map(|w| format!("{} — {}", w.name, w.path)).collect::<Vec<_>>().join("\n")
+            ));
+        }
+        return parts.join("\n\n");
+    }
     let folders = if ctx.workspaces.is_empty() {
         "(no workspace folders added yet)".to_string()
     } else {

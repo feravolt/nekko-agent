@@ -348,6 +348,8 @@ export interface AppSettings {
   systemInstructions?: string;
   /** System prompt sizing (decision 0095). Keys: `<providerId>::<modelId>` and `<providerId>`; a missing key or `auto` is automatic. */
   promptProfiles?: {
+    /** Shared desktop rules, excluding isolated sandbox sessions. */
+    coreInstructions?: string;
     auto?: boolean;
     models?: Record<string, import('./context.js').PromptProfileName | 'auto'>;
     providers?: Record<string, import('./context.js').PromptProfileName | 'auto'>;

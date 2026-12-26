@@ -44,3 +44,7 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
 ## Protected local catalog on Windows (fork 0.12.1027)
 
 A saved Swift chat should reopen with its selected model even if the built-in server takes time to respond. The catalog and chat resolve the active listener credential at request time for the built-in provider's exact loopback URL only. The provider list does not receive a stored copy. The picker retries startup failures and preserves the selection on catalog errors. An authentication failure points to Model Server settings. A successful inventory can still report that a model is missing. Covered by provider isolation tests and a protected local catalog check in the desktop smoke test.
+
+## Windows fork 0.12.1028
+
+The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.

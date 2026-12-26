@@ -3,7 +3,7 @@
 
 use crate::catalog::{catalog, name};
 use crate::truthy;
-use nekko_context::{PromptContext, Workspace, build_system_prompt};
+use nekko_context::{PromptContext, Workspace, build_with_rules};
 use nekko_js as js;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -437,6 +437,14 @@ fn subagent_preference_text(orchestration: Option<&Value>) -> &'static str {
 
 /// `routingPrompt(providers, orchestration)`: ids and labels only, secrets and URLs redacted.
 pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> String {
+    routing_text(providers, orchestration, false)
+}
+
+fn compact_routing(providers: &[Value], orchestration: &Value) -> String {
+    routing_text(providers, Some(orchestration), true)
+}
+
+fn routing_text(providers: &[Value], orchestration: Option<&Value>, compact: bool) -> String {
     let secrets: Vec<&str> = providers
         .iter()
         .flat_map(|p| [p.get("apiKey"), p.get("baseUrl")])
@@ -457,6 +465,19 @@ pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> Str
         .map(|p| serde_json::json!({ "id": safe(&field(p, "id")), "label": safe(&field(p, "label")) }))
         .collect();
     let route = orchestration.and_then(|o| o.get("delegationRoute")).filter(|v| !v.is_null()).unwrap_or(&Value::Null);
+    if compact {
+        let o = orchestration.unwrap_or(&Value::Null);
+        return format!(
+            "Стратегия {}. Параллельно до {}, глубина до {}. Поручайте самостоятельные задачи, проверяйте результат. Провайдеры {}. Модель по умолчанию {}, уровень {}, маршрут {}. Без явных параметров действует сохранённый маршрут. Для смены провайдера нужен Fusion и точный ID модели из delegation_targets. Не угадывайте ID и не обходите ошибку сменой модели. Соблюдайте локальный режим. В инкогнито делегирование запрещено.",
+            safe(&field(o, "strategy")),
+            o["maxParallel"].as_u64().unwrap_or(1),
+            o["maxDepth"].as_u64().unwrap_or(1),
+            js::stringify(&Value::Array(enabled)),
+            subagent_preference(orchestration),
+            safe(o["subagentTier"].as_str().unwrap_or("smaller")),
+            safe(&js::stringify(route))
+        );
+    }
     [
         "Sub-agent routing: enabled configured providers (IDs and labels only):".to_string(),
         js::stringify(&Value::Array(enabled)),
@@ -568,7 +589,8 @@ pub fn turn_system_prompt(input: &Value) -> String {
     .filter(|s| !s.is_empty())
     .collect::<Vec<_>>()
     .join("\n\n");
-    let wrapper = if sandbox {
+    let core = str_of("compactRules");
+    let wrapper = if sandbox && core.is_none() {
         c.default_turn_wrapper.as_str()
     } else {
         match settings.get("turnWrapper") {
@@ -594,36 +616,43 @@ pub fn turn_system_prompt(input: &Value) -> String {
             _ => &c.default_orchestration,
         };
         let providers = settings.get("providers").and_then(Value::as_array).cloned().unwrap_or_default();
-        format!(
-            "{}\n\n{}",
-            orchestration_hint(orchestration),
-            routing_prompt(&providers, settings.get("orchestration").filter(|v| !v.is_null()))
-        )
+        if core.is_some() {
+            compact_routing(&providers, orchestration)
+        } else {
+            format!(
+                "{}\n\n{}",
+                orchestration_hint(orchestration),
+                routing_prompt(&providers, settings.get("orchestration").filter(|v| !v.is_null()))
+            )
+        }
     } else {
         String::new()
     };
     let block = input.get("contextBlock").and_then(Value::as_str).unwrap_or_default();
     let platform = input.get("platform").and_then(Value::as_str).unwrap_or_default();
-    build_system_prompt(&PromptContext {
-        workspaces: &workspaces,
-        context_block: block,
-        platform,
-        orchestration_hint: &hint,
-        can_ask: has(name(&c.ask_user)),
-        can_plan: has(name(&c.update_plan)),
-        system_instructions: Some(&instructions),
-        model_instructions: if sandbox { None } else { str_of("modelSystemInstructions") },
-        turn_wrapper: Some(wrapper),
-        about_user: about,
-        checkout_notice: Some(&checkout),
-        // Absent (or `auto`, unresolved): the full prompt, as before profiles.
-        optimized: input["optimizedPrompt"] == true,
-        profile: input
-            .get("promptProfile")
-            .and_then(Value::as_str)
-            .and_then(nekko_context::PromptProfile::parse)
-            .unwrap_or_default(),
-    })
+    build_with_rules(
+        &PromptContext {
+            workspaces: &workspaces,
+            context_block: block,
+            platform,
+            orchestration_hint: &hint,
+            can_ask: has(name(&c.ask_user)),
+            can_plan: has(name(&c.update_plan)),
+            system_instructions: Some(&instructions),
+            model_instructions: if sandbox { None } else { str_of("modelSystemInstructions") },
+            turn_wrapper: Some(wrapper),
+            about_user: about,
+            checkout_notice: Some(&checkout),
+            // Absent (or `auto`, unresolved): the full prompt, as before profiles.
+            optimized: input["optimizedPrompt"] == true,
+            profile: input
+                .get("promptProfile")
+                .and_then(Value::as_str)
+                .and_then(nekko_context::PromptProfile::parse)
+                .unwrap_or_default(),
+        },
+        core,
+    )
 }
 
 /// The most bytes one picked skill template or saved prompt body adds to the system prompt.

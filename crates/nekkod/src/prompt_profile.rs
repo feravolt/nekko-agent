@@ -13,6 +13,37 @@ pub const SMALL_WINDOW: f64 = 16_000.0;
 /// (an OpenAI-compatible server), so the model's own name is the only signal.
 const SELF_HOSTED: &[&str] = &["llamacpp", "ollama", "lmstudio", "vllm", "openai-compat"];
 
+/// Only the packaged AIO runtime supplies these defaults. Developer builds and
+/// other daemon editions keep the upstream prompt contract.
+pub fn bundled() -> bool {
+    cfg!(windows)
+        && std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|dir| dir.join("atomic/launch.py").is_file()))
+            .unwrap_or(false)
+}
+
+pub const WRAPPER: &str = include_str!("local-wrapper.txt");
+
+pub fn rules(settings: &Value, profile: PromptProfile, sandbox: bool) -> String {
+    let core = (!sandbox)
+        .then(|| settings.pointer("/promptProfiles/coreInstructions")?.as_str())
+        .flatten()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(include_str!("local-assistant.txt").trim());
+    let extra = match profile {
+        PromptProfile::Small => "",
+        PromptProfile::Medium => {
+            "Для медиа используйте подходящий инструмент. Ссылайтесь только на созданные файлы. При ошибке выясните причину и повторите безопасным способом."
+        }
+        PromptProfile::Large => {
+            "Для медиа используйте подходящий инструмент, верните результат в чат. Проверяйте ссылки и файлы. Исправляйте причину ошибки, затем повторяйте проверку. При работе с кодом учитывайте крайние случаи, запускайте подходящие тесты. Схемы оформляйте в Mermaid, макеты — автономным HTML в nekko-designs/. Сохраняйте новую версию отдельно."
+        }
+    };
+    [core, extra].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n")
+}
+
 pub struct Choice {
     pub profile: PromptProfile,
     /// Why, for the Context Inspector ("Small: 8k context").
@@ -137,6 +168,17 @@ pub fn resolve(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn packaged_rules_are_compact_and_isolate_personal_edits_from_sandboxes() {
+        let settings = serde_json::json!({"promptProfiles":{"coreInstructions":"Мой тест"}});
+        for profile in [PromptProfile::Small, PromptProfile::Medium, PromptProfile::Large] {
+            let built_in = rules(&settings, profile, true);
+            assert!(built_in.contains("Неко") && !built_in.contains("Мой тест"));
+            assert!(built_in.chars().count() < nekko_context::intro(profile).chars().count());
+            assert!(rules(&settings, profile, false).starts_with("Мой тест"));
+        }
+    }
+
     use super::*;
 
     fn auto_pick(kind: &str, model: &str, window: Option<f64>) -> PromptProfile {

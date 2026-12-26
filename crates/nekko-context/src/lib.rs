@@ -39,7 +39,7 @@ pub use gather::{
 };
 pub use prompt::{
     CHOICES_RULE, DESIGN_RULES, PromptContext, PromptProfile, SECURE_RUN_RULE, TECHNICAL_DIAGRAM_RULE, Workspace,
-    build_system_prompt, intro,
+    build_system_prompt, build_with_rules, intro,
 };
 pub use recall::{MemoryIndex, core_notes, render_recalled};
 pub use rules::{Guidance, ProjectGuidance, collect_rules, project_guidance};
