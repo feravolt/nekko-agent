@@ -128,6 +128,9 @@ def exercise(exe, profile, swift, photos=None, output=None):
             time.sleep(.1)
         else:
             raise RuntimeError(('No auto-load', status, settings.get('decisionModelDirs')))
+        catalog = api('models:listStatus', 'nekko-engine')
+        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see Swift'
+        assert not any(secret == p.get('apiKey') for p in api('providers:list'))
         print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
         assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
         assert status['precision'] == 'fp16' and status['embeddings']['precision'] == 'int8'

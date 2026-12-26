@@ -64,7 +64,10 @@ import('@nekko-agent/shared').then(async ({ summarizeSession }) => {
   root.render(React.createElement(UpdateProvider, null, React.createElement(App)));
   // The Settings panels, for account-page-sandbox.cjs (absent in an older source).
   const panels = await import('../src/renderer/components/settingsPanels').then((m) => m.useSettingsPanels, () => undefined);
-  (window as any).layoutFixture = { panels, store: useStore, records, bridge, settings, putCachedSession, emitAgent, emitCloud, showSubagentPanel: async () => {
+  (window as any).layoutFixture = { panels, store: useStore, records, bridge, settings, putCachedSession, emitAgent, emitCloud, showLibrary: async () => {
+    const { ArtifactsView } = await import('../src/renderer/views/ArtifactsView.js');
+    root.render(React.createElement(ArtifactsView));
+  }, showSubagentPanel: async () => {
     const { AgentSidebar } = await import('../src/renderer/views/WorkspacesView');
     root.render(React.createElement('div', { style: { height: '100vh', position: 'relative', display: 'flex' } },
       React.createElement(AgentSidebar, { selectedId: 'a', onOpenChat: id => { (window as any).layoutFixture.openedChild = id; }, onOpenTerminal: () => {}, onCreate: async () => {} })));

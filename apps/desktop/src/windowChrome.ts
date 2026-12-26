@@ -65,6 +65,7 @@ export interface TitleBarOverlayTheme {
 
 /** What the preload bridge exposes as `window.nekkoChrome`. */
 export interface WindowChromeBridge {
+  removeLibraryFile?: (file: string, ru: boolean) => Promise<'cancel' | 'hide' | 'trash'>;
   atomic?: import('./atomic/bridge.js').PeerBridge;
   /** `process.platform`; the renderer only cares whether it is `'darwin'`. */
   serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;

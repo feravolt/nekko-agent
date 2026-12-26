@@ -195,3 +195,9 @@ The guide uses original inline artwork and reads no files or external resources.
 ## Windows fork 0.12.1022
 
 Images includes stills generated in saved local chats, including the first turn of a Photo chat. Read references lazily, skip uploads, private chats, remote sessions, subagents and imported chats. Preview and save the original from the local session blob. Keep this view out of the persistent file index, filesystem actions and the Library cloud manifest. Deleting a chat removes its entries after the next scan.
+
+## Removing a Library item on Windows (fork 0.12.1027)
+
+A person can remove an item in the list, tiles or preview without deleting a chat. Hidden entries stay out of the local profile's view across rescans and can be restored from Hidden. A chat picture stays in its message. Hiding a cloud item leaves its source and sync policy intact. Removing a received copy uses its existing removal operation.
+
+Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.

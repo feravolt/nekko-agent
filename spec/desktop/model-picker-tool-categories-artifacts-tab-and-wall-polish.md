@@ -40,3 +40,7 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
 - Soften the chip's shadow and top highlight without changing its height or open and focus states. The shorter composer control height is tracked separately in #4855.
 
 **Status:** Implemented in the shared desktop renderer. No change to provider catalog requests, saved selections, permissions, or telemetry. Packaged desktop and the Local Web UI are not independently verified.
+
+## Protected local catalog on Windows (fork 0.12.1027)
+
+A saved Swift chat should reopen with its selected model even if the built-in server takes time to respond. The catalog and chat resolve the active listener credential at request time for the built-in provider's exact loopback URL only. The provider list does not receive a stored copy. The picker retries startup failures and preserves the selection on catalog errors. An authentication failure points to Model Server settings. A successful inventory can still report that a model is missing. Covered by provider isolation tests and a protected local catalog check in the desktop smoke test.

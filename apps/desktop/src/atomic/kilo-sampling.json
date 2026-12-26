@@ -4,6 +4,7 @@
   "nvidia/nemotron-3.5-super-vl:free": {"temperature": 1.0, "top_p": 0.95, "visionTemperature": 0.6},
   "nvidia/nemotron-3.5-lightning:free": {"temperature": 1.0, "top_p": 0.95},
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {"temperature": 0.6, "top_p": 0.95},
+  "prime-intellect/intellect-4:free": {"temperature": 1.0, "top_p": 0.95},
   "recursive/flint-v1.1:free": {"temperature": 1.0, "top_p": 0.95},
   "liquid/lfm-3-1.7b:free": {"temperature": 0.1, "top_k": 50, "repetition_penalty": 1.1}
 }

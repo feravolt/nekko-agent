@@ -11,6 +11,7 @@ import { HairlineSkeleton } from '../components/HairlineSkeleton.js';
 import { LibraryArtwork, LibraryIntro, libraryIntroSeen, dismissLibraryIntro } from '../components/LibraryIntro.js';
 import { SlideToggle, type SlideOption } from '../components/library/SlideToggle.js';
 import { generatedPictures } from '../artifactsIndex.js';
+import { libraryKey, useLibraryRemoval } from '../components/library/libraryRemoval.js';
 import { ChatPicture, ChatPictureViewer } from '../components/library/ChatPicture.js';
 import { LibraryFileThumbnail } from '../components/library/LibraryFileThumbnail.js';
 import { DesignCanvas } from '../components/library/DesignCanvas.js';
@@ -30,7 +31,7 @@ import { LOOK_EVERY_MS, SHARED_WITH_YOU, checkSharedCopy, copyNote, recordShared
 import { canEditCopy, keepSharedEdit, onSharedEditSent, sendSharedEditSoon, syncSharedEdit } from '../sharedEdit.js';
 import type { CopyCheck } from '../sharedLinkOpen.js';
 import { shareArrived, shareLink } from '../shareService.js';
-import { ChevronDownIcon, ChevronIcon, ExternalIcon, PanelLeftIcon } from '../icons.js';
+import { ChevronDownIcon, ChevronIcon, ExternalIcon, PanelLeftIcon, TrashIcon, UndoIcon } from '../icons.js';
 import {
   artifactCandidates, folderDesigns, groupArtifacts, groupDesignVersions, helperCandidates, libraryEntryFor, mergeArtifacts, movedPaths, presentPaths, readProjectDesignFolders, relocate, sessionArtifacts, withFolderDesigns,
   type ArtifactEntry, type ArtifactKind,
@@ -303,11 +304,15 @@ export function ArtifactsView() {
     });
     return () => { live = false; };
   }, [paths]);
-  const entries = useMemo(() => {
+  const { hidden, trashed, remove } = useLibraryRemoval();
+  const [showHidden, setShowHidden] = useState(false);
+  const local = useMemo(() => {
     if (!merged) return null;
     const gone = (e: ArtifactEntry) => !!presence && presence.checked.has(e.path.toLowerCase()) && !presence.present.has(e.path.toLowerCase()) && !presence.moved.has(e.path.toLowerCase());
-    return groupDesignVersions(relocate(merged.filter((e) => !gone(e)), presence?.moved ?? new Map()));
-  }, [merged, presence]);
+    return relocate(merged.filter((e) => !gone(e)), presence?.moved ?? new Map())
+      .filter(e => !trashed.has(libraryKey(e)));
+  }, [merged, presence, trashed]);
+  const entries = useMemo(() => local && groupDesignVersions(local), [local]);
   const indexed = chatsRead && fromFolders !== null;
 
   // Library on Nekko Cloud (#2748): the engine is told this computer's files and backs them up;
@@ -318,7 +323,7 @@ export function ArtifactsView() {
   // in a chat does not invalidate all its files' thumbnails.
   const getRevision = (e: ArtifactEntry) => e.at;
   const library = useLibrarySync(entries, getRevision);
-  const remote = useMemo(() => groupDesignVersions(remoteEntries(library?.remote ?? [])), [library?.remote]);
+  const remote = useMemo(() => remoteEntries(library?.remote ?? []), [library?.remote]);
   // Map of path -> thumbnail data URL for remote files that sent a thumbnail from their computer (#3044).
   const remoteThumbs = useMemo(() => {
     const m = new Map<string, string>();
@@ -349,7 +354,17 @@ export function ArtifactsView() {
     })();
     return () => { live = false; };
   }, [photoKey]);
-  const everything = useMemo(() => entries && [...entries, ...pictures, ...remote, ...shared], [entries, pictures, remote, shared]);
+  const hiddenCount = useMemo(() => [...(local ?? []), ...pictures, ...remote]
+    .filter(e => hidden.has(libraryKey(e))).length, [local, pictures, remote, hidden]);
+  const restoring = showHidden && hiddenCount > 0;
+  useEffect(() => { if (!hiddenCount) setShowHidden(false); }, [hiddenCount]);
+  const everything = useMemo(() => {
+    if (!local) return null;
+    const visible = (e: ArtifactEntry) => hidden.has(libraryKey(e)) === restoring;
+    if (restoring) return [...local, ...pictures, ...remote].filter(visible);
+    return [...groupDesignVersions(local.filter(visible)), ...pictures.filter(visible),
+      ...groupDesignVersions(remote.filter(visible)), ...shared];
+  }, [local, pictures, remote, shared, hidden, restoring]);
 
   // The kinds that have files lead the slider; the setup answer's kind comes first.
   const kinds = useMemo(() => orderForProfile(groupArtifacts(everything ?? []), profile), [everything, profile]);
@@ -366,7 +381,7 @@ export function ArtifactsView() {
   const computerNamed = lineNamesComputer || byComputer;
   const shown: ViewGroup[] = byComputer
     ? groupByComputer(ofKind.flatMap((g) => g.items), thisComputerName())
-    : ofKind.map((g) => ({ id: g.kind.id, label: g.kind.label, items: g.items, kind: g.kind.id }));
+    : ofKind.map((g) => ({ id: g.kind.id, label: tx(g.kind.label), items: g.items, kind: g.kind.id }));
   // Computer groups fold under one kind too: there is no "See all" to stand in for them.
   const foldable = all || byComputer;
   const canFold = foldable && !searching;
@@ -382,7 +397,7 @@ export function ArtifactsView() {
   const layoutOptions = useMemo(() => LAYOUT_OPTIONS.map((o) => ({ ...o, label: tx(o.label) })), [allWord]);
   const typeOptions = useMemo<ReadonlyArray<SlideOption<Show>>>(() => [
     { id: 'all', label: tx('All, {n}', { n: total }), content: <>{allWord} <span className="slide-toggle-count">{total}</span></> },
-    ...kinds.map((g) => ({ id: g.kind.id, label: `${g.kind.label}, ${g.items.length}`, content: <>{g.kind.label} <span className="slide-toggle-count">{g.items.length}</span></> })),
+    ...kinds.map((g) => ({ id: g.kind.id, label: `${tx(g.kind.label)}, ${g.items.length}`, content: <>{tx(g.kind.label)} <span className="slide-toggle-count">{g.items.length}</span></> })),
   ], [kinds, total, allWord]);
 
   // A stable number per file for its transition names, so a tile morphs into its own new place.
@@ -524,10 +539,21 @@ export function ArtifactsView() {
     if (sharedEntry.path !== selected.path || sharedEntry.at !== selected.at) { setSelected(sharedEntry); setVersion(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shared]);
-  const removeShared = async (id: string) => {
-    await window.nekko.removeSharedCopy?.(id).catch(() => {});
-    await loadSharedCopies();
-    select(null);
+  const removalButton = (e: ArtifactEntry, className = '') => {
+    const restore = hidden.has(libraryKey(e));
+    const label = restore ? tx('Restore to Library') : tx('Remove from Library');
+    const Icon = restore ? UndoIcon : TrashIcon;
+    return <button type="button" title={label} aria-label={tx('{action} — {name}', { action: label, name: e.filename })}
+      data-library-remove={!restore || undefined} data-library-restore={restore || undefined}
+      data-library-remove-shared={e.source === 'shared' || undefined}
+      className={`btn btn-ghost shrink-0 p-2 text-ink-soft ${className}`}
+      onClick={async () => {
+        if (!await remove(e, restore)) return;
+        if (e.picture) setViewPicture(null);
+        if (selected && (selected.path === e.path || openPath === e.path)) pick(null);
+      }}>
+      <Icon className="h-4 w-4" />
+    </button>;
   };
 
   // A cloud path must never borrow a preview from a local file with the same name.
@@ -539,8 +565,8 @@ export function ArtifactsView() {
     // e.at is the timestamp of the message that produced/linked this specific file.
     const revision = e.at;
     return (
-      <div key={e.path} role="listitem" className={`group rounded-lg ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`} onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
-        <button type="button" data-artifact-row className="flex w-full min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
+      <div key={e.path} role="listitem" className={`group flex items-center rounded-lg ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`} onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
+        <button type="button" data-artifact-row className="flex flex-1 min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
           {e.picture ? <ChatPicture item={e} className="h-7 w-7 shrink-0 rounded-md object-cover" /> : <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium text-ink">{e.title}</span>
@@ -554,6 +580,7 @@ export function ArtifactsView() {
             <span className="w-16 shrink-0 text-right text-2xs tabular-nums text-ink-faint">{when(e.at)}</span>
           </>}
         </button>
+        {removalButton(e)}
       </div>
     );
   };
@@ -567,7 +594,7 @@ export function ArtifactsView() {
   const tile = (e: ArtifactEntry, thumbnails: boolean) => {
     const n = idOf(e.path);
     return (
-    <div key={e.path} role="listitem" className="library-tile" data-library-tile onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
+    <div key={e.path} role="listitem" className="library-tile relative" data-library-tile onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
       <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
         {e.picture ? <ChatPicture item={e} className="library-tile-preview object-cover" /> : <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />}
         <span className="library-tile-label" data-library-mover={`library-label-${n}`} data-library-mover-class="library-label">
@@ -575,6 +602,7 @@ export function ArtifactsView() {
           <span className="library-tile-meta">{meta(e)}</span>
         </span>
       </button>
+      {removalButton(e, 'absolute left-1 top-1 bg-surface shadow-sm')}
       {layout === 'cards' && !e.picture && e.source !== 'shared' && (
         <div className="library-tile-actions">
           <button type="button" className="btn btn-ghost gap-1.5 px-2 py-0.5 text-2xs text-ink-soft" onClick={() => window.nekko.openPath(e.path)} title={tx("Open with the system's default app")}>
@@ -647,7 +675,7 @@ export function ArtifactsView() {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col" data-artifacts-view data-library-layout={layout}>
-      {viewPicture && <ChatPictureViewer item={viewPicture} close={() => setViewPicture(null)} />}
+      {viewPicture && <ChatPictureViewer item={viewPicture} action={removalButton(viewPicture)} close={() => setViewPicture(null)} />}
       {showIntro && <LibraryIntro onClose={closeIntro} />}
       <SharedFileLoader />
       <header className={`${full ? 'hidden' : selected ? 'hidden md:flex' : 'flex'} min-w-0 items-center gap-3 border-b border-line px-4 py-2`}>
@@ -658,7 +686,12 @@ export function ArtifactsView() {
           </div>
         )}
         <span className="ml-auto" />
-        {everything && <LibrarySyncSummary library={library} entries={everything} />}
+        {hiddenCount > 0 && <button type="button" data-library-hidden aria-pressed={restoring}
+          className="btn btn-ghost shrink-0 px-2 py-1 text-xs"
+          onClick={() => { pick(null); setQuery(''); setShow('all'); setShowHidden(!restoring); }}>
+          {restoring ? tx('Back to Library') : tx('Hidden ({n})', { n: hiddenCount })}
+        </button>}
+        {everything && !restoring && <LibrarySyncSummary library={library} entries={everything} />}
         <span className="shrink-0 text-2xs tabular-nums text-ink-faint">{entries ? total === 1 ? tx('1 item') : tx('{n} items', { n: total }) : loading ? '' : tx('Reading chats…')}</span>
         <button type="button" className="btn btn-ghost shrink-0 px-3 py-1 text-xs" onClick={() => setShowIntro(true)}>{tx('Library guide')}</button>
         {!noFiles && <SlideToggle label={tx('Layout')} options={layoutOptions} value={layout} onChange={pickLayout} iconOnly className="hidden shrink-0 md:inline-flex" transitionName="library-layout" />}
@@ -736,11 +769,8 @@ export function ArtifactsView() {
                   <PanelLeftIcon className="h-3.5 w-3.5" />
                 </button>
                 {onCanvas && <SlideToggle label={tx('Show the design as')} options={viewAsOptions} value={asFile ? 'source' : 'canvas'} onChange={(v) => setAsFile(v === 'source')} className="shrink-0" />}
+                {removalButton(sharedEntry ?? { ...selected, path: openPath, filename: openPath.split(/[\\/]/).pop() || selected.filename })}
                 {sharedCopy ? <>
-                  {/* Someone else's file: it opens and changes through its share, never as a file of this computer. */}
-                  <button type="button" className="btn btn-ghost shrink-0 py-1 text-xs" data-library-remove-shared onClick={() => void removeShared(sharedCopy.id)} title="Remove this copy. The link opens it again.">
-                    {tx('Remove from Library')}
-                  </button>
                   <a className="btn shrink-0 gap-2 py-1 text-xs" data-library-view-web href={shareLink(sharedCopy)} target="_blank" rel="noopener noreferrer" title={tx('Open the shared link in your browser')}>
                     <ExternalIcon className="h-3.5 w-3.5" /> {tx('View on the web')}
                   </a>

@@ -46,6 +46,7 @@ export async function loadTexts(lang: Language): Promise<void> {
 
 // The main catalog stores the many form. English plural keys also cover e.g. 21 and 22.
 const russianCounts: Record<string, [string, string]> = {
+  '{n} items': ['{n} объект', '{n} объекта'],
   'Added {n} days ago': ['Добавлено {n} день назад', 'Добавлено {n} дня назад'],
   'Added {n} weeks ago': ['Добавлено {n} неделю назад', 'Добавлено {n} недели назад'],
   '{n} connectors': ['{n} подключение', '{n} подключения'],

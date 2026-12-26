@@ -247,16 +247,39 @@ async fn save(ctx: &Ctx, list: Vec<Value>) -> Result<Value, String> {
 /// token store (a subscription, or OpenRouter's signed-in key) with a fresh
 /// token as its `apiKey`, and the account id backfilled from the stored token.
 pub async fn resolve(ctx: &Ctx, config: &Value) -> Result<Value, String> {
-    resolve_with(&ctx.active_oauth(), config).await
+    resolve_with(&ctx.active_oauth(), config, ctx.engine.router.serving()).await
 }
 
 /// [`resolve`] for chat `chat_id`: the token comes from the sign-ins of the
 /// profile that holds the chat.
 pub async fn resolve_for(ctx: &Ctx, chat_id: &str, config: &Value) -> Result<Value, String> {
-    resolve_with(&ctx.profiles.stores_of(chat_id).oauth, config).await
+    resolve_with(&ctx.profiles.stores_of(chat_id).oauth, config, ctx.engine.router.serving()).await
 }
 
-async fn resolve_with(oauth: &crate::oauth::OAuth, config: &Value) -> Result<Value, String> {
+/// The desktop creates the provider before the listener starts. Resolve its
+/// current credential at request time, without storing another copy in settings.
+fn local_engine_config(config: &Value, listener: Option<nekko_infer::ServeConfig>) -> Option<Value> {
+    if config["id"] != "nekko-engine" || config["kind"] != "llamacpp" {
+        return None;
+    }
+    let listener = listener?;
+    let expected = format!("http://127.0.0.1:{}/v1", listener.port);
+    if config["baseUrl"].as_str()?.trim_end_matches('/') != expected {
+        return None;
+    }
+    let mut resolved = config.clone();
+    resolved["apiKey"] = json!(listener.api_key);
+    Some(resolved)
+}
+
+async fn resolve_with(
+    oauth: &crate::oauth::OAuth,
+    config: &Value,
+    listener: Option<nekko_infer::ServeConfig>,
+) -> Result<Value, String> {
+    if let Some(local) = local_engine_config(config, listener) {
+        return Ok(local);
+    }
     // Claude on Vertex AI authenticates with the user's own Google Cloud
     // credentials: a short-lived access token, fetched fresh for each use.
     if config.get("kind").and_then(Value::as_str) == Some("vertex") {
@@ -669,6 +692,26 @@ async fn lms_installed() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_running_engine_receives_its_own_credential() {
+        let saved = json!({"id":"nekko-engine","kind":"llamacpp","baseUrl":"http://127.0.0.1:11500/v1"});
+        let listener = || Some(serde_json::from_value(json!({"port":11500, "apiKey":"fixture"})).unwrap());
+        assert_eq!(local_engine_config(&saved, listener()).unwrap()["apiKey"], "fixture");
+        assert!(saved.get("apiKey").is_none());
+        assert!(local_engine_config(&saved, None).is_none());
+        for (field, other) in [
+            ("kind", "openai-compat"),
+            ("id", "external"),
+            ("baseUrl", "http://127.0.0.1:11501/v1"),
+            ("baseUrl", "https://example.org/v1"),
+            ("baseUrl", "http://127.0.0.1:11500/v1/proxy"),
+        ] {
+            let mut edited = saved.clone();
+            edited[field] = json!(other);
+            assert!(local_engine_config(&edited, listener()).is_none());
+        }
+    }
 
     #[test]
     fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
