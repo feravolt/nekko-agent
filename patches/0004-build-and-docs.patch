@@ -99,17 +99,17 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..e7b346ebb44ceee1dccfd8fa605db740
 +/vendor/stable-diffusion.cpp/
 +/apps/desktop/release-private/
 diff --git a/AGENTS.md b/AGENTS.md
-index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..ef6fa7584fa3a08fb732aa33a6bf64fe1c7ef529 100644
+index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..c033e5a08d00634943b5897403761d3c0137eb84 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -1,3 +1,11 @@
 +# Форк FeraVolt для Windows x64
 +
 +- Рабочий репозиторий и канал обновлений обоих движков — feravolt/nekko-agent. В upstream ничего не отправлять. Для сборки сверить все три ветки, разобрать изменения, перенести патчи и обновить закреплённые ревизии. Выпущенную версию воспроизводить с `-Pinned`.
-+- Перед каждой новой сборкой запустить `python -B scripts/refresh-kilo.py`, проверить бесплатные текстовые модели Kilo и ранжировать по актуальному Artificial Analysis Intelligence Index. При нехватке оценённых моделей заполнить оставшиеся места по HLE и явно указать метрику. Сохранить проверенный состав в Git и патчах. Только для воспроизведения прошлого выпуска с `-Pinned` оставить исходный список.
++- Перед каждой новой сборкой запустить `python -B scripts/refresh-kilo.py`, проверить бесплатные текстовые модели Kilo и ранжировать по актуальному Artificial Analysis Intelligence Index. Выбирать семь моделей. Если не хватает оценок, сначала использовать HLE, затем проверенные бесплатные модели без рейтинга с явной пометкой. Не смешивать шкалы. Сохранить проверенный состав в Git и патчах. Только для воспроизведения прошлого выпуска с `-Pinned` оставить исходный список.
 +- Собирать весь продукт в Release под Haswell и RX 6700 XT. Использовать O3, AVX2, полную LTO для Rust, HIP/ROCm gfx1031. Не включать флаги, меняющие вычисления, без проверки качества, устойчивости и скорости.
 +- Инструкции и ограничения в [docs/feravolt.md](docs/feravolt.md). Все серии и базовые ревизии в `patches/`. Держать рабочие копии движков в `vendor/`. Не включать в Git и релизы профили, журналы, ключи, модели, адаптеры и пользовательские файлы.
-+- Проверки — `python -B patches/export.py --check`, `node --test apps/desktop/scripts/russian-copy.node-test.mjs` и тесты из инструкции. Сборка — `pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version <версия>`. Проверить приложение в отдельном профиле и сверить контрольные суммы релиза.
++- Проверки — `python -B patches/export.py --check`, `node --test apps/desktop/scripts/russian-copy.node-test.mjs` и тесты из инструкции. Сборка — `pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version <версия>`. Проверить в отдельном профиле русские настройки, чат от 720 × 560 до 1120 × 700, голос без диктовки, вход и отказ по паролю, доступ по ключу модели и отказ для другой модели. Сверить контрольные суммы релиза. Личное оформление хранить вне установщика и Git. Не публиковать частные снимки экрана.
 +
  # Agent workflow
  
@@ -263,10 +263,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a443788aebe
+index 0000000000000000000000000000000000000000..68f69f52584413f158ab40705c56950ee603f6e0
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,167 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -303,7 +303,7 @@ index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a44
 +- Размер 832×480 или 480×832. YuNet, GPEN и SFace фильтруют лица, затем GaterV3 и при наличии единственного говорящего лица Wav2Lip. ClearReality 4× и обрезка под 1280×720 или 720×1280. RIFE v4.6 повышает 12 до 24 кадров/с. FFmpeg собирает H.264 и при наличии звука AAC. Отдельные звуки и музыка сохраняются в MP3.
 +- В папке C:\AI\MODELS используются video, text, loras, vae, detailers, upscalers, audio/sfx, music/ace-step-1.5/turbo, при необходимости music/yue2, audio/stt/ggml-large-v3-turbo-q8_0.bin и audio/tts/kokoro-ru-v2 с локальным runtime и проверенным gateway.py. Требуется установленный C:\Windows\ffmpeg.exe с libx264, AAC и libmp3lame. Модели, пользовательский Python-комплект Kokoro и FFmpeg в установщик не входят. Для каждой модели действуют её условия использования.
 +
-+Нажмите значок звуковой волны рядом с пустым полем сообщения. При первом запуске включите Whisper Large v3 Turbo и разрешите микрофон. Значок микрофона служит для диктовки. В разговоре приложение слушает одну реплику, закрывает микрофон на время ответа и чтения, затем снова слушает. Распознавание использует ROCm с повтором на ЦП при ошибке. Kokoro загружается на ЦП при старте разговора и выгружается через пять минут простоя. Для чтения отдельного ответа наведите на него указатель и выберите «Прочитать вслух». Доступ к микрофону для этого не требуется. Звук остаётся локальным. Распознанный текст уходит выбранному в чате провайдеру, включая облачного, если он включён.
++Нажмите значок звуковой волны рядом с пустым полем сообщения. Разрешите доступ к микрофону. Если локальный Whisper Large v3 Turbo готов, разговор работает и при выключенной диктовке. Значок микрофона служит для диктовки. В разговоре приложение слушает одну реплику, закрывает микрофон на время ответа и чтения, затем снова слушает. Распознавание использует ROCm с повтором на ЦП при ошибке. Kokoro загружается на ЦП при старте разговора и выгружается через пять минут простоя. Для чтения отдельного ответа наведите на него указатель и выберите «Прочитать вслух». Доступ к микрофону для этого не требуется. Звук остаётся локальным. Распознанный текст уходит выбранному в чате провайдеру, включая облачного, если он включён.
 +
 +### Как изменить фото и оживить результат
 +
@@ -366,20 +366,20 @@ index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a44
 +
 +При включённой локальной памяти E5 сопоставляет запрос с заметками на русском и английском. При недоступности E5 остаётся поиск по словам. Laya обрабатывает локальные задачи классификации через инструмент `decide`. Выдача разрешений остаётся за пользователем. Для проверки в отдельном профиле выполните `python -B scripts/test-aio-cpu.py target/release/nekkod.exe --swift`.
 +
-+В чате нажмите «Рой» у выбора модели. Выберите до пяти ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
++В чате нажмите «Рой» у выбора модели. Выберите до семи ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
 +
-+При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если доступно меньше пяти проверенных маршрутов, сборка останавливается. Версия 0.12.1021 включает Solar Mini 4.5, Beam 1.0, Nemotron 3.5 Super VL, Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Доступность меняется. Для воспроизведения используйте -Pinned. Обновлённый список apps/desktop/src/atomic/kilo-models.json включайте в исходники и патчи релиза.
++При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1023 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Flint 1.1 и Particle-1 прошли проверку без рейтинга. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
 +
 +В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1022 взяты Nekko `e270d734a`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `6446e84f5` с патчами Cache-DiT для MOSS и обработки крупных вложений. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1023 взяты Nekko `eb2e3c5fa`, Atomic Engine `7927c244c` с семью патчами и stable-diffusion.cpp `b8d5494a8` с патчами Cache-DiT для MOSS и обработки крупных вложений. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1022 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -421,7 +421,19 @@ index 0000000000000000000000000000000000000000..339ca5e972ead28de3e8f53f3ce95a44
 +
 +### Личная сборка Windows
 +
-+В том же настроенном окружении после сборки выполните `python -B scripts/package-personal.py 0.12.1022`. Личный установщик с исходным оформлением лежит в `apps/desktop/release-private`. Он предназначен только для внутреннего использования по [условиям проекта](../TRADEMARKS.md). Опубликованные обновления из feravolt/nekko-agent устанавливают оформление FeraVolt AIO. Для сохранения оригинального значка используйте личную сборку при каждом обновлении.
++Для личного использования по [условиям проекта](../TRADEMARKS.md) сохраните исходное оформление командой `python -B scripts/package-personal.py --remember`. Файлы в `%LOCALAPPDATA%\FeraVolt AIO\personal-v1` остаются на компьютере. С версии 0.12.1023 обновление из feravolt/nekko-agent подхватывает локальное оформление окна, значка, персонажа и ярлыков. В свойствах публичного EXE сохраняется название FeraVolt AIO. Для отдельного личного установщика выполните `python -B scripts/package-personal.py 0.12.1023`. Содержимое `apps/desktop/release-private` не публикуется.
++
++### Итоги по чатам
++
++В панели «Итоги» выберите день, неделю, месяц или год. Штатный запрос к модели свёрнут в одну строку. Нажмите на неё, чтобы прочитать запрос и исходные данные. В русском интерфейсе прежняя стандартная сводка тоже показывается на русском. История, содержимое Ваших сообщений и изменённые вручную запросы сохраняются. Чаты инкогнито не участвуют в сводке.
++
++### Настройки Windows в 0.12.1023
++
++- В разделе голоса проверьте состояние Whisper, Kokoro и путь к FFmpeg. Выберите Машу, Свету или Диму и прослушайте пример. Для английского используются Heart и Michael. Отдельные пакеты для загрузки нужны для дополнительных функций. Если FFmpeg уже найден, загружать ещё одну сборку не нужно.
++- В разделе «Ваши инструкции» раскройте встроенные правила для локальных моделей. Свои пожелания пишите в отдельном поле. Пустое поле не отменяет встроенные правила. Навык Ponytail помогает ограничить правки задачей и проверять результат. Его можно удалить.
++- В настройках безопасности задайте пароль длиной от 10 до 512 символов. Он запрашивается после полного выхода из приложения. Сворачивание в трей сеанс не блокирует. Пароль не шифрует профиль и не защищает сервер моделей от других программ на компьютере.
++- При автоматическом запуске штатного локального сервера на Windows создаётся основной ключ, если его ещё нет. В разделе сервера откройте «Ключи отдельных моделей». Скопируйте ключ нужной модели и передавайте как Bearer в заголовке Authorization. Прежним клиентам без ключа понадобится обновить настройки. Замена основного ключа меняет все ключи моделей. Клиенты E5 и Laya получают отдельные ключи. У внутренних компонентов, таких как голос, адаптеры и фильтры, нет отдельного HTTP API.
++- На последнем экране установщика можно открыть Tailscale или запустить его установку через WinGet. Войдите на компьютере и телефоне в одну сеть [Tailscale](https://tailscale.com/docs/install/windows). Затем подключите телефон в настройках Неко. Установка не выполняет вход и не открывает доступ из интернета.
 diff --git a/docs/fusion-routing.md b/docs/fusion-routing.md
 index 7f673efccf6a58b32dc558c6202381bdf9f740cc..94f20b4fbcfad86d11ce961571f2e7f053994bbf 100644
 --- a/docs/fusion-routing.md
@@ -453,7 +465,7 @@ index 44a05753faf3b17033cd6a11d807f56bde226eb2..267342c64651b7a8797639e6363aae80
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index c85e8f5c2e01f9294d2c4251a7b8951669c9f6e7..185d77596df0d4131e575f7de2d41184555b98e7 100644
+index ccd8a498f668422256c62d079a06e9fc91ea8140..980897f5a3b50d09b593ac3a7c8255a091221863 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -75,7 +75,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -475,13 +487,25 @@ index c85e8f5c2e01f9294d2c4251a7b8951669c9f6e7..185d77596df0d4131e575f7de2d41184
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 358d3d582c24a044f65971f641d39f91ecaee746..664ba242b2fe8ccd66a1ddcfd4e66cf5d25db189 100644
+index 63eb4acf64fa312ca09d7d0ef247de301d34f4a8..aab6b4ed79abf83dced3b3eb77705fcfe465b76d 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -89,6 +89,65 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -89,6 +89,77 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1023 · Local speech readiness (2026-12-26)
++
++Area: Windows voice setup
++Result: lower cost for the readiness check
++Conditions: Windows x64, Xeon E5-1680 v3, installed local model tree, 16 calls per path in the same process. This measures file discovery only.
++
++| Metric | Full media check | Voice check |
++|---|---|---|
++| Mean per call | 3.1206999999999994 ms | 0.8902312499999994 ms |
++
++The voice path checks speech files directly and skips enumeration of unrelated video assets. No inference speed comparison was made.
++
 +### FeraVolt Windows 0.12.1021 · Local inference (2026-12-25)
 +
 +Windows x64, Haswell AVX2, RX 6700 XT 12 GB. The median of 11 warm single-text E5 calls through local IPC was 7.63 ms with the signed VNNI export and 5.49 ms with the Xenova UINT8 export. Selection was based on both latency and the car translation pair's cosine (0.7944 and 0.8102 respectively). Runs overlapped compilation, so the comparison is indicative. The final isolated run measured 5.07 ms. Two positive bilingual examples do not validate the threshold for every topic.
@@ -541,10 +565,10 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..664ba242b2fe8ccd66a1ddcfd4e66cf5
 +| Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 +
 +Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
- ### #5844 Run twelve iPhone capture recipes only on demand (2026-12-25)
- Area: CI runner
- Result: less scheduled work, not a measured wall-clock change
-@@ -3073,3 +3132,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+ ### #5906 Cold chat paint with dependency controls (2026-12-26)
+ Area: renderer, cold chat switch
+ Result: the original run missed the 48 ms gate. Both matched head samples passed and fell within the base range.
+@@ -3163,3 +3234,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -558,7 +582,7 @@ index 358d3d582c24a044f65971f641d39f91ecaee746..664ba242b2fe8ccd66a1ddcfd4e66cf5
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..a82ce60e514ef3da59cbc8c6ddaf1e9bd530c75f
+index 0000000000000000000000000000000000000000..78ad0db5285522c78106266f0acd9fdba95d2aca
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,72 @@
@@ -575,7 +599,7 @@ index 0000000000000000000000000000000000000000..a82ce60e514ef3da59cbc8c6ddaf1e9b
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "6446e84f5-r5"}
++names = {"atomic-engine": "7927c244c-r5", "stable-diffusion.cpp": "b8d5494a8-r6"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -650,10 +674,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a341faf363e
+index 0000000000000000000000000000000000000000..b8a5b74838565b0f03abd358b7a67ea84cbe6605
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,150 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -674,7 +698,7 @@ index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a34
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='7927c244c094e8220600f78cf256d6c2123bd852'
-+$sdPin='6446e84f54c8fe4b5b32464ff2cd87566e3691e5'
++$sdPin='b8d5494a83852a6d359541b55274260434d0cdd5'
 +if (!$Pinned) {
 +    python -B scripts/refresh-kilo.py
 +    $main=Get-SourceRevision 'https://github.com/nekko-labs/nekko-agent.git' refs/heads/main
@@ -708,7 +732,7 @@ index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a34
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 +if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'b7e26f0fa8808494210018b49dee5e37b22ce79c'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'b0a660b33c3623358b8e3fa8bc3757ff38f7e33b'){throw 'Check the diffusion checkout'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5f410c83afa4dc7c34499e7b0c730a52f844a3c2'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -797,6 +821,7 @@ index 0000000000000000000000000000000000000000..5f6e140705cf3048cbae69cc8b116a34
 +    Copy-Item -LiteralPath $from -Destination $bin -Recurse -Force
 +}
 +Copy-Item -LiteralPath 'apps/desktop/src/atomic/LICENSE.atomic-chat' -Destination "$bin\LICENSE.atomic-chat" -Force
++$env:NEKKO_SETUP_VERSION=$Version
 +$env:CSC_IDENTITY_AUTO_DISCOVERY='false'
 +Push-Location apps/desktop
 +try {
@@ -927,17 +952,20 @@ index 0000000000000000000000000000000000000000..459aefe3032ee8ece74220a2fccda731
 +    sys.exit(main())
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22df4a23da
+index 0000000000000000000000000000000000000000..2593203a2dcbd6c202d24862db03ad695408832d
 --- /dev/null
 +++ b/scripts/package-personal.py
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,100 @@
 +"""Repackage a staged Windows build for private use. Keep public artifacts separate."""
 +import argparse
++import json
++import shutil
 +from contextlib import contextmanager
 +import os
 +from pathlib import Path
 +import re
 +import subprocess
++import sys
 +
 +ROOT = Path(__file__).resolve().parents[1]
 +DESKTOP = ROOT / 'apps/desktop'
@@ -947,6 +975,26 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +    base = (ROOT / 'patches/base-commit').read_text().strip()
 +    return subprocess.check_output(['git', 'show', f'{base}:{path.relative_to(ROOT).as_posix()}'],
 +                                   cwd=ROOT).decode('utf-8')
++
++
++def remember(directory):
++    # Keep only static files in a per-user directory outside the installation.
++    # There is no mark, icon or personal flag in the public update package.
++    directory.mkdir(parents=True, exist_ok=True)
++    components = DESKTOP / 'src/renderer/components'
++    mark = re.search(r"const BRAND_HEAD =\s*'([^']+)'", upstream(components / 'BrandMark.tsx'))
++    face = re.search(r'<path d="([^"]+)" fill="#16161c"', upstream(components / 'Mascot.tsx'))
++    if not mark or not face:
++        raise ValueError('Check the upstream icon and mascot paths.')
++    paths = dict(mark=mark[1], face=face[1])
++    if not all(re.fullmatch(r'M[MLHVCSQTAZ0-9., -]+Z', d) for d in paths.values()):
++        raise ValueError('Unexpected SVG command.')
++    for name in ('icon.ico', 'icon.png'):
++        shutil.copyfile(DESKTOP / 'build' / name, directory / name)
++    marker = directory / 'art.json'
++    stage = marker.with_suffix('.tmp')
++    stage.write_text(json.dumps(paths), encoding='utf8')
++    stage.replace(marker)
 +
 +
 +def identity(path, text):
@@ -963,7 +1011,7 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +@contextmanager
 +def personal_assets():
 +    files = [DESKTOP / path for path in (
-+        'electron-builder.yml', 'src/main/index.ts', 'src/main/appIdentity.ts', 'src/renderer/index.html',
++        'electron-builder.yml', 'src/main/index.ts', 'src/main/appIdentity.ts', 'src/renderer/personal.ts', 'src/renderer/index.html',
 +        *('src/renderer/components/' + name + '.tsx' for name in ('BrandMark', 'Mascot', 'NavRail', 'TitleBar')),
 +    )] + [ROOT / 'crates/nekko-setup' / path for path in (
 +        'build.rs', 'windows/nekko-setup.rc', 'src/ui.rs', 'src/scene.rs', 'src/windows.rs', 'src/install.rs', 'src/main.rs',
@@ -985,12 +1033,21 @@ index 0000000000000000000000000000000000000000..2e830f98c5a67777e8d00b7b3f5bba22
 +
 +if __name__ == '__main__':
 +    args = argparse.ArgumentParser(description=__doc__)
-+    args.add_argument('version')
-+    version = args.parse_args().version
++    args.add_argument('version', nargs='?')
++    args.add_argument('--remember', action='store_true', help='Keep private artwork across Windows updates for this user.')
++    opts = args.parse_args()
++    version = opts.version
++    if opts.remember:
++        remember(Path(os.environ['LOCALAPPDATA']) / 'FeraVolt AIO/personal-v1')
++        if not version:
++            sys.exit(0)
++    if not version:
++        args.error('Specify a version or --remember.')
 +    if not re.fullmatch(r'\d+\.\d+\.\d+', version):
 +        args.error('Specify the public build version.')
 +    if not (DESKTOP / 'resources/bin/nekkod.exe').is_file():
 +        args.error('Stage the public build and retain its toolchain environment first.')
++    os.environ['NEKKO_SETUP_VERSION'] = version
 +    os.environ['CSC_IDENTITY_AUTO_DISCOVERY'] = 'false'
 +    with personal_assets():
 +        subprocess.run(['npm.cmd', 'run', 'build'], cwd=DESKTOP, check=True)
@@ -1014,10 +1071,10 @@ index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0
      assert.equal(calls.length, 2);
 diff --git a/scripts/refresh-kilo.py b/scripts/refresh-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e17c3296bc
+index 0000000000000000000000000000000000000000..0da0328bbcae7edc9554eed6511df8819b61ce40
 --- /dev/null
 +++ b/scripts/refresh-kilo.py
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,159 @@
 +"""Refresh the same verified free Kilo roster for the desktop and daemon."""
 +import json
 +from pathlib import Path
@@ -1035,7 +1092,15 @@ index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e1
 +    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
 +    'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
 +}
-+COUNT = 5
++COUNT = 7
++# Last resort when fewer than seven reachable routes have either AA metric.
++# Keep explicit text peers only. Never treat a missing benchmark as a score.
++UNRANKED = {
++    'prime-intellect/intellect-4:free': ('intellect-4', 'INTELLECT-4'),
++    'recursive/flint-v1.1:free': ('flint-v1-1', 'Flint 1.1'),
++    'particle-ai/particle-1:free': ('particle-1', 'Particle-1'),
++    'liquid/lfm-3-1.7b:free': ('lfm-3-1-7b', 'LFM3-1.7B'),
++}
 +
 +
 +def request(url, payload=None):
@@ -1092,7 +1157,7 @@ index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e1
 +
 +
 +def candidates(catalog, ranked):
-+    matched = []
++    matched, fallback = [], {}
 +    for row in catalog:
 +        if not free(row):
 +            continue
@@ -1104,13 +1169,19 @@ index 0000000000000000000000000000000000000000..d26397f1a56995f32798c95408ca60e1
 +                 key(m['slug']) == slug or key(m['name']) == key(name))]
 +        if len(found) > 1:
 +            found = [m for m in found if m['reasoning'] == ('reasoning' in identifier or 'ultra' in identifier)]
++        if not found and identifier in UNRANKED:
++            slug, name = UNRANKED[identifier]
++            fallback[identifier] = dict(id=identifier, name=name, slug=slug, contextLength=row['context_length'],
++                                        score=None, hle=None)
++            continue
 +        if len(found) != 1:
 +            continue
 +        m = found[0]
 +        matched.append(dict(id=identifier, name=m['name'], slug=m['slug'], contextLength=row['context_length'],
 +                            score=m['score'], hle=m['hle']))
 +    # Never compare the Intelligence Index to a percentage on a different scale.
-+    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id']))
++    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id'])) + [
++        fallback[k] for k in UNRANKED if k in fallback]
 +
 +
 +def probe(model):
@@ -1217,7 +1288,7 @@ index 0000000000000000000000000000000000000000..4a0e78a58067b77445fb3757c07c69d1
 +(dest / "version.txt").write_text("7927c244c-gfx1031.5\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..857cb1895dda3eb2304d6451f83812fcb9a68d9b
+index 0000000000000000000000000000000000000000..5de1031fb5aed8c941142f647e18f8d3e63dfaf3
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,57 @@
@@ -1277,13 +1348,13 @@ index 0000000000000000000000000000000000000000..857cb1895dda3eb2304d6451f83812fc
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("6446e84f5-gfx1031.5\n", encoding="ascii")
++(output / "version.txt").write_text("b8d5494a8-gfx1031.6\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f59a5041901887b4ff587f9384bab0b94b941961
+index 0000000000000000000000000000000000000000..4ee6714167fb0d1c3f80ca8b16ef349944865f36
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,180 @@
+@@ -0,0 +1,201 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -1362,8 +1433,9 @@ index 0000000000000000000000000000000000000000..f59a5041901887b4ff587f9384bab0b9
 +        reserve.bind(('127.0.0.1', 0))
 +        port = reserve.getsockname()[1]
 +    token = secrets.token_hex(32)
++    secret = secrets.token_hex(32)
 +    (profile / 'settings.json').write_text(json.dumps({
-+        'engine': {'port': port, 'autoStart': True, 'apiKey': token, 'jitLoad': True}
++        'engine': {'port': port, 'autoStart': True, 'apiKey': secret, 'jitLoad': True}
 +    }), encoding='utf8')
 +    start = time.perf_counter()
 +    elapsed = lambda: round((time.perf_counter() - start) * 1000)
@@ -1382,9 +1454,16 @@ index 0000000000000000000000000000000000000000..f59a5041901887b4ff587f9384bab0b9
 +        print('ready ms', elapsed(), flush=True)
 +        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 +
-+        def post(addr, path, data):
++        def scoped(model, decision=False):
++            import base64, hashlib, hmac
++            def b64(raw):
++                return base64.urlsafe_b64encode(raw).decode().rstrip('=')
++            name = ('nkd1.' if decision else 'nk1.') + b64(model.encode())
++            return name + '.' + b64(hmac.new(secret.encode(), name.encode(), hashlib.sha256).digest())
++
++        def post(addr, path, data, key=None):
 +            request = urllib.request.Request(f'http://127.0.0.1:{addr}/{path}', json.dumps(data).encode(),
-+                                             {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
++                                             {'Authorization': 'Bearer ' + (key or (secret if addr == port else token)), 'Content-Type': 'application/json'})
 +            with opener.open(request, timeout=1800 if path.endswith('generateImage') else 180) as response:
 +                return json.load(response)
 +
@@ -1413,7 +1492,20 @@ index 0000000000000000000000000000000000000000..f59a5041901887b4ff587f9384bab0b9
 +        strings = ['query: Как починить автомобиль?', 'query: Where does my kitten sleep?',
 +                   'passage: A mechanic repairs the broken car.', 'passage: Котёнок спит в корзинке у окна.']
 +        body = {'model': 'multilingual-e5-small', 'input': strings}
-+        vectors = [v['embedding'] for v in post(port, 'v1/embeddings', body)['data']]
++        from urllib.error import HTTPError
++        for key, path, code in [(scoped(selected), 'v1/embeddings', 403),
++                                (scoped(body['model']) + 'bad', 'v1/embeddings', 401),
++                                (scoped(selected), 'v1/decisions', 403),
++                                (scoped('laya-multilingual', True), 'v1/embeddings', 403)]:
++            try:
++                post(port, path, body, key)
++                raise AssertionError('Invalid scoped token was accepted')
++            except HTTPError as exc:
++                assert exc.code == code, exc.code
++        assert settings['engine']['apiKey'] == secret
++        assert any(s.get('skillId') == 'feravolt-ponytail' for s in api('skills:installed'))
++        vectors = [v['embedding'] for v in post(port, 'v1/embeddings', body, scoped(body['model']))['data']]
++        print('scoped API and Ponytail OK', flush=True)
 +        assert all(len(row) == 384 and abs(math.hypot(*row) - 1) < .001 for row in vectors)
 +        for i in range(2):
 +            scores = [sum(x*y for x, y in zip(vectors[i], p)) for p in vectors[2:]]
@@ -1431,14 +1523,14 @@ index 0000000000000000000000000000000000000000..f59a5041901887b4ff587f9384bab0b9
 +                'type': 'choice', 'instructions': 'Which team should handle this request?',
 +                'criteria': {'account': 'Login, password and account access', 'billing': 'Payments and refunds'}
 +            }}}
-+            answer = post(port, 'v1/decisions', request)['answers']['team']['choice']
++            answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
 +            print('Laya', answer, flush=True)
 +            assert answer == expected
 +        if swift:
 +            answer = post(port, 'v1/chat/completions', {
 +                'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
 +                'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
-+            })
++            }, scoped(selected))
 +            assert answer['choices'][0]['message']['content'].strip()
 +            assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
 +            print('Swift chat + CPU helpers OK')
@@ -1531,10 +1623,10 @@ index 0000000000000000000000000000000000000000..658c41b184d911ba4f119c53381461c9
 +    proc.wait(timeout=20)
 diff --git a/scripts/test-kilo.py b/scripts/test-kilo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..461b438b92f33e76f9b353aa79995ca763e48459
+index 0000000000000000000000000000000000000000..f492df0da9a1ea6c2125a91b4c23e427d56b992c
 --- /dev/null
 +++ b/scripts/test-kilo.py
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,43 @@
 +"""Offline regression tests for the release roster. Never contact a model."""
 +import runpy
 +import unittest
@@ -1558,12 +1650,20 @@ index 0000000000000000000000000000000000000000..461b438b92f33e76f9b353aa79995ca7
 +        model = dict(name='M0', slug='m0', reasoning=False, score=1, hle=None)
 +        self.assertEqual([], module['candidates']([row], [model, dict(model, slug='ambiguous')]))
 +
++    def test_unscored_only_after_hle(self):
++        model = dict(provider(0), id='prime-intellect/intellect-4:free', name='INTELLECT-4')
++        hle = dict(name='M1', slug='m1', score=None, hle=.2)
++        ranked = module['candidates']([model, provider(1)], [hle])
++        self.assertEqual([(m['score'], m['hle']) for m in ranked], [(None, .2), (None, None)])
++        scored = dict(name='INTELLECT-4', slug='intellect-4', score=25, hle=None)
++        self.assertEqual(module['candidates']([model, provider(1)], [hle, scored])[0]['score'], 25)
++
 +    def test_availability_and_order(self):
 +        catalog = [provider(i) for i in range(8)]
 +        ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]
 +        ordered = module['candidates'](catalog, ranked)
 +        roster = module['select'](ordered, lambda x: x['slug'] != 'm2')
-+        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6'], [m['slug'] for m in roster])
++        self.assertEqual(['m3', 'm1', 'm0', 'm7', 'm6', 'm5', 'm4'], [m['slug'] for m in roster])
 +        with self.assertRaises(RuntimeError):
 +            module['select'](ordered, lambda x: False)
 +
@@ -1822,10 +1922,10 @@ index 0000000000000000000000000000000000000000..216aef2ed28e4700a4e978e1f9aa7887
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e70f88ae778d0ceb60f0a8bcc3b063f9ffc2fb17
+index 0000000000000000000000000000000000000000..e1b835f0a2c69c68fa033951a0ffdbfeda23e9b2
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,26 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -1833,15 +1933,25 @@ index 0000000000000000000000000000000000000000..e70f88ae778d0ceb60f0a8bcc3b063f9
 +
 +# FeraVolt Windows swarm
 +
-+Pick up to five roles per plain-text question. Local Swift executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
++Pick up to seven roles per plain-text question. Local Swift executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.
 +
 +The Windows local profile uses a concise bilingual [assistant prompt](../../crates/nekkod/src/local-assistant.txt) for local providers only. Project rules, user choices and tool restrictions remain effective. With the local server enabled, load Laya multilingual FP16 for classification and multilingual E5 small UINT8 for semantic retrieval on CPU when configured. Neither grants permissions. Keep semantic vectors within a session. Fall back to keyword retrieval on embedding failure. Keep personal notes out of the online swarm and respect disabled memory. The [smoke test](../../scripts/test-aio-cpu.py) checks a fresh profile, two cross-language matches, two classification requests and optional Swift inference.
 +
-+The normal Windows build resolves one shared desktop and daemon roster from Kilo's zero-priced text endpoints. Prefer Artificial Analysis Intelligence Index in descending order. Use Humanity's Last Exam scores separately to fill vacancies where the index is unavailable. Drop ambiguous matches and require a text reply to a fixed public test prompt. Exclude failing entries, deduplicate by release and stop if fewer than five qualify. Pinned reproductions reuse the committed list without live selection. A build-time probe verifies availability at that moment only.
++The normal Windows build resolves one shared desktop and daemon roster from Kilo's zero-priced text endpoints. Prefer Artificial Analysis Intelligence Index in descending order. Use Humanity's Last Exam scores separately to fill vacancies where the index is unavailable. After the scored entries, allow clearly labelled unranked free endpoints without assigning a score. Drop ambiguous score matches and require a text reply to a fixed public test prompt. Exclude failing entries, deduplicate by release and stop if fewer than seven qualify. Pinned reproductions reuse the committed list without live selection. A build-time probe verifies availability at that moment only.
 +
 +## Windows fork 0.12.1022
 +
 +While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses local Whisper when selected, the chat model answers and optional Kokoro reads the response.
++
++## Windows fork 0.12.1023
++
++The public Windows update honours an existing per-user artwork directory outside the installation. Keep private artwork out of public packages. In narrow Focus chats reserve the extra vertical space only when a companion is actually open. The Russian settings pages distinguish built-in local instructions from editable additions. Seed the bundled Ponytail skill once per profile and respect removal.
++
++When the packaged local speech stack is ready, Talk can start without enabling dictation. Show available Whisper, Kokoro voice choices, playback and FFmpeg separately from downloadable packs. Microphone consent and chat network restrictions still apply. The optional setup action opens Tailscale or starts installation through WinGet. Authentication and phone pairing require the owner. Live microphone and phone operation are unverified.
++
++When enabled, the desktop launch password gates startup before the daemon and normal windows. Closing the prompt must exit. This does not encrypt stored data, lock an existing session or protect the API. Autostart of the Windows bundled loopback server populates a missing server key. A scoped key must work for its named model only, including the decision and embedding routes. A mismatching model or service is rejected. Replacing the server key invalidates derived keys. Keep secrets out of logs and releases.
++
++When the app language is Russian, daily, weekly, monthly and yearly summaries use a Russian request, headings, local dates, progress and timing. Match the saved default template exactly before substituting a translated prompt for an old task. Display recognised stock requests as an expandable line. Leave stored transcripts, edited prompts, chat content and model identifiers unchanged. Keep the digest exclusions, clipping and no-tools instruction. The Russian settings check runs with `NEKKO_LAYOUT_SANDBOX=russian-settings-sandbox.cjs` and `node apps/desktop/scripts/layout-evidence-integration.cjs` in an isolated profile.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
 index 2faad032b174e24ce9b8054dff279fecd6127594..e72ff8f9c293586b2e158f8712f0aa46135cadd8 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
