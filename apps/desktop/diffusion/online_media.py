@@ -20,7 +20,7 @@ SPACES = {
     'film': ('lightricks-ltx-video-distilled', 'text_to_video', 'LTX Video'),
     'animate': ('lightricks-ltx-video-distilled', 'image_to_video', 'LTX Video'),
     'edit': ('linoyts-qwen-image-edit-2511-fast', 'infer', 'Qwen Image Edit'),
-    'enhance': ('guetlzy-real-esrgan-demo', 'enhance', 'Real-ESRGAN'),
+    'enhance': ('termai-realesrgan', 'predict', 'Real-ESRGAN'),
 }
 
 
@@ -110,8 +110,16 @@ def png(blob):
         return output.getvalue(), picture.width, picture.height
 
 
-def picture(provider, data):
+def picture(provider, data, original=None):
     blob, width, height = png(data)
+    if original and (width, height) != original:
+        # The service returns 2x or 4x. Respect an explicit 1x result without a local model.
+        from PIL import Image
+        with Image.open(io.BytesIO(blob)) as image:
+            buffer = io.BytesIO()
+            image.resize(original, Image.Resampling.LANCZOS).save(buffer, 'PNG')
+            blob = buffer.getvalue()
+            width, height = original
     return dict(provider=provider, caption='Онлайн · ' + provider, width=width, height=height,
                 data=[{'b64_json': encode(blob)}])
 
@@ -163,7 +171,7 @@ def execute(job):
                 raise ServiceError('Размер одного снимка после преобразования превышает 12 МБ.')
             files.append(upload(base, blob))
         if kind == 'enhance':
-            args = [files[0], 'RealESRGAN_x4plus', 4 if job.get('upscale') else 1, True]
+            args = [files[0], '4x' if job.get('upscale') else '2x']
         elif kind == 'edit':
             args = [[{'image': f, 'caption': None} for f in files], text, seed, False, 1.0, 4, 256, 256, False]
         else:
@@ -180,7 +188,7 @@ def execute(job):
         return dict(provider=label, text=result.strip())
     data = download(base, result)
     if kind in ('enhance', 'edit'):
-        return picture(label, data)
+        return picture(label, data, (width, height) if kind == 'enhance' and not job.get('upscale') else None)
     video = kind in ('film', 'animate')
     if len(data) < 512 or not (data[4:8] == b'ftyp' if video else data[:4] == b'RIFF' and data[8:12] == b'WAVE'):
         raise ServiceError('Сервис вернул неподдерживаемый формат.')
