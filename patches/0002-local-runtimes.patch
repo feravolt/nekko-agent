@@ -68,7 +68,7 @@ index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c109
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..ae8d490da16bd73ab4ffdaeefbcb20425bacf0b6 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..1b8a154d81135e49f073c7d7b6c81dfe7de70e11 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -89,13 +89,13 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..ae8d490da16bd73ab4ffdaeefbcb2042
 +Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.2/NekkoAgent-Setup-0.12.1020-feravolt.2-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.2/SHA256SUMS.txt)
++[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.3/NekkoAgent-Setup-0.12.1020-feravolt.3-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.3/SHA256SUMS.txt)
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
  
 -## Highlights
-+**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.2/NekkoAgent-Setup-0.12.1020-feravolt.2-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1020-feravolt.2` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
++**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.3/NekkoAgent-Setup-0.12.1020-feravolt.3-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1020-feravolt.3` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
  
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
@@ -256,7 +256,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..ae8d490da16bd73ab4ffdaeefbcb2042
 +
 +## Follow upstream
 +
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.2) · [Verify your models](scripts/check-aio.py)
++[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.3) · [Verify your models](scripts/check-aio.py)
 +
 +The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
  
@@ -6416,11 +6416,16 @@ index a374a624210f1c16482fbb4a23b8ee79914c3bdf..d6ec679910f44f33486c3c40f9a9bcf8
  const ROTATE_MS = 8000;
 diff --git a/apps/desktop/src/renderer/components/atomicComposer.css b/apps/desktop/src/renderer/components/atomicComposer.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..236bdd5d3cd0b7142525f2b6b24e614b74eabe71
+index 0000000000000000000000000000000000000000..fe8183eeb2543d6cc2c77d7795f2e8e2730d663b
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/atomicComposer.css
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,39 @@
 +/* The desktop card uses the same controls and hit areas as the upstream panel. */
++[data-single-bar] .composer-editor-wrap > [contenteditable] {
++  /* Reserve two lines so a short wrap keeps the toolbar in place. */
++  padding-block: 20px;
++  min-height: calc(2lh + 40px);
++}
 +[data-single-bar] .composer-bar {
 +  container: chatbar / inline-size;
 +  gap: 4px;
@@ -6432,13 +6437,7 @@ index 0000000000000000000000000000000000000000..236bdd5d3cd0b7142525f2b6b24e614b
 +}
 +[data-single-bar] [data-composer-mode-row] [data-atomic-models] {
 +  margin-left: auto;
-+  gap: 0;
-+  border-radius: 999px;
-+  background: var(--surface-2);
-+}
-+[data-single-bar] [data-atomic-models] .lifted-chip:not(:hover, [aria-expanded='true']) {
-+  background: transparent;
-+  box-shadow: none;
++  gap: 4px;
 +}
 +[data-single-bar] [data-composer-mode-row] > :last-child {
 +  flex-shrink: 0;

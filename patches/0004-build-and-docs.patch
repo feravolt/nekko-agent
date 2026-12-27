@@ -276,10 +276,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..ba20edac0057a5a27c5409f0d192c8541eee4aab
+index 0000000000000000000000000000000000000000..07b700b94d2dca73b648a9fbc702e9fab4d3dc18
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,272 @@
+@@ -0,0 +1,274 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -356,11 +356,13 @@ index 0000000000000000000000000000000000000000..ba20edac0057a5a27c5409f0d192c854
 +
 +## Окно чата
 +
-+В новом профиле включена тема Nord. Изменить её можно в настройках оформления. В обычном чате кнопки расположены под текстом в один ряд. В узком окне часть подписей заменяют значки с подсказками. «Рой» и выбор модели объединены в одну группу с двумя кнопками. В раскрытом меню видны роли и состав команды. В режиме «На ПК» одна модель выполняет роли последовательно. «Kilo Free» показывает имена облачных моделей и их роли. При автовыборе Laya число отмеченных моделей показывает доступный состав команды.
++В новом профиле включена тема Nord. Изменить её можно в настройках оформления. В поле ввода сразу помещаются две строки. Для длинных сообщений оно расширяется по высоте. Кнопки под текстом остаются в одном ряду. В узком окне часть подписей заменяют значки с подсказками. «Рой» и выбор модели объединены в одну группу с двумя кнопками. В раскрытом меню видны роли и состав команды. В режиме «На ПК» одна модель выполняет роли последовательно. «Kilo Free» показывает имена облачных моделей и их роли. При автовыборе Laya число отмеченных моделей показывает доступный состав команды.
 +
 +## Локальный запуск
 +
 +В новом профиле Неко выбирает [Muse Glimmer](aio-gpt.md#muse-glimmer), если на ПК есть её веса. Профиль работает в Atomic без MTP и DFlash. При смене основной модели вручную Ваш выбор сохраняется.
++
++[Калибровка Muse из BF16](../scripts/muse/README.md) создаёт отдельный вариант RU RDNA2. Если поместить GGUF рядом с основной Muse и её проектором, вариант появится в меню моделей. Веса остаются на ПК.
 +
 +Если Muse нет, Неко выберет Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S, если обе части GGUF находятся в C:\AI\MODELS\text\Swift-Qwen4 и ранее модель не выбрана. Рядом нужен draft-vocab-cyrillic.bin. Для Loop положите адаптер в default_t2 рядом с моделью или в %LOCALAPPDATA%\Nekko Agent\atomic\adapters\default_t2. Веса в релиз не входят. После смены параметров выгрузите модель и загрузите снова.
 +
@@ -490,12 +492,12 @@ index 0000000000000000000000000000000000000000..ba20edac0057a5a27c5409f0d192c854
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1020-feravolt.2 взяты Nekko `b3c988dfd`, Atomic Engine `7927c244c` с 12 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1020-feravolt.3 взяты Nekko `ae2350ce8`, Atomic Engine `7927c244c` с 12 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1020-feravolt.2 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1020-feravolt.3 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -605,10 +607,10 @@ index bcb57c7d7c7427cfe04e8e52c6a3c01e91b8b444..fc6f8d4cdbac309725cd12524b14953f
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a8abea260a86a8e9addfb58c0465709f2f57f224..89f2ca2b57d3e47f4b01d175c3bd57aef10a8a2f 100644
+index a8abea260a86a8e9addfb58c0465709f2f57f224..f0393e7f6a48a0d516fa71eb859939532cf97182 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -116,6 +116,142 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -116,6 +116,150 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -628,6 +630,14 @@ index a8abea260a86a8e9addfb58c0465709f2f57f224..89f2ca2b57d3e47f4b01d175c3bd57ae
 +The prefill comparison isolates the added integer kernels before the final workgroup change. Both full-context runs returned the requested total of 5288. Six packed formats pass 99072 dot products against CPU reference values, including a partial tile. Decode stages codebooks in shared memory and uses wider groups on selected projections. Two unroll settings for IQ3_S gave 31.786 vs 31.844 tokens/s in paired runs. The tiny difference did not justify a change. Seven attention split tests returned 31.434–31.623 tokens/s. One altered the sampled text, so the standard splits remain.
 +
 +A follow-up used 16-wave workgroups for more 4096- and 6656-wide projections and paired Q2_K iterations. In ABBA order, four Russian prompts with 320 generated tokens in each pass gave 31.731 tokens/s in the two control passes and 31.964 in the two candidate passes. All eight output strings matched their controls. Suffix sampling in ZE mode on four shorter prompts gave 31.568 vs 31.194 tokens/s with different completions. It remains off by default.
++
++The released Windows worker (SHA-256 `4818a73b07d1cfb0caa557a9a872d54b3ff786ed01d6d31c0c44ab7be384362d`) ran the same three Russian prompts at 31.895 tokens/s. Over all six at 448 generated tokens per prompt, temperature 1, top-k 64, top-p 0.95 and seed 42, it reached 31.962 tokens/s (31.83–32.11). Each output matched the corresponding pre-tuning text. The six direct greedy samples measured 32.027 tokens/s. A 130043-token input took 518225.7 ms to prefill, with 27.741 tokens/s over the next 192 tokens. The extracted amount was again 5288. Sustained 35 tokens/s remains unconfirmed.
++
++Three local HTTP requests for different totals in the same 4293-token order list took 14.692, 2.946 and 2.302 s end to end. The server reused 138, 4285 and 4285 tokens respectively. All three totals were correct. Output lengths varied (81, 79 and 58 tokens), so this demonstrates prefix reuse without isolating its effect on latency.
++
++In a separate test at 130043 input tokens the first query took 521004.7 ms to prefill. Changing the order number near the end of the prompt reused 130011 tokens each time and reduced prefill to 667.5 and 665.1 ms. Retrieval got two of three totals right. For order 3133 the model returned 401903 instead of 429303. Prefix reuse alone does not establish retrieval accuracy.
++
++A local mixed IQ2_S build from the OpenUncensored BF16 checkpoint (SHA-256 of the GGUF `e12782a89873dcbbf0160a8cac9e48daa7a13405b61efd6b5880e24b7bf41484`) ran the six short Russian prompts at 35.116 tokens/s (34.90–35.25). The median first visible text moved from 1.794 to 3.711 s. Each variant used its own tokenizer and chat template with low reasoning effort. This compares complete profiles. It does not isolate quantization or prove 35 tokens/s with a full prompt.
 +
 +Before that follow-up the longer six-prompt sample at temperature 1 gave 31.809 tokens/s overall (31.67–31.92 individually). Suffix matches lifted one greedy reply to 41.30 tokens/s. The runs do not establish sustained 35 tokens/s. The reference GGUF solved 16/16 basic numeric tasks and 11/12 harder ones within the generation limits. One hard response exhausted 768 tokens before answering. Two lighter experimental packs scored 14/16 and 13/16 and were rejected. Direct reads took 13.89 and 11.88 seconds to reach ready, compared with 23.42 and 18.98 for mapped reads in an ABBA test. The default tries direct reads first. Disk cache and background loads can change startup times.
 +
@@ -751,7 +761,7 @@ index a8abea260a86a8e9addfb58c0465709f2f57f224..89f2ca2b57d3e47f4b01d175c3bd57ae
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3218,3 +3354,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3218,3 +3362,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -4360,7 +4370,7 @@ index 0000000000000000000000000000000000000000..0b8ef10e5b0fd6693318d2dd1065aee0
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..dc8c1043a8c907e444ae46313b1ccf30e47cb845
+index 0000000000000000000000000000000000000000..5f9688a02462151b5ed2c6f5279b10c34de655c6
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,50 @@
@@ -4411,7 +4421,7 @@ index 0000000000000000000000000000000000000000..dc8c1043a8c907e444ae46313b1ccf30
 +
 +## Desktop composer
 +
-+Fresh Windows profiles in the Atomic bundle start with Nord. Existing choices persist. A regular desktop chat groups the model and swarm controls in one row with attachments, chat mode, permissions, context and voice. Keep the panel layout available. On a new chat or in a thread, position menus outside the whole composer when space allows. A shorter screen may require scrolling inside the menu. Keep individual actions keyboard accessible, including when a short label replaces the full model name.
++Fresh Windows profiles in the Atomic bundle start with Nord. Existing choices persist. A regular desktop chat groups the model and swarm controls in one row with attachments, chat mode, permissions, context and voice. Reserve two text lines with 20 px of vertical padding on each side in the single-row desktop composer. Wrapping to the second line should leave the controls in place. Use the native button fill, radius and shadow on the swarm and model controls to match the chat and permissions controls. Longer drafts grow to the existing scroll limit. Keep the panel layout available. On a new chat or in a thread, position menus outside the whole composer when space allows. A shorter screen may require scrolling inside the menu. Keep individual actions keyboard accessible, including when a short label replaces the full model name.
 +
 +The local swarm shows the current worker. Cloud participants have names, ranks and role labels. Automatic routing shows “авто” on the trigger. The list count is the eligible pool. The activity view shows the actual participants. Opening a menu sends nothing to Kilo.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
