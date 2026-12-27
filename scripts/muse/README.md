@@ -25,6 +25,7 @@
 ```powershell
 $env:MUSE_BF16 = 'C:\AI\MODELS\sources\Muse-Glimmer-1.5-30B-OpenUncensored-BF16'
 $env:ATOMIC_DIR = "$env:LOCALAPPDATA\Programs\@nekko-agentdesktop\resources\bin\atomic"
+$env:MUSE_THREADS = '5'
 $py = "$env:ATOMIC_DIR\python\python.exe"
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
 & $py -B -I -X utf8 fetch_bf16.py
@@ -32,9 +33,12 @@ $py = "$env:ATOMIC_DIR\python\python.exe"
 pwsh -File .\compile-bf16.ps1 -Engine '<каталог engine>' -Build '<каталог сборки Atomic>' -Tools '<каталог инструментов>'
 & $py -B -I -X utf8 verify_bf16.py --smoke
 & $py -B -I -X utf8 build_bf16.py
+$env:MUSE_THREADS = '3'
 & $py -B -I -X utf8 verify_bf16.py
 ```
 
 Сценарий загрузки `fetch_bf16.py` использует `bf16-manifest.json` и продолжает частично загруженные файлы. Параметр `--wait` у `build_bf16.py` позволяет запускать сборку одновременно с загрузкой после получения токенизатора, индекса и метаданных. Каждый шард становится доступным для сборки только после полной проверки SHA-256. Временные выходы по слоям записываются в `bf16-parts`. Для запуска с другими настройками используйте отдельный каталог. Готовый GGUF не перезаписывается.
+
+На Xeon E5-1680 v3 при сборке использовалось пять физических ядер с пониженным приоритетом. Для независимой последующей проверки использовалось три ядра. Переменная `MUSE_THREADS` принимает значения от 1 до 5. По умолчанию используется три потока.
 
 Точные значения ошибок относятся только к данному набору текстов и конкретной сборке. Параллельная арифметика BLAS и компилятор могут повлиять на округление при пересборке. Проверка сверяет реальные контрольные суммы каждого полученного файла.
