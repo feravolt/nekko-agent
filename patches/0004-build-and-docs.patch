@@ -119,10 +119,10 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..89a27ea7497e4d430a81ebb80646f9b8
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..44fe62f6e8d8324bc18c53082033eca0bcd25609
+index 0000000000000000000000000000000000000000..77bd1acc4eb4c9103a1a1ecfbf7aceee3f34c97d
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,83 @@
 +# FeraVolt AIO · модели для Windows
 +
 +Комплект FeraVolt для Windows x64, версия 0.12.1021. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
@@ -141,6 +141,10 @@ index 0000000000000000000000000000000000000000..44fe62f6e8d8324bc18c53082033eca0
 +- [Проектор INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf)
 +
 +Atomic сначала пробует прямое чтение (DIO). Если оно недоступно, движок открывает файл через mmap. Для ручного выбора задайте переменную `NEKKO_MUSE_LOAD_MODE` со значением `dio` или `mmap` перед запуском. Контекст растёт с 4096 до 131 072 токенов. Кэш Q8_0, один запрос за раз, зрение работает на ЦП. Черновая модель не нужна. Swift остаётся доступной, если установлены её файлы.
++
++### Muse Glimmer 1.5 · RU RDNA2
++
++Чтобы добавить свой вариант, [соберите R2 из BF16](../scripts/muse/README.md) и положите `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf` рядом с тем же проектором в `C:\AI\MODELS\text\Muse-Glimmer-1.5`. В чате выберите «Muse Glimmer 1.5 · RU RDNA2». Сохраните выбор в настройках модели по умолчанию, если хотите использовать его для новых чатов. Исходный GSQ и Swift можно оставить рядом. Новый профиль при наличии обоих вариантов Muse начинает с GSQ. Ни один GGUF не входит в установщик.
 +
 +## Swift-Qwen4
 +
@@ -276,10 +280,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..07b700b94d2dca73b648a9fbc702e9fab4d3dc18
+index 0000000000000000000000000000000000000000..ad2400fe1043b8a4fb45828981321b8b90c63078
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,276 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -363,6 +367,8 @@ index 0000000000000000000000000000000000000000..07b700b94d2dca73b648a9fbc702e9fa
 +В новом профиле Неко выбирает [Muse Glimmer](aio-gpt.md#muse-glimmer), если на ПК есть её веса. Профиль работает в Atomic без MTP и DFlash. При смене основной модели вручную Ваш выбор сохраняется.
 +
 +[Калибровка Muse из BF16](../scripts/muse/README.md) создаёт отдельный вариант RU RDNA2. Если поместить GGUF рядом с основной Muse и её проектором, вариант появится в меню моделей. Веса остаются на ПК.
++
++При продолжении чата на RX 6700 XT движок обрабатывает короткие фрагменты запроса блоками по 32 или 64 токена. Если в последнем блоке остались пустые позиции, они не попадают в историю. Для воспроизводимой проверки в [сценарии замеров](../scripts/muse/benchmark.py) есть отдельные режимы для генерации, коротких продолжений, проверки ответов и поиска в длинном документе.
 +
 +Если Muse нет, Неко выберет Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S, если обе части GGUF находятся в C:\AI\MODELS\text\Swift-Qwen4 и ранее модель не выбрана. Рядом нужен draft-vocab-cyrillic.bin. Для Loop положите адаптер в default_t2 рядом с моделью или в %LOCALAPPDATA%\Nekko Agent\atomic\adapters\default_t2. Веса в релиз не входят. После смены параметров выгрузите модель и загрузите снова.
 +
@@ -463,7 +469,7 @@ index 0000000000000000000000000000000000000000..07b700b94d2dca73b648a9fbc702e9fa
 +
 +В чате нажмите «Рой» у выбора модели. Выберите до семи ролей. Swift обрабатывает их по очереди, Kilo Free параллельно. Для облака нужен чат с разрешённым сетевым доступом. Без выбора режима Рой выключен. Если локальный чат разрешает облачных участников, они получают текущий текст вопроса и общие правила. Вложения и историю Рой не отправляет. При прямом выборе Kilo основной моделью действует обычный контекст чата Неко. Провайдеры могут использовать данные для обучения.
 +
-+При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1020-feravolt.1 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. Flint 1.1 и LFM3-1.7B прошли проверку без рейтинга. Выбор модели и история использования не меняют порядок списка. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
++При каждой обычной сборке scripts/refresh-kilo.py сверяет [бесплатные маршруты Kilo](https://ai-gateway.kilo.ai/api/v1/models) и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут модели с Intelligence Index, по убыванию. Свободные места занимают модели без индекса, отсортированные по результату Humanity’s Last Exam (HLE). Эти шкалы раздельны. Неоднозначные совпадения, платные модели и модели без текстового ответа на пробу «Reply only OK» пропускаются. Если не хватает оценённых моделей, оставшиеся места занимают проверенные бесплатные модели без рейтинга. Если на пробу ответили меньше семи моделей, сборка останавливается. В 0.12.1022-feravolt.1 по индексу AA выбраны Solar Mini 4.5, Beam 1.0 и Nemotron 3.5 Super VL. По HLE добавлены Nemotron 3.5 Lightning и Nemotron 3 Nano Omni 30B A3B Reasoning. INTELLECT-4 и Flint 1.1 прошли проверку без рейтинга. Выбор модели и история использования не меняют порядок списка. Для воспроизведения состава из `apps/desktop/src/atomic/kilo-models.json` используйте `-Pinned`.
 +
 +В «Рой → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
@@ -492,12 +498,12 @@ index 0000000000000000000000000000000000000000..07b700b94d2dca73b648a9fbc702e9fa
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1020-feravolt.3 взяты Nekko `ae2350ce8`, Atomic Engine `7927c244c` с 12 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Для версии 0.12.1022-feravolt.1 взяты Nekko `87e74e31f`, Atomic Engine `7927c244c` с 13 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В проверенной сборке использован Rust 1.100.1. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1020-feravolt.3 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1022-feravolt.1 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -607,13 +613,48 @@ index bcb57c7d7c7427cfe04e8e52c6a3c01e91b8b444..fc6f8d4cdbac309725cd12524b14953f
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a8abea260a86a8e9addfb58c0465709f2f57f224..f0393e7f6a48a0d516fa71eb859939532cf97182 100644
+index a8abea260a86a8e9addfb58c0465709f2f57f224..39499f173043bd39c4cd9ca1aaa87331a8a97676 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -116,6 +116,150 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -116,6 +116,185 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1022-feravolt.1 · Muse calibration and short prompts (2026-12-28)
++
++Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GB, HIP gfx1031. Atomic Engine 7927c244c with the [r7 patches](../patches/atomic-engine/series), 131072 context, elastic Q8_0 global and sliding KV, 1024-token chunks, CPU vision, no draft. The generation tests were restricted to a single logical CPU with two other CPU threads available to offline calibration. Older comparisons with a different chat template were excluded. Both GGUF tokenizers were run with the Muse template here.
++
++| Same six Russian prompts, low reasoning | Abiray GSQ IQ2_S | BF16 calibration R1 | BF16 calibration R2 |
++|---|---:|---:|---:|
++| Generation in tokens/s, temperature 1, seed 42 | 31.865 | 35.188 | 34.166 |
++| Slowest individual response in tokens/s | 31.61 | 34.87 | 33.99 |
++| Median new prompt processing in ms | 226.0 | 231.55 | 230.55 |
++| Median time to first visible answer token in s | 3.647 | 4.772 | 2.801 |
++| First 130044-token prompt, prefill in ms, 138 reused | 518531.3 | 522724.9 | 526482.6 |
++| Generation on that prompt in tokens/s | 27.615 | 29.831 | 29.609 |
++| Order totals recovered, including two follow-ups | 2/3 | 2/3 | 2/3 |
++
++Timing uses 447 token intervals per short response, counting reasoning. The first token and prefill are excluded. The first visible answer also depends on reasoning length. All three workers missed the middle order in the long document. The second and third requests reused 130012 tokens. R2 spent 551.8 ms on each new prompt tail. One GSQ load took 167.979 s, concurrent with a slowdown in a separate CPU job. Other measured GSQ loads took 18.642–20.040 s. Loading is excluded from both columns of generation results.
++
++On the previous r6 worker, retested with the same template, GSQ and R1 decoded at 31.316 and 34.546 tokens/s. Median prefill took 650.2 and 703.7 ms. Changing the projection tiling for 17–64 new tokens and shortening the last tile of larger inputs saved repeated weight reads. On R1, a repeat with the earlier 64-token tile followed by the old algorithm measured 236 versus 1176 ms for 62 new tokens. For 117 tokens the prototype regressed from 388 to 404 ms. The final 32/64/128 layout took 384 ms there. Changing prompt arithmetic can change sampled continuations. On R1 the median first visible answer became slower than the previous 3.792 s.
++
++A fixed-shape sweep used the first R2 layer, 27 decode and 12 prompt configurations per projection. IQ2_S gate projection median time fell from 113.25 to 111.15 microseconds with 32 waves per group. IQ3_S down projection fell from 149.53 to 145.30 microseconds with 24 waves and two-way unrolling. The wider prompt layout regressed on IQ3_S, so full tiles retain the earlier geometry. Skipping guaranteed empty attention partitions measured 35.081 versus 35.020 tokens/s over 12 R1 responses each in ABBA order. This difference is small. The [HIP check](../scripts/test-muse-prompt.py) passed 3275008 projection comparisons across 11 formats and 18 lengths, maximum normalized absolute error 6.65e-8, plus 262144 attention comparisons with exact equality.
++
++| Against OpenUncensored BF16 | Abiray GSQ | R1 | R2 |
++|---|---:|---:|---:|
++| Weighted relative L2 of sampled weights | 0.18609 | 0.15720 | 0.15442 |
++| Mean relative MSE of 52 hidden states | 0.041136 | 0.045656 | 0.040443 |
++| Mean KL from reference distribution | 0.12395 | 0.12376 | 0.10705 |
++| Total variation | 0.13909 | 0.13683 | 0.12480 |
++| Answer NLL, BF16 1.95456 | 2.11493 | 2.05515 | 2.07561 |
++| Same most likely token | 430/491 | 422/491 | 427/491 |
++
++[Reproduction and data sources](../scripts/muse/README.md). Weighted L2 uses 57344 matched rows in 417 matrices. The attention output projection alone was closer in GSQ (0.01978 versus 0.14993 in R2). R2 uses IQ3_S there to reduce weight traffic. The probability comparison uses 491 held-out answer positions in two groups. On the 213 positions using the deployed template, GSQ and R2 both matched 188 times. The reference and Abiray may differ before quantization. The measurements describe these checkpoints and this small sample, without a general intelligence ranking.
++
++After offline calibration ended, a second experiment assigned two logical processors on different physical cores to the worker and ran R2, GSQ, GSQ, R2. Across two passes over the same six Russian requests, 448 tokens each, R2 measured 35.104 and 35.136 tokens/s, GSQ 32.635 and 32.617. Pooled throughput was 35.120 versus 32.626. R2 ranged from 35.03 to 35.14 across 12 responses. Median time to first visible output was 2.715 versus 3.566 seconds. Outputs repeated within each model. These are short prompts in a 128K window. The result does not extend to a full window. Separate 256-token probes disabling suffix reuse or repacking measured 34.888 and 34.893 tokens/s against 34.789 and 34.896 in controls. Both defaults were retained.
++
++All models answered 24/24 in the standalone check suite. Across another 16 numeric, 12 multi-step and 48 short tasks, GSQ scored 15, 11 and 46, R1 scored 15, 9 and 47, and R2 scored 14, 11 and 47. Total scores were 96/100, 95/100 and 96/100 respectively. A missing answer at the token limit counted as a miss.
++
 +### FeraVolt Windows 0.12.1020-feravolt.2 · Muse Glimmer (2026-12-27)
 +
 +RX 6700 XT 12 GB, Xeon E5-1680 v3, Windows x64. Atomic HIP with the pinned Strata Glimmer port, Muse Glimmer 1.5 GSQ-RCO IQ2_S, elastic Q8_0 KV, 131072-token limit, 1024-token chunks, CPU projector, no MTP or DFlash. The earlier local Glimmer worker is the decode baseline. Both runs used the same prompts. Throughput divides the sum of token intervals by their total duration, excluding prefill and the first token. It includes internal reasoning.
@@ -761,7 +802,7 @@ index a8abea260a86a8e9addfb58c0465709f2f57f224..f0393e7f6a48a0d516fa71eb85993953
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3218,3 +3362,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3218,3 +3397,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -775,11 +816,12 @@ index a8abea260a86a8e9addfb58c0465709f2f57f224..f0393e7f6a48a0d516fa71eb85993953
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..520b9abbbe8ecda1901f2515afe068a38da33b8c
+index 0000000000000000000000000000000000000000..5f66aa8ff5ea07ae5c7b47c400f1e544029e0c01
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,83 @@
 +"""Export the patched source trees and the two model-free Windows runtimes."""
++from contextlib import contextmanager
 +from pathlib import Path
 +import copy
 +import shutil
@@ -792,10 +834,20 @@ index 0000000000000000000000000000000000000000..520b9abbbe8ecda1901f2515afe068a3
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "7927c244c-r6", "stable-diffusion.cpp": "400a53052-r10"}
++names = {"atomic-engine": "7927c244c-r7", "stable-diffusion.cpp": "400a53052-r10"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
++
++@contextmanager
++def new_archive(path):
++    # Older release directories can be hard-linked to a previously built ZIP.
++    # Replace the directory entry only after a complete, successful export.
++    with tempfile.TemporaryDirectory(dir=path.parent) as temp:
++        staged = Path(temp) / path.name
++        yield staged
++        staged.replace(path)
++
 +
 +def snapshot(name, tag):
 +    repo = root / "vendor" / name
@@ -807,8 +859,8 @@ index 0000000000000000000000000000000000000000..520b9abbbe8ecda1901f2515afe068a3
 +            raise RuntimeError(f"Unexpected submodule version: {line}")
 +        parts.append(repo / line.split()[1])
 +    path = out / f"{name}-{tag}-source.zip"
-+    with tempfile.TemporaryDirectory(dir=out) as tmp, zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as dst:
-+        partial = Path(tmp) / "part.zip"
++    with new_archive(path) as staged, zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as dst:
++        partial = staged.parent / "part.zip"
 +        for part in parts:
 +            prefix = part.relative_to(repo.parent).as_posix()
 +            git(part, "archive", "--format=zip", "-0", "--output=" + str(partial), "HEAD")
@@ -832,7 +884,7 @@ index 0000000000000000000000000000000000000000..520b9abbbe8ecda1901f2515afe068a3
 +def binaries(name, tag):
 +    dirs = ["atomic"] if name == "atomic-engine" else ["diffusion", ".kpack"]
 +    path = out / f"{name}-{tag}-windows-x64-gfx1031.zip"
-+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as dst:
++    with new_archive(path) as staged, zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as dst:
 +        for d in dirs:
 +            base = runtime / d
 +            if not base.is_dir():
@@ -1138,7 +1190,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..c95eef52f6c1b9c71651ce0c0953a564802c5c9d
+index 0000000000000000000000000000000000000000..0a9d18018289d8bacae558d6be8df6fa79228864
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,171 @@
@@ -1207,7 +1259,7 @@ index 0000000000000000000000000000000000000000..c95eef52f6c1b9c71651ce0c0953a564
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '36a29bc82126eb19d5d0717d96a30547c3ae1d84'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'fabd11b1518e78d359f6db9be5e9d054dc79da21'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5b91115e0339a11c227eb15cf6cd56e1dcb7a24f'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -1477,10 +1529,10 @@ index 0000000000000000000000000000000000000000..57c79075a41931f27880ac26a7feafed
 +Get-Item -LiteralPath $source | Select-Object FullName, LinkType, Target
 diff --git a/scripts/muse/.gitignore b/scripts/muse/.gitignore
 new file mode 100644
-index 0000000000000000000000000000000000000000..a266358a8c92c5a52c1046573b098cfd3ba80fdc
+index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d812fb6c2
 --- /dev/null
 +++ b/scripts/muse/.gitignore
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,9 @@
 +*
 +!.gitignore
 +!*.py
@@ -1489,56 +1541,250 @@ index 0000000000000000000000000000000000000000..a266358a8c92c5a52c1046573b098cfd
 +!README.md
 +!bf16-manifest.json
 +!bf16-corpus.txt
++!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e482d074def67410126243da6dfb5dd971cc7d6c
+index 0000000000000000000000000000000000000000..2a1ab2d63b12d0991eb6e0e7ae4bcc08c1980926
 --- /dev/null
 +++ b/scripts/muse/README.md
-@@ -0,0 +1,44 @@
-+# Muse Glimmer 1.5 OpenUncensored с калибровкой на русском языке для RX 6700 XT
+@@ -0,0 +1,61 @@
++# Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 +
-+Выходной файл `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf` рассчитан на текстовый движок Atomic. Для изображений по-прежнему нужен совместимый внешний проектор. Сценарии ничего не устанавливают и не заменяют рабочую модель. Собранный файл и исходные веса следует хранить локально.
++Сценарии собирают локальную текстовую модель `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf` из [исходного BF16 OpenUncensored](https://huggingface.co/OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored/tree/efcdce88c6f18667ce7e03fc3b03a910c06586ef). Имя файла оставлено таким же, как у первой калибровки. Для R2 нужен отдельный каталог. Исходный чекпойнт уже содержит модификацию автора, повторная проекция не применяется. Для изображений нужен внешний совместимый проектор.
 +
-+## Источник
++## Подборка данных
 +
-+Берутся все 12 шардов [OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored](https://huggingface.co/OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored/tree/efcdce88c6f18667ce7e03fc3b03a910c06586ef). В папке весов сохраняются исходные LICENSE, USAGE_POLICY.md, конфигурация, токенизатор и остальные сопутствующие файлы. SHA-256 каждого большого файла сопоставляется с LFS-манифестом, остальные файлы проверяются по Git blob ID. Полное соответствие индекса именам, смещениям и размерам тензоров проверяется после загрузки. Манифест содержит 25 файлов общим объёмом 59 588 813 526 байт.
++Исходный шаблон Muse отрисовывается кодом Atomic в режиме `reasoning_effort=low`. Для калибровки используются 24 коротких русских и английских диалога, объединённых в шесть окон по четыре пары сообщений. В каждом окне сохраняется системная инструкция и отдельная причинная маска внимания. Полный набор содержит 2957 токенов. При оценке статистики одинаковый системный префикс учитывается только один раз. Остаётся 2282 позиции.
 +
-+В сборку входят тензоры языковой модели и выходного словаря. Исходный чекпойнт уже содержит правку автора. Файл `abliteration_edit.safetensors` был опубликован вместе с ним, но не применяется повторно. Исполняемый код от авторов весов не загружается. Для калибровки используются подготовленные примеры. Тексты из личных диалогов и документов не читались.
++Отложены шесть примеров первой калибровки и четыре новых в родном формате Muse. Это 1059 входных токенов и 491 позиция ответа. Примеры написаны для проверки и не взяты из личных диалогов, задач пользователя или публичных тестов. Они исключаются из выбора типов весов и настройки поправок. В журнал записываются их ошибки для последующего сравнения.
 +
-+## Как считается квант
++## Изменения R2
 +
-+Квантизатор читает BF16 и записывает смешанный IQ2_S. Готовые кванты в сборке не участвуют. Обучение сеток методом [GSQ](https://github.com/IST-DASLab/GSQ) и глобальная оптимизация [RCO](https://github.com/IST-DASLab/RCO) здесь не выполняются.
++- Тензоры читаются из 12 шардов BF16 с проверкой SHA-256. Кодовые слова формирует квантизатор GGML из Atomic. Сторонние готовые кванты нужны только для сравнительной проверки.
++- Для четырёх групп входов каждого блока строится диагональная оценка энергии и приближение ковариации ранга 160. Остаток ошибки переносится на следующие блоки по 256 весов. Дополнительный обратный проход по группе подбирает общий множитель для уже выбранных кодов, учитывая невязку всей строки. Поправка сохраняется только после округления множителя в FP16 и проверки направления изменения ошибки.
++- В одном из вариантов выполняется параллельный по смыслу проход через уже выбранные квантованные матрицы. На первом окне калибровки оценивается расхождение с BF16. Для той же матрицы сравниваются исходное кодирование, уточнение масштаба и две силы компенсации входной ошибки. Решение принимается на втором окне калибровки по точности относительно исходной проекции BF16. Заимствован принцип асимметричной оценки из [GPTAQ](https://arxiv.org/abs/2504.02692). Реализация использует собственное приближение малого ранга. Полные алгоритмы GPTAQ, GSQ и RCO здесь не воспроизводятся.
++- При сравнении матриц для FFN учитываются и изменения после SiLU и умножения ветвей. Внимание оценивает также изменение после сигмоиды вентиля. Для пары K/V сохраняется Q8_0. Выбор остальных форматов учитывает оценку ошибки и измеренную на Radeon RX 6700 XT пропускную способность. Бюджет одного слоя с нормами составляет 178 950 000 байт.
++- Тест сравнивает распределение следующего токена при одинаковых входных префиксах и считает совпадения наиболее вероятного токена, дивергенцию Кульбака — Лейблера, среднюю отрицательную логарифмическую вероятность, полную вариацию и косинусное сходство скрытых состояний. При сохранённых снимках BF16 вычисляется также средняя относительная квадратичная ошибка 52 слоёв. Короткая выборка не заменяет отдельное измерение генерации на GPU и качества реальных задач.
++- Для независимой проверки весов берутся по 128 строк из 416 матриц блоков и ещё 4096 строк выходной матрицы. Для Q/K учтено преобразование порядка поворотных пар. Контрольные суммы 57 344 индексов и исходных строк проверяются между вариантами. Сводная относительная L2-ошибка рассчитывается как корень отношения суммарной энергии ошибки к суммарной энергии BF16. Вклад каждой выборки взвешен по числу строк исходной матрицы. Отдельно приводятся средние ошибки строк и матриц. Эмбеддинги и нормы в этот показатель не входят.
 +
-+- Преобразование норм и порядка элементов Q/K следует `third_party/strata-gguf-py/converter/conversion/muse_glimmer.py` из Atomic Engine. Входные эмбеддинги сохранены в BF16. Веса 208 послойных норм переводятся в FP32 со сдвигом на единицу. Финальная норма сохраняется без сдвига. Для каждой пары Q/K создаются два вектора FP32 со значениями 3,87 и 1.
-+- 24 коротких диалога на русском и английском дают 2123 обучающих токена. Шесть других диалогов дают 445 контрольных токенов. Каждый диалог имеет собственную причинную маску внимания. Проход по всем 52 слоям выполняется на центральном процессоре с накоплением FP32. Набор мал, он не измеряет интеллект или работу с длинным контекстом.
-+- Для четырёх групп входов каждого слоя вычисляются диагональные веса каналов и приближение матрицы вторых моментов ранга 96. Вклад каждого обучающего диалога ограничивается на уровне отдельных токенов с чрезмерной нормой. При обработке блоков по 256 координат часть ошибки уже закодированных весов компенсируется на оставшихся координатах. Кодовые слова выбирает штатный CPU-код GGML из дерева Atomic. Для фиксированных кодов дополнительно уточняется общий масштаб блока методом взвешенных наименьших квадратов.
-+- На выборке строк сравниваются обычное взвешенное кодирование и вариант с компенсацией. Выбор учитывает ошибку проекций на обучающей части, отклонение самих весов, бюджет размера слоя и измеренную пропускную способность ядер HIP RX 6700 XT. Контрольные ответы в отборе не участвуют. Веса K и V сохраняются в Q8_0. Кандидаты остальных матриц и статистика записываются рядом с GGUF в JSON.
-+- Контроль на CPU воспроизводит прямой проход по шести отложенным диалогам. На позициях ответов сравниваются распределения следующего токена исходной и квантованной моделей при одинаковом входном тексте. В отчёт входят средняя отрицательная логарифмическая вероятность, доля совпадений наиболее вероятного токена и дивергенция Кульбака — Лейблера. Скорость авторегрессионной генерации проверяется отдельно на HIP.
++## Сборка
 +
-+## Воспроизведение в отдельной папке
-+
-+Понадобятся готовые `ggml-base.lib` от Atomic, исходники его движка, совместимый набор Clang и MSVC, Python с локальными библиотеками NumPy и regex из Atomic. Переменная `ATOMIC_DIR` указывает на папку с `packages` и `muse/terminal/tools`. Для пути к исходным весам предусмотрена переменная `MUSE_BF16`. Начните с пустой папки для промежуточных файлов. Для возобновления той же сборки повторите команды с теми же входными данными и версиями программ.
++Нужны локальная копия Atomic с `python/python.exe`, `packages` и `muse/terminal`, её исходники и `ggml-base.lib` для Haswell, Clang/LLVM, MSVC и Windows SDK. В каталоге инструментов ожидается раскладка сборки Atomic для Windows. Изменения кода квантизатора, корпуса или параметров эксперимента требуют отдельного каталога. Для возобновления той же сборки можно повторить команды. Состояния обеих сетей сохраняются после каждого слоя.
 +
 +```powershell
++$env:ATOMIC_DIR = '<путь к собранной Atomic>'
 +$env:MUSE_BF16 = 'C:\AI\MODELS\sources\Muse-Glimmer-1.5-30B-OpenUncensored-BF16'
-+$env:ATOMIC_DIR = "$env:LOCALAPPDATA\Programs\@nekko-agentdesktop\resources\bin\atomic"
-+$env:MUSE_THREADS = '5'
++$env:MUSE_THREADS = '2'
 +$py = "$env:ATOMIC_DIR\python\python.exe"
 +(Get-Process -Id $PID).PriorityClass = 'BelowNormal'
 +& $py -B -I -X utf8 fetch_bf16.py
 +& $py -B -I -X utf8 export_bf16_meta.py --source $env:MUSE_BF16
-+pwsh -File .\compile-bf16.ps1 -Engine '<каталог engine>' -Build '<каталог сборки Atomic>' -Tools '<каталог инструментов>'
++pwsh -File .\compile-bf16.ps1 -Engine '<каталог engine>' -Build '<сборка Atomic>' -Tools '<инструменты>'
 +& $py -B -I -X utf8 verify_bf16.py --smoke
++& $py -B -I -X utf8 preflight_r2.py
 +& $py -B -I -X utf8 build_bf16.py
-+$env:MUSE_THREADS = '3'
-+& $py -B -I -X utf8 verify_bf16.py
++& $py -B -I -X utf8 measure_r2.py --teacher --r2 --reference '<исходная Abiray IQ2_S GGUF>' --r1 '<предыдущая сборка IQ2_S RU RDNA2>'
 +```
 +
-+Сценарий загрузки `fetch_bf16.py` использует `bf16-manifest.json` и продолжает частично загруженные файлы. Параметр `--wait` у `build_bf16.py` позволяет запускать сборку одновременно с загрузкой после получения токенизатора, индекса и метаданных. Каждый шард становится доступным для сборки только после полной проверки SHA-256. Временные выходы по слоям записываются в `bf16-parts`. Для запуска с другими настройками используйте отдельный каталог. Готовый GGUF не перезаписывается.
++Параметры `--reference` и `--r1` необязательны. При их использовании проверяются контрольные суммы обеих моделей. Скрипт сравнения не изменяет их. Для проверки совместимости токенизатора можно дополнительно выполнить `check_bf16_meta.py --atomic <каталог Atomic> --tokenizers <путь к site-packages с tokenizers> --gguf <итоговый GGUF>`.
 +
-+На Xeon E5-1680 v3 при сборке использовалось пять физических ядер с пониженным приоритетом. Для независимой последующей проверки использовалось три ядра. Переменная `MUSE_THREADS` принимает значения от 1 до 5. По умолчанию используется три потока.
++Чтобы остановиться между слоями, создайте пустой файл `pause-after-layer` в папке сценария. Перед возобновлением его нужно убрать. Временные `bf16-parts` и `comparison` содержат промежуточные результаты. Итоговые модель, Jinja, сведения об отборе и проверка записываются рядом с ними. При отсутствии снимка последнего слоя BF16 тест заново проходит исходную сеть. Проверка температуры и выбор безопасной нагрузки зависят от конкретного ПК. Численные результаты могут немного измениться при смене компилятора, реализации BLAS и числа потоков.
 +
-+Точные значения ошибок относятся только к данному набору текстов и конкретной сборке. Параллельная арифметика BLAS и компилятор могут повлиять на округление при пересборке. Проверка сверяет реальные контрольные суммы каждого полученного файла.
++## Проверка в Atomic Engine
++
++Для сравнения нужны собранный движок в `target/release/atomic` и путь к GGUF. Положите проектор рядом с моделью, если хотите повторить запуск с поддержкой изображений. Проверка обращается к рабочему процессу напрямую и не читает чаты, настройки или ключи Неко.
++
++```powershell
++$py = '.\target\release\atomic\python\python.exe'
++$model = 'C:\AI\MODELS\text\Muse-Glimmer-1.5\Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf'
++foreach ($suite in 'checks', 'decode', 'tail', 'full') {
++    & $py -I -B -X utf8 scripts/muse/benchmark.py $model $suite
++    if ($LASTEXITCODE) { throw $suite }
++}
++```
++
++- `checks` проверяет точные ответы на 24 отдельных задания. Лимит на каждое задание составляет 768 токенов, температура равна нулю. Отсутствие ответа считается ошибкой.
++- `decode` использует шесть запросов на русском языке, до 448 токенов на ответ, температуру 1, top-p 0,95, top-k 64 и seed 42. Скорость равна сумме `stream_n`, делённой на сумму `stream_s` по шести ответам. Интервал от первого до последнего токена включает рассуждение. Время до начала видимого ответа в секундах даёт `first`.
++- `tail` дважды проверяет 19 длин продолжения. Число новых токенов равно `prompt − reused`. Для оценки времени чтения в миллисекундах используйте `pp_ms`. Четырёх выходных токенов недостаточно для сравнения смысла ответов.
++- `full` заполняет почти всё окно в 131 072 токена синтетическими заказами и трижды меняет номер в вопросе. Сверьте суммы в ответах с `expected`. Первый запрос измеряет чтение документа, два следующих показывают эффект кэша. Эти замеры нельзя смешивать со скоростью коротких ответов.
++
++Проверьте обе модели с одной версией движка и одинаковыми настройками. Прошлая методика калибровки доступна в [версии R1](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.3/scripts/muse). Для R1 и R2 используйте разные рабочие каталоги, поскольку выходные имена совпадают.
+diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0808cdd3b3a18889b337043f7dc06dda75610608
+--- /dev/null
++++ b/scripts/muse/benchmark.py
+@@ -0,0 +1,170 @@
++"""Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
++import argparse
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import threading
++from time import perf_counter
++
++root = Path(__file__).resolve().parents[2]
++runtime = root / "target/release/atomic"
++terminal = runtime / "muse/terminal"
++sys.path[:0] = [str(runtime), str(terminal), str(terminal / "tools"), str(runtime / "packages")]
++from gguf_reader import GGUFFile
++from launch import configure
++from serve.frontend import ChatTemplate, use_family
++from strata_tokenizer import Tokenizer
++
++PROMPTS = (
++    'Объясни простыми словами на русском языке, почему у Луны меняются фазы, а затмение бывает не каждый месяц. Приведи два наглядных примера.',
++    'На русском языке предложи план проверки медленной загрузки игры на компьютере. Укажи порядок действий и объясни, что означают результаты измерений.',
++    'Напиши на русском небольшую историю о том, как кот на один день стал смотрителем маяка. У истории должны быть завязка, неожиданное событие и развязка.',
++    'Объясни на русском, почему один и тот же файл на быстром SSD иногда открывается медленно. Как отличить задержку диска от задержки приложения?',
++    'По-русски предложи три способа договориться с соседом о ремонте по вечерам. Приведи примеры фраз и укажи, что делать, если первая попытка не сработала.',
++    'Сравни на русском языке два подхода к резервному копированию семейного архива. Объясни, как после копирования убедиться, что фотографии можно вернуть.',
++)
++
++# Independent of the calibration and teacher-forcing samples.
++QUESTIONS = (
++    ("Python. a=[1,2]; b=a; a=a+[3]; b.extend([4,5]); print(len(a)*10+len(b)). Что напечатается?", 34),
++    ("Python. Сколько элементов в range(31,-12,-4)?", 11),
++    ("Что вернёт Python sum(i for i in range(25) if i%3==1 and i%4!=0)?", 72),
++    ("В SQL таблица из столбцов a и b. Строки (2,3),(2,NULL),(NULL,9),(2,3),(4,7). Чему равно SUM(DISTINCT a)+COUNT(b)?", 10),
++    ("Текст без BOM в UTF-8 состоит ровно из содержимого скобок [Кот №7!]. Сколько в нём байт?", 12),
++    ("Из 82 снимков 23 в альбоме А, 35 в Б и 15 в обоих. Сколько вне этих альбомов?", 39),
++    ("Сколько различных перестановок букв в слове КАЧЕЛИ, если две гласные не могут стоять рядом?", 144),
++    ("Сколько ненулевых квадратов целых чисел строго меньше 800 и делится на 6?", 4),
++    ("Сколько нулей в конце десятичной записи факториала 105?", 25),
++    ("В мешке 3 красных, 4 синих и 5 белых кубиков. Сколько минимум взять вслепую, чтобы точно получить три одного цвета?", 7),
++    ("Восемь человек разбиваются на четыре пары, порядок пар не важен. Сколько вариантов?", 105),
++    ("Прямоугольник имеет периметр 62 и диагональ 25. Чему равна площадь?", 168),
++    ("Есть часы с 12-часовым циферблатом. Каков меньший угол между стрелками в 7:24 в градусах?", 78),
++    ("Страницы пронумерованы от 1 до 132. Сколько раз встречается цифра 1 в этих номерах?", 67),
++    ("Время в пути туда 48 мин, обратно 32 мин. Туда скорость 40 км/ч. Какова средняя скорость за обе поездки в км/ч, если путь тот же?", 48),
++    ("Вчера было на два дня позже четверга. Сколько суток от сегодня до следующего вторника?", 2),
++    ("Архив 2 ГиБ разбивают на пакеты по 120 МиБ. Сколько МиБ в последнем неполном пакете?", 8),
++    ("Бригада делает 6 деталей за 15 минут. Вторая делает 4 за 12 минут. Сколько деталей они сделают вместе за час?", 44),
++    ("Из 300 заявок отклонили 12%, ещё 25% от оставшихся отложили. Сколько приняли?", 198),
++    ("В двоичном дереве каждый узел имеет ноль или двух прямых потомков. Всего 121 узел. Сколько листьев?", 61),
++    ("Аппарат с зарядом 86% тратит 7 процентных пунктов за рейс и после него получает 2. Перед стартом нужно минимум 12%. Сколько полных рейсов он может сделать?", 15),
++    ("У Маши вдвое больше значков, чем у Иры. Если Маша даст Ире 9, у них станет поровну. Сколько сейчас у Маши?", 36),
++    ("На складе 17 ящиков по 24 кружки. Разбилось 5 кружек. Сколько полных наборов по 6 можно собрать?", 67),
++    ("Книга стоит на 25% больше тетради. Вместе стоят 450 рублей. Сколько стоит книга?", 250),
++)
++
++
++def emit(**record):
++    print(json.dumps(record, ensure_ascii=False), flush=True)
++
++
++def run(worker, encode, tok, label, query, limit, temperature=0):
++    ids = encode(query)
++    start = perf_counter()
++    print("GEN", limit, f"temperature={temperature} top_k={64 if temperature else 1} top_p=0.95 seed=42",
++          ",".join(map(str, ids)), file=worker.stdin, flush=True)
++    times, tokens = [], []
++    for line in worker.stdout:
++        fields = line.split()
++        if fields[0] == "T":
++            times.append(perf_counter() - start)
++            tokens.append(int(fields[1]))
++        elif fields[0] == "DONE":
++            break
++        elif fields[0] == "ERR":
++            raise RuntimeError(line)
++    else:
++        raise RuntimeError("Atomic worker disconnected")
++    if len(tokens) < 2 or times[-1] <= times[0]:
++        raise RuntimeError("No measurable token stream")
++    visible = next((i + 1 for i, token in enumerate(tokens)
++                    if token == 200023 and "to=user" in tok.decode(tokens[max(0, i-9):i])), len(tokens))
++    answer = tok.decode(tokens[visible:]).split("<|eot|>")[0].split("<|eom|>")[0].strip()
++    emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]),
++         stream_n=len(times)-1, stream_s=times[-1]-times[0], first=times[visible] if answer else None,
++         answer=answer, finish=fields[5])
++    return answer, len(times)-1, times[-1]-times[0]
++
++
++def bench(model, suite, work):
++    use_family("muse")
++    plan = configure(model, "muse", 131072, "none", "q8_0", True, work)
++    if plan["arch"] != "muse-glimmer":
++        raise ValueError("Use a supported Muse GGUF")
++    path = work / "chat_template.jinja"
++    path.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8", newline="\n")
++    chat = ChatTemplate(path)
++    tok = Tokenizer.from_gguf(model)
++
++    def encode(q):
++        return tok.encode(chat.render([dict(role="user", content=q)], reasoning_effort="low"), True)
++
++    cmd = [plan["exe"], *plan["args"]]
++    with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
++                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
++                          creationflags=subprocess.CREATE_NO_WINDOW) as worker:
++        timeout = threading.Timer(2700, worker.kill)
++        timeout.start()
++        try:
++            for line in worker.stdout:
++                if line.startswith("READY"):
++                    break
++                if line.startswith("ERR"):
++                    raise RuntimeError(line)
++            else:
++                raise RuntimeError("Atomic worker did not start")
++
++            def gen(*args):
++                return run(worker, encode, tok, *args)
++
++            gen("warm", "Ответь коротко по-русски. Какого цвета ясное небо?", 48)
++            if suite == "checks":
++                hits = 0
++                for i, (q, expected) in enumerate(QUESTIONS):
++                    text, _, _ = gen(f"case{i}", q + " Ответь только целым числом.", 768)
++                    hits += text == str(expected)
++                emit(exact=hits, total=len(QUESTIONS))
++            elif suite == "decode":
++                total = seconds = 0
++                for i, q in enumerate(PROMPTS):
++                    text, n, sec = gen(f"ru{i}", q, 448, 1)
++                    if not text:
++                        raise RuntimeError("No answer in the token budget")
++                    total += n
++                    seconds += sec
++                emit(stream_tps=total / seconds)
++            elif suite == "tail":
++                sizes = (2, 9, 17, 24, 31, 39, 48, 52, 65, 86, 103, 124, 149, 169, 180, 189, 204, 244, 286)
++                for rep in range(2):
++                    for i, n in enumerate(sizes):
++                        lead = "Перечень" if i % 2 else "Архив"
++                        gen(f"width-{rep}-{i}", lead + ":" + " день" * n + " только ответ: 1+2?", 4)
++            elif suite == "full":
++                lines = [f"Заказ {j} выдан, адрес доставки проверен. Итог {137*j+82} руб." for j in range(1, 8001)]
++                question = ("\nКакая сумма в заказе {}? Назови число, затем объясни по-русски, почему для бухгалтерии "
++                            "важно хранить подтверждения оплаты. Дай три конкретных примера.")
++                lo, hi = 0, len(lines)
++                while hi - lo > 1:
++                    mid = (lo + hi) // 2
++                    if len(encode("\n".join(lines[:mid]) + question.format(38))) > 130048:
++                        hi = mid
++                    else:
++                        lo = mid
++                for order in (38, 3133, 6027):
++                    assert order <= lo
++                    gen(f"order{order}", "\n".join(lines[:lo]) + question.format(order), 192, 1)
++                    emit(order=order, expected=137*order+82)
++        finally:
++            timeout.cancel()
++            worker.terminate()
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("model", type=Path)
++    parser.add_argument("suite", choices=["checks", "decode", "tail", "full"])
++    options = parser.parse_args()
++    with tempfile.TemporaryDirectory() as tmp:
++        bench(options.model.resolve(), options.suite, Path(tmp))
 diff --git a/scripts/muse/bf16-corpus.txt b/scripts/muse/bf16-corpus.txt
 new file mode 100644
 index 0000000000000000000000000000000000000000..9710250bdec3403ede36291b89e255b07036fcfa
@@ -1862,7 +2108,7 @@ index 0000000000000000000000000000000000000000..e7718019ff69a4582e6ec1aa5ab84c34
 +}
 diff --git a/scripts/muse/bf16_source.py b/scripts/muse/bf16_source.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..94f90860cd69f8d3714b5c06c45e64d5fd0fe9c5
+index 0000000000000000000000000000000000000000..9f3c04711c829ffb5237c3f1e5316066ec4d0274
 --- /dev/null
 +++ b/scripts/muse/bf16_source.py
 @@ -0,0 +1,150 @@
@@ -1872,7 +2118,7 @@ index 0000000000000000000000000000000000000000..94f90860cd69f8d3714b5c06c45e64d5
 +D=Path(__file__).resolve().parent
 +rt=Path(os.environ.get("ATOMIC_DIR",Path(os.environ['LOCALAPPDATA'])/'Programs/@nekko-agentdesktop/resources/bin/atomic'))
 +sys.path[:0]=[str(D),str(rt/'packages'),str(rt/'muse/terminal/tools')]
-+THREADS=int(os.environ.get('MUSE_THREADS','3'))
++THREADS=int(os.environ.get('MUSE_THREADS','2'))
 +if THREADS not in (1,2,3,4,5):raise ValueError('MUSE_THREADS must be 1..5')
 +for var in ('MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','OMP_NUM_THREADS'):
 +    os.environ[var]=str(THREADS)
@@ -2018,19 +2264,20 @@ index 0000000000000000000000000000000000000000..94f90860cd69f8d3714b5c06c45e64d5
 +    print('sha256 token IDs',hashlib.sha256(ids.tobytes()).hexdigest())
 diff --git a/scripts/muse/build_bf16.py b/scripts/muse/build_bf16.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfece4edcadc
+index 0000000000000000000000000000000000000000..9f456f6e4b180ca7d4261ae42df62f7460de9cce
 --- /dev/null
 +++ b/scripts/muse/build_bf16.py
-@@ -0,0 +1,213 @@
+@@ -0,0 +1,252 @@
 +"""Build the standalone Atomic Muse text model from pinned, verified BF16 tensors."""
 +import sys, argparse, shutil
 +from pathlib import Path
 +sys.path.insert(0,str(Path(__file__).resolve().parent))
 +from quant_bf16 import *
 +from bf16_source import *
++from native_dialogs import render
 +
 +MODEL=D/(TITLE+'.gguf')
-+RECIPE='bf16-ru-cov96-v1'
++RECIPE='bf16-ru-cov160-r2'
 +# Relative reconstruction importance. Tuned for a dense gated FFN and the
 +# narrow KV bottleneck. Use measured throughput only for the RX tie breaker.
 +PRIORITY={'attn_q':.60,'attn_gate':.26,'attn_output':.88,'ffn_gate':1.0,
@@ -2038,8 +2285,7 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +def plan(i,scores):
 +    # Fixed upper bound on each block prevents early layers spending the full
 +    # model budget. Reserve additional precision at either end of the stack.
-+    budget=168930304-(4*H+256)*4
-+    if i<4 or i>=48:budget+=6230016
++    budget=178950000-(4*H+256)*4
 +    best=None
 +    for choices in itertools.product(*[list(group) for group in scores.values()]):
 +        picked={k:scores[k][q] for k,q in zip(scores,choices)}
@@ -2069,7 +2315,7 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +    return dict(name=name,shape=shape,q=q,bytes=int(expected),
 +                sha256=hashlib.sha256(contiguous).hexdigest())
 +
-+def quant_layer(src,i,inputs,cut):
++def quant_layer(src,i,inputs,cut,student,segments,pair_mask):
 +    prefix=f'blk.{i}.'
 +    output=[]
 +    scores={}
@@ -2078,6 +2324,14 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +        value=read_weight(src,i,key)
 +        output.append(save_tensor(prefix+key,value,0,[value.size]))
 +    group={g:Covariance(x,cut) for g,x in inputs.items()}
++    group['attn'].product=inputs['mixed']
++    group['ffn'].product=inputs['intermediate']
++    group['ffn'].pair={}
++    for gate,other in [('ffn_gate','ffn_up'),('ffn_up','ffn_gate')]:
++        rows=sample_rows(inputs['intermediate'].T,prefix+gate)
++        z=inputs['ffn'][:cut]@read_weight(src,i,other)[rows].T
++        if other=='ffn_gate':z/=1+np.exp(np.clip(-z,-80,80))
++        group['ffn'].pair[gate]=z
 +    for g,keys in GROUPS.items():
 +        for k in keys:
 +            w=read_weight(src,i,k)
@@ -2085,27 +2339,45 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +            del w
 +    selected=plan(i,scores)
 +    log('Layer plan',i,selected)
++    # Propagate the actual quantized path separately from the BF16 teacher.
++    # Fit on calibration tokens and probe on a different calibration dialogue.
++    projected={}
++    current=rms(student,CONFIG['rms_norm_eps'])*read_weight(src,i,'attn_norm')
 +    for g,keys in GROUPS.items():
 +        for k in keys:
 +            t=time.perf_counter()
 +            w=read_weight(src,i,k)
 +            q=selected[k]
 +            fit=scores[k][q]['feedback']
-+            raw,decoded=encode(w,q,group[g],fit)
 +            sub=sample_rows(w,prefix+k)
++            refine=True;shift=None;correction=None
++            if fit:
++                refine,shift,correction=adapt(w,q,group[g],sub,current[pair_mask],segments[0].stop)
++            raw,decoded=encode(w,q,group[g],fit,refine,shift)
++            projected[k]=current@decoded.T
 +            performance=compare(w[sub],decoded[sub],group[g])
-+            target=scores[k][q]['fitted' if fit else 'plain']
-+            check(abs(performance['train']-target['train'])<.0005,'sample consistency '+k)
++            check(np.isfinite(performance['train']),'sample consistency '+k)
 +            metrics=save_tensor(prefix+k,raw,q,list(reversed(w.shape)))
 +            output.append(metrics)
-+            info[k]=dict(q=q,feedback=fit,stats=performance,seconds=round(time.perf_counter()-t,3))
++            info[k]=dict(q=q,feedback=fit,correction=correction,stats=performance,seconds=round(time.perf_counter()-t,3))
 +            del w,raw,decoded
++        if g=='attn':
++            current=attend(projected['attn_q'],projected['attn_k'],projected['attn_v'],projected['attn_gate'],segments,CONFIG['layer_types'][i]=='sliding_attention')
++        elif g=='mixed':
++            student=student+rms(projected['attn_output'],CONFIG['post_norm_eps'])*read_weight(src,i,'post_attention_norm')
++            current=rms(student,CONFIG['rms_norm_eps'])*read_weight(src,i,'ffn_norm')
++        elif g=='ffn':
++            gate=projected['ffn_gate']
++            current=(gate/(1+np.exp(np.clip(-gate,-80,80))))*projected['ffn_up']
++        else:
++            student=student+rms(projected['ffn_down'],CONFIG['post_norm_eps'])*read_weight(src,i,'post_ffw_norm')
++        projected.clear()
 +    elapsed=sum(p['seconds'] for p in info.values())
 +    log('Encoded layer',i,'quantization seconds',round(elapsed,2),
 +        'bytes',sum(t['bytes'] for t in output))
-+    return dict(tensors=output,scores=scores,choices=info)
++    return dict(tensors=output,scores=scores,choices=info),student
 +
-+def head(src,state,cut):
++def head(src,state,cut,student,train_end):
 +    weight=src.get('lm_head.weight')
 +    check(weight.shape==(V,H),'output shape')
 +    final=final_norm(src)
@@ -2116,13 +2388,16 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +    scores=probe(sample,'output','output',cov)
 +    q=min(scores,key=lambda q:scores[q]['loss']*(scores[q]['ns']**.55))
 +    fit=scores[q]['feedback']
++    refine=True;shift=None;correction=None
++    if fit:
++        refine,shift,correction=adapt(sample,q,cov,np.arange(len(sample)),rms(student,CONFIG['rms_norm_eps'])*final,train_end)
 +    log('Output plan',q,fit,scores)
 +    tmp=PARTS/'output.weight.tmp'
 +    h=hashlib.sha256()
 +    with tmp.open('wb') as f:
 +        for offset in range(0,V,8192):
 +            w=f32(weight[offset:offset+8192])
-+            raw,_=encode(w,q,cov,fit)
++            raw,_=encode(w,q,cov,fit,refine,shift)
 +            h.update(raw);raw.tofile(f)
 +            if offset%65536==0:log('Output rows',offset+len(w))
 +    size=H*V//256*SIZE[q]
@@ -2130,7 +2405,7 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +    tmp.replace(PARTS/'output.weight.bin')
 +    payload=[dict(name='output.weight',q=q,shape=[H,V],bytes=size,sha256=h.hexdigest()),
 +             save_tensor('output_norm',final,0,[H])]
-+    return dict(tensors=payload,choices={'q':q,'feedback':fit},scores=scores)
++    return dict(tensors=payload,choices={'q':q,'feedback':fit,'correction':correction},scores=scores)
 +
 +def get_text(s):
 +    data=s.encode('utf8')
@@ -2181,7 +2456,7 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +                 sha256=digest_total.hexdigest(),file_size=temp.stat().st_size,
 +                 gpu_tensor_bytes=offset-embedding.nbytes,metadata_sha256=hashlib.sha256(metadata).hexdigest(),
 +                 tensor_count=len(tables),tensors=tables,corpus_sha256=digest(D/'bf16-corpus.txt'),
-+                 training_tokens=2123,validation_tokens=445,rank=RANK,
++                 training_tokens=2957,effective_training_tokens=2282,validation_tokens=1059,rank=RANK,
 +                 bandwidth=BANDWIDTH,priority=PRIORITY,calibration=[{k:v for k,v in p.items() if k in ('scores','choices')} for p in parts])
 +    json_write(MODEL.with_suffix('.json'),summary)
 +    shutil.copyfile(R/'chat_template.jinja',MODEL.with_suffix('.jinja'))
@@ -2191,19 +2466,25 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +def run(wait,stop):
 +    PARTS.mkdir(exist_ok=True)
 +    src=Weights(wait)
-+    ids,segments,cut=records()
-+    check(hashlib.sha256(ids.tobytes()).hexdigest()=='2dacd039387920302121cffdc48f10b21d8d97b6b2f718cc012dd3e3ba75227b','calibration tokens')
++    ids,segments,cut,mask,_=render()
++    check(hashlib.sha256(ids.tobytes()).hexdigest()=='c076d4ad7b9b27348505f7370826d315cfc3b098e298cfe0d0c480e1d0e83df0','calibration tokens')
++    sample=np.r_[mask,np.arange(cut,len(ids))]
++    pair_mask=mask[mask<segments[1].stop]
 +    log('Calibration',cut,'Validation',len(ids)-cut)
 +    emb=src.get('model.language_model.embed_tokens.weight')
 +    x=rms(f32(emb[ids]),CONFIG['rms_norm_eps'])
++    student=x[:segments[1].stop].copy()
 +    parts=[]
 +    for i in range(52):
 +        save=PARTS/f'layer-{i:02d}.json'
 +        state=PARTS/f'layer-{i:02d}.npy'
++        paired=PARTS/f'student-{i:02d}.npy'
 +        if save.exists() and state.exists():
 +            part=json.loads(save.read_bytes())
 +            check(part['recipe']==RECIPE and part['state']==digest(state),'resume layer')
 +            x=np.load(state,allow_pickle=False)
++            check(part['paired']==digest(paired),'student snapshot')
++            student=np.load(paired,allow_pickle=False)
 +            check(x.shape==(len(ids),H) and np.isfinite(x).all(),'resume state')
 +            log('Resumed layer',i)
 +        else:
@@ -2211,18 +2492,22 @@ index 0000000000000000000000000000000000000000..5c2d11329c60ec8987ee23eb30f6dfec
 +            tick=time.monotonic()
 +            def callback(n,inputs):
 +                log('BF16 forward',n,'seconds',round(time.monotonic()-tick,2))
-+                buf.append(quant_layer(src,n,inputs,cut))
++                buf.append(quant_layer(src,n,{k:v[sample] for k,v in inputs.items()},len(mask),student,segments[:2],pair_mask))
 +            x=layer(src,i,x,segments,callback)
-+            part=buf[0]
++            part,student=buf[0]
 +            np.save(state,x,allow_pickle=False)
-+            part.update(recipe=RECIPE,state=digest(state))
++            np.save(paired,student,allow_pickle=False)
++            part.update(recipe=RECIPE,state=digest(state),paired=digest(paired))
 +            json_write(save,part)
 +            log('Completed',i,'seconds',round(time.monotonic()-tick,2))
 +        parts.append(part)
++        if (D/'pause-after-layer').exists():
++            log('Checkpoint saved. Remove pause-after-layer before resuming.')
++            return
 +        if i==stop:return
 +    out=PARTS/'output.json'
 +    if not out.is_file():
-+        item=head(src,x,cut)
++        item=head(src,x[sample],len(mask),student[pair_mask],segments[0].stop)
 +        json_write(out,item)
 +    else:item=json.loads(out.read_bytes())
 +    parts.append(item)
@@ -2736,12 +3021,346 @@ index 0000000000000000000000000000000000000000..24b8c35822939aa5657777e7b1e65348
 + summary=inspect()
 + report('complete',summary)
 + (R/'verified.json').write_text(json.dumps(dict(revision=manifest['sha'],sha256=dict(sorted(result.items())),**summary),indent=2)+'\n','utf8')
+diff --git a/scripts/muse/measure_r2.py b/scripts/muse/measure_r2.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8ca866b0eb765727f3b6abb67c6c7b97679ab70d
+--- /dev/null
++++ b/scripts/muse/measure_r2.py
+@@ -0,0 +1,172 @@
++"""Independent held-out comparison. Candidate assembly never reads the comparison models."""
++from pathlib import Path
++import sys,os,argparse
++sys.path.insert(0,str(Path(__file__).resolve().parent))
++from verify_bf16 import *
++from native_dialogs import render
++SIZE.update({19:50,29:56,23:136})
++NAMES_Q.update({19:'IQ1_S',29:'IQ1_M',23:'IQ4_XS'})
++CACHE=D/'comparison'
++EXPECTED={'gsq':'57ed64ed5e718c3b5d2395b802d84fc25dbf389dc672d1bdb80c1828bad43d6f',
++          'r1':'e12782a89873dcbbf0160a8cac9e48daa7a13405b61efd6b5880e24b7bf41484'}
++def weight_rows(src,layer_id,key,decoded,model):
++    # Independent deterministic rows across all three candidates. Never reuse calibration seeds.
++    head=key=='output'
++    name='output.weight' if head else f'blk.{layer_id}.{key}.weight'
++    hf='lm_head.weight' if head else f'model.language_model.layers.{layer_id}.{NAMES[key]}.weight'
++    source_weights=src.get(hf)
++    n,k=source_weights.shape
++    seed=hashlib.sha256(('weight-audit-v2:'+name).encode()).digest()
++    rng=np.random.default_rng(int.from_bytes(seed[:8],'little'))
++    ids=np.sort(rng.choice(n,size=4096 if head else 128,replace=False))
++    if head:
++        entry,offset=model.records[name]
++        q=entry['q']
++        raw=np.memmap(model.file,np.uint8,'r',offset=offset,shape=(n,entry['bytes']//n))
++        y=decode(q,k,raw[ids])
++    else:y=decoded[ids]
++    mapped=(ids//128)*128+(ids%128)//2+(ids%2)*64 if key in ('attn_q','attn_k') else ids
++    x=f32(source_weights[mapped])
++    true2=np.sum(x*x,axis=1,dtype=np.float64)
++    err2=np.sum((x-y)**2,axis=1,dtype=np.float64)
++    valid=true2>0
++    check(np.any(valid) and np.isfinite(err2).all(),'weight audit '+name)
++    return dict(name=name,projection=key,q=model.records[name][0]['q'],n=n,k=k,
++                rows=len(ids),nonzero=int(valid.sum()),row_hash=hashlib.sha256(ids.astype('<u8').tobytes()).hexdigest(),
++                source_hash=hashlib.sha256(x.tobytes()).hexdigest(),
++                error2=float(err2.sum()),reference2=float(true2.sum()),
++                relative_l2=float(np.sqrt(err2.sum()/true2.sum())),
++                mean_row_l2=float(np.sqrt(err2[valid]/true2[valid]).mean()))
++def weight_summary(tables):
++    def summarize(entries):
++        err=sum(t['error2']*t['n']/t['rows'] for t in entries)
++        ref=sum(t['reference2']*t['n']/t['rows'] for t in entries)
++        total=sum(t['nonzero'] for t in entries)
++        return dict(matrices=len(entries),sampled_rows=sum(t['rows'] for t in entries),
++                    mean_row_l2=sum(t['nonzero']*t['mean_row_l2'] for t in entries)/total,
++                    mean_matrix_l2=sum(t['relative_l2'] for t in entries)/len(entries),
++                    pooled_relative_l2=float(np.sqrt(err/ref)))
++    check(len(tables)==417 and len(set(t['name'] for t in tables))==417,'matrix count')
++    result={key:summarize([t for t in tables if t['projection']==key]) for key in sorted({t['projection'] for t in tables})}
++    result['all']=summarize(tables)
++    result['blocks']=summarize([t for t in tables if t['projection']!='output'])
++    return result
++class External(Reader):
++    def __init__(self,path):
++        self.file=path
++        gg=GGUFFile(path)
++        self.start=gg.data_start
++        check(gg.metadata['general.architecture']=='muse-glimmer' and len(gg.tensors)==731,'not a standard Muse')
++        self.records={t.name:(dict(q=t.type_id,shape=t.shape,bytes=t.expected_bytes()),self.start+t.offset) for t in gg.tensors}
++def logits(state,model,steps,src):
++    if model is None:
++        norm=final_norm(src)
++        w=src.get('lm_head.weight')
++    else:norm=model.value('output_norm.weight')
++    h=rms(state[steps],CONFIG['rms_norm_eps'])*norm
++    pred=np.empty((len(steps),V),np.float32)
++    for start in range(0,V,8192):
++        end=min(start+8192,V)
++        weight=f32(w[start:end]) if model is None else model.value('output.weight',start,end)
++        pred[:,start:end]=h@weight.T
++    cap=CONFIG['final_logit_softcapping']
++    pred=cap*np.tanh(pred*(CONFIG['output_multiplier']/cap))
++    pred-=pred.max(axis=1,keepdims=True)
++    pred-=np.log(np.sum(np.exp(pred),axis=1,keepdims=True))
++    check(np.isfinite(pred).all(),'invalid logits')
++    return pred,h
++def measure(label,path,ids,segments,steps,positions):
++    model=Reader(path) if label=='r2' else (External(path) if label!='teacher' else None)
++    src=Weights()
++    if label=='r2':model.check_source(src)
++    tables=[]
++    def read_model(_,i,key):
++        value=model.value(f'blk.{i}.{key}.weight')
++        if value.ndim==2:tables.append(weight_rows(src,i,key,value,model))
++        return value
++    original=source.read_weight
++    snapshot=PARTS/'layer-51.npy'
++    deviations=[]
++    if label=='teacher' and snapshot.exists():
++        check(digest(snapshot)==json.loads((PARTS/'layer-51.json').read_bytes())['state'],'teacher snapshot')
++        x=np.load(snapshot,allow_pickle=False)[-len(ids):]
++    else:
++        emb=model.value('token_embd.weight') if model else src.get('model.language_model.embed_tokens.weight')
++        x=rms(f32(emb[ids]),CONFIG['rms_norm_eps'])
++        try:
++            if model:source.read_weight=read_model
++            for i in range(52):
++                x=layer(src,i,x,segments,lambda *_:None)
++                checkpoint=PARTS/f'layer-{i:02d}.npy'
++                rebuilt=CACHE/f'teacher-layer-{i:02d}.npy'
++                if not model:
++                    np.save(rebuilt,x,allow_pickle=False)
++                elif not checkpoint.exists():
++                    checkpoint=rebuilt
++                if model and checkpoint.exists():
++                    teacher=np.load(checkpoint,allow_pickle=False,mmap_mode='r')[-len(ids):][steps]
++                    discrepancy=x[steps]-teacher
++                    deviations.append(float(np.sum(discrepancy**2,dtype=np.float64)/np.sum(teacher**2,dtype=np.float64)))
++                if i%10==0:log(label,'validation layer',i)
++        finally:source.read_weight=original
++    z,h=logits(x,model,steps,src)
++    np.save(CACHE/(label+'.npy'),z,allow_pickle=False)
++    np.save(CACHE/(label+'-hidden.npy'),h,allow_pickle=False)
++    nll=-z[np.arange(len(steps)),ids[steps+1]]
++    checksum=model.info['sha256'] if label=='r2' else digest(path) if path else manifest['sha']
++    if label in EXPECTED:check(checksum==EXPECTED[label],label+' checkpoint mismatch')
++    report=dict(sha256=checksum,tokens=hashlib.sha256(ids.tobytes()).hexdigest(),layer_errors=deviations,
++            nll={k:float(np.mean(nll[idx])) for k,idx in positions.items()})
++    if model:
++        tables.append(weight_rows(src,None,'output',None,model))
++        report['weights']=weight_summary(tables)
++        fingerprint=''.join(t['row_hash']+t['source_hash'] for t in sorted(tables,key=lambda x:x['name']))
++        report['weight_rows_hash']=hashlib.sha256(fingerprint.encode()).hexdigest()
++        json_write(D/(label+'-weight-errors.json'),tables)
++    if len(deviations)==52:report['mean_relative_layer_mse']=float(np.mean(deviations))
++    json_write(CACHE/(label+'.json'),report)
++    log(label,'NLL',report['nll'],'weights',report.get('weights',{}).get('all'))
++def compare(positions):
++    def load(label):
++        return (np.load(CACHE/(label+'.npy'),allow_pickle=False,mmap_mode='r'),
++                np.load(CACHE/(label+'-hidden.npy'),allow_pickle=False,mmap_mode='r'),
++                json.loads((CACHE/(label+'.json')).read_bytes()))
++    a,x,src=load('teacher')
++    output=dict(teacher=src)
++    fingerprint=None
++    for label in ['gsq','r1','r2']:
++        if not (CACHE/(label+'.json')).exists():continue
++        b,y,report=load(label)
++        check(report['tokens']==src['tokens'],'comparison token IDs')
++        if fingerprint is None:fingerprint=report['weight_rows_hash']
++        check(report['weight_rows_hash']==fingerprint,'different BF16 rows')
++        report['metrics']={}
++        for k,sl in positions.items():
++            la=a[sl];lb=b[sl];ha=x[sl];hb=y[sl]
++            report['metrics'][k]=dict(
++                count=len(la),top1=int(np.sum(la.argmax(axis=1)==lb.argmax(axis=1))),
++                kl=float(np.mean(np.sum(np.exp(la)*(la-lb),axis=1))),
++                total_variation=float(.5*np.mean(np.sum(np.abs(np.exp(la)-np.exp(lb)),axis=1))),
++                cosine=float(np.mean(np.sum(ha*hb,axis=1)/(np.linalg.norm(ha,axis=1)*np.linalg.norm(hb,axis=1)))))
++        output[label]=report;log(label,report['metrics'])
++    json_write(D/'held-out.json',output)
++    if 'r2' in output:json_write(MODEL.with_suffix('.validation.json'),output)
++if __name__=='__main__':
++    parser=argparse.ArgumentParser()
++    parser.add_argument('--reference',type=Path)
++    parser.add_argument('--r1',type=Path)
++    parser.add_argument('--teacher',action='store_true')
++    parser.add_argument('--r2',action='store_true')
++    args=parser.parse_args()
++    ids,segments,cut,mask,positions=render()
++    steps=np.array(sum(positions.values(),[]),np.int32)-cut
++    positions={'legacy':slice(0,len(positions['legacy'])),'native':slice(len(positions['legacy']),None),'combined':slice(None)}
++    ids=ids[cut:]
++    segments=[slice(sl.start-cut,sl.stop-cut) for sl in segments if sl.start>=cut]
++    CACHE.mkdir(exist_ok=True)
++    def run(label,path):measure(label,path,ids,segments,steps,positions)
++    if args.teacher:run('teacher',None)
++    if args.r2:run('r2',MODEL)
++    if args.reference:run('gsq',args.reference)
++    if args.r1:run('r1',args.r1)
++    if (CACHE/'teacher.json').exists():compare(positions)
+diff --git a/scripts/muse/native-validation.txt b/scripts/muse/native-validation.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..f17a389a61733f05ab26a61568cbda18999139e5
+--- /dev/null
++++ b/scripts/muse/native-validation.txt
+@@ -0,0 +1,11 @@
++Сравните два варианта подписки на занятия. Абонемент на восемь посещений стоит 3600 рублей, разовое занятие — 520 рублей.
++Одно занятие по абонементу обойдётся в 450 рублей. Восемь разовых посещений стоят 4160 рублей, поэтому абонемент сэкономит 560 рублей. Он выгоден, если за срок действия вы успеете прийти хотя бы семь раз.
++
++Предложите читаемое имя для переменной, которая хранит время последнего сохранения документа. Какой тип данных выбрать?
++Я бы назвала переменную lastSavedAt. В приложении храните момент времени с часовым поясом или число миллисекунд с начала эпохи Unix. Для нового документа подойдёт пустое значение. Перед показом пользователю переведите дату в местное время.
++
++В оранжерее появились крошечные капли с внутренней стороны стекла. Как объяснить их появление посетителям?
++Влажный воздух соприкасается с холодным стеклом и охлаждается. При достижении точки росы часть водяного пара превращается в жидкую воду. Капли сливаются и под собственным весом стекают вниз.
++
++Почему в отчёте по продажам нельзя просто сложить проценты роста за каждый месяц?
++В каждом месяце процент считается от новой суммы. Например, сначала выручка выросла со 100 до 110 тысяч рублей, а через месяц ещё на десять процентов, до 121 тысячи. Общий рост составил 21 процент. Чтобы получить точный результат, перемножьте коэффициенты роста.
+diff --git a/scripts/muse/native_dialogs.py b/scripts/muse/native_dialogs.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b47c2512e5a74b445151d52806d46540ca714c4e
+--- /dev/null
++++ b/scripts/muse/native_dialogs.py
+@@ -0,0 +1,49 @@
++"""Deterministic native Muse chat rendering, separated into calibration and held-out splits."""
++import sys
++from pathlib import Path
++sys.path.insert(0,str(Path(__file__).resolve().parent))
++from bf16_source import *
++sys.path.insert(0,str(rt/'muse/terminal'))
++from serve.frontend import ChatTemplate,use_family
++use_family('muse')
++def render():
++    tokenizer=Tokenizer.from_hf(R,pre='o200k')
++    chat=ChatTemplate(R/'chat_template.jinja')
++    train,legacy=(D/'bf16-corpus.txt').read_text('utf-8-sig').strip().split('\n===\n')
++    native=(D/'native-validation.txt').read_text('utf-8-sig').strip()
++    ids=[];seg=[];mask=[];positions={}
++    def add(qa,source):
++        messages=[]
++        for pair in qa:
++            user,answer=pair.split('\n',1)
++            messages.extend([{'role':'user','content':user},{'role':'assistant','content':answer}])
++        if source=='legacy':
++            s='<|begin_of_text|><|start|>user<|message|>'+user+'<|eot|><|start|>assistant<|message|>'+answer+'<|eot|>'
++        else:s=chat.render(messages,reasoning_effort='low',add_generation_prompt=False)
++        seq=tokenizer.encode(s,parse_special=True)
++        start=len(ids);end=start+len(seq)
++        ids.extend(seq);seg.append(slice(start,end))
++        if source=='train':
++            # Preserve the full prefix for attention, count its repeated activations only once.
++            skip=0 if start==0 else 1+seq.index(200008)
++            mask.extend(range(start+skip,end))
++        else:
++            msg=[u for u,t in enumerate(seq) if t==200023]
++            starts=msg[1::2] if source=='legacy' else msg[2::2]
++            check(len(starts)==len(qa),'assistant positions')
++            for marker in starts:
++                stop=seq.index(200008,marker)
++                positions.setdefault(source,[]).extend(range(start+marker,start+stop))
++    pairs=train.split('\n\n')
++    for i in range(0,len(pairs),4):add(pairs[i:i+4],'train')
++    cut=len(ids)
++    for pair in legacy.split('\n\n'):add([pair],'legacy')
++    original_ids,_,legacy_cut=records()
++    check(ids[cut:]==original_ids[legacy_cut:].tolist(),'legacy tokens')
++    check(set(pairs).isdisjoint(native.split('\n\n')),'train overlap')
++    pairs=native.split('\n\n')
++    for i in range(0,len(pairs),2):add(pairs[i:i+2],'native')
++    return np.array(ids,np.int32),seg,cut,np.array(mask,np.int32),positions
++if __name__=='__main__':
++    ids,seg,cut,mask,positions=render()
++    print(cut,len(ids)-cut,len(mask),len(seg),{k:len(v) for k,v in positions.items()},hashlib.sha256(ids.tobytes()).hexdigest())
+diff --git a/scripts/muse/plan_swaps.py b/scripts/muse/plan_swaps.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..df254b138282401bfaad244c0d6ac5fb30ce023a
+--- /dev/null
++++ b/scripts/muse/plan_swaps.py
+@@ -0,0 +1,42 @@
++"""Rank alternate matrix types using saved training probes; does not touch weights."""
++from pathlib import Path
++import argparse,json
++D=Path(__file__).resolve().parent
++def estimates(summary,bw):
++    out=[]
++    for i,block in enumerate(summary['calibration'][:52]):
++        for key,current in block['choices'].items():
++            choices=block['scores'][key]
++            q=str(current['q'])
++            if q not in bw: continue
++            before=choices[q]
++            for p,alternative in choices.items():
++                if p==q or p not in bw:continue
++                delta=before['size']-alternative['size']
++                saving=before['size']/bw[q]-alternative['size']/bw[p]
++                if min(delta,saving)<=0:continue
++                penalty=(alternative['loss']-before['loss'])*summary['priority'][key]
++                out.append(dict(layer=i,projection=key,before=int(q),after=int(p),bytes=delta,
++                                estimate_ns=saving,training_loss_delta=penalty,loss_per_us=penalty*1000/saving))
++    return sorted(out,key=lambda x:x['loss_per_us'])
++if __name__=='__main__':
++    p=argparse.ArgumentParser()
++    p.add_argument('manifest',type=Path)
++    p.add_argument('--bandwidth',type=Path,help='JSON mapping ggml type number to effective GB/s')
++    p.add_argument('--limit',type=int,default=16)
++    p.add_argument('--projection',choices=['attn_q','attn_gate','ffn_gate','ffn_up','ffn_down'])
++    p.add_argument('--out',type=Path)
++    args=p.parse_args()
++    data=json.loads(args.manifest.read_bytes())
++    rates=json.loads(args.bandwidth.read_bytes()) if args.bandwidth else data['bandwidth']
++    ranked=estimates(data,rates)
++    distinct={}
++    for change in ranked:
++        if not args.projection or args.projection==change['projection']:
++            distinct.setdefault((change['layer'],change['projection']),change)
++    batch=list(distinct.values())[:args.limit]
++    result=dict(candidate_sha256=data['sha256'],assumed_bandwidth=rates,changes=batch,
++                bytes_saved=sum(x['bytes'] for x in batch),estimated_ms=sum(x['estimate_ns'] for x in batch)/1e6)
++    if args.out:
++        with args.out.open('x',encoding='utf8') as f:json.dump(result,f,indent=2)
++    print(json.dumps(result,indent=2))
+diff --git a/scripts/muse/preflight_r2.py b/scripts/muse/preflight_r2.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6780b528ad24757b520640a743e7b6a8f31c8307
+--- /dev/null
++++ b/scripts/muse/preflight_r2.py
+@@ -0,0 +1,30 @@
++"""Recheck the complete pinned BF16 source and all saved artifacts before resumption."""
++from pathlib import Path
++import sys, hashlib, json
++sys.path.insert(0,str(Path(__file__).resolve().parent))
++from bf16_source import *
++from fetch_bf16 import inspect,verify
++def run():
++    expected=json.loads((R/'verified.json').read_bytes())
++    check(expected['revision']==manifest['sha'],'revision')
++    check(len(SOURCES)==len(expected['sha256'])==25,'files')
++    src=Weights()
++    for name,item in SOURCES.items():
++        if name.startswith('model-') and name.endswith('.safetensors'):
++            check(item['lfs']['sha256']==expected['sha256'][name],name)
++            src.load(name)
++        else:
++            check(verify(item,R/name)==expected['sha256'][name],name)
++    info=inspect()
++    check(all(expected[k]==v for k,v in info.items()),'source manifest')
++    check(digest(D/'bf16-meta.bin')=='d6dbc4cc4376f079903c6464c1e9afc80863b6d807dfaa14b5e6dd47d2078c52','metadata')
++    seen=0
++    for file in sorted(PARTS.glob('layer-??.json')):
++        state=json.loads(file.read_bytes());i=int(file.stem[-2:])
++        check(digest(PARTS/f'layer-{i:02d}.npy')==state['state'],'teacher')
++        check(digest(PARTS/f'student-{i:02d}.npy')==state['paired'],'student')
++        for t in state['tensors']:
++            check(digest(PARTS/(t['name']+'.bin'))==t['sha256'],t['name'])
++            seen+=1
++    log('Preflight complete',info,'saved tensors',seen)
++if __name__=='__main__':run()
 diff --git a/scripts/muse/quant_bf16.py b/scripts/muse/quant_bf16.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b23f2d672
+index 0000000000000000000000000000000000000000..fab104fd3805a379eacd7ad4b8e9edf6b745f4cb
 --- /dev/null
 +++ b/scripts/muse/quant_bf16.py
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,205 @@
 +"""CPU mixed IQ quantizer from full-precision inputs, with low-rank Hessian error feedback."""
 +import sys, os, ctypes as ct, itertools, math, hashlib, struct, time
 +from pathlib import Path
@@ -2752,10 +3371,10 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +NAMES_Q={8:'Q8_0',10:'Q2_K',11:'Q3_K',14:'Q6_K',16:'IQ2_XXS',17:'IQ2_XS',18:'IQ3_XXS',21:'IQ3_S',22:'IQ2_S',42:'Q2_0'}
 +NORM_KEYS=['attn_norm','attn_q_norm','attn_k_norm','post_attention_norm','ffn_norm','post_ffw_norm']
 +GROUPS={'attn':['attn_q','attn_gate','attn_k','attn_v'],'mixed':['attn_output'],'ffn':['ffn_gate','ffn_up'],'intermediate':['ffn_down']}
-+QTYPES={'attn_q':[17,22,18,21],'attn_gate':[16,17,22,18],'attn_k':[8],'attn_v':[8],
-+        'attn_output':[18,21],'ffn_gate':[17,22,18],'ffn_up':[17,22,18],'ffn_down':[22,18,21],'output':[11,21]}
-+RANK=96
-+SAMPLE=128
++QTYPES={'attn_q':[18,21],'attn_gate':[22,18],'attn_k':[8],'attn_v':[8],
++        'attn_output':[21],'ffn_gate':[22,18],'ffn_up':[22,18],'ffn_down':[18,21],'output':[11,21]}
++RANK=160
++SAMPLE=192
 +
 +dll=ct.CDLL(str(D/'directquant.dll'))
 +IP=ct.c_void_p
@@ -2771,7 +3390,7 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +    return out,x
 +class Covariance:
 +    """Approximate E[x x^T] = diag(d)+C^T C, C drawn only from calibration inputs."""
-+    def __init__(self,x,cut):
++    def __init__(self,x,cut,rank=RANK):
 +        t,k=x.shape
 +        check(k%256==0 and 0<cut<t and np.isfinite(x).all(),'training layout')
 +        self.x=x
@@ -2786,7 +3405,8 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +        # Preserve dominant correlations. A deterministic Gaussian range sketch
 +        # and one power step avoid forming a 19968 x 19968 activation matrix.
 +        random=np.random.default_rng(20261227)
-+        y=a@random.standard_normal((k,RANK),dtype=np.float32)
++        self.rank=rank
++        y=a@random.standard_normal((k,rank),dtype=np.float32)
 +        z=np.linalg.qr(y,mode='reduced')[0]
 +        y=a@(a.T@z)
 +        z=np.linalg.qr(y,mode='reduced')[0]
@@ -2795,10 +3415,12 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +        ridge=np.maximum(residual,np.float32(.075)*diag)+np.float32(.04*mean)
 +        im=np.ascontiguousarray((diag+np.float32(.04*mean))/np.float32(mean),dtype=np.float32)
 +        self.im=im
++        self.diag=ridge
++        self.proj=np.ascontiguousarray(z.T*(weights/np.float32(np.sqrt(cut))))
 +        # Solve from the last group to the first. For a previous projection
 +        # residual e, e @ solve(I+C D^-1 C^T, C D^-1) is its ridge correction.
 +        self.groups=[]
-+        gram=np.eye(RANK,dtype=np.float64)
++        gram=np.eye(rank,dtype=np.float64)
 +        for j in reversed(range(0,k,256)):
 +            s=slice(j,j+256)
 +            part=np.ascontiguousarray(c[:,s],np.float64)
@@ -2807,14 +3429,39 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +            projection=np.linalg.solve(gram,weighted).astype('f4')
 +            self.groups.append((s,part.T.astype('f4',order='C'),projection))
 +        self.groups.reverse()
-+def encode(w,q,cov,feedback=True):
++def refine_scales(w,q,out,recon,err,cov):
++    # Coordinate descent for fixed code words. At each step minimize the
++    # projection residual of the entire row, not just a diagonal block.
++    check(q in (11,18,21,22),'scale format')
++    stride=SIZE[q]//2
++    scales=out.view('<f2')[:,(stride-1 if q==11 else 0)::stride]
++    check(scales.shape==(len(w),len(cov.groups)),'scale stride')
++    for j in range(len(cov.groups)-1,-1,-1):
++        s,c,_=cov.groups[j]
++        r=recon[:,s]
++        u=r@c
++        prior=r*cov.diag[s]
++        numerator=np.einsum('ij,ij->i',w[:,s]-r,prior)+np.einsum('ij,ij->i',err,u)
++        denom=np.einsum('ij,ij->i',r,prior)+np.einsum('ij,ij->i',u,u)
++        delta=.85*np.clip(numerator/np.maximum(denom,1e-20),-.16,.16)
++        before=scales[:,j].astype('f4')
++        after=(before*(1+delta)).astype('<f2')
++        actual=np.divide(after,before,out=np.ones_like(before),where=before!=0)-1
++        # Rounding to FP16 should never increase the quadratic error.
++        keep=actual*(2*numerator-actual*denom)>0
++        scales[:,j]=np.where(keep,after,before)
++        actual=np.where(keep,actual,0)[:,None]
++        err-=actual*u
++        r*=1+actual
++
++def encode(w,q,cov,feedback=True,refine=True,shift=None):
 +    n,k=w.shape
 +    check(w.dtype==np.float32 and w.flags.c_contiguous and np.isfinite(w).all(),'input matrix')
 +    if q==8 or not feedback:
 +        return pack(w,q,cov.im,0)
 +    out=np.empty((n,k//256*SIZE[q]),np.uint8)
 +    recon=np.empty_like(w)
-+    err=np.zeros((n,RANK),np.float32)
++    err=np.zeros((n,cov.rank),np.float32) if shift is None else w@shift
 +    for j,(s,c,p) in enumerate(cov.groups):
 +        source=w[:,s]
 +        corrected=source+err@p
@@ -2822,6 +3469,7 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +        out[:,j*SIZE[q]:(j+1)*SIZE[q]]=payload
 +        recon[:,s]=decoded
 +        err+=(source-decoded)@c
++    if refine:refine_scales(w,q,out,recon,err,cov)
 +    return out,recon
 +def compare(w,recon,cov):
 +    err=w-recon
@@ -2835,6 +3483,22 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +def sample_rows(w,key):
 +    rng=np.random.default_rng(int.from_bytes(hashlib.sha256(key.encode()).digest()[:4],'little'))
 +    return np.sort(rng.choice(w.shape[0],size=min(SAMPLE,w.shape[0]),replace=False))
++def gated_error(sample,rec,rows,key,cov):
++    # Compare the actual product seen by FFN down or the output projection.
++    if key not in ('attn_gate','ffn_gate','ffn_up') or not hasattr(cov,'product'):return None
++    original=cov.product[:cov.cut,rows]
++    inputs=cov.x[:cov.cut]
++    a=inputs@sample.T
++    b=inputs@rec.T
++    if key=='attn_gate':
++        ratio=(1+np.exp(np.clip(-a,-32,32)))/(1+np.exp(np.clip(-b,-32,32)))
++        perturbed=original*ratio
++    elif key=='ffn_gate':
++        perturbed=(b/(1+np.exp(np.clip(-b,-80,80))))*cov.pair[key][:cov.cut]
++    elif key=='ffn_up':
++        perturbed=b*cov.pair[key][:cov.cut]
++    else:return None
++    return float(np.sum((perturbed-original)**2,dtype=np.float64)/max(np.sum(original**2,dtype=np.float64),1e-30))
 +def probe(w,key,label,cov):
 +    rows=sample_rows(w,label)
 +    sample=np.ascontiguousarray(w[rows])
@@ -2849,10 +3513,43 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +        # Holdout is never part of the objective or the acceptance tests.
 +        enable=q!=8 and fitted['train']<baseline['train'] and fitted['weight']<=baseline['weight']*1.08
 +        used=fitted if enable else baseline
-+        loss=used['train']*.75+used['weight']*.25
-+        result[q]=dict(loss=loss,feedback=enable,plain=baseline,fitted=fitted,
++        if not enable and q!=8:_,rec=encode(sample,q,cov,False)
++        nonlin=gated_error(sample,rec,rows,key,cov)
++        loss=used['train']*.78+used['weight']*.22
++        if nonlin is not None:loss=.55*loss+.45*nonlin
++        result[q]=dict(loss=loss,nonlinear_train=nonlin,feedback=enable,plain=baseline,fitted=fitted,
 +                      size=w.size//256*SIZE[q],ns=w.size//256*SIZE[q]/BANDWIDTH[q])
 +    return result
++def adapt(w,q,cov,rows,student,train_end):
++    # The student is evaluated on two in-corpus dialogues. Estimate the
++    # projected discrepancy on the first, select the correction on the second.
++    # No final quality-control position is included in either objective.
++    check(train_end<len(student)<=cov.cut,'student interval')
++    original=cov.x[:train_end]
++    delta=original-student[:train_end]
++    clip=np.minimum(1.,.6*np.linalg.norm(original,axis=1)/np.maximum(np.linalg.norm(delta,axis=1),1e-12))
++    shift=(cov.proj[:,:train_end]@(delta*clip[:,None])).T.copy(order='C')
++    sampled=w[rows]
++    teacher=cov.x[train_end:len(student)]@sampled.T
++    pred=cov.x[:cov.cut]@sampled.T
++    def distance(x,y):
++        return float(np.sum((x-y)**2,dtype=np.float64)/max(np.sum(x*x,dtype=np.float64),1e-24))
++    def loss(candidate):
++        paired=distance(teacher,student[train_end:]@candidate.T)
++        unpaired=distance(pred,cov.x[:cov.cut]@candidate.T)
++        return dict(paired=paired,clean=unpaired,total=paired+.35*unpaired)
++    outcomes={'initial':loss(encode(sampled,q,cov,refine=False)[1])}
++    outcomes['refined']=loss(encode(sampled,q,cov)[1])
++    use_refine=outcomes['refined']['total']<=outcomes['initial']['total']*1.002
++    base=outcomes['refined' if use_refine else 'initial']
++    chosen=0.;best=base['total']
++    if np.any(shift):
++        for alpha in (.5,1.5):
++            trial=loss(encode(sampled,q,cov,refine=use_refine,shift=shift*np.float32(alpha))[1])
++            outcomes[str(alpha)]=trial
++            if trial['total']<best*.999 and trial['paired']<base['paired'] and trial['clean']<=base['clean']*1.08:
++                best=trial['total'];chosen=alpha
++    return use_refine,(shift*np.float32(chosen) if chosen else None),dict(scale=chosen,refine=use_refine,modes=outcomes)
 +def smoke():
 +    rnd=np.random.default_rng(33)
 +    x=rnd.standard_normal((2568,H),dtype=np.float32)
@@ -2871,10 +3568,10 @@ index 0000000000000000000000000000000000000000..18b3f3f7d7394069cd87744bb2212f2b
 +if __name__=='__main__':smoke()
 diff --git a/scripts/muse/verify_bf16.py b/scripts/muse/verify_bf16.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4f5a48359984a833c8c5cebd04d6170bcbc6a873
+index 0000000000000000000000000000000000000000..5cdf096d77c26ed8fc320c7ab1850e0040d0ed88
 --- /dev/null
 +++ b/scripts/muse/verify_bf16.py
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,79 @@
 +"""Independent tensor readback and local validation with the Atomic host decoder."""
 +import sys, os, argparse
 +from pathlib import Path
@@ -2947,70 +3644,13 @@ index 0000000000000000000000000000000000000000..4f5a48359984a833c8c5cebd04d6170b
 +                    expected=(original.view(np.float32)+1).tobytes()
 +                check(arr.tobytes()==expected,'norm '+str(i)+' '+k)
 +        log('Matched original BF16 embedding, 209 learned norms and 104 synthetic Q/K vectors')
-+def validate(model):
-+    src=Weights()
-+    model.check_source(src)
-+    ids,seg,cut=records()
-+    val_ids=ids[cut:]
-+    segments=[slice(sl.start-cut,sl.stop-cut) for sl in seg if sl.start>=cut]
-+    x=rms(f32(model.value('token_embd.weight')[val_ids]),CONFIG['rms_norm_eps'])
-+    # Reuse exact BF16 teacher states when they are present; otherwise run the teacher.
-+    final=PARTS/'layer-51.npy'
-+    stored=PARTS/'layer-51.json'
-+    if final.exists() and stored.exists() and digest(final)==json.loads(stored.read_bytes())['state']:
-+        teacher=np.load(final,allow_pickle=False)[cut:]
-+    else:
-+        teacher=x.copy()
-+        for i in range(52):teacher=layer(src,i,teacher,segments,lambda *_:None)
-+    def read_model(_,i,key):return model.value(f'blk.{i}.{key}.weight')
-+    original=source.read_weight
-+    try:
-+        source.read_weight=read_model
-+        for i in range(52):
-+            x=layer(src,i,x,segments,lambda *_:None)
-+            if i%10==0:log('Validation layer',i)
-+    finally:source.read_weight=original
-+    # Each dialogue is independent. Only evaluate next tokens of assistant messages.
-+    starts=[]
-+    for s in segments:
-+        markers=np.flatnonzero(val_ids[s]==200023)
-+        check(len(markers)==2,'chat messages')
-+        starts.extend(range(s.start+int(markers[-1]),s.stop-1))
-+    steps=np.asarray(starts,np.int32)
-+    target=val_ids[steps+1]
-+    def hidden(state):return rms(state[steps],CONFIG['rms_norm_eps'])*final_norm(src)
-+    ref=hidden(teacher)
-+    test=hidden(x)
-+    w=src.get('lm_head.weight')
-+    a=np.empty((len(steps),V),np.float32)
-+    b=np.empty_like(a)
-+    for j in range(0,V,8192):
-+        stop=min(j+8192,V)
-+        a[:,j:stop]=ref@f32(w[j:stop]).T
-+        b[:,j:stop]=test@model.value('output.weight',j,stop).T
-+    def log_probs(z):
-+        scale=CONFIG['output_multiplier'];cap=CONFIG['final_logit_softcapping']
-+        z=cap*np.tanh(z*(scale/cap))
-+        z-=z.max(axis=1,keepdims=True)
-+        return z-np.log(np.sum(np.exp(z),axis=1,keepdims=True))
-+    la=log_probs(a);lb=log_probs(b)
-+    index=np.arange(len(steps))
-+    metrics={'dialogues':len(segments),'teacher_forced_steps':len(steps),
-+             'bf16_nll':float(-la[index,target].mean()),
-+             'quant_nll':float(-lb[index,target].mean()),
-+             'argmax_agreement':float(np.mean(la.argmax(axis=1)==lb.argmax(axis=1))),
-+             'kl_bf16_quant':float(np.mean(np.sum(np.exp(la)*(la-lb),axis=1))),
-+             'hidden_cosine':float(np.mean(np.sum(ref*test,axis=1)/(np.linalg.norm(ref,axis=1)*np.linalg.norm(test,axis=1))))}
-+    check(all(np.isfinite(list(metrics.values()))),'metrics')
-+    log('Validation',metrics)
-+    json_write(model.file.with_suffix('.validation.json'),metrics)
 +if __name__=='__main__':
 +    parser=argparse.ArgumentParser()
 +    parser.add_argument('--smoke',action='store_true')
 +    parser.add_argument('--model',type=Path,default=MODEL)
 +    args=parser.parse_args()
 +    if args.smoke:smoke()
-+    else:validate(Reader(args.model))
++    else:Reader(args.model).check_source(Weights())
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd2ebd2a27
@@ -3896,13 +4536,14 @@ index 0000000000000000000000000000000000000000..7b44ad415e548bf2e972cd53caeebd56
 +    main()
 diff --git a/scripts/test-muse-prompt.hip b/scripts/test-muse-prompt.hip
 new file mode 100644
-index 0000000000000000000000000000000000000000..707314d569b21889e8217e77ad49b0110db36273
+index 0000000000000000000000000000000000000000..5e3ab415c52a69879578efb393dbc4f0796cd2f1
 --- /dev/null
 +++ b/scripts/test-muse-prompt.hip
-@@ -0,0 +1,80 @@
-+// Compare one complete tile and a one-token tail to GGML on real packed weights.
+@@ -0,0 +1,139 @@
++// Compare full tiles and tails, including the dispatch boundaries, to GGML on real packed weights.
 +// The input is a private sample of 128 blocks per type. Never export the sample.
 +#include "hip/glimmer_rdna2_i8.cuh"
++#include "hip/glimmer_hip_prompt_attn_rdna2.cuh"
 +#include "ggml.h"
 +#include <cmath>
 +#include <cstdio>
@@ -3915,11 +4556,11 @@ index 0000000000000000000000000000000000000000..707314d569b21889e8217e77ad49b011
 +static void check(hipError_t status) {
 +    if (status != hipSuccess) throw std::runtime_error(hipGetErrorString(status));
 +}
-+int main(int argc, char** argv) {
++int compare(int argc, char** argv, int T) {
 +    if (argc != 2) return 2;
 +    std::ifstream f(argv[1], std::ios::binary);
 +    f.exceptions(std::ios::failbit | std::ios::badbit);
-+    constexpr int K = 256, N = 128, T = 129;
++    constexpr int K = 256, N = 128;
 +    std::vector<Q81Block> a(T * K / 32);
 +    std::vector<float> out(N * T);
 +    uint32_t seed = 41;
@@ -3937,8 +4578,9 @@ index 0000000000000000000000000000000000000000..707314d569b21889e8217e77ad49b011
 +    check(hipMalloc(&dy, out.size()*sizeof(float)));
 +    check(hipMemcpy(dx, a.data(), a.size()*sizeof(a[0]), hipMemcpyHostToDevice));
 +    int failures = 0;
-+    for (int q : {8, 10, 14, 19, 29, 42}) {
-+        const int bs = q == 42 ? 72 : q == 8 ? 272 : q == 10 ? 84 : q == 14 ? 210 : q == 19 ? 50 : 56;
++    for (int q : {8, 10, 14, 19, 29, 42, 16, 17, 18, 21, 22}) {
++        const int bs = q == 42 ? 72 : ggml_type_size(static_cast<ggml_type>(q)) *
++                                      (K / ggml_blck_size(static_cast<ggml_type>(q)));
 +        std::vector<uint8_t> packed(N * bs);
 +        f.read(reinterpret_cast<char*>(packed.data()), packed.size());
 +        std::vector<float> weights(N*K);
@@ -3980,13 +4622,70 @@ index 0000000000000000000000000000000000000000..707314d569b21889e8217e77ad49b011
 +    check(hipFree(dx));
 +    return failures ? 1 : 0;
 +}
++
++// Match a full join, including empty sentinel partitions, at chunk and window edges.
++// Cell strides use the allocated split count even when the join can stop earlier.
++static int compare_joins() {
++    namespace pa = strata::glimmer::hip_pa;
++    constexpr int T = 4, kv = 2, heads = kv * pa::G;
++    constexpr int slices = T * heads * pa::kMaxSplit;
++    constexpr int elems = T * heads * pa::HD;
++    std::vector<float> maxima(slices), totals(slices), values(slices * pa::HD);
++    std::vector<float> ref(elems), got(elems);
++    for (size_t i = 0; i < values.size(); ++i) values[i] = float(int(i % 191) - 95) * 0.0625f;
++    float *m, *l, *p, *y;
++    int* pos;
++    check(hipMalloc(&pos, sizeof(int)));
++    check(hipMalloc(&m, slices * sizeof(float)));
++    check(hipMalloc(&l, slices * sizeof(float)));
++    check(hipMalloc(&p, values.size() * sizeof(float)));
++    check(hipMalloc(&y, elems * sizeof(float)));
++    check(hipMemcpy(p, values.data(), values.size() * sizeof(float), hipMemcpyHostToDevice));
++    int failures = 0;
++    for (int window : {0, 2048}) for (int begin : {0, 30, 63, 254, 2046, 4095, 8191, 130040}) {
++        const int splits = pa::splits(1, window);
++        for (int i = 0; i < T * heads * splits; ++i) {
++            const int span = begin + i / (heads * splits) + 1;
++            const int valid = window && span > window ? window : span;
++            const int step = ((valid + splits - 1) / splits + pa::CH - 1) & ~(pa::CH - 1);
++            const bool live = ((i / pa::G) % splits) * step < valid;
++            maxima[i] = live ? float(i % 29) : -INFINITY;
++            totals[i] = live ? 1.0f + float(i % 13) : 0.0f;
++        }
++        check(hipMemcpy(m, maxima.data(), slices * sizeof(float), hipMemcpyHostToDevice));
++        check(hipMemcpy(l, totals.data(), slices * sizeof(float), hipMemcpyHostToDevice));
++        for (bool full : {true, false}) {
++            const int start = full ? 131060 : begin;
++            check(hipMemcpy(pos, &start, sizeof(start), hipMemcpyHostToDevice));
++            check(hipMemset(y, 0xff, elems * sizeof(float)));
++            pa::k_pa_join<<<dim3(T, heads), 256>>>(p, m, l, y, splits, pos, full ? 0 : window);
++            check(hipGetLastError());
++            check(hipMemcpy(full ? ref.data() : got.data(), y, elems * sizeof(float), hipMemcpyDeviceToHost));
++        }
++        for (int i = 0; i < elems; ++i)
++            if (!std::isfinite(got[i]) || ref[i] != got[i]) ++failures;
++    }
++    for (float* ptr : {m, l, p, y}) check(hipFree(ptr));
++    check(hipFree(pos));
++    std::printf("attention pairs=%d failed=%d\n", 16 * elems, failures);
++    return failures ? 1 : 0;
++}
++
++int main(int argc, char** argv) {
++    if (compare_joins()) return 1;
++    for (const int n : {17, 31, 32, 33, 47, 63, 64, 65, 127, 128, 129, 159, 160, 161, 176, 192, 193, 549}) {
++        int failed = compare(argc, argv, n);
++        if (failed) return failed;
++    }
++    return 0;
++}
 diff --git a/scripts/test-muse-prompt.py b/scripts/test-muse-prompt.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..be49e5260fe30fe477010b23ecf43ac2fa0a8bde
+index 0000000000000000000000000000000000000000..d979c3e21bd843a92cf87bb78b0e36278c3ce3d7
 --- /dev/null
 +++ b/scripts/test-muse-prompt.py
-@@ -0,0 +1,50 @@
-+"""Validate the six additional RDNA2 prompt formats on local Muse weights."""
+@@ -0,0 +1,52 @@
++"""Validate the RDNA2 prompt kernels at full and partial tile widths on local Muse weights."""
 +from pathlib import Path
 +import os
 +import subprocess
@@ -4006,13 +4705,15 @@ index 0000000000000000000000000000000000000000..be49e5260fe30fe477010b23ecf43ac2
 +    llvm = rocm / "lib/llvm"
 +    bin_dir = root / "target/release/atomic/bin"
 +    env = os.environ.copy()
++    env["GLIMMER_COMPACT_TILE"] = "1"
 +    env["PATH"] = os.pathsep.join(map(str, [llvm/"bin", rocm/"bin", bin_dir, env["PATH"]]))
 +    gguf = GGUFFile(model)
 +    with tempfile.TemporaryDirectory() as directory:
 +        work = Path(directory)
 +        sample = work/"blocks.bin"
 +        with sample.open("wb") as out, model.open("rb") as src:
-+            for code, stride in ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72)):
++            for code, stride in ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72),
++                                 (16, 66), (17, 74), (18, 98), (21, 110), (22, 82)):
 +                tensor = next((t for t in gguf.tensors if t.type_id == code), None)
 +                if tensor is None:
 +                    raise ValueError(f"Model has no type {code}. Use the reference GSQ IQ2_S.")
@@ -4038,10 +4739,10 @@ index 0000000000000000000000000000000000000000..be49e5260fe30fe477010b23ecf43ac2
 +    check(Path(sys.argv[1]))
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..dba4855b64ddec15a7f877465b06caedd017465c
+index 0000000000000000000000000000000000000000..0b93ff3aaa4d080bb80f0e425e72701a23cd54e3
 --- /dev/null
 +++ b/scripts/test-muse.py
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,53 @@
 +"""Check Muse tool history with the local GGUF template, without exporting user data."""
 +from pathlib import Path
 +import importlib.util
@@ -4053,7 +4754,9 @@ index 0000000000000000000000000000000000000000..dba4855b64ddec15a7f877465b06caed
 +terminal = root / "vendor/atomic-engine/muse/terminal"
 +sys.path[:0] = [str(terminal), str(terminal/"tools"), str(root/"target/release/atomic/packages")]
 +from gguf_reader import GGUFFile
-+from serve.frontend import ChatTemplate
++from serve.frontend import ChatTemplate, use_family
++
++use_family("muse")
 +
 +spec = importlib.util.spec_from_file_location("atomic_launcher", root/"apps/desktop/atomic/launch.py")
 +launcher = importlib.util.module_from_spec(spec)
@@ -4067,8 +4770,10 @@ index 0000000000000000000000000000000000000000..dba4855b64ddec15a7f877465b06caed
 +            assert plan["args"][plan["args"].index("--load-mode")+1] == expected
 +    args = plan["args"]
 +    assert plan["arch"] == "muse-glimmer" and args[args.index("--load-mode")+1] == "auto"
++    assert plan["env"]["GLIMMER_COMPACT_TILE"] == "1"
 +    assert plan["env"]["GLIMMER_RDNA_LDS"] == "19"
 +    assert plan["env"]["GLIMMER_RDNA2_PROMPT_TYPES"] == "31"
++    assert plan["env"]["GLIMMER_RDNA2_MUSE"] == "1"
 +    assert plan["env"]["GLIMMER_RDNA_GROUP16"] == "1"
 +    assert "--draft" not in args and "--qwen4-mtp" not in args
 +    assert args[args.index("--ctx")+1] == "131072"
@@ -4374,10 +5079,10 @@ index 0000000000000000000000000000000000000000..0b8ef10e5b0fd6693318d2dd1065aee0
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f9688a02462151b5ed2c6f5279b10c34de655c6
+index 0000000000000000000000000000000000000000..9f8ed73d8de18922abfd7d7a173b69c0cff2a755
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,52 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -4420,6 +5125,8 @@ index 0000000000000000000000000000000000000000..5f9688a02462151b5ed2c6f5279b10c3
 +## Windows local dispatch and upgrades
 +
 +A new Windows profile discovers Muse Glimmer GSQ IQ2_S and Swift separately. Prefer Muse when installed. Keep a manual model selection, including Swift, across restarts. The Atomic bundle must ship the HIP Glimmer worker, its isolated tokenizer and chat adapter and notices without model weights or credentials. Default Muse to 131072 context tokens with elastic Q8_0 KV, automatic DIO with mmap fallback and CPU vision, without a draft model. Switching to media releases the local chat worker.
++
++The Windows RDNA2 profile processes short uncached continuations in compact projection tiles. Retain the existing arithmetic, mask padded positions and test the dispatch boundaries against decoded GGUF blocks. A locally calibrated Muse GGUF may share the vision projector with the reference model. Keep source weights, calibration state and generated GGUF files off the release channel. Compare quality on separate answers from the BF16 checkpoint and on independent Russian tasks. Report short generation and near-capacity retrieval separately. A faster decode alone does not establish quality or make a candidate the default.
 +
 +The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to select a lead from checked roles, with at most 4096 characters from the current question. The app adds an eligible second opinion. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If both chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
 +

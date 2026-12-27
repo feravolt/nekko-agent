@@ -10,3 +10,4 @@
 0010-Run-the-remaining-Glimmer-prompt-formats-on-RDNA.patch
 0011-Fall-back-to-mapped-GGUF-files-when-Windows-direct-r.patch
 0012-Schedule-wider-RDNA2-projection-groups-and-unroll-pa.patch
+0013-Tile-short-Muse-prompts-and-tune-IQ2_S-and-IQ3_S-on-.patch
