@@ -1,4 +1,9 @@
 /* The desktop card uses the same controls and hit areas as the upstream panel. */
+[data-single-bar] .composer-editor-wrap > [contenteditable] {
+  /* Reserve two lines so a short wrap keeps the toolbar in place. */
+  padding-block: 20px;
+  min-height: calc(2lh + 40px);
+}
 [data-single-bar] .composer-bar {
   container: chatbar / inline-size;
   gap: 4px;
@@ -10,13 +15,7 @@
 }
 [data-single-bar] [data-composer-mode-row] [data-atomic-models] {
   margin-left: auto;
-  gap: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-[data-single-bar] [data-atomic-models] .lifted-chip:not(:hover, [aria-expanded='true']) {
-  background: transparent;
-  box-shadow: none;
+  gap: 4px;
 }
 [data-single-bar] [data-composer-mode-row] > :last-child {
   flex-shrink: 0;

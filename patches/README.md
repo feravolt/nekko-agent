@@ -4,20 +4,20 @@ The fork keeps its own application and two independently replayable engine serie
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [b3c988dfd](https://github.com/nekko-labs/nekko-agent/commit/b3c988dfde42489e3fb2a99ff8fcaaf88bcee219) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Nekko | [ae2350ce8](https://github.com/nekko-labs/nekko-agent/commit/ae2350ce8dccd0587c779127aa5f6ab26d4d2177) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
 | Atomic Engine | [7927c244c](https://github.com/AtomicBot-ai/atomic-engine/commit/7927c244c094e8220600f78cf256d6c2123bd852) | [twelve patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO and streaming |
 | stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
 For the earlier 0.12.1024 tag, the correct patched diffusion tree for base `b8d5494a8` is `472b601d9ed8f99a358de761095513f777d82946`. Its build script retained the preceding tree check. Use that corrected tree ID when reproducing that archived version.
 
-## Reproduce 0.12.1020-feravolt.2
+## Reproduce 0.12.1020-feravolt.3
 
-Check out [v0.12.1020-feravolt.2](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.2) first.
+Check out [v0.12.1020-feravolt.3](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.3) first.
 
 Check out the release tag. See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1020-feravolt.2 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1020-feravolt.3 -Pinned
 python -B patches/export.py --check
 ```
 
