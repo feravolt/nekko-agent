@@ -1,0 +1,315 @@
+From 7d5fb8bba6293185ac76af1d92de6c52f1f27258 Mon Sep 17 00:00:00 2001
+From: FeraVolt <fera.volt@gmail.com>
+Date: Mon, 28 Dec 2026 01:34:13 +0600
+Subject: [PATCH] Tile short Muse prompts and tune IQ2_S and IQ3_S on RDNA2
+
+---
+ engine/src/glimmer/hip/glimmer_hip_engine.cu  | 13 +--
+ .../hip/glimmer_hip_prompt_attn_rdna2.cuh     | 10 ++-
+ engine/src/glimmer/hip/glimmer_hip_quant.cu   | 40 ++++++++-
+ engine/src/glimmer/hip/glimmer_rdna2_i8.cuh   | 82 +++++++++++++------
+ 4 files changed, 109 insertions(+), 36 deletions(-)
+
+diff --git a/engine/src/glimmer/hip/glimmer_hip_engine.cu b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+index 07b71f405..fbdf7b941 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_engine.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+@@ -928,8 +928,12 @@ struct GlimmerEngine::Impl {
+         return (T <= 16) || (T <= 64 && (is_batched_decode || allow_tc16(w)));
+     }
+ 
++    static bool rdna2_prompt(const DeviceWorkspace& w, int T) {
++        return w.rdna2_prefill && (T > 64 || (T > 16 && rdna2::prompt::compact_tail()));
++    }
++
+     static bool tiled_i8(const DeviceWorkspace& w, const GpuMatrix& m, int T, bool batched) {
+-        return w.rdna2_prefill && !batched && T > 64 &&
++        return !batched && rdna2_prompt(w, T) &&
+                rdna2::prompt::supported(m.qtype, m.n_in, m.n_out);
+     }
+ 
+@@ -2706,7 +2710,7 @@ struct GlimmerEngine::Impl {
+ 
+         // Wave32 can keep the four query fragments per lane in registers. Preserve
+         // the existing K/V staging, causal and sliding-window masks and FP32 softmax.
+-        if (w.rdna2_prefill && T > 64 && gqa16_std) {
++        if (rdna2_prompt(w, T) && gqa16_std) {
+             const dim3 grid((T + 3) / 4, 2 * cfg.n_kv);
+             if (lkv == KvMode::Fp16) {
+                 kernels::k_gqa_flash_prefill<true><<<grid, 256, 0, w.stream>>>(
+@@ -5228,12 +5232,11 @@ std::vector<int32_t> GlimmerEngine::generate_with_prefix_cache(
+         : 0;
+ 
+     const int chunk_cap = impl_->solo_prefill_chunk_cap();
+-    // RDNA2: keep the tiled path for long blocks, and route the 17..64 token
+-    // tail through Wave32 DP4A instead of unpacking every matrix for a tiny GEMM.
++    // Without compact RDNA2 tiles, use the small-batch Wave32 path for 17..64 tokens.
+     int chunk = 0;
+     for (int off = (pos0_override >= 0 ? 0 : cached); off < n_prompt; off += chunk) {
+         chunk = std::min(chunk_cap, n_prompt - off);
+-        if (impl_->ws[0].rdna2_prefill && chunk > 16 && chunk <= 64 &&
++        if (impl_->ws[0].rdna2_prefill && chunk > 16 && chunk <= 64 && !rdna2::prompt::compact_tail() &&
+             !impl_->paged_batch_active && !use_dflash) chunk = 16;
+         const bool is_last = (off + chunk == n_prompt);
+         const bool need_taps = use_dflash && (pos + chunk > tap_start_pos);
+diff --git a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
+index 579e5354c..07d55875d 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
++++ b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
+@@ -278,11 +278,17 @@ __global__ void __launch_bounds__(CH) k_pa_rdna2(const uint32_t* __restrict__ qx
+ 
+ // the runs of one (query, head) put together: block = (query, head), 256 threads = 128 dims x the even / odd runs
+ __global__ void __launch_bounds__(256) k_pa_join(const float* __restrict__ part_o, const float* __restrict__ part_m, const float* __restrict__ part_l,
+-                                                 float* __restrict__ out, int n_split) {
++                                                 float* __restrict__ out, int n_split, const int* d_pos, int sw_win) {
+     __shared__ float w[kMaxSplit], half[HD];
+     __shared__ float wm[8], wl[8];
+     const int h = blockIdx.y & 15, t = threadIdx.x;
+     const size_t cell = (size_t) blockIdx.x * (gridDim.y >> 4) + (blockIdx.y >> 4), base = cell * n_split;
++    // Each partition covers at least CH cells before the final clamp. Skip
++    // only guaranteed empty partitions, preserving split order and the stride
++    // of each head above. This also handles a captured graph at a new position.
++    const int end = *d_pos + static_cast<int>(blockIdx.x) + 1;
++    const int valid = sw_win > 0 ? min(end, sw_win) : end;
++    n_split = min(n_split, (valid + CH - 1) / CH);
+     float m = -INFINITY, l = 0.0f;
+     if (t < n_split) { m = part_m[(base + t) * G + h]; l = part_l[(base + t) * G + h]; }
+     const float mine = m;
+@@ -342,7 +348,7 @@ inline bool launch_split(int kv_fmt, const float* q, const void* ck, const void*
+     k_pa_q<<<g, 256, 0, s>>>(q, qx, qs, kvn, scale * 1.4426950408889634f);
+     if (kv_fmt == 1) k_pa_rdna2<true, true><<<gs, CH, 0, s>>>(qx, qs, k, v, part_o, d_pos, n_kv, sw_win, kv_cap, kv0, n_split, part_m, part_l);
+     else k_pa_rdna2<false, true><<<gs, CH, 0, s>>>(qx, qs, k, v, part_o, d_pos, n_kv, sw_win, kv_cap, kv0, n_split, part_m, part_l);
+-    k_pa_join<<<dim3((unsigned) T, (unsigned) (kvn * G)), 256, 0, s>>>(part_o, part_m, part_l, out, n_split);
++    k_pa_join<<<dim3((unsigned) T, (unsigned) (kvn * G)), 256, 0, s>>>(part_o, part_m, part_l, out, n_split, d_pos, sw_win);
+     return hipGetLastError() == hipSuccess;
+ }
+ }  // namespace strata::glimmer::hip_pa
+diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cu b/engine/src/glimmer/hip/glimmer_hip_quant.cu
+index f95e26cba..4fd89f26b 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_quant.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_quant.cu
+@@ -2437,7 +2437,7 @@ __device__ __forceinline__ void q81_dot_iq3xxs(const uint8_t* const (&wr)[R], in
+ }
+ 
+ // 4-superblock/warp SMEM-staged IQ3_S (110B/256w): zero global LUT reads, 1 lane = 32 elems.
+-template <int NC, int R>
++template <int NC, int R, int Unroll = 1>
+ __device__ __forceinline__ void q81_dot_iq3s(const uint8_t* const (&wr)[R], int nsb,
+                                              const Q81Block* xq, int nb32, int nc, int lane,
+                                              int k_start, int k_step,
+@@ -2446,7 +2446,7 @@ __device__ __forceinline__ void q81_dot_iq3s(const uint8_t* const (&wr)[R], int
+     const int sbl = lane >> 3;
+     const int ib32 = lane & 7;
+ 
+-    #pragma unroll 1
++    #pragma unroll Unroll
+     for (int sb0 = 0; sb0 < nsb; sb0 += k_step * 4) {
+         const int sb = sb0 + k_start * 4 + sbl;
+         const bool ok = (sb < nsb);
+@@ -3580,8 +3580,8 @@ k_glimmer_gemv_triple_homo_q8_1(const uint8_t* __restrict__ W_q,
+ 
+ // Standard large/medium-N direct Q8_1 GEMV (SWIGLU_UP=false) and specialized mixed-QT SwiGLU up pass
+ // (SWIGLU_UP=true: reads gate g from Y, writes SiLU(g) * up back to Y). Zero megakernel, 0 spills!
+-template <NcQuantType QT, int NC, int R, int WPB = 4, bool SWIGLU_UP = false, int FixedK=0, bool Stage=false>
+-__global__ void __launch_bounds__(WPB * 32, 2)
++template <NcQuantType QT, int NC, int R, int WPB = 4, bool SWIGLU_UP = false, int FixedK=0, bool Stage=false, int Unroll = 1>
++__global__ void __launch_bounds__(WPB * 32, WPB > 16 ? 1 : 2)
+ k_glimmer_gemv_q8_1(const uint8_t* __restrict__ W,
+                     const Q81Block* X,
+                     float* Y,
+@@ -3628,6 +3628,8 @@ k_glimmer_gemv_q8_1(const uint8_t* __restrict__ W,
+         q81_dot_iq2s<NC,R,true>(wr, K>>8, X, K>>5, T, lane, 0, 1, lookup, acc);
+     else if constexpr (Stage && QT == NcQuantType::IQ2_XS)
+         q81_dot_iq2xs<NC,R,true>(wr, K>>8, X, K>>5, T, lane, 0, 1, lookup, acc);
++    else if constexpr (QT == NcQuantType::IQ3_S && Unroll == 2)
++        q81_dot_iq3s<NC, R, Unroll>(wr, K >> 8, X, K >> 5, T, lane, 0, 1, s_iq, acc);
+     else q81_dot_dispatch<QT, NC, R>(wr, K, X, T, lane, 0, 1, s_iq, acc);
+ 
+     #pragma unroll
+@@ -3885,6 +3887,36 @@ void launch_glimmer_gemv_q8_1_t(const uint8_t* W, const Q81Block* X, float* Y,
+         static const int spec=[](){ const char* e=std::getenv("GLIMMER_FIXED_K"); return e?std::atoi(e):0; }();
+         static const int lds=[](){const char* x=std::getenv("GLIMMER_RDNA_LDS");return x ? std::atoi(x):0;}();
+         static const bool wide_group = std::getenv("GLIMMER_RDNA_GROUP16") != nullptr;
++        // Fixed Glimmer 30B shapes, one wave per row. Change only the workgroup
++        // and unroll factor, keeping the same per-lane products and reduction.
++        static const bool muse_rdna = [] {
++            const char* flag = std::getenv("GLIMMER_RDNA2_MUSE");
++            return flag && flag[0] == '1' && flag[1] == 0;
++        }();
++        if constexpr (QT == NcQuantType::IQ2_S) {
++            if (muse_rdna && K == 6656) {
++                pdl::launch(k_glimmer_gemv_q8_1<QT, 1, 1, 32, SWIGLU_UP, 6656, true>,
++                            dim3((N + 31) / 32), dim3(1024), 0, stream, W, X, Y, 1, N, K);
++                return;
++            }
++        }
++        if constexpr (QT == NcQuantType::IQ3_S) {
++            if (muse_rdna && K == 19968) {
++                pdl::launch(k_glimmer_gemv_q8_1<QT, 1, 1, 24, SWIGLU_UP, 19968, false, 2>,
++                            dim3((N + 23) / 24), dim3(768), 0, stream, W, X, Y, 1, N, K);
++                return;
++            }
++            if (muse_rdna && K == 6656 && N == 4096) {
++                pdl::launch(k_glimmer_gemv_q8_1<QT, 1, 1, 20, SWIGLU_UP, 6656, false, 2>,
++                            dim3((N + 19) / 20), dim3(640), 0, stream, W, X, Y, 1, N, K);
++                return;
++            }
++            if (muse_rdna && K == 4096) {
++                pdl::launch(k_glimmer_gemv_q8_1<QT, 1, 1, 20, SWIGLU_UP, 4096, false, 2>,
++                            dim3((N + 19) / 20), dim3(640), 0, stream, W, X, Y, 1, N, K);
++                return;
++            }
++        }
+         // One wave per output, 16 rows per workgroup. Keep lane order and reduction unchanged.
+         if constexpr (QT == NcQuantType::Q6_K) {
+             if (wide_group && K == 4096) {
+diff --git a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
+index 9ca582e9d..cd4b0ecd7 100644
+--- a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
++++ b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
+@@ -159,12 +159,14 @@ template <int Q> __device__ __forceinline__ void expand(const uint8_t* b, int i,
+     }
+ }
+ 
+-// 16 x 16 lanes, each with a register tile of eight tokens by four rows.
++// 16 x 16 lanes for 128 tokens, 16 x 8 for a 32/64-token tail.
++// Keep two threads per output row to stage both halves of the slab.
+ // The reduction runs over complete 64-element slabs. K is a multiple of
+ // 256. Clamp only the loads of the last token tile, mask its stores.
+-template <int Q>
+-__global__ void __launch_bounds__(256) project_i8(const uint8_t* __restrict__ w, const Q81Block* __restrict__ x,
++template <int Q, int Tile>
++__global__ void __launch_bounds__(Tile == 128 ? 256 : 128) project_i8(const uint8_t* __restrict__ w, const Q81Block* __restrict__ x,
+                                                   float* __restrict__ y, int K, int N, int T) {
++    static_assert(Tile == 32 || Tile == 64 || Tile == 128);
+     constexpr int BS = []() {
+         if constexpr (Q == 8) return 272;
+         else if constexpr (Q == 42) return 72;
+@@ -172,15 +174,17 @@ __global__ void __launch_bounds__(256) project_i8(const uint8_t* __restrict__ w,
+     }();
+     constexpr int L = (Q == 10 || Q == 29 || Q == 14 || Q == 11 || Q == 17 || Q == 22 || Q == 51) ? 2 : 1;
+     constexpr int D = 8 / L;
+-    __shared__ int sw[2][8][64], sx[2][8][128];
+-    __shared__ float dw[2][L][64], dx[2][128];
++    __shared__ int sw[2][8][64], sx[2][8][Tile];
++    __shared__ float dw[2][L][64], dx[2][Tile];
+     __shared__ float mins[2][2][Q == 10 ? 64 : 1];
+-    __shared__ int sums[2][2][Q == 10 ? 128 : 1];
++    __shared__ int sums[2][2][Q == 10 ? Tile : 1];
+     const int tid = threadIdx.x, n = tid % 16, t = tid / 16;
+-    const int n0 = 64 * blockIdx.x, t0 = 128 * blockIdx.y;
++    const int n0 = 64 * blockIdx.x, t0 = Tile * blockIdx.y;
+     const int row = tid / 2, halfk = tid % 2;
+     const int token = min(t0 + row, T - 1);
+-    float acc[8][4] = {};
++    constexpr int Step = Tile == 128 ? 16 : 8;
++    constexpr int Rows = Tile / Step;
++    float acc[Rows][4] = {};
+     for (int k = 0; k < K; k += 64) {
+         const Q81Block a = x[static_cast<size_t>(token) * (K / 32) + k / 32 + halfk];
+         int v[8];
+@@ -207,20 +211,22 @@ __global__ void __launch_bounds__(256) project_i8(const uint8_t* __restrict__ w,
+             if constexpr (L == 2)
+                 dw[halfk][1][row] = d1;
+         }
++        if (row < Tile) {
+ #pragma unroll
+-        for (int i = 0; i < 8; ++i)
+-            sx[halfk][i][row] = reinterpret_cast<const int*>(a.qs)[i];
+-        if constexpr (Q == 10) {
++            for (int i = 0; i < 8; ++i)
++                sx[halfk][i][row] = reinterpret_cast<const int*>(a.qs)[i];
++            if constexpr (Q == 10) {
+ #pragma unroll
+-            for (int l = 0; l < 2; ++l) {
+-                int sum = 0;
++                for (int l = 0; l < 2; ++l) {
++                    int sum = 0;
+ #pragma unroll
+-                for (int j = 0; j < 4; ++j)
+-                    sum = hip_dev::dp4a(0x01010101, reinterpret_cast<const int*>(a.qs)[4*l+j], sum);
+-                sums[halfk][l][row] = sum;
++                    for (int j = 0; j < 4; ++j)
++                        sum = hip_dev::dp4a(0x01010101, reinterpret_cast<const int*>(a.qs)[4*l+j], sum);
++                    sums[halfk][l][row] = sum;
++                }
+             }
++            dx[halfk][row] = __half2float(__low2half(a.ds));
+         }
+-        dx[halfk][row] = __half2float(__low2half(a.ds));
+         __syncthreads();
+ #pragma unroll
+         for (int h = 0; h < 2; ++h) {
+@@ -233,8 +239,8 @@ __global__ void __launch_bounds__(256) project_i8(const uint8_t* __restrict__ w,
+                     for (int i = 0; i < D; ++i)
+                         wreg[j][i] = sw[h][l * D + i][n + 16 * j];
+ #pragma unroll
+-                for (int m = 0; m < 8; ++m) {
+-                    const int u = t + 16 * m;
++                for (int m = 0; m < Rows; ++m) {
++                    const int u = t + Step * m;
+ #pragma unroll
+                     for (int j = 0; j < 4; ++j) {
+                         int dot = 0;
+@@ -254,8 +260,8 @@ __global__ void __launch_bounds__(256) project_i8(const uint8_t* __restrict__ w,
+         }
+     }
+ #pragma unroll
+-    for (int m = 0; m < 8; ++m) {
+-        const int u = t0 + t + 16 * m;
++    for (int m = 0; m < Rows; ++m) {
++        const int u = t0 + t + Step * m;
+         if (u < T) {
+ #pragma unroll
+             for (int j = 0; j < 4; ++j)
+@@ -277,12 +283,22 @@ inline bool supported(int q, int K, int N) {
+             q == 53) &&
+            K % 256 == 0 && N % 64 == 0;
+ }
+-inline void launch(int q, const void* w, const void* x, float* y, int K, int N, int T, hipStream_t stream) {
+-    const dim3 grid(N / 64, (T + 127) / 128);
++inline bool compact_tail() {
++    static const bool enabled = [] {
++        const char* flag = std::getenv("GLIMMER_COMPACT_TILE");
++        return flag && flag[0] == '1' && flag[1] == 0;
++    }();
++    return enabled;
++}
++
++template <int Tile>
++inline void launch_tiles(int q, const void* w, const void* x, float* y, int K, int N, int T, hipStream_t stream) {
++    const dim3 grid(N / 64, (T + Tile - 1) / Tile);
++    constexpr int threads = Tile == 128 ? 256 : 128;
+ #define DISPATCH_IQ(Q)                                                                                                 \
+     case Q:                                                                                                            \
+-        project_i8<Q>                                                                                                  \
+-            <<<grid, 256, 0, stream>>>(static_cast<const uint8_t*>(w), static_cast<const Q81Block*>(x), y, K, N, T);   \
++        project_i8<Q, Tile><<<grid, threads, 0, stream>>>(static_cast<const uint8_t*>(w),                              \
++                                                         static_cast<const Q81Block*>(x), y, K, N, T);                 \
+         break
+     switch (q) {
+         DISPATCH_IQ(8);
+@@ -304,4 +320,20 @@ inline void launch(int q, const void* w, const void* x, float* y, int K, int N,
+     }
+ #undef DISPATCH_IQ
+ }
++
++inline void launch(int q, const void* w, const void* x, float* y, int K, int N, int T, hipStream_t stream) {
++    // Keep complete groups on the existing kernel. X is token-major in
++    // units of Q8_1 blocks, while each token in Y contains N floats.
++    const int tail = T % 128;
++    if (tail && tail <= 64 && compact_tail()) {
++        const int full = T - tail;
++        if (full) launch_tiles<128>(q, w, x, y, K, N, full, stream);
++        const auto* last_x = static_cast<const Q81Block*>(x) + static_cast<size_t>(full) * (K / 32);
++        float* last_y = y + static_cast<size_t>(full) * N;
++        if (tail <= 32) launch_tiles<32>(q, w, last_x, last_y, K, N, tail, stream);
++        else launch_tiles<64>(q, w, last_x, last_y, K, N, tail, stream);
++    } else {
++        launch_tiles<128>(q, w, x, y, K, N, T, stream);
++    }
++}
+ } // namespace strata::glimmer::rdna2::prompt
+-- 
+2.56.1.windows.2
+

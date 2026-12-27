@@ -9,11 +9,11 @@
 A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
 Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
 
-[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.3/NekkoAgent-Setup-0.12.1020-feravolt.3-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.3/SHA256SUMS.txt)
+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.1/NekkoAgent-Setup-0.12.1022-feravolt.1-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.1/SHA256SUMS.txt)
 
 </div>
 
-**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1020-feravolt.3/NekkoAgent-Setup-0.12.1020-feravolt.3-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1020-feravolt.3` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
+**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.1/NekkoAgent-Setup-0.12.1022-feravolt.1-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.1` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
 
 ## From a photo to a film
 
@@ -64,7 +64,7 @@ Swift держит в памяти контекст до десяти диало
 
 | Возможность | Что изменилось |
 |---|---|
-| Текст и зрение | По умолчанию [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer) GSQ IQ2_S с контекстом 128К, автовыбором DIO или mmap и зрением на ЦП. [Atomic Engine](patches/atomic-engine) запускает Muse без MTP и DFlash. Второй профиль — Swift-Qwen4 35B A3B IQ3_S с контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
+| Текст и зрение | По умолчанию [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer) GSQ IQ2_S с контекстом 128К, автовыбором DIO или mmap и зрением на ЦП. [Atomic Engine](patches/atomic-engine) запускает Muse без MTP и DFlash. [Калибровка R2 из BF16](scripts/muse/README.md) добавляет вариант RU RDNA2. На шести русских ответах RX 6700 XT показала 34,17 токена/с против 31,87 у исходного GSQ. [Условия и ограничения](docs/perf-history.md). Второй профиль — Swift-Qwen4 35B A3B IQ3_S с контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
 | Видеопамять | Atomic и [stable-diffusion.cpp](patches/stable-diffusion.cpp) входят в установщик. Тяжёлые задачи по очереди используют видеокарту, освобождая память при переключении. E5 и Laya могут запускаться вместе с приложением на процессоре. |
 | Доступ | Можно установить пароль на запуск приложения и выпустить ключ API для конкретной локальной модели. Пароль не шифрует данные на диске. В установщике доступна установка Tailscale через WinGet для подключения с телефона. |
 | Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
@@ -123,7 +123,7 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 
 ## Follow upstream
 
-[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.3) · [Verify your models](scripts/check-aio.py)
+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1022-feravolt.1) · [Verify your models](scripts/check-aio.py)
 
 The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
 

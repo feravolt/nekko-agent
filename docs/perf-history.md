@@ -116,6 +116,37 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1022-feravolt.1 · Muse calibration and short prompts (2026-12-28)
+
+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GB, HIP gfx1031. Atomic Engine 7927c244c with the [r7 patches](../patches/atomic-engine/series), 131072 context, elastic Q8_0 global and sliding KV, 1024-token chunks, CPU vision, no draft. The generation tests were restricted to a single logical CPU with two other CPU threads available to offline calibration. Older comparisons with a different chat template were excluded. Both GGUF tokenizers were run with the Muse template here.
+
+| Same six Russian prompts, low reasoning | Abiray GSQ IQ2_S | BF16 calibration R1 | BF16 calibration R2 |
+|---|---:|---:|---:|
+| Generation in tokens/s, temperature 1, seed 42 | 31.865 | 35.188 | 34.166 |
+| Slowest individual response in tokens/s | 31.61 | 34.87 | 33.99 |
+| Median new prompt processing in ms | 226.0 | 231.55 | 230.55 |
+| Median time to first visible answer token in s | 3.647 | 4.772 | 2.801 |
+| First 130044-token prompt, prefill in ms, 138 reused | 518531.3 | 522724.9 | 526482.6 |
+| Generation on that prompt in tokens/s | 27.615 | 29.831 | 29.609 |
+| Order totals recovered, including two follow-ups | 2/3 | 2/3 | 2/3 |
+
+Timing uses 447 token intervals per short response, counting reasoning. The first token and prefill are excluded. The first visible answer also depends on reasoning length. All three workers missed the middle order in the long document. The second and third requests reused 130012 tokens. R2 spent 551.8 ms on each new prompt tail. One GSQ load took 167.979 s, concurrent with a slowdown in a separate CPU job. Other measured GSQ loads took 18.642–20.040 s. Loading is excluded from both columns of generation results.
+
+On the previous r6 worker, retested with the same template, GSQ and R1 decoded at 31.316 and 34.546 tokens/s. Median prefill took 650.2 and 703.7 ms. Changing the projection tiling for 17–64 new tokens and shortening the last tile of larger inputs saved repeated weight reads. On R1, a repeat with the earlier 64-token tile followed by the old algorithm measured 236 versus 1176 ms for 62 new tokens. For 117 tokens the prototype regressed from 388 to 404 ms. The final 32/64/128 layout took 384 ms there. Changing prompt arithmetic can change sampled continuations. On R1 the median first visible answer became slower than the previous 3.792 s.
+
+A fixed-shape sweep used the first R2 layer, 27 decode and 12 prompt configurations per projection. IQ2_S gate projection median time fell from 113.25 to 111.15 microseconds with 32 waves per group. IQ3_S down projection fell from 149.53 to 145.30 microseconds with 24 waves and two-way unrolling. The wider prompt layout regressed on IQ3_S, so full tiles retain the earlier geometry. Skipping guaranteed empty attention partitions measured 35.081 versus 35.020 tokens/s over 12 R1 responses each in ABBA order. This difference is small. The [HIP check](../scripts/test-muse-prompt.py) passed 3275008 projection comparisons across 11 formats and 18 lengths, maximum normalized absolute error 6.65e-8, plus 262144 attention comparisons with exact equality.
+
+| Against OpenUncensored BF16 | Abiray GSQ | R1 | R2 |
+|---|---:|---:|---:|
+| Weighted relative L2 of sampled weights | 0.18609 | 0.15720 | 0.15442 |
+| Mean relative MSE of 52 hidden states | 0.041136 | 0.045656 | 0.040443 |
+| Mean KL from reference distribution | 0.12395 | 0.12376 | 0.10705 |
+| Total variation | 0.13909 | 0.13683 | 0.12480 |
+| Answer NLL, BF16 1.95456 | 2.11493 | 2.05515 | 2.07561 |
+| Same most likely token | 430/491 | 422/491 | 427/491 |
+
+[Reproduction and data sources](../scripts/muse/README.md). Weighted L2 uses 57344 matched rows in 417 matrices. The attention output projection alone was closer in GSQ (0.01978 versus 0.14993 in R2). R2 uses IQ3_S there to reduce weight traffic. The probability comparison uses 491 held-out answer positions in two groups. On the 213 positions using the deployed template, GSQ and R2 both matched 188 times. The reference and Abiray may differ before quantization. The measurements describe these checkpoints and this small sample, without a general intelligence ranking.
+
 ### FeraVolt Windows 0.12.1020-feravolt.2 · Muse Glimmer (2026-12-27)
 
 RX 6700 XT 12 GB, Xeon E5-1680 v3, Windows x64. Atomic HIP with the pinned Strata Glimmer port, Muse Glimmer 1.5 GSQ-RCO IQ2_S, elastic Q8_0 KV, 131072-token limit, 1024-token chunks, CPU projector, no MTP or DFlash. The earlier local Glimmer worker is the decode baseline. Both runs used the same prompts. Throughput divides the sum of token intervals by their total duration, excluding prefill and the first token. It includes internal reasoning.

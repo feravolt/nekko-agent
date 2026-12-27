@@ -1,4 +1,4 @@
-"""Validate the six additional RDNA2 prompt formats on local Muse weights."""
+"""Validate the RDNA2 prompt kernels at full and partial tile widths on local Muse weights."""
 from pathlib import Path
 import os
 import subprocess
@@ -18,13 +18,15 @@ def check(model):
     llvm = rocm / "lib/llvm"
     bin_dir = root / "target/release/atomic/bin"
     env = os.environ.copy()
+    env["GLIMMER_COMPACT_TILE"] = "1"
     env["PATH"] = os.pathsep.join(map(str, [llvm/"bin", rocm/"bin", bin_dir, env["PATH"]]))
     gguf = GGUFFile(model)
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         sample = work/"blocks.bin"
         with sample.open("wb") as out, model.open("rb") as src:
-            for code, stride in ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72)):
+            for code, stride in ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72),
+                                 (16, 66), (17, 74), (18, 98), (21, 110), (22, 82)):
                 tensor = next((t for t in gguf.tensors if t.type_id == code), None)
                 if tensor is None:
                     raise ValueError(f"Model has no type {code}. Use the reference GSQ IQ2_S.")

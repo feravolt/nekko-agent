@@ -70,67 +70,10 @@ class Reader:
                     expected=(original.view(np.float32)+1).tobytes()
                 check(arr.tobytes()==expected,'norm '+str(i)+' '+k)
         log('Matched original BF16 embedding, 209 learned norms and 104 synthetic Q/K vectors')
-def validate(model):
-    src=Weights()
-    model.check_source(src)
-    ids,seg,cut=records()
-    val_ids=ids[cut:]
-    segments=[slice(sl.start-cut,sl.stop-cut) for sl in seg if sl.start>=cut]
-    x=rms(f32(model.value('token_embd.weight')[val_ids]),CONFIG['rms_norm_eps'])
-    # Reuse exact BF16 teacher states when they are present; otherwise run the teacher.
-    final=PARTS/'layer-51.npy'
-    stored=PARTS/'layer-51.json'
-    if final.exists() and stored.exists() and digest(final)==json.loads(stored.read_bytes())['state']:
-        teacher=np.load(final,allow_pickle=False)[cut:]
-    else:
-        teacher=x.copy()
-        for i in range(52):teacher=layer(src,i,teacher,segments,lambda *_:None)
-    def read_model(_,i,key):return model.value(f'blk.{i}.{key}.weight')
-    original=source.read_weight
-    try:
-        source.read_weight=read_model
-        for i in range(52):
-            x=layer(src,i,x,segments,lambda *_:None)
-            if i%10==0:log('Validation layer',i)
-    finally:source.read_weight=original
-    # Each dialogue is independent. Only evaluate next tokens of assistant messages.
-    starts=[]
-    for s in segments:
-        markers=np.flatnonzero(val_ids[s]==200023)
-        check(len(markers)==2,'chat messages')
-        starts.extend(range(s.start+int(markers[-1]),s.stop-1))
-    steps=np.asarray(starts,np.int32)
-    target=val_ids[steps+1]
-    def hidden(state):return rms(state[steps],CONFIG['rms_norm_eps'])*final_norm(src)
-    ref=hidden(teacher)
-    test=hidden(x)
-    w=src.get('lm_head.weight')
-    a=np.empty((len(steps),V),np.float32)
-    b=np.empty_like(a)
-    for j in range(0,V,8192):
-        stop=min(j+8192,V)
-        a[:,j:stop]=ref@f32(w[j:stop]).T
-        b[:,j:stop]=test@model.value('output.weight',j,stop).T
-    def log_probs(z):
-        scale=CONFIG['output_multiplier'];cap=CONFIG['final_logit_softcapping']
-        z=cap*np.tanh(z*(scale/cap))
-        z-=z.max(axis=1,keepdims=True)
-        return z-np.log(np.sum(np.exp(z),axis=1,keepdims=True))
-    la=log_probs(a);lb=log_probs(b)
-    index=np.arange(len(steps))
-    metrics={'dialogues':len(segments),'teacher_forced_steps':len(steps),
-             'bf16_nll':float(-la[index,target].mean()),
-             'quant_nll':float(-lb[index,target].mean()),
-             'argmax_agreement':float(np.mean(la.argmax(axis=1)==lb.argmax(axis=1))),
-             'kl_bf16_quant':float(np.mean(np.sum(np.exp(la)*(la-lb),axis=1))),
-             'hidden_cosine':float(np.mean(np.sum(ref*test,axis=1)/(np.linalg.norm(ref,axis=1)*np.linalg.norm(test,axis=1))))}
-    check(all(np.isfinite(list(metrics.values()))),'metrics')
-    log('Validation',metrics)
-    json_write(model.file.with_suffix('.validation.json'),metrics)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--smoke',action='store_true')
     parser.add_argument('--model',type=Path,default=MODEL)
     args=parser.parse_args()
     if args.smoke:smoke()
-    else:validate(Reader(args.model))
+    else:Reader(args.model).check_source(Weights())

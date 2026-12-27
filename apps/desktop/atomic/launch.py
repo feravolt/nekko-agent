@@ -29,8 +29,8 @@ def muse_config(model, name, context, work):
     if mmproj.is_file():
         args += ["--mmproj", str(mmproj), "--vision-mode", "cpu", "--mmproj-ram", "1"]
     env = {"OMP_NUM_THREADS": "8", "HIP_VISIBLE_DEVICES": "0", "GLIMMER_RDNA2_ROW1": "1",
-           "GLIMMER_RDNA2_PREFILL": "1", "GLIMMER_RDNA2_PROMPT_TYPES": "31",
-           "GLIMMER_RDNA_GROUP16": "1", "STRATA_GLIMMER_PA_RDNA2": "1",
+           "GLIMMER_RDNA2_PREFILL": "1", "GLIMMER_COMPACT_TILE": "1", "GLIMMER_RDNA2_PROMPT_TYPES": "31",
+           "GLIMMER_RDNA_GROUP16": "1", "GLIMMER_RDNA2_MUSE": "1", "STRATA_GLIMMER_PA_RDNA2": "1",
            "GLIMMER_FAST_TOPK": "1", "GLIMMER_RDNA_GU": "1", "GLIMMER_SPLIT_QKVG": "1", "GLIMMER_FIXED_K": "11", "GLIMMER_RDNA_LDS": "19"}
     if "_xs-r1" in model.name.lower():
         env["GLIMMER_IQ_REPACK"] = "0"

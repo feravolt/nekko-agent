@@ -9,7 +9,9 @@ root = Path(__file__).resolve().parents[1]
 terminal = root / "vendor/atomic-engine/muse/terminal"
 sys.path[:0] = [str(terminal), str(terminal/"tools"), str(root/"target/release/atomic/packages")]
 from gguf_reader import GGUFFile
-from serve.frontend import ChatTemplate
+from serve.frontend import ChatTemplate, use_family
+
+use_family("muse")
 
 spec = importlib.util.spec_from_file_location("atomic_launcher", root/"apps/desktop/atomic/launch.py")
 launcher = importlib.util.module_from_spec(spec)
@@ -23,8 +25,10 @@ with tempfile.TemporaryDirectory() as temp:
             assert plan["args"][plan["args"].index("--load-mode")+1] == expected
     args = plan["args"]
     assert plan["arch"] == "muse-glimmer" and args[args.index("--load-mode")+1] == "auto"
+    assert plan["env"]["GLIMMER_COMPACT_TILE"] == "1"
     assert plan["env"]["GLIMMER_RDNA_LDS"] == "19"
     assert plan["env"]["GLIMMER_RDNA2_PROMPT_TYPES"] == "31"
+    assert plan["env"]["GLIMMER_RDNA2_MUSE"] == "1"
     assert plan["env"]["GLIMMER_RDNA_GROUP16"] == "1"
     assert "--draft" not in args and "--qwen4-mtp" not in args
     assert args[args.index("--ctx")+1] == "131072"

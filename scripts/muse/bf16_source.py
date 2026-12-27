@@ -4,7 +4,7 @@ import os, sys, time, hashlib, struct, json
 D=Path(__file__).resolve().parent
 rt=Path(os.environ.get("ATOMIC_DIR",Path(os.environ['LOCALAPPDATA'])/'Programs/@nekko-agentdesktop/resources/bin/atomic'))
 sys.path[:0]=[str(D),str(rt/'packages'),str(rt/'muse/terminal/tools')]
-THREADS=int(os.environ.get('MUSE_THREADS','3'))
+THREADS=int(os.environ.get('MUSE_THREADS','2'))
 if THREADS not in (1,2,3,4,5):raise ValueError('MUSE_THREADS must be 1..5')
 for var in ('MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','OMP_NUM_THREADS'):
     os.environ[var]=str(THREADS)

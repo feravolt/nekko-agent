@@ -1,0 +1,170 @@
+"""Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+from time import perf_counter
+
+root = Path(__file__).resolve().parents[2]
+runtime = root / "target/release/atomic"
+terminal = runtime / "muse/terminal"
+sys.path[:0] = [str(runtime), str(terminal), str(terminal / "tools"), str(runtime / "packages")]
+from gguf_reader import GGUFFile
+from launch import configure
+from serve.frontend import ChatTemplate, use_family
+from strata_tokenizer import Tokenizer
+
+PROMPTS = (
+    'Объясни простыми словами на русском языке, почему у Луны меняются фазы, а затмение бывает не каждый месяц. Приведи два наглядных примера.',
+    'На русском языке предложи план проверки медленной загрузки игры на компьютере. Укажи порядок действий и объясни, что означают результаты измерений.',
+    'Напиши на русском небольшую историю о том, как кот на один день стал смотрителем маяка. У истории должны быть завязка, неожиданное событие и развязка.',
+    'Объясни на русском, почему один и тот же файл на быстром SSD иногда открывается медленно. Как отличить задержку диска от задержки приложения?',
+    'По-русски предложи три способа договориться с соседом о ремонте по вечерам. Приведи примеры фраз и укажи, что делать, если первая попытка не сработала.',
+    'Сравни на русском языке два подхода к резервному копированию семейного архива. Объясни, как после копирования убедиться, что фотографии можно вернуть.',
+)
+
+# Independent of the calibration and teacher-forcing samples.
+QUESTIONS = (
+    ("Python. a=[1,2]; b=a; a=a+[3]; b.extend([4,5]); print(len(a)*10+len(b)). Что напечатается?", 34),
+    ("Python. Сколько элементов в range(31,-12,-4)?", 11),
+    ("Что вернёт Python sum(i for i in range(25) if i%3==1 and i%4!=0)?", 72),
+    ("В SQL таблица из столбцов a и b. Строки (2,3),(2,NULL),(NULL,9),(2,3),(4,7). Чему равно SUM(DISTINCT a)+COUNT(b)?", 10),
+    ("Текст без BOM в UTF-8 состоит ровно из содержимого скобок [Кот №7!]. Сколько в нём байт?", 12),
+    ("Из 82 снимков 23 в альбоме А, 35 в Б и 15 в обоих. Сколько вне этих альбомов?", 39),
+    ("Сколько различных перестановок букв в слове КАЧЕЛИ, если две гласные не могут стоять рядом?", 144),
+    ("Сколько ненулевых квадратов целых чисел строго меньше 800 и делится на 6?", 4),
+    ("Сколько нулей в конце десятичной записи факториала 105?", 25),
+    ("В мешке 3 красных, 4 синих и 5 белых кубиков. Сколько минимум взять вслепую, чтобы точно получить три одного цвета?", 7),
+    ("Восемь человек разбиваются на четыре пары, порядок пар не важен. Сколько вариантов?", 105),
+    ("Прямоугольник имеет периметр 62 и диагональ 25. Чему равна площадь?", 168),
+    ("Есть часы с 12-часовым циферблатом. Каков меньший угол между стрелками в 7:24 в градусах?", 78),
+    ("Страницы пронумерованы от 1 до 132. Сколько раз встречается цифра 1 в этих номерах?", 67),
+    ("Время в пути туда 48 мин, обратно 32 мин. Туда скорость 40 км/ч. Какова средняя скорость за обе поездки в км/ч, если путь тот же?", 48),
+    ("Вчера было на два дня позже четверга. Сколько суток от сегодня до следующего вторника?", 2),
+    ("Архив 2 ГиБ разбивают на пакеты по 120 МиБ. Сколько МиБ в последнем неполном пакете?", 8),
+    ("Бригада делает 6 деталей за 15 минут. Вторая делает 4 за 12 минут. Сколько деталей они сделают вместе за час?", 44),
+    ("Из 300 заявок отклонили 12%, ещё 25% от оставшихся отложили. Сколько приняли?", 198),
+    ("В двоичном дереве каждый узел имеет ноль или двух прямых потомков. Всего 121 узел. Сколько листьев?", 61),
+    ("Аппарат с зарядом 86% тратит 7 процентных пунктов за рейс и после него получает 2. Перед стартом нужно минимум 12%. Сколько полных рейсов он может сделать?", 15),
+    ("У Маши вдвое больше значков, чем у Иры. Если Маша даст Ире 9, у них станет поровну. Сколько сейчас у Маши?", 36),
+    ("На складе 17 ящиков по 24 кружки. Разбилось 5 кружек. Сколько полных наборов по 6 можно собрать?", 67),
+    ("Книга стоит на 25% больше тетради. Вместе стоят 450 рублей. Сколько стоит книга?", 250),
+)
+
+
+def emit(**record):
+    print(json.dumps(record, ensure_ascii=False), flush=True)
+
+
+def run(worker, encode, tok, label, query, limit, temperature=0):
+    ids = encode(query)
+    start = perf_counter()
+    print("GEN", limit, f"temperature={temperature} top_k={64 if temperature else 1} top_p=0.95 seed=42",
+          ",".join(map(str, ids)), file=worker.stdin, flush=True)
+    times, tokens = [], []
+    for line in worker.stdout:
+        fields = line.split()
+        if fields[0] == "T":
+            times.append(perf_counter() - start)
+            tokens.append(int(fields[1]))
+        elif fields[0] == "DONE":
+            break
+        elif fields[0] == "ERR":
+            raise RuntimeError(line)
+    else:
+        raise RuntimeError("Atomic worker disconnected")
+    if len(tokens) < 2 or times[-1] <= times[0]:
+        raise RuntimeError("No measurable token stream")
+    visible = next((i + 1 for i, token in enumerate(tokens)
+                    if token == 200023 and "to=user" in tok.decode(tokens[max(0, i-9):i])), len(tokens))
+    answer = tok.decode(tokens[visible:]).split("<|eot|>")[0].split("<|eom|>")[0].strip()
+    emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]),
+         stream_n=len(times)-1, stream_s=times[-1]-times[0], first=times[visible] if answer else None,
+         answer=answer, finish=fields[5])
+    return answer, len(times)-1, times[-1]-times[0]
+
+
+def bench(model, suite, work):
+    use_family("muse")
+    plan = configure(model, "muse", 131072, "none", "q8_0", True, work)
+    if plan["arch"] != "muse-glimmer":
+        raise ValueError("Use a supported Muse GGUF")
+    path = work / "chat_template.jinja"
+    path.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8", newline="\n")
+    chat = ChatTemplate(path)
+    tok = Tokenizer.from_gguf(model)
+
+    def encode(q):
+        return tok.encode(chat.render([dict(role="user", content=q)], reasoning_effort="low"), True)
+
+    cmd = [plan["exe"], *plan["args"]]
+    with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
+                          creationflags=subprocess.CREATE_NO_WINDOW) as worker:
+        timeout = threading.Timer(2700, worker.kill)
+        timeout.start()
+        try:
+            for line in worker.stdout:
+                if line.startswith("READY"):
+                    break
+                if line.startswith("ERR"):
+                    raise RuntimeError(line)
+            else:
+                raise RuntimeError("Atomic worker did not start")
+
+            def gen(*args):
+                return run(worker, encode, tok, *args)
+
+            gen("warm", "Ответь коротко по-русски. Какого цвета ясное небо?", 48)
+            if suite == "checks":
+                hits = 0
+                for i, (q, expected) in enumerate(QUESTIONS):
+                    text, _, _ = gen(f"case{i}", q + " Ответь только целым числом.", 768)
+                    hits += text == str(expected)
+                emit(exact=hits, total=len(QUESTIONS))
+            elif suite == "decode":
+                total = seconds = 0
+                for i, q in enumerate(PROMPTS):
+                    text, n, sec = gen(f"ru{i}", q, 448, 1)
+                    if not text:
+                        raise RuntimeError("No answer in the token budget")
+                    total += n
+                    seconds += sec
+                emit(stream_tps=total / seconds)
+            elif suite == "tail":
+                sizes = (2, 9, 17, 24, 31, 39, 48, 52, 65, 86, 103, 124, 149, 169, 180, 189, 204, 244, 286)
+                for rep in range(2):
+                    for i, n in enumerate(sizes):
+                        lead = "Перечень" if i % 2 else "Архив"
+                        gen(f"width-{rep}-{i}", lead + ":" + " день" * n + " только ответ: 1+2?", 4)
+            elif suite == "full":
+                lines = [f"Заказ {j} выдан, адрес доставки проверен. Итог {137*j+82} руб." for j in range(1, 8001)]
+                question = ("\nКакая сумма в заказе {}? Назови число, затем объясни по-русски, почему для бухгалтерии "
+                            "важно хранить подтверждения оплаты. Дай три конкретных примера.")
+                lo, hi = 0, len(lines)
+                while hi - lo > 1:
+                    mid = (lo + hi) // 2
+                    if len(encode("\n".join(lines[:mid]) + question.format(38))) > 130048:
+                        hi = mid
+                    else:
+                        lo = mid
+                for order in (38, 3133, 6027):
+                    assert order <= lo
+                    gen(f"order{order}", "\n".join(lines[:lo]) + question.format(order), 192, 1)
+                    emit(order=order, expected=137*order+82)
+        finally:
+            timeout.cancel()
+            worker.terminate()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path)
+    parser.add_argument("suite", choices=["checks", "decode", "tail", "full"])
+    options = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        bench(options.model.resolve(), options.suite, Path(tmp))

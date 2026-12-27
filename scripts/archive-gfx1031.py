@@ -1,4 +1,5 @@
 """Export the patched source trees and the two model-free Windows runtimes."""
+from contextlib import contextmanager
 from pathlib import Path
 import copy
 import shutil
@@ -11,10 +12,20 @@ root = Path(__file__).resolve().parents[1]
 out = root / "target/artifacts"
 out.mkdir(exist_ok=True, parents=True)
 runtime = root / "target/release"
-names = {"atomic-engine": "7927c244c-r6", "stable-diffusion.cpp": "400a53052-r10"}
+names = {"atomic-engine": "7927c244c-r7", "stable-diffusion.cpp": "400a53052-r10"}
 banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 def git(repo, *args):
     return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
+
+@contextmanager
+def new_archive(path):
+    # Older release directories can be hard-linked to a previously built ZIP.
+    # Replace the directory entry only after a complete, successful export.
+    with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+        staged = Path(temp) / path.name
+        yield staged
+        staged.replace(path)
+
 
 def snapshot(name, tag):
     repo = root / "vendor" / name
@@ -26,8 +37,8 @@ def snapshot(name, tag):
             raise RuntimeError(f"Unexpected submodule version: {line}")
         parts.append(repo / line.split()[1])
     path = out / f"{name}-{tag}-source.zip"
-    with tempfile.TemporaryDirectory(dir=out) as tmp, zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as dst:
-        partial = Path(tmp) / "part.zip"
+    with new_archive(path) as staged, zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as dst:
+        partial = staged.parent / "part.zip"
         for part in parts:
             prefix = part.relative_to(repo.parent).as_posix()
             git(part, "archive", "--format=zip", "-0", "--output=" + str(partial), "HEAD")
@@ -51,7 +62,7 @@ def snapshot(name, tag):
 def binaries(name, tag):
     dirs = ["atomic"] if name == "atomic-engine" else ["diffusion", ".kpack"]
     path = out / f"{name}-{tag}-windows-x64-gfx1031.zip"
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as dst:
+    with new_archive(path) as staged, zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as dst:
         for d in dirs:
             base = runtime / d
             if not base.is_dir():
