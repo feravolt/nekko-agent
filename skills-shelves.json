@@ -1,0 +1,159 @@
+{
+  "generatedAt": "2026-12-27T10:45:55.362Z",
+  "schema": 1,
+  "shelves": [
+    {
+      "label": "Nekko Labs",
+      "license": "GPL-3.0",
+      "path": "plugins/vaizer/skills",
+      "ref": "main",
+      "repo": "nekko-labs/vaizer",
+      "skills": [
+        {
+          "description": "Audit UI code for accessibility: contrast, keyboard navigation, labels, and focus handling",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-a11y-audit",
+          "license": "GPL-3.0",
+          "name": "a11y-audit",
+          "path": "plugins/vaizer/skills/a11y-audit"
+        },
+        {
+          "description": "Write a user-facing changelog entry from the commits since the last release tag",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-changelog",
+          "license": "GPL-3.0",
+          "name": "changelog",
+          "path": "plugins/vaizer/skills/changelog"
+        },
+        {
+          "description": "Review a change against its stated intent, and review the spec itself. Two modes, auto-detected. Diff mode reads both statements of intent, the PR description (the goal and the value it claims) and SPEC.md, then checks that the code delivers the stated goal, that it matches the spec, and that the spec was updated to record it. A change conflicting with a feature the spec still describes is reported as a stale spec; a PR with no description gets one drafted. Spec mode audits a SPEC.md / TASKS.md / PRD on its own for missing feature definitions, absent test expectations, undocumented structure and conventions, undefined data model, missing non-goals, contradictions, placeholders, and stale text. Use when the user asks whether a change matches the spec or does what its PR says, wants spec-drift or product-intent review, or asks to audit a spec. Trigger on \"does this match the spec\", \"does this PR do what it says\", \"did we update the spec\", \"spec drift\", \"review my spec\", \"what is missing from the spec\".",
+          "extraFiles": true,
+          "files": [
+            "SKILL.md",
+            "references/spec-review.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-codereview-spec",
+          "license": "GPL-3.0",
+          "name": "codereview-spec",
+          "path": "plugins/vaizer/skills/codereview-spec"
+        },
+        {
+          "description": "Stage and commit with strict Conventional Commits messages, splitting unrelated changes",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-conventional-commits",
+          "license": "GPL-3.0",
+          "name": "conventional-commits",
+          "path": "plugins/vaizer/skills/conventional-commits"
+        },
+        {
+          "description": "Audit dependencies for known vulnerabilities, unused packages, and majors you are behind on",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-dep-audit",
+          "license": "GPL-3.0",
+          "name": "dep-audit",
+          "path": "plugins/vaizer/skills/dep-audit"
+        },
+        {
+          "description": "Brainstorm startup, project, or product names and check whether their domains are available. Use when the user wants to name a new project, find an available domain, brainstorm brandable names or synonyms, check domain availability across TLDs (.com/.io/.ai/.dev/etc), or vet a candidate name for brand/trademark conflicts before committing.",
+          "extraFiles": true,
+          "files": [
+            "SKILL.md",
+            "references/rdap.md",
+            "scripts/check-domains.mjs"
+          ],
+          "id": "gh-nekko-labs-vaizer-domain-finder",
+          "license": "GPL-3.0",
+          "name": "domain-finder",
+          "path": "plugins/vaizer/skills/domain-finder"
+        },
+        {
+          "description": "Find hardcoded user-facing strings and move them into the translation files",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-i18n-sweep",
+          "license": "GPL-3.0",
+          "name": "i18n-sweep",
+          "path": "plugins/vaizer/skills/i18n-sweep"
+        },
+        {
+          "description": "Convene five independent reviewer cats over a code change and merge their findings into one verdict. The primary lens reads the change's two statements of intent, the PR description (what it is for, and the value it claims) and the project's spec (SPEC.md / TASKS.md), then checks the code delivers the stated goal and that a described product change does not conflict with the spec's features, since a conflict usually means the spec was never updated. Spec gaps are reported too, and a PR with no description gets one drafted. The others cover security, dependencies, correctness, and style / lint. All five sit by default; the council is selectable (--cats / --skip / --pick). External bot reviews (Codex, Dependabot) fold in. Use when the user wants a PR or working diff reviewed, asks for a code review or a second opinion before merging, or wants spec-conformance, security, dependency, or style review. Trigger on \"review this PR\", \"code review\", \"does this PR do what it says\", \"does this match the spec\".",
+          "extraFiles": true,
+          "files": [
+            "SKILL.md",
+            "references/kuro.md",
+            "references/mochi.md",
+            "references/shiro.md",
+            "references/spectral.md",
+            "references/tora.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-nyaa",
+          "license": "GPL-3.0",
+          "name": "nyaa",
+          "path": "plugins/vaizer/skills/nyaa"
+        },
+        {
+          "description": "Review a resume the way automated candidate-screening (ATS) tools and modern hiring pipelines will. Use when the user wants their resume or CV checked, scored against a specific job posting, tailored for an application, or updated for AI-era role expectations. Takes a resume file plus optional job links; produces an HTML results report with concrete feedback and a success-likelihood estimate per job, then interactively applies the fixes the user picks and highlights exactly what changed.",
+          "extraFiles": true,
+          "files": [
+            "SKILL.md",
+            "references/ai-role-signals.md",
+            "references/ats-signals.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-resume-checker",
+          "license": "GPL-3.0",
+          "name": "resume-checker",
+          "path": "plugins/vaizer/skills/resume-checker"
+        },
+        {
+          "description": "Summon a council of specialised reviewers over your diff: correctness, security, and simplicity, each reporting separately",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-review-council",
+          "license": "GPL-3.0",
+          "name": "review-council",
+          "path": "plugins/vaizer/skills/review-council"
+        },
+        {
+          "description": "Reconcile SPEC.md with the code: find shipped features the spec missed and spec promises the code broke",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-spec-sync",
+          "license": "GPL-3.0",
+          "name": "spec-sync",
+          "path": "plugins/vaizer/skills/spec-sync"
+        },
+        {
+          "description": "Summarize what changed in this workspace since yesterday, written as a standup update",
+          "extraFiles": false,
+          "files": [
+            "SKILL.md"
+          ],
+          "id": "gh-nekko-labs-vaizer-standup",
+          "license": "GPL-3.0",
+          "name": "standup",
+          "path": "plugins/vaizer/skills/standup"
+        }
+      ],
+      "stale": false,
+      "stars": 0
+    }
+  ]
+}
