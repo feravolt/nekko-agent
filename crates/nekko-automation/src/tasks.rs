@@ -428,7 +428,10 @@ impl Tasks {
                 }
             }
         }
-        let ru = settings.get("language").and_then(Value::as_str).is_some_and(|lang| lang.split(['-', '_']).next() == Some("ru"));
+        let ru = settings
+            .get("language")
+            .and_then(Value::as_str)
+            .is_some_and(|lang| lang.split(['-', '_']).next() == Some("ru"));
         Some(match self.drive(id, &task, provider, model, ran, ru).await {
             Ok(answer) => task_run_patch(&task, &answer, (self.clock)()),
             Err(e) => vec![("status", Some(json!("error"))), ("lastResult", Some(json!(format!("Run failed: {e}"))))],
@@ -446,11 +449,21 @@ impl Tasks {
     }
 
     /// The fire's turn; the last answer, or why it failed.
-    async fn drive(&self, id: &str, task: &Value, provider: Value, model: Value, ran: RunAs, ru: bool) -> Result<String, String> {
+    async fn drive(
+        &self,
+        id: &str,
+        task: &Value,
+        provider: Value,
+        model: Value,
+        ran: RunAs,
+        ru: bool,
+    ) -> Result<String, String> {
         // A digest of a period: what happened in it, appended to the prompt.
         let digest_ms = task.get("digestMs").and_then(Value::as_f64).filter(|ms| *ms > 0.0);
         let summary = digest_ms.and_then(|_| crate::digest::russian_summary(task));
-        let ru = ru || (task.get("prompt").and_then(Value::as_str).is_some_and(|p| p.starts_with("Подведи итоги за ")) && summary.is_some());
+        let ru = ru
+            || (task.get("prompt").and_then(Value::as_str).is_some_and(|p| p.starts_with("Подведи итоги за "))
+                && summary.is_some());
         // Reuse the task's chat across fires so background agents keep context.
         // A digest starts a fresh chat each run instead: every summary stays
         // its own chat, and the chat does not grow by a period's activity a run.
@@ -472,8 +485,12 @@ impl Tasks {
             None => {
                 let title = match (digest_ms, task.get("title").and_then(Value::as_str)) {
                     (Some(_), Some(t)) => {
-                        let title = summary.as_ref().map(|(label, _)| *label).filter(|s| ru && !s.is_empty()).unwrap_or(t);
-                        json!(format!("{title} · {}", crate::digest::local_time((self.clock)(), if ru { "%d.%m" } else { "%b %-d" })))
+                        let title =
+                            summary.as_ref().map(|(label, _)| *label).filter(|s| ru && !s.is_empty()).unwrap_or(t);
+                        json!(format!(
+                            "{title} · {}",
+                            crate::digest::local_time((self.clock)(), if ru { "%d.%m" } else { "%b %-d" })
+                        ))
                     }
                     _ => task.get("title").cloned().unwrap_or(Value::Null),
                 };
@@ -506,7 +523,13 @@ impl Tasks {
             }
             let digest = crate::digest::localized_digest(&self.host.chat_summaries().await, now - ms, now, &skip, ru);
             prompt.push_str("\n\n");
-            prompt.push_str(if !digest.is_empty() { &digest } else if ru { "За этот период записей нет." } else { "(No activity in this period.)" });
+            prompt.push_str(if !digest.is_empty() {
+                &digest
+            } else if ru {
+                "За этот период записей нет."
+            } else {
+                "(No activity in this period.)"
+            });
         }
         let runs = nekko_js::to_number(task.get("runCount")) + 1.0;
         self.persist(

@@ -270,7 +270,10 @@ pub fn pick_stable_tag(releases: &Value) -> Option<String> {
 pub fn is_version_tag(t: &str) -> bool {
     let Some(rest) = t.strip_prefix('v') else { return false };
     let base = if let Some((base, revision)) = rest.split_once("-feravolt.") {
-        if revision.starts_with('0') || !revision.bytes().all(|c| c.is_ascii_digit()) || revision.parse::<u16>().is_err() {
+        if revision.starts_with('0')
+            || !revision.bytes().all(|c| c.is_ascii_digit())
+            || revision.parse::<u16>().is_err()
+        {
             return false;
         }
         base
@@ -292,9 +295,7 @@ fn pick_tag(releases: &Value, prereleases: bool) -> Option<String> {
         // Legacy builds incremented the upstream patch number independently.
         // Once the fork has its own line, those older tags must not win.
         .max_by(|a, b| {
-            a.1.contains("-feravolt.")
-                .cmp(&b.1.contains("-feravolt."))
-                .then_with(|| crate::semver::compare(&a.0, &b.0))
+            a.1.contains("-feravolt.").cmp(&b.1.contains("-feravolt.")).then_with(|| crate::semver::compare(&a.0, &b.0))
         })
         .map(|(_, t)| t.to_string())
 }

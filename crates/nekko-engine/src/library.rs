@@ -721,7 +721,10 @@ fn describe_with(
     if let Some(meta) = meta {
         put_header_checks(&mut m, meta);
     }
-    if cfg!(windows) && crate::launch::is_muse(p) && m.get("architecture").and_then(Value::as_str) == Some("muse-glimmer") {
+    if cfg!(windows)
+        && crate::launch::is_muse(p)
+        && m.get("architecture").and_then(Value::as_str) == Some("muse-glimmer")
+    {
         let label = if file.contains("IQ2_S-RU-RDNA2") {
             "Muse Glimmer 1.5 30B · IQ2_S RU RDNA2"
         } else if file.contains("IQ2_XS-R1") {
@@ -730,7 +733,10 @@ fn describe_with(
             "Muse Glimmer 1.5 30B · GSQ IQ2_S"
         };
         m.insert("name".into(), json!(label));
-        m.insert("preset".into(), json!({"contextTokens":131072,"kvCacheDtype":"q8_0","parallelSlots":1,"speculative":false}));
+        m.insert(
+            "preset".into(),
+            json!({"contextTokens":131072,"kvCacheDtype":"q8_0","parallelSlots":1,"speculative":false}),
+        );
     }
     m.insert("addedAt".into(), num(now));
     m

@@ -189,7 +189,11 @@ impl Scene {
     }
 
     fn tailscale_text(&self) -> &'static str {
-        if self.cyrillic { "Доступ с телефона · Настроить Tailscale" } else { "Phone access · Set up Tailscale" }
+        if self.cyrillic {
+            "Доступ с телефона · Настроить Tailscale"
+        } else {
+            "Phone access · Set up Tailscale"
+        }
     }
 
     fn tailscale_rect(&self) -> Rect {
@@ -302,8 +306,13 @@ impl Scene {
                 Sub::Guide(text) => {
                     if cfg!(windows) {
                         let fill = if f.hover == Some(Hit::Tailscale) { INK } else { SOFT };
-                        let _ = write!(s, r#"<text x="{}" y="{}" font-size="13" text-anchor="middle" fill="{fill}" text-decoration="underline">{}</text>"#,
-                            W / 2.0, self.tailscale_rect().y + 14.0, self.tailscale_text());
+                        let _ = write!(
+                            s,
+                            r#"<text x="{}" y="{}" font-size="13" text-anchor="middle" fill="{fill}" text-decoration="underline">{}</text>"#,
+                            W / 2.0,
+                            self.tailscale_rect().y + 14.0,
+                            self.tailscale_text()
+                        );
                     }
                     let fill = if f.hover == Some(Hit::Link) { INK } else { SOFT };
                     let _ = write!(

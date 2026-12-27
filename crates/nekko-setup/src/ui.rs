@@ -341,7 +341,15 @@ impl App {
                         let winget = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
                             .join(r"Microsoft\WindowsApps\winget.exe");
                         Command::new(winget)
-                            .args(["install", "--id", "Tailscale.Tailscale", "--exact", "--source", "winget", "--interactive"])
+                            .args([
+                                "install",
+                                "--id",
+                                "Tailscale.Tailscale",
+                                "--exact",
+                                "--source",
+                                "winget",
+                                "--interactive",
+                            ])
                             .creation_flags(0x08000000)
                             .spawn()
                     };

@@ -69,8 +69,13 @@ pub(crate) fn russian_summary(task: &Value) -> Option<(&'static str, String)> {
     }
     let old = text(task, "title");
     let title = match old {
-        "What I did today" | "What I did this week" | "What I did this month" | "What I did this year"
-        | "То, что я сделал сегодня" | "Что я сделал на этой неделе" | "То, что я сделал в этом месяце"
+        "What I did today"
+        | "What I did this week"
+        | "What I did this month"
+        | "What I did this year"
+        | "То, что я сделал сегодня"
+        | "Что я сделал на этой неделе"
+        | "То, что я сделал в этом месяце"
         | "То, что я сделал в этом году" => title,
         _ => "",
     };
@@ -103,17 +108,24 @@ pub(crate) fn localized_digest(summaries: &[Value], from: f64, to: f64, skip_tas
 
     let fmt = "%a %b %-d %H:%M";
     let mut out = if ru {
-        format!("Период с {} по {} (местное время). Чатов — {}, запусков автоматизаций — {}.\n",
-            local_time(from, "%d.%m.%Y %H:%M"), local_time(to, "%d.%m.%Y %H:%M"), yours.len(), runs.len())
-    } else { format!(
-        "Activity from {} to {} (local time): {} chat{} you worked in, {} automation run{}.\n",
-        local_time(from, fmt),
-        local_time(to, fmt),
-        yours.len(),
-        if yours.len() == 1 { "" } else { "s" },
-        runs.len(),
-        if runs.len() == 1 { "" } else { "s" },
-    ) };
+        format!(
+            "Период с {} по {} (местное время). Чатов — {}, запусков автоматизаций — {}.\n",
+            local_time(from, "%d.%m.%Y %H:%M"),
+            local_time(to, "%d.%m.%Y %H:%M"),
+            yours.len(),
+            runs.len()
+        )
+    } else {
+        format!(
+            "Activity from {} to {} (local time): {} chat{} you worked in, {} automation run{}.\n",
+            local_time(from, fmt),
+            local_time(to, fmt),
+            yours.len(),
+            if yours.len() == 1 { "" } else { "s" },
+            runs.len(),
+            if runs.len() == 1 { "" } else { "s" },
+        )
+    };
     let mut left_out = 0usize;
     let mut push = |out: &mut String, block: String| {
         if out.chars().count() + block.chars().count() > DIGEST_CAP {
@@ -134,7 +146,15 @@ pub(crate) fn localized_digest(summaries: &[Value], from: f64, to: f64, skip_tas
             t if t.is_empty() => "Untitled chat".to_string(),
             t => t,
         };
-        let mut block = format!("\n### {title} ({})\n", match (ru, new) { (true, true) => "новый", (true, false) => "продолжение", (false, true) => "new", _ => "continued" });
+        let mut block = format!(
+            "\n### {title} ({})\n",
+            match (ru, new) {
+                (true, true) => "новый",
+                (true, false) => "продолжение",
+                (false, true) => "new",
+                _ => "continued",
+            }
+        );
         let ask = cap(text(s, "firstUserText"), ASK_CAP);
         if !ask.is_empty() {
             block.push_str(&format!("{}: {ask}\n", if ru { "Запрос" } else { "Asked" }));
@@ -149,7 +169,11 @@ pub(crate) fn localized_digest(summaries: &[Value], from: f64, to: f64, skip_tas
             .map(|a| a.iter().filter_map(Value::as_str).collect())
             .unwrap_or_default();
         if !prs.is_empty() {
-            block.push_str(&format!("{}: {}\n", if ru { "Запросы на слияние" } else { "Pull requests" }, prs.join(", ")));
+            block.push_str(&format!(
+                "{}: {}\n",
+                if ru { "Запросы на слияние" } else { "Pull requests" },
+                prs.join(", ")
+            ));
         }
         let n = helpers(text(s, "id"));
         if n > 0 {
@@ -158,7 +182,11 @@ pub(crate) fn localized_digest(summaries: &[Value], from: f64, to: f64, skip_tas
         push(&mut out, block);
     }
     if !runs.is_empty() {
-        out.push_str(if ru { "\n## Запуски автоматизаций и сценариев\n" } else { "\n## Automations and workflows that ran\n" });
+        out.push_str(if ru {
+            "\n## Запуски автоматизаций и сценариев\n"
+        } else {
+            "\n## Automations and workflows that ran\n"
+        });
     }
     for s in &runs {
         let title = match cap(text(s, "title"), 120) {
@@ -194,7 +222,9 @@ mod tests {
         assert!(prompt.contains("последние сутки"));
         t["prompt"] = json!("Custom summary");
         assert!(russian_summary(&t).is_none());
-        let data = [json!({"id":"a", "updatedAt":1.5 * DAY, "createdAt":1.2 * DAY, "title":"New chat", "firstUserText":"Check API"})];
+        let data = [
+            json!({"id":"a", "updatedAt":1.5 * DAY, "createdAt":1.2 * DAY, "title":"New chat", "firstUserText":"Check API"}),
+        ];
         let digest = localized_digest(&data, DAY, 2.0 * DAY, &[], true);
         assert!(digest.contains("Новый чат (новый)") && digest.contains("Запрос: Check API"));
         assert!(!digest.contains("Activity from"));

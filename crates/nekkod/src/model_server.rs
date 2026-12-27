@@ -499,15 +499,18 @@ impl Server {
         let models = self.library.list().await.ok()?;
         let settings = self.library.settings();
         let preferred = settings.get("defaultModelId").and_then(Value::as_str);
-        let vision = models.iter().filter(|m| {
-            m["id"].as_str().is_some_and(|id| {
-                nekko_engine::launch::is_muse(id)
-                    || id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002")
+        let vision = models
+            .iter()
+            .filter(|m| {
+                m["id"].as_str().is_some_and(|id| {
+                    nekko_engine::launch::is_muse(id)
+                        || id.ends_with("/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002")
+                })
             })
-        }).min_by_key(|m| {
-            let id = m["id"].as_str();
-            (id != preferred, !id.is_some_and(nekko_engine::launch::is_muse))
-        })?;
+            .min_by_key(|m| {
+                let id = m["id"].as_str();
+                (id != preferred, !id.is_some_and(nekko_engine::launch::is_muse))
+            })?;
         let id = vision["id"].as_str()?;
         let preset = vision.get("preset").filter(|p| p.is_object()).cloned().unwrap_or(json!({}));
         if self.load(id, preset).await["ok"] != true {
