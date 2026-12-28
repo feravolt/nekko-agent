@@ -4,8 +4,8 @@ The fork keeps its own application and two independently replayable engine serie
 
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
-| Nekko | [fe86f5993](https://github.com/nekko-labs/nekko-agent/commit/fe86f5993a059c3da220fb9a8ea179faebf1cf05) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
-| Atomic Engine | [211dbd0f5](https://github.com/AtomicBot-ai/atomic-engine/commit/211dbd0f5ac154330050f1527f16ed44c70cc32d) | [sixteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO, streaming and shared AVX2 vision input panels |
+| Nekko | [fb1a57b01](https://github.com/nekko-labs/nekko-agent/commit/fb1a57b010e9508857c373cfca3be59534c0c552) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
+| Atomic Engine | [86e626e2a](https://github.com/AtomicBot-ai/atomic-engine/commit/86e626e2a713eed02ae99fb6d12f1e3a687f197e) | [sixteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO, streaming and shared AVX2 vision input panels |
 | stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
 
 For the earlier 0.12.1024 tag, the correct patched diffusion tree for base `b8d5494a8` is `472b601d9ed8f99a358de761095513f777d82946`. Its build script retained the preceding tree check. Use that corrected tree ID when reproducing that archived version.

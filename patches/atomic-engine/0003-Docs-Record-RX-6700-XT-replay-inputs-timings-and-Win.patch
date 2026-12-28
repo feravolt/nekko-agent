@@ -18,17 +18,17 @@ Subject: [PATCH] Record RX 6700 XT replay inputs, timings and Windows build
  create mode 100644 docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv
 
 diff --git a/README.md b/README.md
-index 4add55cd1..34efc5ebb 100644
+index 6233fa2c9..2ebbbdea0 100644
 --- a/README.md
 +++ b/README.md
-@@ -281,7 +281,7 @@ Our focus is sustained throughput, TTFT and memory behavior on real consumer har
- | `AD-IQ3_S` | 31.09 GB | Tested on both CUDA laptops and M4 Max |
- | `AD-Q4_K_M-Compact` | 36.02 GB | Tested on both CUDA laptops; a larger quantized variant |
+@@ -270,7 +270,7 @@ The [native Qwen4 guide](docs/QWEN4_NATIVE.md) covers [CUDA](docs/QWEN4_NATIVE.m
  
--The catalog also includes IQ4_XS, Q4_K_M, Q5_K_M, Q6_K and Q8_0. Their presence in the catalog is not proof of equivalent runtime validation. Qwen4 support through the `qwen4-poly` family is currently **experimental, text-only, single-device CUDA or Metal, and one request at a time**. The one-shot CLI also supports a separate DFlash2 drafter. HIP and multiple GPUs are outside this Qwen4 port. See the [model guide](docs/models/qwen4.md) and [engine notes](docs/QWEN4_POLY.md).
-+The catalog also includes IQ4_XS, Q4_K_M, Q5_K_M, Q6_K and Q8_0. Their presence in the catalog is not proof of equivalent runtime validation. Qwen4 support through the `qwen4-poly` family is currently **experimental, text-only, single-device CUDA or Metal, and one request at a time**. The one-shot CLI also supports a separate DFlash2 drafter. For a community-tested HIP source build on a Windows RX 6700 XT, see the [model guide](docs/models/qwen4.md#windows-rx-6700-xt). See also the [engine notes](docs/QWEN4_POLY.md).
+ - [Troubleshooting](docs/TROUBLESHOOTING.md) · [Client settings](docs/DETAILS.md#using-it) · [Integration guide](docs/DEVELOPER_INTEGRATION_HANDOFF.md)
+ - [Qwen4 settings](docs/QWEN4_POLY.md) · [Quantization](docs/QUANTS.md) · [Engine internals](docs/BACKENDS.md)
+-- [AMD HIP](docs/AMD_HIP.md) · [Intel Arc](docs/INTEL_ARC.md) · [Older GPUs](docs/OLDER_GPUS.md) · [Multi-GPU](docs/MULTI_GPU.md)
++- [AMD HIP](docs/AMD_HIP.md) · [Windows RX 6700 XT](docs/models/qwen4.md#windows-rx-6700-xt) · [Intel Arc](docs/INTEL_ARC.md) · [Older GPUs](docs/OLDER_GPUS.md) · [Multi-GPU](docs/MULTI_GPU.md)
  
- ### Model coverage by backend
+ Some guides and translations use upstream names and releases. For atomic-engine, use this checkout or the [atomic-engine releases](https://github.com/AtomicBot-ai/atomic-engine/releases/latest). The Qwen4 quick start covers single-device CUDA and Metal only.
  
 diff --git a/docs/AMD_HIP.md b/docs/AMD_HIP.md
 index 2673458ed..d3b5e86da 100644

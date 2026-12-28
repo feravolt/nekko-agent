@@ -27,8 +27,12 @@ int main(int argc, char** argv) {
     strata::glimmer::GlimmerVision model;
     strata::glimmer::VisionImageResult result;
     std::string error;
+    if (!model.load(argv[1], error)) {
+        std::fprintf(stderr, "%s\n", error.c_str());
+        return 3;
+    }
     model.set_use_gpu(false);
-    if (!model.load(argv[1], error) || !model.encode_image_file(argv[2], result, error)) {
+    if (!model.encode_image_file(argv[2], result, error)) {
         std::fprintf(stderr, "%s\n", error.c_str());
         return 3;
     }
@@ -42,6 +46,7 @@ int main(int argc, char** argv) {
 
 def compare(args, tmp):
     llvm = local_toolchain(Path(os.environ["NEKKO_BUILD_TOOLS"])) / "lib/llvm/bin"
+    os.environ["PATH"] = str(llvm) + os.pathsep + os.environ["PATH"]
     os.environ.update(NCXV_THREADS="8", STRATA_VISION_SIMD="avx2")
     cc = [llvm / "clang++.exe", "-O3", "-march=haswell", "-mtune=haswell", "-DNDEBUG",
           "-std=c++20", "-flto=thin", "-ffp-contract=off", "-D_DLL", "-D_MT", "-Xclang",
@@ -90,6 +95,6 @@ if __name__ == "__main__":
         root / "apps/desktop/src/renderer/public/icon-512.png", root / "apps/desktop/build/background.png"])
     parser.add_argument("--base", default="HEAD^", help="Atomic before shared input packing")
     parser.add_argument("--mask", default="0", help="Optional Windows CPU affinity mask")
-    parser.add_argument("--runs", type=int, choices=range(1, 101), default=3)
+    parser.add_argument("--runs", type=int, choices=range(1, 101), default=3, metavar="COUNT")
     with tempfile.TemporaryDirectory(prefix="muse-vision-") as folder:
         compare(parser.parse_args(), Path(folder))

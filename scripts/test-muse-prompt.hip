@@ -37,7 +37,7 @@ int compare(int argc, char** argv, int T) {
     check(hipMalloc(&dy, out.size()*sizeof(float)));
     check(hipMemcpy(dx, a.data(), a.size()*sizeof(a[0]), hipMemcpyHostToDevice));
     int failures = 0;
-    for (int q : {8, 10, 14, 19, 29, 42, 16, 17, 18, 21, 22}) {
+    for (int q : {MUSE_PROMPT_TYPES}) {
         const int bs = q == 42 ? 72 : ggml_type_size(static_cast<ggml_type>(q)) *
                                       (K / ggml_blck_size(static_cast<ggml_type>(q)));
         std::vector<uint8_t> packed(N * bs);
