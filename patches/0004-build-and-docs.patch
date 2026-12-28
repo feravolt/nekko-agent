@@ -282,7 +282,7 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..d0737a1316dc8cd9abae218c3548b5b832de8d4a
+index 0000000000000000000000000000000000000000..09828017476722b8841991bc4a5c5c01abee2c6a
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,276 @@
@@ -368,7 +368,7 @@ index 0000000000000000000000000000000000000000..d0737a1316dc8cd9abae218c3548b5b8
 +
 +В новом профиле Неко выбирает [Muse Glimmer](aio-gpt.md#muse-glimmer), если на ПК есть её веса. Профиль работает в Atomic без MTP и DFlash. При смене основной модели вручную Ваш выбор сохраняется.
 +
-+[Калибровка Muse из BF16](../scripts/muse/README.md) создаёт отдельный вариант RU RDNA2. Если поместить GGUF рядом с основной Muse и её проектором, вариант появится в меню моделей. Веса остаются на ПК. Чтобы сравнить две калибровки, сохраните R2 под старым именем, а к имени R3 добавьте `-R3` перед `.gguf`. В меню у R3 появится отдельная строка. Выбор для новых чатов при этом сохранится. В R3 все 52 выходные матрицы внимания пересчитаны из BF16 в Q6_K. Она занимает на 528 МиБ больше R2 и при длинном запросе может работать медленнее.
++[Калибровка Muse из BF16](../scripts/muse/README.md) создаёт отдельный вариант RU RDNA2. Если поместить GGUF рядом с основной Muse и её проектором, вариант появится в меню моделей. Веса остаются на ПК. Чтобы сравнить две калибровки, сохраните R2 под старым именем, а к имени R3 добавьте `-R3` перед `.gguf`. В меню у R3 появится отдельная строка. Выбор для новых чатов при этом сохранится. В R3 все 52 выходные матрицы внимания пересчитаны из BF16 в Q6_K. Она занимает на 528 МиБ больше R2. Для неё Atomic читает запрос блоками по 512 токенов, чтобы оставить больше видеопамяти для истории. Размер контекста остаётся прежним, 131 072 токена.
 +
 +При продолжении чата на RX 6700 XT движок обрабатывает короткие фрагменты запроса блоками по 32 или 64 токена. Если в последнем блоке остались пустые позиции, они не попадают в историю. Для воспроизводимой проверки в [сценарии замеров](../scripts/muse/benchmark.py) есть отдельные режимы для генерации, коротких продолжений, проверки ответов и поиска в длинном документе.
 +
@@ -615,13 +615,44 @@ index bcb57c7d7c7427cfe04e8e52c6a3c01e91b8b444..fc6f8d4cdbac309725cd12524b14953f
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 94255eef4ada25fe7681e42e2495cb98c7a79217..4136edc28ccdb0903a974efe1805703fa91e2460 100644
+index 94255eef4ada25fe7681e42e2495cb98c7a79217..afb408593f1b586c2acc0bed23a3ed48fda2471b 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -129,6 +129,185 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -129,6 +129,216 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt Windows 0.12.1022-feravolt.2 · Muse attention calibration (2026-12-28)
++
++Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, HIP gfx1031, Atomic 7927c244c, 131072 context, both KV caches Q8_0, CPU vision, mmap, no MTP or DFlash. R3 is an optional calibration. It replaces only 52 R2 attention output matrices, adding 553779200 bytes. The other 679 tensors are byte-identical.
++
++| Matched evaluation | GSQ IQ2_S | R2 | R3 |
++|---|---:|---:|---:|
++| Relative L2, all sampled weight rows | 0.186093 | 0.154417 | 0.153801 |
++| KL from the BF16 teacher on 491 positions | 0.123953 | 0.107051 | 0.103209 |
++| Top-1 matches on those positions | 430 | 427 | 432 |
++| Correct on 96 Russian tasks | 92 | 91 | 92 |
++| Short decode, r7 (tokens/s) | 32.6355 | 35.1045 | 32.8915 |
++| Short decode, r8 during compilation (tokens/s) | 31.4086 | 34.2790 | 32.7700 |
++| Short decode, r8 after compilation (tokens/s) | 32.4987 | 34.9709 | 33.3717 |
++
++Pooled L2 over **all** 1417674752 attention output values against OpenUncensored BF16 fell from 0.01979186 (GSQ) to 0.01722678 (R3). Every one of the 52 matrices improved. Across all sampled families GSQ was closer on 34 of 417 individual matrices. The original pre-quantization checkpoint for GSQ may differ. The [96-task suite](../scripts/muse/ru_checks.py) uses temperature 0 and counts timeouts or empty outputs as failures. On r7 we rescored 84 earlier answers for GSQ and R2, added 12 new cases to both, and ran all 96 for R3. R3 and GSQ split the six disagreements evenly. This does not demonstrate higher general intelligence.
++
++The short test uses six Russian requests capped at 448 generated tokens each, temperature 1, seed 42 and low reasoning. Divide total inter-token intervals by total elapsed streaming seconds. After compilation, six of six R3, five of six R2 and five of six GSQ visible answers matched the r7 runs. R3 used 512-token chunks for this final run, the other two used 1024. Separate runs can change generated text even at a fixed seed. The background build is a confounder.
++
++The long input holds 6888 synthetic orders. The first request reused 138 of 130044 prompt tokens, following questions reused 130012. Pooled throughput excludes prompt time.
++
++| R3 long test | r7, 1024 | r8, 1024 | r8, 512 |
++|---|---:|---:|---:|
++| First prefill (ms) | 525413.3 | 521711.1 | 499890.2 |
++| First three answers (tokens/s) | 26.5292 | 22.9622 | 28.8557 |
++| All six answers (tokens/s) | not run | 23.1038 | 28.8801 |
++| Correct sums | 2/3 | 5/6 | 6/6 |
++
++With 1024-token chunks the r8 worker reported 10887223052 device bytes at launch and slowed down near capacity. The 512-token run used 10728967948 bytes, kept the same cache format, and ranged from 28.70 to 28.95 tokens/s. The loaded R3 profile alone uses this chunk size. Foreground usage, driver residency, and CPU build activity varied between long runs. Treat these as observations on this machine, not a controlled attribution to one kernel. No equality claim applies to changing prompt chunk boundaries.
++
++Isolated experiments at position 129991, generic vs linear Q8_0 addressing. The two-step unroll took the 512-token prompt from 94463.609 to 88778.352 µs. The single-step variant took one-token attention from 236.266 to 224.897 µs. These are microbenchmarks of the prototypes. The release combines the two dispatches with shape checks. The synthetic test compares 50 position/width pairs. Top-k selection with a vocabulary of 202048 and k=64 went from 148.156 to 105.758 µs. The 864 sampler cases matched both selected IDs and RNG state. Tuned Q6_K and alternate matrix tile experiments gave no consistent win. Rejected the more aggressive suffix proposal after R3 fell from 32.89 to 31.73 tokens/s. The 35 tokens/s goal at a filled 128K context remains unmet.
++
 +### FeraVolt Windows 0.12.1022-feravolt.1 · Muse calibration and short prompts (2026-12-28)
 +
 +Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GB, HIP gfx1031. Atomic Engine 7927c244c with the [r7 patches](../patches/atomic-engine/series), 131072 context, elastic Q8_0 global and sliding KV, 1024-token chunks, CPU vision, no draft. The generation tests were restricted to a single logical CPU with two other CPU threads available to offline calibration. Older comparisons with a different chat template were excluded. Both GGUF tokenizers were run with the Muse template here.
@@ -804,7 +835,7 @@ index 94255eef4ada25fe7681e42e2495cb98c7a79217..4136edc28ccdb0903a974efe1805703f
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3231,3 +3410,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3231,3 +3441,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1546,7 +1577,7 @@ index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d
 +!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..fb3c36d12dce09c127b372d52cd5294f456f4551
+index 0000000000000000000000000000000000000000..f2851faa5ab2f0dedd5145b2fbb8542647ab78bd
 --- /dev/null
 +++ b/scripts/muse/README.md
 @@ -0,0 +1,86 @@
@@ -1633,7 +1664,7 @@ index 0000000000000000000000000000000000000000..fb3c36d12dce09c127b372d52cd5294f
 +- `tail` дважды проверяет 19 длин продолжения. Число новых токенов равно `prompt − reused`. Для оценки времени чтения в миллисекундах используйте `pp_ms`. Четырёх выходных токенов недостаточно для сравнения смысла ответов.
 +- `full` заполняет почти всё окно в 131 072 токена синтетическими заказами и запрашивает шесть номеров в разных частях документа. Сверьте суммы в ответах с `expected`. Первый запрос измеряет чтение документа, остальные пять показывают эффект кэша. Эти замеры нельзя смешивать со скоростью коротких ответов.
 +
-+Параметр `--prefill-chunk 512` уменьшает размер блока обработки промпта на время замера. Не меняйте его при прямом сравнении весов. Считайте скорость по сумме `stream_n`, делённой на сумму `stream_s`, отдельно для длинных и коротких запросов. Первый токен и чтение запроса в эту величину не входят. Для префилла вычтите `reused` из `prompt` и разделите на `pp_ms / 1000`.
++По умолчанию профиль R3 использует 512 токенов в блоке префилла, R2 и GSQ — 1024. Параметр `--prefill-chunk 512` явно задаёт размер блока на время замера. Не меняйте его при прямом сравнении весов. Считайте скорость по сумме `stream_n`, делённой на сумму `stream_s`, отдельно для длинных и коротких запросов. Первый токен и чтение запроса в эту величину не входят. Для префилла вычтите `reused` из `prompt` и разделите на `pp_ms / 1000`.
 +
 +Проверьте обе модели с одной версией движка и одинаковыми настройками. Прошлая методика калибровки доступна в [версии R1](https://github.com/feravolt/nekko-agent/tree/v0.12.1020-feravolt.3/scripts/muse). Для R1 и R2 используйте разные рабочие каталоги, поскольку выходные имена совпадают.
 diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
@@ -5340,10 +5371,10 @@ index 0000000000000000000000000000000000000000..d979c3e21bd843a92cf87bb78b0e3627
 +    check(Path(sys.argv[1]))
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0b93ff3aaa4d080bb80f0e425e72701a23cd54e3
+index 0000000000000000000000000000000000000000..2eaff92a287e66abdea2de2e89e1984897daa6ba
 --- /dev/null
 +++ b/scripts/test-muse.py
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,56 @@
 +"""Check Muse tool history with the local GGUF template, without exporting user data."""
 +from pathlib import Path
 +import importlib.util
@@ -5379,6 +5410,9 @@ index 0000000000000000000000000000000000000000..0b93ff3aaa4d080bb80f0e425e72701a
 +    assert "--draft" not in args and "--qwen4-mtp" not in args
 +    assert args[args.index("--ctx")+1] == "131072"
 +    assert args[args.index("--vision-mode")+1] == "cpu"
++    r3 = model.stem.lower().endswith("-ru-rdna2-r3")
++    assert args[args.index("--prefill-chunk")+1] == ("512" if r3 else "1024")
++    assert args[args.index("--kv")+1] == args[args.index("--kv-swa")+1] == "q8_0"
 +    template = path / "chat_template.jinja"
 +    template.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8")
 +    chat = ChatTemplate(template)
@@ -5680,7 +5714,7 @@ index 0000000000000000000000000000000000000000..0b8ef10e5b0fd6693318d2dd1065aee0
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..1e26505307a04fe3b92fda49f3434e73c74d0ca9
+index 0000000000000000000000000000000000000000..eddc5b32fe264873c7130581196cc737277cf532
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,54 @@
@@ -5729,7 +5763,7 @@ index 0000000000000000000000000000000000000000..1e26505307a04fe3b92fda49f3434e73
 +
 +The Windows RDNA2 profile processes short uncached continuations in compact projection tiles. Retain the existing arithmetic, mask padded positions and test the dispatch boundaries against decoded GGUF blocks. A locally calibrated Muse GGUF may share the vision projector with the reference model. Keep source weights, calibration state and generated GGUF files off the release channel. Compare quality on separate answers from the BF16 checkpoint and on independent Russian tasks. Report short generation and near-capacity retrieval separately. A faster decode alone does not establish quality or make a candidate the default.
 +
-+The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Sustained 35 tokens/s at 128K is unverified.
++The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. On a 12 GiB card R3 uses 512-token prompt chunks and keeps the 131072 context and Q8_0 cache. Other Muse profiles retain 1024-token chunks. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Sustained 35 tokens/s at 128K is unverified.
 +
 +The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to select a lead from checked roles, with at most 4096 characters from the current question. The app adds an eligible second opinion. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If both chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
 +

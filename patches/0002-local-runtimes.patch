@@ -276,10 +276,10 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..b0532db4553e9dd140ea2a86806ddd9d4fe72640
+index 0000000000000000000000000000000000000000..327170892a52189ea5ddd36eb44e095981601e18
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,149 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import json
@@ -304,10 +304,13 @@ index 0000000000000000000000000000000000000000..b0532db4553e9dd140ea2a86806ddd9d
 +
 +def muse_config(model, name, context, work):
 +    mode = os.environ.get("NEKKO_MUSE_LOAD_MODE", "auto").lower()
++    # R3 adds 528 MiB in attention projections. Smaller chunks leave room for
++    # the elastic KV cache at 128K on a 12 GiB card without reducing precision.
++    chunk = "512" if model.name.lower().endswith("-ru-rdna2-r3.gguf") else "1024"
 +    args = ["--serve", "--load-mode", mode if mode in {"dio", "mmap"} else "auto", "--model", str(model), "--ctx", str(context),
 +            "--elastic", "1", "--kv-init", str(min(context, 4096)),
 +            "--kv", "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", "auto",
-+            "--prefill-chunk", "1024", "--suffix", "auto"]
++            "--prefill-chunk", chunk, "--suffix", "auto"]
 +    mmproj = model.with_name("mmproj-Muse-Glimmer-1.5-30B-INT4.gguf")
 +    if mmproj.is_file():
 +        args += ["--mmproj", str(mmproj), "--vision-mode", "cpu", "--mmproj-ram", "1"]
