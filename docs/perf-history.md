@@ -160,6 +160,8 @@ Windows x64, Xeon E5-1680 v3, eight AVX2 threads on separate cores, mask `0x5555
 
 Every FP32 output byte matched in all six encodes per image. The SHA-256 digests were `c126244f19792929cb133a68f0151550f78f60f0c667a58971935aee70a6e4d4` for the icon and `494dd071129112ab47c8a553c0d6767da96da20057cfc8bb7362bcbfdb9b8b5d` for the background. Coverage is limited to these inputs. A separate RX 6700 XT test of the five R3 quantized prompt formats found 0 failures in 1,488,640 comparisons across 18 widths. All 38,195,200 global attention results matched bit for bit.
 
+A separate isolated desktop daemon run used Muse R3 with E5 and Laya resident. The same Russian question about the icon returned «Тёмно-фиолетовый» in 14.218 s on the first request and 3.161 s on the repeat, including text generation. The earlier run below recorded 17.747 s and 3.125 s. These are individual requests on different builds, so the 0.036 s increase on repeat is not a reliable change in cache latency. The E5 single-input median in the new run was 6.17 ms.
+
 <a id="local-voice-and-vision"></a>
 
 ### FeraVolt · Local speech and CPU vision (2026-12-28)
