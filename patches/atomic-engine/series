@@ -12,3 +12,4 @@
 0012-Schedule-wider-RDNA2-projection-groups-and-unroll-pa.patch
 0013-Tile-short-Muse-prompts-and-tune-IQ2_S-and-IQ3_S-on-.patch
 0014-Optimize-linear-Q8-attention-and-top-k-selection.patch
+0015-Keep-Muse-AVX2-image-encodes-on-physical-Haswell-cor.patch
