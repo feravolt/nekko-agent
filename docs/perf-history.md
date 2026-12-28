@@ -145,6 +145,26 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
+
+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. The 8192 MiB target excludes Swift and Muse. One foreground inference workload at a time.
+
+| Local case | Before | R1 | What changed |
+|---|---|---|---|
+| Wan 2.2, photo to 1 s MP4 with RIFE | 12195 MiB, 54.838 s | 7281 MiB, 37.399 s | 6.25 GiB SD budget, one decoder session at a time, three overlapping strips. A separate 3 s run reached 7783 MiB in 79.062 s. |
+| MOSS CLI 736 × 1104, 8 steps, fixed seed | 9570 MiB, 28.112 s | 7116 MiB, 27.744 s | Stream weights from RAM. A 6.5 GiB managed SD budget alone reached 7608 MiB in 39.608 s. |
+| ACE-Step instrumental, 20 s | 9939 MiB, 23.226 s with memory saver and unrecognized tile keys | 7962 MiB, 24.899 s | Use the ace_step namespace, tile capacity 128 frames with 24 frames of overlap per side. Reducing unqualified tile settings alone had no effect. |
+| ACE-Step instrumental, 300 s | 8149 MiB, 118.525 s with memory saver | 8149 MiB, 112.902 s | Same tile settings. A 20 s Russian lyrics test with Whisper reached 7968 MiB in 30.23 s. |
+| E5 median CPU inference, four threads | 4.258 ms, 118054630 bytes | 5.451 ms, 186022448 bytes | Row-wise vocabulary Q8 with 517 exact rows. Mean cosine to FP32 improved from 0.994604 to 0.999999 on 24 inputs. Both retrieved 9 of 12 pairs. |
+| Laya median CPU inference, eight threads | 43.271 ms, 646462359 bytes | 43.48 ms, 454783692 bytes | 604 exact rows. All eight choices matched FP16, six were correct. Six threads measured 36.83 ms in the standalone harness. |
+| Swift Qwen4 MTP Loop T2, short decodes with 2048 prompt batch | 51.32 and 49.93 tokens/s | 51.10 and 52.45 tokens/s | Synthetic expert seed, baseline / seeded / seeded / baseline. Aggregate inter-token throughput per run on four prompts. Sequences differed. No reliable speedup or filled-context claim. |
+
+A separate clean rebuild produced byte-identical ONNX files. In this repeat, E5 changed from 3.929 to 4.787 ms on four threads. Laya changed from 33.744 to 33.502 ms on eight. Task results were unchanged. The two Laya timing comparisons point in different directions.
+
+On the same Wan latent, the first four-frame continuation compared with full-frame CPU decoding yielded 61.29 dB PSNR and 0.096 mean absolute channel error on a 255 scale. Landscape and portrait paths both ran. This is a small sample. Long videos have not been checked end to end.
+
+In an isolated chat the image request including Muse prompt preparation reached 11154 MiB. During the sampled SD server phase without a text worker we saw 7620 MiB. The 2944 × 4416 result was retrieved from history in 93.42 s including generation. A separate face, restoration, 4× and lip-sync fixture reached 1983 MiB. The voice probe reached 1962 MiB. SA3 at 30 seconds reached 1173 MiB. These are baselines. The original CPU models and the calibration harness used the same tokenizers and ONNX Runtime CPU, one warmup then three passes over synthetic examples.
+
 ### FeraVolt Windows 0.12.1022-feravolt.4 · GPU memory and local media (2026-12-28)
 
 Area — Windows x64, Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GiB. Single local probes on .3, separate test profile. These observations establish a baseline. They are not a before/after speed comparison.

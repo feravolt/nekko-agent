@@ -794,7 +794,10 @@ pub fn diffusion_args(
     }
     // The user can still override the encoder and VAE in the image preset.
     let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
-    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
+    // On gfx1031 the MOSS Q8 graph fits the media budget with streamed weights.
+    let moss =
+        file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-"));
+    if moss {
         let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
         paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
         paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
@@ -836,7 +839,7 @@ pub fn diffusion_args(
     for a in family.as_ref().and_then(|f| f["launchArgs"].as_array()).into_iter().flatten() {
         args.push(text(Some(a)));
     }
-    if truthy(&preset, "offloadToCpu") {
+    if truthy(&preset, "offloadToCpu") || (moss && preset.get("offloadToCpu").is_none()) {
         args.push("--offload-to-cpu".into());
     }
     if truthy(&preset, "clipOnCpu") {

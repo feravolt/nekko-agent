@@ -69,6 +69,10 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(2, run.call_count)
             self.assertIn('language=ru', run.call_args.args[0])
             self.assertIn('use_cot_caption=false', run.call_args.args[0])
+            args = run.call_args.args[0]
+            self.assertIn('ace_step.mem_saver=true', args)
+            self.assertIn('ace_step.vae_tile_frames=128', args)
+            self.assertIn('ace_step.vae_tile_overlap_frames=24', args)
 
     def test_memory_retry_preserves_time_seed_and_anchors(self):
         calls = []
@@ -119,6 +123,25 @@ class StudioTests(unittest.TestCase):
             self.assertRegex(result['data'], '^nekko-film:[0-9a-f]{64}$')
             archived = library / (result['data'].split(':')[1]+'.mp4')
             self.assertEqual(movie.stat().st_size, archived.stat().st_size)
+
+    def test_strip_order_and_independent_temporal_cache(self):
+        def render(_outputs, feed):
+            block = feed['latent']
+            first = block.flat[0]
+            if 'cache0' in feed:
+                self.assertEqual(feed['cache0'], first - 1)
+            return [block.repeat(16, -2).repeat(16, -1), first]
+
+        net = mock.Mock()
+        net.run.side_effect = render
+        for h, w in [(30, 52), (52, 30)]:
+            latent = np.arange(h*w, dtype=np.float32).reshape(1, 1, 1, h, w)
+            state = []
+            for step in range(2):
+                frame = latent + step
+                result, state = studio.decode_strips(frame, net, state)
+                np.testing.assert_array_equal(result, frame.repeat(16, -2).repeat(16, -1))
+                self.assertEqual(len(state), 3)
 
     def test_decode_keeps_an_exact_unmodified_boundary_in_memory(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'model'), \

@@ -3,10 +3,16 @@
 Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
 
 1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-2. Сверьте названия и папки с [перечнем 48 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
+2. Сверьте названия и папки с [перечнем 49 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
 3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 
 Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
+
+## Калибровки R1 для RX 6700 XT
+
+Лимит 8 ГиБ не применяется к Swift Qwen4 и Muse Glimmer. Для остальных моделей это целевой расход видеопамяти при последовательном запуске. Неко не резервирует память других приложений. При нехватке видеопамяти закройте другие программы с высокой нагрузкой на GPU.
+
+[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Настройки медиа в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). Настройки применяет код форка. JSON нужен для сверки. Калибровка весов касается R3, E5 и Laya. Для Swift и медиа используются исходные веса и настройки выполнения. Установщик .4 выпущен до появления профилей R1. В нём уже можно заменить E5 и Laya. Для остальных настроек нужны обновлённые файлы приложения.
 
 ## Muse Glimmer
 
@@ -17,7 +23,7 @@
 
 [Карточка R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Как пересобрать из BF16](../scripts/muse/README.md) · [Сравнение R3, R2 и GSQ](perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28)
 
-Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. В остальных разделах ссылки ведут к поставщикам соответствующих моделей.
+Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. Для Swift есть отдельный профиль экспертов. Веса E5 и Laya доступны в калибровке FeraVolt.
 
 После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Swift можно оставить рядом. Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
 
@@ -27,6 +33,7 @@ Atomic выбирает способ чтения автоматически. Д
 
 Папка `text/Swift-Qwen4`. Нужны обе части одной версии. Проектор работает на ЦП.
 
+- [Профиль экспертов FeraVolt R1](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/resolve/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/feravolt-ru-en-r1.prof) положите рядом с GGUF под именем `feravolt-ru-en-r1.prof`. Это статистика выбора экспертов на 12 синтетических запросах. Загрузчик R1 проверяет файл и создаёт рабочую копию в локальном кеше. Файл с исходными счётчиками остаётся неизменным. Не публикуйте рабочую копию.
 - Swift Qwen4 35B A3B IQ3_S · [часть 1](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf) и [часть 2](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf).
 - Зрение · [mmproj Q8](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf).
 - Для двух проходов Loop T2 сохраните [оба файла адаптера](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/tree/main/mlx/default_t2) в подпапку `default_t2`. Рядом с GGUF требуется `draft-vocab-cyrillic.bin`. Это локально подготовленный словарь. Его хеш есть в списке, отдельная ссылка на скачивание пока отсутствует.
@@ -36,8 +43,10 @@ Atomic выбирает способ чтения автоматически. Д
 
 Оба помощника работают на ЦП. При включённом автозапуске локального сервера Неко подготавливает их в фоне. Большие модели загружаются по запросу.
 
-- В `embeddings/multilingual-e5-small` сохраните [веса E5 UINT8](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_uint8.onnx) под именем `model_int8.onnx` и [tokenizer.json](https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json). Размер вектора равен 384.
-- Из [релиза Laya](https://github.com/nekko-labs/nekko-agent/releases/tag/decision-models-v1) скачайте пять файлов с префиксом `laya-multilingual.` в `decision/laya-multilingual`. Уберите префикс. Нужны `model_fp16.onnx`, `config.json`, `rl_agent_config.json`, `tokenizer_config.json` и `tokenizer.json`. См. [принятие решений](decision-models.md).
+- В `embeddings/multilingual-e5-small` сохраните [калибровку E5 R1](https://huggingface.co/FeraVolt/Multilingual-E5-Small-RU-EN-Q8-ONNX/resolve/1618e0603313512f507fe0f045760286fb2952f1/model_int8.onnx) под именем `model_int8.onnx` и [tokenizer.json](https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json). Размер вектора равен 384.
+- Сохраните [калибровку Laya R1](https://huggingface.co/FeraVolt/Laya-Multilingual-RU-EN-Q8-ONNX/resolve/3aa3ed0eba48fd0e3882f537293371998fec914b/model_fp16.onnx) в `decision/laya-multilingual` под именем `model_fp16.onnx`. Из [релиза Laya](https://github.com/nekko-labs/nekko-agent/releases/tag/decision-models-v1) скачайте четыре файла с префиксом `laya-multilingual.` в `decision/laya-multilingual`. Уберите префикс. Нужны `config.json`, `rl_agent_config.json`, `tokenizer_config.json` и `tokenizer.json`. См. [принятие решений](decision-models.md).
+
+В R1 квантизована таблица токенов. Для частых токенов оставлены точные значения. Остальные слои E5 используют FP32, Laya — FP16. Названия файлов сохранены для совместимости. Закройте Неко перед заменой весов и запустите снова. Для пересборки возьмите оригинальные файлы в отдельной папке, включая [E5 UINT8](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_uint8.onnx) для сравнения и FP16 из релиза Laya. В папку результатов положите [E5 FP32](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model.onnx) под именем `e5-source.onnx`. Запустите `python -B scripts/calibrate-helpers.py RESULTS ORIGINALS e5 laya` с NumPy, ONNX, ONNX Runtime и Tokenizers. Для повторного запуска нужна чистая папка результатов.
 
 ## MOSS
 

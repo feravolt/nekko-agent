@@ -45,6 +45,21 @@ with tempfile.TemporaryDirectory() as temp:
         a = launcher.configure(path / launcher.SWIFT, "swift", 131072, "none", "q8_0", False, path, used_mib=used)["args"]
         assert a[a.index("--prompt-batch")+1] == ("1024" if low else "2048")
         assert a[a.index("--max-context")+1] == "131072"
+        assert "--expert-profile" not in a and "--kv-resident" not in a
+        assert a[a.index("--vram-reserve-mib")+1] == "660"
+    import hashlib
+    seed = path / launcher.SWIFT_PROFILE
+    seed.write_bytes(b"0 1 2\n")
+    cache = path / "cache"
+    cache.mkdir()
+    assert launcher.swift_profile(path / launcher.SWIFT, cache) is None
+    with patch.object(launcher, "SWIFT_PROFILE_SHA", hashlib.sha256(seed.read_bytes()).hexdigest()):
+        a = launcher.configure(path / launcher.SWIFT, "swift", 131072, "none", "q8_0", False, cache)["args"]
+        dest = Path(a[a.index("--expert-profile")+1])
+        assert dest.parent == cache and dest.read_bytes() == seed.read_bytes()
+        dest.write_bytes(b"0 1 3\n")
+        assert launcher.swift_profile(path / launcher.SWIFT, cache).read_bytes() == b"0 1 3\n"
+        assert seed.read_bytes() == b"0 1 2\n"
     template = path / "chat_template.jinja"
     template.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8")
     chat = ChatTemplate(template)

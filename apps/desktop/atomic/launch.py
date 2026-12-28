@@ -1,5 +1,6 @@
 """Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -87,6 +88,35 @@ def muse_config(model, name, context, work, pressure=False):
                 sampling=dict(temperature=1.0, top_p=0.95, top_k=64))
 
 
+SWIFT_PROFILE = "feravolt-ru-en-r1.prof"
+SWIFT_PROFILE_SHA = "e4a28288d65762f2f5de9fc97bc5132e4f7f500418110a2b5b715fbd68b18ec0"
+
+
+def swift_profile(model, work):
+    # Strata updates counts after every turn. Never let it overwrite the public seed.
+    seed = model.with_name(SWIFT_PROFILE)
+    try:
+        if not seed.is_file() or seed.stat().st_size > 256 * 1024:
+            return None
+        data = seed.read_bytes()
+        if hashlib.sha256(data).hexdigest() != SWIFT_PROFILE_SHA:
+            return None
+        profile = work / SWIFT_PROFILE
+        if profile == seed:
+            return None
+        if not profile.exists():
+            with tempfile.TemporaryDirectory(dir=work) as tmp:
+                stage = Path(tmp) / SWIFT_PROFILE
+                stage.write_bytes(data)
+                try:
+                    stage.rename(profile)
+                except FileExistsError:
+                    pass
+        return profile
+    except OSError:
+        return None  # Optional optimization, including for read-only profiles.
+
+
 def configure(model, name, context, draft, kv, loop, work, *, used_mib=None):
     # R3 needs about 10 GiB for device weights plus up to 1 GiB of KV.
     # Shrink transient allocations when the desktop already occupies a GiB.
@@ -123,6 +153,9 @@ def configure(model, name, context, draft, kv, loop, work, *, used_mib=None):
             raise FileNotFoundError(adapter)
         args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
     if swift:
+        profile = swift_profile(model, work)
+        if profile is not None:
+            args += ["--expert-profile", str(profile)]
         # Reuse complete turns and common system prompts across agent roles.
         # The existing automatic conversation RAM budget still applies. No disk spill.
         args += ["--prompt-batch", "1024" if pressure else "2048", "--stage-ring", "1", "--stage-next", "1",
@@ -169,7 +202,6 @@ def main():
     import strata_tokenizer
     # The supervisor may terminate us without Python cleanup. Reuse only complete,
     # immutable tokenizer exports. Keep all writable state out of the app folder.
-    import hashlib
     model = a.model
     stat = model.stat()
     key = hashlib.sha256(f"{model}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()

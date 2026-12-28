@@ -223,6 +223,8 @@ def music(p, work):
         dest = work / f'music{attempt}.wav'
         run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
              '--model', ACE, '--backend', 'vulkan', '--threads', 8, '--task-route', 'text2music',
+             '--session-option', 'ace_step.mem_saver=true', '--session-option', 'ace_step.vae_tile_frames=128',
+             '--session-option', 'ace_step.vae_tile_overlap_frames=24',
              '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
              '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
              '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest], work, 'ACE-Step')
@@ -310,7 +312,7 @@ fn main() {{
 }}
 '''
     (work / 'wan.dgl').write_text(script, encoding='utf8')
-    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
+    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--max-vram', '6.25', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
          '--tensor', 'raw', 'raw.npy', '-t', 8], work, 'Wan')
     return frames
 
@@ -337,6 +339,43 @@ def limit_drift(latent, ceiling):
     return ceiling
 
 
+def decode_strips(latent, net, state):
+    """Decode 480p in fixed-shape strips. Keep causal history for each strip separately."""
+    from moss import np
+    h, w = latent.shape[-2:]
+    # Each 24x30 latent strip spans 384x480 pixels. Neighbours share 160px.
+    if (h, w) not in ((52, 30), (30, 52)):
+        feed = {'latent': np.ascontiguousarray(latent)}
+        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
+        pixels, *updated = net.run(None, feed)
+        return pixels, updated
+
+    vertical = h > w
+    joined, updated = None, []
+    # Crop the first and last two latent cells from the transition, then crossfade.
+    ramp = np.clip((np.arange(160, dtype=np.float32) - 32 + .5) / 96, 0, 1)
+    for idx, pos in enumerate((0, 14, 28)):
+        strip = latent[..., pos:pos+24, :] if vertical else latent[..., pos:pos+24]
+        feed = {'latent': np.ascontiguousarray(strip)}
+        if state:
+            feed.update({'cache'+str(n): v for n, v in enumerate(state[idx])})
+        pixels, *cache = net.run(None, feed)
+        updated.append(cache)
+        strip = pixels.swapaxes(-1, -2) if vertical else pixels
+        if strip.shape[-2:] != (480, 384):
+            raise RuntimeError('Неожиданный размер фрагмента LightVAE.')
+        if joined is None:
+            joined = np.empty((*strip.shape[:-1], 832), dtype=strip.dtype)
+        start = pos * 16
+        if idx:
+            seam = joined[..., start:start+160]
+            seam += (strip[..., :160] - seam) * ramp
+            joined[..., start+160:start+384] = strip[..., 160:]
+        else:
+            joined[..., :384] = strip
+    return (joined.swapaxes(-1, -2) if vertical else joined), updated
+
+
 def decode(work, frames, previous):
     import moss
     from moss import np
@@ -344,16 +383,18 @@ def decode(work, frames, previous):
     if not np.isfinite(latent).all():
         raise FloatingPointError('Wan')
     ceiling = limit_drift(latent, previous[2] if previous else None)
-    start = None if previous else session(model('vae/lightvae-pro-*/start.onnx'))
-    step = session(model('vae/lightvae-pro-*/step.onnx'))
+    decoder = None
     # At most one segment (37 RGB frames) stays in memory. A continuation
     # shares its unmodified first frame and the matching decoder state.
     state, images = (previous[0], [previous[1]]) if previous else ([], [])
     for i in range(len(images), latent.shape[2]):
         emit(stage=f'LightVAE Pro · {i+1}/{latent.shape[2]}')
-        feed = {'latent': np.ascontiguousarray(latent[:, :, i:i+1])}
-        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
-        pixels, *state = (step if i else start).run(None, feed)
+        if decoder is None:
+            decoder = session(model('vae/lightvae-pro-*/' + ('step' if i else 'start') + '.onnx'))
+        pixels, state = decode_strips(latent[:, :, i:i+1], decoder, state)
+        if i == 0:
+            # Do not retain both 1.38 GB DirectML sessions at once.
+            decoder = None
         if not np.isfinite(pixels).all():
             raise FloatingPointError('LightVAE')
         for rgb in pixels[0].transpose(1, 2, 3, 0):

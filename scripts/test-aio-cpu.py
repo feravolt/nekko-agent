@@ -121,8 +121,8 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         # A side-by-side calibration shares the projector, never the API identity.
         stem = 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
-        muse = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
-        side_by_side = all((muse / (stem + suffix)).is_file() for suffix in ('.gguf', '-R3.gguf'))
+        muse_dir = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
+        side_by_side = all((muse_dir / (stem + suffix)).is_file() for suffix in ('.gguf', '-R3.gguf'))
         if side_by_side:
             for name in (stem, stem + '-R3'):
                 assert ids.count('muse/' + name) == 1, name
