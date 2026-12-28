@@ -55,9 +55,9 @@ describe('Talk', () => {
     window.nekkoStudio = { routes: async () => mediaSettings(), onlineVoice: vi.fn(), ready: async () => ({ stt: true, tts: true }), warm, hear, say: async () => '', film: async () => new Uint8Array() };
     void voiceTalk.start('s1', send);
     await flush();
-    expect(warm).toHaveBeenCalledOnce();
+    expect(warm.mock.calls).toEqual([[], ['stt']]);
     await say();
-    expect(hear).toHaveBeenCalledWith([1]);
+    expect(hear).toHaveBeenCalledWith([1], true);
     expect(send).toHaveBeenCalledWith('Проверка голоса');
     expect(phase()).toBe('waiting');
   });

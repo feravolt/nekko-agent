@@ -768,7 +768,6 @@ impl SettingsStore {
         // Register each pack once when the files arrive. Do not re-enable removed folders
         // or replace a manual default on the next launch.
         let root = std::path::Path::new(r"C:\AI\MODELS\text");
-        let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
         let muse = [
             "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
             "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
@@ -780,44 +779,32 @@ impl SettingsStore {
         .find(|id| root.join("Muse-Glimmer-1.5").join(format!("{id}.gguf")).is_file())
         .unwrap_or("");
         let first = settings.get("atomicDefaultsV1") != Some(&json!(true));
-        let mut installed = None;
-        for (folder, subdir, stem, marker) in
-            [("muse", "Muse-Glimmer-1.5", muse, "aioMuseV1"), ("swift", "Swift-Qwen4", swift, "aioSwiftV1")]
-        {
-            let dir = root.join(subdir);
-            if stem.is_empty()
-                || !dir.join(format!("{stem}.gguf")).is_file()
-                || (folder == "swift" && !dir.join(format!("{}.gguf", stem.replace("00001-", "00002-"))).is_file())
-                || settings.get(marker) == Some(&json!(true))
-            {
-                continue;
+        let installed = (|| {
+            let dir = root.join("Muse-Glimmer-1.5");
+            if muse.is_empty() || settings.get("aioMuseV1") == Some(&json!(true)) {
+                return None;
             }
-            settings.insert(marker.into(), json!(true));
-            if !first && folder == "swift" {
-                continue;
-            }
-            let Some(engine) = settings.entry("engine").or_insert(json!({})).as_object_mut() else { continue };
+            settings.insert("aioMuseV1".into(), json!(true));
+            let engine = settings.entry("engine").or_insert(json!({})).as_object_mut()?;
             engine.entry("autoStart").or_insert(json!(true));
             engine.entry("jitLoad").or_insert(json!(true));
             engine.entry("maxLoaded").or_insert(json!(1));
-            let Some(rows) = engine.entry("modelFolders").or_insert(json!([])).as_array_mut() else { continue };
+            let rows = engine.entry("modelFolders").or_insert(json!([])).as_array_mut()?;
             let prefix = if let Some(row) = rows.iter().find(|r| {
                 r["path"].as_str().is_some_and(|p| p.replace('/', "\\").eq_ignore_ascii_case(&dir.to_string_lossy()))
             }) {
                 if row["enabled"] == false {
-                    continue;
+                    return None;
                 }
-                let Some(id) = row["id"].as_str() else { continue };
-                id.to_owned()
+                row["id"].as_str()?.to_owned()
             } else {
-                let mut id = folder.to_string();
+                let mut id = "muse".to_string();
                 while rows.iter().any(|r| r["id"] == id) {
                     id.push('1');
                 }
                 rows.push(json!({"id":id,"path":dir,"enabled":true,"custom":true}));
                 id
             };
-            installed.get_or_insert_with(|| format!("{prefix}/{stem}"));
             let images = std::path::Path::new(r"C:\AI\MODELS\images");
             if first
                 && images.join("MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf").is_file()
@@ -827,7 +814,8 @@ impl SettingsStore {
             {
                 rows.push(json!({"id":"moss","path":images,"enabled":true,"custom":true}));
             }
-        }
+            Some(format!("{prefix}/{muse}"))
+        })();
         if let Some(id) = installed
             && settings.get("defaultModelId").and_then(Value::as_str).is_none_or(str::is_empty)
             && settings

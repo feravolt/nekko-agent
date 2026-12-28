@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 
+import { whisperWorker } from './whisperWorker.js';
 import { setupMediaRoutes } from './mediaRoutes.js';
 import { mediaMode } from '../mediaRoutes.js';
 
@@ -55,18 +56,23 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     return readFile(path);
   });
 
+  const recognizer = whisperWorker(bin);
+  app.on('before-quit', recognizer.stop);
   let recognizing = false;
-  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
+  ipcMain.handle('studio:hear', async (event, input: Uint8Array, release = false) => {
     allow(event);
     if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
     const data = Buffer.from(input);
     if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 16) !== 'WAVEfmt ' ||
         data.readUInt32LE(16) !== 16 || data.readUInt16LE(20) !== 1 || data.readUInt16LE(22) !== 1 ||
         data.readUInt32LE(24) !== 16000 || data.readUInt16LE(34) !== 16 || data.toString('ascii', 36, 40) !== 'data' ||
-        data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
+        data.length % 2 || data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
     recognizing = true;
     let dir: string | undefined;
     try {
+      const fast = await recognizer.hear(data.subarray(40), release === true).catch(() => undefined);
+      if (fast !== undefined) return fast;
+      // Older installations and machines without Vulkan still have the HIP/CPU CLI.
       dir = await mkdtemp(join(app.getPath('temp'), 'nekko-hear-'));
       const wav = join(dir, 'sample.wav');
       const output = join(dir, 'transcript');
@@ -123,17 +129,35 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
         pending.resolve('data:audio/wav;base64,' + wav);
         pending = undefined;
         clearTimeout(idle);
-        idle = setTimeout(stop, 300_000);
+        idle = setTimeout(stop, 900_000);
       } catch { stop(); }
     });
     return proc;
   }
-  ipcMain.handle('studio:warm', event => {
-    allow(event);
-    if (mediaMode(routes(), 'tts') !== 'online' && !worker && existsSync(script) && existsSync(python)) {
-      worker = start();
-      idle = setTimeout(stop, 300_000);
+  function warmSpeech() {
+    if (worker || mediaMode(routes(), 'tts') === 'online' || !existsSync(script) ||
+        !existsSync(python) || !speechFiles.every(p => existsSync(p))) return;
+    const proc = worker = start();
+    idle = setTimeout(stop, 900_000);
+    // Keep the first voice responsive. Other acoustic models load between jobs.
+    function prepare(voice: string, language: string) {
+      if (worker !== proc || mediaMode(routes(), 'tts') === 'online') return;
+      if (pending) {
+        setTimeout(() => prepare(voice, language), 2000).unref();
+        return;
+      }
+      proc.stdin.write(JSON.stringify({ warm: true, voice, language }) + '\n');
     }
+    prepare('masha', 'ru');
+    setTimeout(() => prepare('masha', 'en'), 9000).unref();
+    setTimeout(() => prepare('dima', 'ru'), 15000).unref();
+  }
+  const preload = setTimeout(warmSpeech, 1500);
+  app.on('before-quit', () => clearTimeout(preload));
+  ipcMain.handle('studio:warm', (event, scope?: string) => {
+    allow(event);
+    if (scope !== 'stt') warmSpeech();
+    if (scope === 'stt' && mediaMode(routes(), 'stt') !== 'online' && existsSync(model)) recognizer.warm();
   });
   ipcMain.handle('studio:say', (event, text: string, voice: string = 'masha') => {
     allow(event);

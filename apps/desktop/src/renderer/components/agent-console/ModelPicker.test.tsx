@@ -15,13 +15,14 @@ const quota = vi.hoisted(() => ({ byToken: {} as Record<string, SubscriptionLimi
 vi.mock('../../useLimits.js', () => ({ useProviderLimitsPortfolio: () => quota }));
 
 describe('default model in the picker', () => {
-  it('keeps all seven Kilo models in rank order even when number five is active', async () => {
+  it('keeps the five scored Kilo models in rank order even when number five is active', async () => {
     const { KILO, KILO_URL, kiloAgents } = await import('../../../atomic/kilo.js');
     const models = kiloAgents.map(({ id, name }) => ({ id, name, providerId: KILO }));
     const out = renderToStaticMarkup(<ModelPicker expanded open
       providers={[{id: KILO, kind: 'openai-compat', label: 'Kilo Free', enabled: true, baseUrl: KILO_URL}]}
-      providerId={KILO} modelId={models[4].id} models={[...models].reverse()}
+      providerId={KILO} modelId={models[4].id} models={[...models, {providerId:KILO, id:"unscored", name:"Old unscored model"}].reverse()}
       onOpenChange={() => {}} onProvider={() => {}} onModel={() => {}} />);
+    expect(out).not.toContain('Old unscored model');
     const positions = models.map((_, i) => out.lastIndexOf('№' + (i + 1) + ' '));
     expect(positions.every((pos, i) => pos >= 0 && (!i || pos > positions[i - 1]))).toBe(true);
   });

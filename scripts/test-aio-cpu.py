@@ -54,7 +54,7 @@ def media_turns(api, photos, output):
             stats = reply['generated']['moss']
             print(name, stats, flush=True)
             if name == 'combine':
-                assert stats['combined'] == 2 and 'Swift Vision' in reply['content']
+                assert stats['combined'] == 2 and 'Локальный анализ' in reply['content']
             if name == 'background':
                 assert stats['combined'] == 2 and stats['matte']
             if name == 'generate':
@@ -71,7 +71,7 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
-def exercise(exe, profile, swift, photos=None, output=None, muse=False):
+def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
@@ -116,7 +116,7 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
         settings = api('settings:get')
         selected = settings.get('defaultModelId', '')
         print('default', selected, 'server', settings['engine'].get('port'), flush=True)
-        assert ('Muse-Glimmer' in selected or 'Swift-Qwen4' in selected) and settings['defaultProviderId'] == 'nekko-engine'
+        assert 'Muse-Glimmer' in selected and settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
         # A side-by-side calibration shares the projector, never the API identity.
@@ -200,15 +200,22 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
             assert reply['choices'][0]['message']['content'].strip().strip('*.') == '42'
             assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
             print('Muse R3 chat + CPU helpers OK')
-        if swift:
-            selected = next(i for i in ids if '/Swift-Qwen4-' in i)
-            answer = post(port, 'v1/chat/completions', {
-                'model': selected, 'messages': [{'role': 'user', 'content': 'Ответь одним словом: привет'}],
-                'max_tokens': 24, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
-            }, scoped(selected))
-            assert answer['choices'][0]['message']['content'].strip()
-            assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
-            print('Swift chat + CPU helpers OK')
+        if vision:
+            import base64
+            icon = Path(__file__).resolve().parents[1] / 'apps/desktop/src/renderer/public/icon-512.png'
+            url = 'data:image/png;base64,' + base64.b64encode(icon.read_bytes()).decode('ascii')
+            for attempt in range(2):
+                then = time.perf_counter()
+                result = post(port, 'v1/chat/completions', {
+                    'model': selected,
+                    'messages': [{'role': 'user', 'content': [
+                        {'type': 'image_url', 'image_url': {'url': url}},
+                        {'type': 'text', 'text': 'Назови основной цвет значка. Ответь коротко.'}]}],
+                    'max_tokens': 96, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
+                }, scoped(selected))
+                answer = result['choices'][0]['message']['content'].strip()
+                assert answer
+                print('Muse image', attempt, round(time.perf_counter() - then, 3), answer[:80], flush=True)
         if photos:
             media_turns(api, photos, output)
     finally:
@@ -223,7 +230,7 @@ def exercise(exe, profile, swift, photos=None, output=None, muse=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
-    parser.add_argument('--swift', action='store_true')
+    parser.add_argument('--vision', action='store_true', help='Test Muse on the bundled app icon twice')
     parser.add_argument('--muse', action='store_true', help='Check R3 as the default with the CPU helpers')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')
@@ -231,4 +238,4 @@ if __name__ == '__main__':
     if args.media and not args.output:
         parser.error('--media needs --output')
     with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-        exercise(args.exe.resolve(strict=True), Path(folder), args.swift, args.media, args.output, args.muse)
+        exercise(args.exe.resolve(strict=True), Path(folder), args.media, args.output, args.muse, args.vision)

@@ -33,6 +33,10 @@ with tempfile.TemporaryDirectory() as temp:
     assert "--draft" not in args and "--qwen4-mtp" not in args
     assert args[args.index("--ctx")+1] == "131072"
     assert args[args.index("--vision-mode")+1] == "cpu"
+    with patch.dict("os.environ", {"PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 63 Stepping 2", "NEKKO_VISION_AFFINITY": "1"}), patch("os.cpu_count", return_value=16):
+        tuned = launcher.muse_config(model, "muse", 131072, path)
+        assert tuned["env"]["NCXV_THREADS"] == "8"
+        assert tuned["env"]["STRATA_VISION_SIMD"] == "avx2"
     r3 = model.stem.lower().endswith("-ru-rdna2-r3")
     assert args[args.index("--prefill-chunk")+1] == ("512" if r3 else "1024")
     assert args[args.index("--kv")+1] == args[args.index("--kv-swa")+1] == "q8_0"

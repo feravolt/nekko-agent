@@ -2,7 +2,9 @@ import { expect, it } from 'vitest';
 import { kiloAgents, kiloSampling } from './kilo.js';
 
 it('keeps sampling attached to model ids, independent of the leaderboard order', () => {
-  expect(kiloAgents).toHaveLength(7);
+  expect(kiloAgents).toHaveLength(5);
+  expect(kiloAgents.every(m => m.score != null || m.hle != null)).toBe(true);
+  expect(new Set(kiloAgents.map(m => m.slug)).size).toBe(5);
   for (const peer of kiloAgents) {
     expect(kiloSampling(peer.id)).toHaveProperty('temperature');
     expect(kiloSampling(peer.id)).not.toHaveProperty('visionTemperature');

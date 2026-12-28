@@ -61,10 +61,10 @@ describe('swarm', () => {
       },
       cancel: vi.fn(),
     };
-    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4,5,6], question, notes, new AbortController().signal, vi.fn());
-    expect(result.map(x=>x.answer)).toEqual(Array(6).fill('42'));
-    expect(peak).toEqual(cloud ? 7 : 1);
-    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4,5,6]);
+    const result = await swarm(bridge, 'session', cloud, [0,1,2,3,4], question, notes, new AbortController().signal, vi.fn());
+    expect(result.map(x=>x.answer)).toEqual(Array(4).fill('42'));
+    expect(peak).toEqual(cloud ? 5 : 1);
+    expect(seen.map(x=>x.role)).toEqual([0,1,2,3,4]);
     for (const job of seen) {
       if (cloud) {
         expect(job.input).toBe(question);
@@ -87,18 +87,18 @@ describe('automatic assignment', () => {
     const jobs: PeerJob[] = [];
     const bridge: PeerBridge = {run: async job => {
       jobs.push(job);
-      return job.kind === 'route' ? 'programming' : 'ok';
+      return job.kind === 'route' ? 'testing' : 'ok';
     }, cancel: vi.fn()};
     const routed = vi.fn();
-    const results = await swarm(bridge,'session',true,[2,3,6],question,notes,new AbortController().signal,vi.fn(),
+    const results = await swarm(bridge,'session',true,[2,3,4],question,notes,new AbortController().signal,vi.fn(),
       undefined,{auto:true,onRoute:routed});
-    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',6],['cloud',2]]);
+    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',4],['cloud',2]]);
     expect(jobs[0].input).toBe(question);
     expect(jobs[0].rules).toBeUndefined();
     expect(results.map(r => r.answer)).toEqual(['ok','ok']);
     expect(routed).toHaveBeenCalledWith(true);
     expect(assignedRoles('architecture',[0,2])).toEqual([]);
-    expect(() => routingRequest('test',[1,7])).toThrow();
+    expect(() => routingRequest('test',[1,5])).toThrow();
     expect(Object.keys(routingRequest('test',[2,3]).questions.lead.criteria)).toEqual(['review','research']);
   });
   it('keeps manual participants on Laya failure and never escalates local work to cloud', async () => {
@@ -108,11 +108,11 @@ describe('automatic assignment', () => {
       if (job.kind === 'route') throw Error('offline');
       return 'ok';
     }, cancel: vi.fn()};
-    await swarm(bridge,'s',false,[1,3,5],question,[],new AbortController().signal,vi.fn(),undefined,
+    await swarm(bridge,'s',false,[1,3,4],question,[],new AbortController().signal,vi.fn(),undefined,
       {auto:true,localModel:'muse/test',onRoute:vi.fn()});
-    expect(jobs.slice(1).map(job => [job.kind,job.localModel,job.role])).toEqual([1,3,5].map(n=>['local','muse/test',n]));
+    expect(jobs.slice(1).map(job => [job.kind,job.localModel,job.role])).toEqual([1,3,4].map(n=>['local','muse/test',n]));
   });
-  it('respects an explicit Swift choice and prefers the installed Muse otherwise', () => {
+  it('selects only Muse even with a stale Swift entry', () => {
     const swift = {id:'sw', path:'Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf'};
     const muse = {id:'mu', path:'Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S.gguf'};
     const rows = [{id:'other', path:'mmproj-' + muse.path}, swift, muse];
@@ -124,7 +124,7 @@ describe('automatic assignment', () => {
     expect(localModelName(r3.path)).toBe('Muse Glimmer 1.5 · RU RDNA2 R3');
     expect(localModelName(ru.path)).toBe('Muse Glimmer 1.5 · RU RDNA2');
     expect(localModelName('mmproj-' + r3.path)).toBeUndefined();
-    expect(localPeer(rows, 'sw')).toEqual(swift);
+    expect(localPeer(rows, 'sw')).toEqual(muse);
     expect(localPeer(rows.slice(0,1))).toBeUndefined();
   });
   it('stops before dispatch when cancelled during routing', async () => {

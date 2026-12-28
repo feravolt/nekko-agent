@@ -1,4 +1,4 @@
-import { KILO, kiloRank } from '../../../atomic/kilo.js';
+import { KILO, rankedKilo } from '../../../atomic/kilo.js';
 import { engineText } from '../../russian.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -431,7 +431,7 @@ export function ModelPicker({
     // Kilo is already ranked at build time. The generic shortlist promotes
     // recent and recommended rows, splitting the numbered ranking in two.
     const { featured, more } = p.id === KILO
-      ? { featured: [...matches].sort((a, b) => kiloRank(a.id) - kiloRank(b.id)), more: [] }
+      ? { featured: rankedKilo(matches), more: [] }
       : q ? { featured: matches, more: [] }
       : curateProviderModels(matches, { local: servesLocalModels(p), keepIds });
     const openMore = showMore.has(p.id);

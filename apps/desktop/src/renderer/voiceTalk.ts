@@ -51,6 +51,7 @@ function until<T>(signal: AbortSignal, setup: (resolve: (value: T) => void, reje
 async function listen(signal: AbortSignal, studio: Awaited<ReturnType<typeof localRecognizer>>): Promise<string> {
   const deadline = Date.now() + TALK_SILENCE_MS;
   for (;;) {
+    if (studio) void window.nekkoStudio?.warm?.('stt').catch(() => {});
     set({ phase: 'listening', level: 0 });
     const wav = await until<number[]>(signal, (resolve, reject) => {
       let over = false;
@@ -64,7 +65,7 @@ async function listen(signal: AbortSignal, studio: Awaited<ReturnType<typeof loc
       }).then((opened) => { if (over) opened.abort(); else capture = opened; }, reject);
       return () => { over = true; clearTimeout(timer); capture?.abort(); };
     });
-    const text = (await (studio ? studio.hear(wav) : window.nekko.voiceTranscribe(wav))).trim();
+    const text = (await (studio ? studio.hear(wav, true) : window.nekko.voiceTranscribe(wav))).trim();
     if (signal.aborted) throw new Error('stopped');
     if (text && !onlyAnnotations(text)) return spellNekko(text);
   }

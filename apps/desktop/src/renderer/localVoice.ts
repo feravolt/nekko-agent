@@ -7,9 +7,9 @@ declare global {
       routes(value?: MediaSettings): Promise<MediaSettings>;
       onlineVoice(kind: 'tts' | 'stt', input: string | number[], voice?: string): Promise<string>;
       ready(scope?: 'voice'): Promise<{ stt: boolean; tts: boolean; wan?: boolean }>;
-      warm(): Promise<void>;
+      warm(scope?: 'stt'): Promise<void>;
       film(id: string): Promise<Uint8Array<ArrayBuffer>>;
-      hear(samples: number[]): Promise<string>;
+      hear(samples: number[], release?: boolean): Promise<string>;
       say(text: string, voice?: string): Promise<string>;
     };
   }
@@ -45,7 +45,7 @@ export async function localRecognizer(sessionId = useStore.getState().activeSess
   const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
   if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
   if (mode === 'local') return (await studio.ready('voice')).stt ? studio : undefined;
-  return { hear: (wav: number[]) => runMedia(mode, () => true, () => studio.hear(wav), async () => {
+  return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => studio.hear(wav, release), async () => {
     if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
     useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');
     return studio.onlineVoice('stt', wav);
@@ -89,6 +89,13 @@ export async function readWithKokoro(parts: string[], signal: AbortSignal, sessi
   if (mode === 'local' && !(await studio.ready('voice')).tts) return false;
   const sections = parts.flatMap(p => p.match(/[\s\S]{1,1200}/gu) ?? []).filter(p => p.trim());
   if (!sections.length || signal.aborted) return true;
+  // Start playback at the first natural break while the next part synthesizes.
+  if (mode !== 'online' && sections[0].length > 110) {
+    const start = sections[0].slice(0, 100);
+    const pause = /[.!?;:,]\s/u.exec(start.slice(35));
+    const cut = pause ? 36 + pause.index : start.lastIndexOf(' ');
+    if (cut > 35) sections.splice(0, 1, sections[0].slice(0, cut), sections[0].slice(cut).trimStart());
+  }
   const voice = kokoroVoice();
   let announced = false;
   const speak = (text: string) => runMedia(mode, () => !signal.aborted, () => studio.say(text, voice), async () => {

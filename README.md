@@ -13,7 +13,7 @@ Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://githu
 
 </div>
 
-**Неко объединяет чат, работу с кодом и файлами, голос и медиастудию.** Основной сценарий — локальные модели без цензуры. Для нового профиля рекомендуем **Muse Glimmer R3**. В том же чате можно выбрать Swift, одну из семи бесплатных моделей Kilo или собрать рой. Для медиа доступны локальный режим, онлайн и автоматическое переключение при ошибке. Внешние сервисы получают запрос и необходимые вложения. У них бывают очереди и лимиты. Для работы без отправки данных выберите «Только локально».
+**Неко объединяет чат, работу с кодом и файлами, голос и медиастудию.** Основной сценарий — локальные модели без цензуры. Для нового профиля рекомендуем **Muse Glimmer R3**. В том же чате можно выбрать одну из пяти бесплатных моделей Kilo или собрать рой. Для медиа доступны локальный режим, онлайн и автоматическое переключение при ошибке. Внешние сервисы получают запрос и необходимые вложения. У них бывают очереди и лимиты. Для работы без отправки данных выберите «Только локально».
 
 ## Muse on RX 6700 XT
 
@@ -39,7 +39,7 @@ Start in a regular chat. Attach a portrait, ask for a red scarf, then combine th
 
 [Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
 
-For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
+For small edits Muse estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
 
 ## Что добавлено в форке
 
@@ -52,13 +52,13 @@ For small edits Swift estimates the area to redraw. The compositor restores the 
 | Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
 | Правила | В **Настройки → Агенты → Ваши инструкции** можно изменить и восстановить [основные правила](crates/nekkod/src/local-assistant.txt), добавить свои пожелания, настроить [шаблон запроса](crates/nekkod/src/local-wrapper.txt) и посмотреть три размера системной инструкции. Навык Ponytail помогает ограничить правки задачей и проверить результат. |
 | Чат | Вложения, режим, доступ, рой, модель, контекст и голос собраны в одной строке. Меню открываются за пределами поля ввода. Тема нового профиля — Nord. |
-| Основная модель | В **Настройки → Основные → Новые чаты** доступны Muse, Swift и семь бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). При первом запуске с установленной Muse она становится основной. Неко сохраняет ручной выбор при обновлении. Черновая модель и генератор изображений MOSS остаются в каталоге сервера. |
-| Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Оставшиеся места занимают доступные модели без оценки. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в выпуске. |
-| Рой | После включения роя локальная Laya выбирает исполнителя и помощника из отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до семи ролей — аналитика, исполнителя, рецензента, исследователя, тестировщика, архитектора и инженера. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
-| Память RSI | Локальная модель разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется [E5 Small R1](docs/aio-gpt.md#e5--laya) на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
+| Основная модель | В **Настройки → Основные → Новые чаты** доступны Muse и пять бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). При первом запуске с установленной Muse она становится основной. Неко сохраняет ручной выбор при обновлении. Генератор изображений MOSS остаётся в каталоге сервера. |
+| Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Модели без подтверждённых оценок исключены. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в Git. |
+| Рой | После включения роя локальная Laya выбирает исполнителя и помощника из отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до пяти ролей — аналитика, исполнителя, рецензента, исследователя и тестировщика. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
+| Память RSI | У ответа появляется короткая отметка «Вспомнила», «Запомнила» или «Уточнила». Нажмите её для просмотра. Управление заметками находится в разделе «Память». Из памяти участникам Kilo доступны лишь общие правила из фиксированного списка. Текст запроса получает провайдер. |
 | Решения | [Laya R1](docs/aio-gpt.md#e5--laya) на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
 
-Swift держит в памяти контекст до десяти диалогов. При возврате к пяти чередующимся чатам в [локальном тесте](docs/perf-history.md#feravolt-windows-0121020-feravolt1) медиана обработки запроса сократилась с 1263 до 284 мс. Первое обращение стало медленнее. Кеш не записывается на диск.
+**Проверено на Xeon E5-1680 v3 и RX 6700 XT.** На короткой русской записи предварительно загруженный Whisper распознал фразу за 0,244 с. Kokoro подготовил первый звук целой тестовой реплики за 0,636 с после фоновой загрузки. [Условия, ограничения и замеры AVX2](docs/perf-history.md#local-voice-and-vision).
 
 ### Медиа и голос прямо в чате
 
@@ -66,7 +66,7 @@ Swift держит в памяти контекст до десяти диало
 |---|---|
 | Работа с запросами | Запрос сразу попадает в историю, результат открывается в чате. [Навыки](skills) помогают уточнить описание кадра, движения и звука. Можно прикрепить исходник или продолжить работу с предыдущим результатом. |
 | Фото | MOSS Qizhen V4 Q8, 8 шагов, 736 × 1104, Cache-DiT и пара LoRA для фотореализма. Поддерживаются генерация, правка по описанию, перенос деталей с нескольких фото и улучшение готового снимка. |
-| Сохранение деталей | Для локальных правок Swift Vision помогает выбрать область перерисовки. Вне границы маски возвращаются исходные пиксели. MODNet позволяет перенести человека на фон со второго снимка без перерисовки лица. При полной смене сцены сходство может снизиться. |
+| Сохранение деталей | Для локальных правок Muse помогает выбрать область перерисовки. Вне границы маски возвращаются исходные пиксели. MODNet позволяет перенести человека на фон со второго снимка без перерисовки лица. При полной смене сцены сходство может снизиться. |
 | Восстановление и увеличение | YuNet находит лица, GPEN обрабатывает до двух, SFace проверяет сходство. Затем идут GaterV3 Restore 1× и ClearReality 4×. Для новых фото в чате увеличение включено, его можно отменить словами «без увеличения». |
 | Видео | Wan 2.2 TI2V 5B Turbo создаёт MP4 по тексту или фото. UMT5 XXL, LoRA DR34ML4Y, Cache-DiT, полный Wan VAE на входе, LightVAE Pro на выходе. Повышение разрешения с 480p до 720p, восстановление деталей и промежуточные кадры RIFE. До минуты по частям. |
 | Звук | ACE-Step 1.5 Turbo Q8 создаёт музыку до пяти минут. Доступны инструментальные треки и песни, качество русского вокала меняется от запуска к запуску. SA3 Small SFX создаёт эффекты длительностью до 20 секунд. К видео можно добавить музыку, эффекты, речь и синхронизацию губ через Wav2Lip. |
@@ -78,7 +78,7 @@ Swift держит в памяти контекст до десяти диало
 
 | Возможность | Что изменилось |
 |---|---|
-| Текст и зрение | Новый профиль выбирает [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer). При наличии [калибровки R3](scripts/muse/README.md) приоритет у неё. [Atomic Engine](patches/atomic-engine) использует контекст 128К, кэш Q8_0 и зрение на ЦП, без MTP и DFlash. На RX 6700 XT при заполнении всех 131 072 позиций R3 выдала 29,04 токена/с. На 96 русских заданиях у R3 и GSQ по 92 верных ответа, у R2 — 91. [Сравнение на одном движке](docs/perf-history.md). Второй профиль — Swift-Qwen4 35B A3B IQ3_S с контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
+| Текст и зрение | Новый профиль выбирает [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer). При наличии [калибровки R3](scripts/muse/README.md) приоритет у неё. [Atomic Engine](patches/atomic-engine) использует контекст 128К, кэш Q8_0 и зрение на ЦП, без MTP и DFlash. На RX 6700 XT при заполнении всех 131 072 позиций R3 выдала 29,04 токена/с. На 96 русских заданиях у R3 и GSQ по 92 верных ответа, у R2 — 91. [Сравнение на одном движке](docs/perf-history.md). |
 | Видеопамять | Atomic и [stable-diffusion.cpp](patches/stable-diffusion.cpp) входят в установщик. Тяжёлые задачи по очереди используют видеокарту, освобождая память при переключении. E5 и Laya могут запускаться вместе с приложением на процессоре. |
 | Доступ | Можно установить пароль на запуск приложения и выпустить ключ API для конкретной локальной модели. Пароль не шифрует данные на диске. В установщике доступна установка Tailscale через WinGet для подключения с телефона. |
 | Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
@@ -94,10 +94,10 @@ Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and a
 |---|---|---|
 | On startup, when configured | Multilingual E5 Small R1 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
 | On startup, called on demand | Laya multilingual R1 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
-| Chat and vision | Muse Glimmer 1.5 30B, preferring R3 if installed. On an RX 6700 XT, R3 reached 29.04 tokens/s at the 128K boundary with CPU vision and no draft model. Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The local swarm reuses the selected worker. Kilo uses online providers. |
+| Chat and vision | Muse Glimmer 1.5 30B, preferring R3 if installed. On an RX 6700 XT, R3 reached 29.04 tokens/s at the 128K boundary with CPU vision and no draft model. | Answers, runs tools, reads images, plans media prompts and reviews local memory. The local swarm reuses the selected worker. Kilo uses online providers. |
 | Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input on the CPU when GPU memory is tight. The selected chat model writes the answer. |
 | Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
-| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Swift Vision for multi-image prompts. |
+| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Muse for multi-image prompts. |
 | Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
 | Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
 | Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
@@ -108,7 +108,7 @@ Generated photos appear under **Library → Images** in the current profile. The
 ## Run it locally
 
 1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
-2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Muse R3 and the optional INT4 vision projector. Swift requires its own draft vocabulary and T2 adapter. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
+2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Muse R3 and the optional INT4 vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
 3. **Restart** and choose **Только локально** for offline work. A fresh profile prefers Muse R3 when installed. Existing model choices are kept. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
 4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
 
@@ -121,19 +121,19 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 | Area | FeraVolt additions |
 |---|---|
 | Agent | Russian defaults, editable [shared rules](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
-| Text and vision | [Atomic Engine](patches/atomic-engine) with Muse Glimmer R3, CPU vision and 128K context. Swift-Qwen4 35B A3B IQ3_S supports MTP and Loop T2. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
+| Text and vision | [Atomic Engine](patches/atomic-engine) with Muse Glimmer R3, CPU vision and 128K context. AVX2 on Haswell, INT4 projector in RAM. |
 | Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
 | Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
 | Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
-| Collaboration | Local RSI memory, optional Kilo swarm with seven free routes checked at build time (unrated entries marked), and automatic local [prompt guidance](skills) for photo, motion and sound |
+| Collaboration | Local RSI memory, optional Kilo swarm with five free routes checked at build time (AA index first, HLE separately), and automatic local [prompt guidance](skills) for photo, motion and sound |
 | Desktop | Optional launch password, per-model API keys, local RU/EN speech controls, built-in Russian agent instructions, Ponytail and an optional Tailscale setup link |
 | Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
 
-**Choose your chat model.** In Settings → General → New chats, pick Muse, Swift or any of seven free Kilo models. The picker keeps the build-time order by Intelligence Index, then HLE, with unrated routes last. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Settings → Agents → Your instructions lets you edit or reset the shared rules. Cloud providers can receive these rules and chat context and may use them for training.
+**Choose your chat model.** In Settings → General → New chats, pick Muse or any of five free Kilo models. The picker keeps the build-time order by Intelligence Index, then HLE. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Settings → Agents → Your instructions lets you edit or reset the shared rules. Cloud providers can receive these rules and chat context and may use them for training.
 
 **Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. One selector sets all eight tasks to local only (default), local with automatic online fallback, or online only. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. [Alternatives without ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, photo editing, background replacement and camera moves on a still photo. Public servers still have queues and limits.
 
-**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected local Muse or Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
+**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected local Muse fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
 
 ## Follow upstream
 

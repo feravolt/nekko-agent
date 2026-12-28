@@ -80,6 +80,10 @@ def muse_config(model, name, context, work, pressure=False):
            "GLIMMER_RDNA2_PREFILL": "1", "GLIMMER_COMPACT_TILE": "1", "GLIMMER_RDNA2_PROMPT_TYPES": "31",
            "GLIMMER_RDNA_GROUP16": "1", "GLIMMER_RDNA2_MUSE": "1", "STRATA_GLIMMER_PA_RDNA2": "1",
            "GLIMMER_FAST_TOPK": "1", "GLIMMER_RDNA_GU": "1", "GLIMMER_SPLIT_QKVG": "1", "GLIMMER_FIXED_K": "11", "GLIMMER_RDNA_LDS": "19"}
+    if (mmproj.is_file() and os.cpu_count() == 16 and "Family 6 Model 63 " in os.environ.get("PROCESSOR_IDENTIFIER", "")
+            and os.environ.get("NEKKO_VISION_AFFINITY") != "0"):
+        env["NCXV_THREADS"] = os.environ.get("NCXV_THREADS", "8")
+        env["STRATA_VISION_SIMD"] = os.environ.get("STRATA_VISION_SIMD", "avx2")
     if "_xs-r1" in model.name.lower():
         env["GLIMMER_IQ_REPACK"] = "0"
     return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),

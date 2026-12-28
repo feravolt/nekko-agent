@@ -145,6 +145,15 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+<a id="local-voice-and-vision"></a>
+
+### FeraVolt · Local speech and CPU vision (2026-12-28)
+Area: desktop speech, Atomic Muse image input
+Result: lower first speech latency when preloaded, lower recognition latency and a modest AVX2 gain on this host.
+Conditions: Windows x64, Xeon E5-1680 v3, RX 6700 XT, synthetic 16 kHz mono PCM, Whisper Large v3 Turbo Q8_0. The baseline launches the HIP CLI per clip. The new worker uses Vulkan with adaptive padding. The 3.425 s Russian utterance took 2.503 s before and 0.246 s with a warm worker (1.985 s startup), 0.265 and 0.244 s through the desktop handlers. On CPU it took 16.271 s before and 4.108 s warm (3.969 s startup). Both versions transcribed «тесты» as «тесто» on another clip. This is a small latency check without microphone, endpoint detection or playback, not a WER benchmark.
+Kokoro FP32: producing the first 3.725 s WAV took 13.753 s with eager startup, 6.786 s loading only the first voice, 0.636 s through the handler after background preload. A different warm Russian phrase took 0.516 s before and 0.680 s in one staged run. Preloading moves startup cost earlier and does not guarantee faster steady state.
+Muse R3, 131072 context, INT4 mmproj, AVX2, 512 × 512 app icon, 361 visual tokens. With the image cache disabled, 16 threads took 12.84, 13.04, 15.34 s, eight threads on separate physical cores took 11.95, 12.94, 12.05 s. Same eight greedy output tokens. One-off 10 and 12 thread runs took 12.69 and 13.04 s. Scheduling and background activity vary. The scoped change applies only to Haswell-EP 8C/16T. Through the local model API the tuned run took 17.747 s initially and 3.125 s on repeat, including text generation. Both replies named the same color.
+
 ### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
 
 Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. 8192 MiB was a calibration target for the media experiments only. The Wan budget, MOSS offload and ACE-Step session overrides in this table are historical test conditions. They no longer apply by default. One foreground inference workload at a time.

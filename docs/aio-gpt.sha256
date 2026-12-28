@@ -27,15 +27,6 @@ d646701e1f9ec369d78146cbfd5fe71b4abaf145e33f6ab93ff698f6755354ee  loras/DR34ML4Y
 a2eef2f99d90c34a0ea17d9f013ee845e51518e5e120ed84795d24c98b68ba93  loras/ultra_real_moss_v3.safetensors
 1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63  music/ace-step-1.5/turbo/ace-step-1.5-turbo-q8_0.gguf
 d62505407ecfd4d0015f5dd3a55ca29341d859fdebbafff85fe37b76c92c33ac  text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf
-62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f  text/Swift-Qwen4/config.json
-614a2011c0f32c84901ca74021c77368bb0f91f8db8b3e1a16b40e28a60b1cc3  text/Swift-Qwen4/default_t2/loop_adapter_mlx.json
-29ad0883ac13cae577831a80fd68779f416fac9efb453212aef7c17526b42833  text/Swift-Qwen4/default_t2/loop_adapter_mlx.safetensors
-e100739f784b79ee97531d117b74fce9e5d3e18558201610d5d3f8e65e6c4799  text/Swift-Qwen4/draft-vocab-cyrillic.bin
-e4a28288d65762f2f5de9fc97bc5132e4f7f500418110a2b5b715fbd68b18ec0  text/Swift-Qwen4/feravolt-ru-en-r1.prof
-a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491  text/Swift-Qwen4/mmproj-Qwen4-35B-A3B-Q8_0.gguf
-50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d  text/Swift-Qwen4/model.safetensors
-99bca265590f6f8ac4b1331099be876920d4d73b0e901417c88dd4e593e90b61  text/Swift-Qwen4/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf
-419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  text/Swift-Qwen4/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf
 cec23a999e52f7edc7db5e7816469d8034d9a4ce5ece144ee013ea78f7f2b602  text/umt5-xxl-encoder-Q3_K-Q4_K-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 bbce9d5a653281cfae07788d620bd4ec45712709bdf6349a06a893159efd97ce  upscalers/ClearRealityV1-FP32-original-2026-11-17.onnx
 c3bdf94dc67ec69b30ea9fe1fa8340085679cae64d019f7c7e4a9921f1a7f17a  vae/flux2-vae-FP32-original-2026-11-17.safetensors

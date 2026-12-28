@@ -445,7 +445,9 @@ export const voiceListener = {
     offStop = off;
     try {
       const voice = useStore.getState().settings?.voice;
-      const status = await localRecognizer() ? { installed: true } : await window.nekko.voiceStatus();
+      const recognizer = await localRecognizer();
+      if (recognizer) void window.nekkoStudio?.warm?.('stt').catch(() => {});
+      const status = recognizer ? { installed: true } : await window.nekko.voiceStatus();
       if (epoch !== generation) { off(); return 'failed'; }
       if (!voice?.enabled || !status.installed) { off(); set({ busy: null }); return 'setup'; }
       const local = await startVoiceCapture({ ...voice, onLevel: level => { if (epoch === generation) set({ level }); }, onSilence: () => {}, onSegment: wav => { if (epoch === generation) queue.push(wav); } });

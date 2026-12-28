@@ -108,7 +108,7 @@ import {
 } from './agent-console/index.js';
 import type { PendingApproval } from './agent-console/index.js';
 import { subagentModelPatch } from './SubagentModelControl.js';
-import { PrimaryModel } from './PrimaryModel.js';
+import { RsiMark } from './RsiMemory.js';
 import './atomicComposer.css';
 import { placeAttachments } from './composerMenu.js';
 import { useAtomicPanel } from './AtomicPanel.js';
@@ -986,10 +986,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const [modelId, setModelId] = useState<string | null>(() => {
     return session ? initialBrain(session).modelId : null;
   });
-  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, () =>
-    <PrimaryModel providers={providers} provider={providerId} model={modelId}
-      offline={session?.offline} cloudOnly={session?.cloudOnly} disabled={streaming || readOnly}
-      choose={(pid, mid) => chooseChatModel(pid, mid, true)} />, modelId);
+  const atomic = useAtomicPanel(sessionId, session, !!computer || !!otherProfile, modelId);
   useEffect(() => {
     const changed = (event: Event) => {
       const { id, session: fresh } = (event as CustomEvent<{id: string; session: Session}>).detail;
@@ -3817,6 +3814,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   const rowsReadOnly = transcriptReadOnly(readOnly, session);
   const renderRow = useCallback(
     (row: TranscriptRow) => (
+      <>
       <TranscriptRowView
         row={row}
         basePath={artifactBasePath}
@@ -3836,8 +3834,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
         onEditImage={imageMode ? editPicture : undefined}
         partRedo={voiceMode ? partRedo : undefined}
       />
+      {row.kind === 'msg' && row.message.role === 'assistant' && <RsiMark data={atomic.reports.get(row.message.id)} />}
+      </>
     ),
-    [artifactBasePath, knownPaths, streaming, rowsReadOnly, prByUrl, sessionId, onEditResend, onCopyToComposer, onSplit, cuts, onDelete, onRestart, openImageMenu, imageMode, editPicture, voiceMode, partRedo],
+    [atomic.reports, artifactBasePath, knownPaths, streaming, rowsReadOnly, prByUrl, sessionId, onEditResend, onCopyToComposer, onSplit, cuts, onDelete, onRestart, openImageMenu, imageMode, editPicture, voiceMode, partRedo],
   );
   // Width of the text column, for the height estimates of rows not yet measured.
   const columnWidth = Math.max(0, (paneWidth || 800) - 60);
@@ -4313,7 +4313,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   : imageMode
                   ? <ImageLiveTurn sessionId={sessionId} streaming={streaming} />
                   : <LiveTurn sessionId={sessionId} held={held} prs={prs} priorPrUrls={priorPrUrls} onImageClick={setLightbox} pendingCallId={approval?.call.id} worker={workerName} />}
-                <div className="flex flex-wrap items-start gap-x-4 gap-y-1 py-1 empty:hidden">{atomic.activity}{atomic.report}</div>
+                <div className="flex flex-wrap items-start gap-x-4 gap-y-1 py-1 empty:hidden">{atomic.activity}{atomic.message && <span className="text-xs text-ink-soft" role="status">{atomic.message}</span>}</div>
                 {!localStage && !atomic.busy && <LiveReplyStatus
                   sessionId={sessionId}
                   backgroundTasks={claudeBackground}

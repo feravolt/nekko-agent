@@ -1,5 +1,6 @@
 """Refresh the same verified free Kilo roster for the desktop and daemon."""
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -16,15 +17,7 @@ ALIASES = {
     'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free': 'nemotron-3-nano-omni-30b-a3b',
     'nvidia/nemotron-3-ultra-550b-a55b:free': 'nemotron-3-ultra-550b-a55b',
 }
-COUNT = 7
-# Last resort when fewer than seven reachable routes have either AA metric.
-# Keep explicit text peers only. Never treat a missing benchmark as a score.
-UNRANKED = {
-    'prime-intellect/intellect-4:free': ('intellect-4', 'INTELLECT-4'),
-    'recursive/flint-v1.1:free': ('flint-v1-1', 'Flint 1.1'),
-    'particle-ai/particle-1:free': ('particle-1', 'Particle-1'),
-    'liquid/lfm-3-1.7b:free': ('lfm-3-1-7b', 'LFM3-1.7B'),
-}
+COUNT = 5
 
 
 def request(url, payload=None):
@@ -62,7 +55,11 @@ def scores(page):
         seen.add(model['id'])
         index = model.get('intelligenceIndex')
         hle = (model.get('scores') or {}).get('humanitys-last-exam')
-        if not isinstance(index, (int, float)) and not isinstance(hle, (int, float)):
+        if type(index) not in (int, float) or not math.isfinite(index):
+            index = None
+        if type(hle) not in (int, float) or not 0 <= hle <= 1:
+            hle = None
+        if index is None and hle is None:
             continue
         yield dict(slug=release['slug'], name=release['name'], score=index, hle=hle,
                    reasoning=model.get('isReasoning'), short=model.get('shortName', ''))
@@ -81,7 +78,7 @@ def free(row):
 
 
 def candidates(catalog, ranked):
-    matched, fallback = [], {}
+    matched = []
     for row in catalog:
         if not free(row):
             continue
@@ -93,19 +90,13 @@ def candidates(catalog, ranked):
                  key(m['slug']) == slug or key(m['name']) == key(name))]
         if len(found) > 1:
             found = [m for m in found if m['reasoning'] == ('reasoning' in identifier or 'ultra' in identifier)]
-        if not found and identifier in UNRANKED:
-            slug, name = UNRANKED[identifier]
-            fallback[identifier] = dict(id=identifier, name=name, slug=slug, contextLength=row['context_length'],
-                                        score=None, hle=None)
-            continue
         if len(found) != 1:
             continue
         m = found[0]
         matched.append(dict(id=identifier, name=m['name'], slug=m['slug'], contextLength=row['context_length'],
                             score=m['score'], hle=m['hle']))
     # Never compare the Intelligence Index to a percentage on a different scale.
-    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id'])) + [
-        fallback[k] for k in UNRANKED if k in fallback]
+    return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id']))
 
 
 def probe(model):

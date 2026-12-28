@@ -293,7 +293,7 @@ export async function semanticNotes(
     })
     return relevantNotes(notes, question, similarity)
   } catch {
-    // E5 may still be starting or this installation may have only Swift.
+    // E5 may still be starting or unavailable.
     return relevantNotes(notes, question)
   }
 }

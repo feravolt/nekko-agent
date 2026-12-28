@@ -1,3 +1,5 @@
+import { russian } from '../russian.js';
+import { RsiMemory } from '../components/RsiMemory.js';
 import React, { useEffect, useState } from 'react';
 import type { MemoryEntry, MemoryScope } from '@nekko-agent/shared';
 import { PlusIcon, TrashIcon } from '../icons.js';
@@ -60,13 +62,14 @@ export function MemoryView() {
           <div className="flex rounded-xl p-1" style={{ background: 'var(--surface-2)' }}>
             {(['global', 'workspace'] as MemoryScope[]).map((s) => (
               <button key={s} onClick={() => setScope(s)} className={`flex-1 rounded-lg py-1 text-xs font-medium ${scope === s ? 'bg-surface' : 'text-ink-faint'}`}>
-                {s}
+                {russian ? (s === 'global' ? 'Общая' : 'Проект') : s}
               </button>
             ))}
           </div>
         </div>
         <div className="mt-2 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
-          {entries.length === 0 && <p className="px-2 text-xs text-ink-faint">No memories. These are injected into context automatically.</p>}
+          <RsiMemory project={scope === 'workspace'} />
+          {entries.length === 0 && <p className="px-2 text-xs text-ink-faint">{russian ? 'Сохранённых вручную заметок пока нет.' : 'No saved notes yet.'}</p>}
           {entries.map((m) => (
             <div key={m.id} className="card cursor-pointer p-3" onClick={() => setEditing(m)}>
               <div className="flex items-center justify-between">

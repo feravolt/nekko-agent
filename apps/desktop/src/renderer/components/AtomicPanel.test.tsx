@@ -38,8 +38,13 @@ it('reopens a profile, recalls a saved preference without swarm, and keeps it ou
     let close = await open('one');
     expect(api.enabled).toBe(false);
     await act(async () => { await (await api.prepare(brain,question,true))!.review(); });
+    expect(api.reports.get('a')?.added).toEqual([note.text]);
+    await close();
+    close = await open('one');
+    expect(api.reports.get('a')?.added).toEqual([note.text]);
     await close();
     close = await open('two');
+    expect(api.reports.size).toBe(0);
     expect(await recall()).toContain(note.text);
     expect(run.mock.calls.map(call => call[0].kind)).toEqual(['review','embed']);
     expect((await recall('kilo-free')) ?? '').not.toContain(note.text);
@@ -64,7 +69,7 @@ it('names local and cloud participants and never offers cloud to an offline chat
   vi.stubGlobal('nekko', {profilesList:async () => ({activeProfileId:'sample'})});
   function Harness({id, offline = false}:{id:string;offline?:boolean}) {
     const chat = {id,offline,messages:[]} as unknown as Session;
-    return useAtomicPanel(id, chat, false, undefined, 'muse/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S').control;
+    return useAtomicPanel(id, chat, false, 'muse/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S').control;
   }
   const container = document.createElement('div');
   document.body.append(container);
@@ -81,8 +86,11 @@ it('names local and cloud participants and never offers cloud to an offline chat
     expect(panel().textContent).not.toContain(kiloAgents[0].name);
     expect(container.textContent).toContain('авто');
     await click('[data-swarm-mode=cloud]');
-    for (const a of kiloAgents) expect(panel().textContent).toContain(a.name);
-    expect(panel().querySelector('details')?.open).toBe(true);
+    for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));
+    expect(panel().textContent).not.toContain('RSI');
+    expect(panel().querySelectorAll('input')).toHaveLength(6);
+    expect(panel().textContent).toContain('HLE');
+    expect(panel().textContent).toContain('AA');
     expect(run).not.toHaveBeenCalled();
     await act(async () => root.render(<Harness id="two" offline/>));
     await click('[data-atomic-controls] button');

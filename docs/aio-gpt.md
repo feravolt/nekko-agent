@@ -3,16 +3,16 @@
 Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
 
 1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-2. Сверьте названия и папки с [перечнем 49 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
+2. Сверьте названия и папки с [перечнем 40 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
 3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 
 Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
 
 ## Калибровки R1 для RX 6700 XT
 
-При калибровке медиамоделей на RX 6700 XT ориентиром были 8 ГиБ видеопамяти. Для Swift Qwen4 и Muse Glimmer этот ориентир не использовался. При обычном запуске Неко не ограничивает объём видеопамяти по результатам калибровки.
+При калибровке медиамоделей на RX 6700 XT ориентиром были 8 ГиБ видеопамяти. Для Muse Glimmer этот ориентир не использовался. При обычном запуске Неко не ограничивает объём видеопамяти по результатам калибровки.
 
-[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Параметры тестов в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). В JSON записаны условия замеров. Неко не загружает его при запуске. Для R3, E5 и Laya доступны откалиброванные веса, для Swift — профиль экспертов. Установщик .4 поддерживает замену E5 и Laya. Для профиля Swift нужен обновлённый загрузчик.
+[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Параметры тестов в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). В JSON записаны условия замеров. Неко не загружает его при запуске. Для R3, E5 и Laya доступны откалиброванные веса. Установщик .4 поддерживает замену E5 и Laya.
 
 ## Muse Glimmer
 
@@ -23,21 +23,11 @@
 
 [Карточка R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Как пересобрать из BF16](../scripts/muse/README.md) · [Сравнение R3, R2 и GSQ](perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28)
 
-Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. Для Swift есть отдельный профиль экспертов. Веса E5 и Laya доступны в калибровке FeraVolt.
+Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. Веса E5 и Laya доступны в калибровке FeraVolt.
 
-После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Swift можно оставить рядом. Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
+После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
 
 Atomic выбирает способ чтения автоматически. Для ручного выбора задайте `NEKKO_MUSE_LOAD_MODE` равной `dio` или `mmap`. Контекст растёт с 4096 до 131 072 токенов. Кеш Q8_0, один запрос за раз, зрение работает на ЦП.
-
-## Swift-Qwen4
-
-Папка `text/Swift-Qwen4`. Нужны обе части одной версии. Проектор работает на ЦП.
-
-- [Профиль экспертов FeraVolt R1](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/resolve/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/feravolt-ru-en-r1.prof) положите рядом с GGUF под именем `feravolt-ru-en-r1.prof`. Это статистика выбора экспертов на 12 синтетических запросах. Загрузчик R1 проверяет файл и создаёт рабочую копию в локальном кеше. Файл с исходными счётчиками остаётся неизменным. Не публикуйте рабочую копию.
-- Swift Qwen4 35B A3B IQ3_S · [часть 1](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf) и [часть 2](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf).
-- Зрение · [mmproj Q8](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf).
-- Для двух проходов Loop T2 сохраните [оба файла адаптера](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/tree/main/mlx/default_t2) в подпапку `default_t2`. Рядом с GGUF требуется `draft-vocab-cyrillic.bin`. Это локально подготовленный словарь. Его хеш есть в списке, отдельная ссылка на скачивание пока отсутствует.
-- Для экспериментов с HybridSpec и DFlash 2 [веса](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/model.safetensors) и [конфигурация](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/resolve/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8/config.json). Стандартный профиль MTP не требует отдельного пакета DFlash.
 
 ## E5 · Laya
 

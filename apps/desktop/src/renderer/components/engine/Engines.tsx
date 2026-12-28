@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EngineBuild, EngineInstallPreview, EngineSettings, EngineStatus } from '@nekko-agent/shared';
+import type { EngineBuild, EngineInstallPreview, EngineStatus } from '@nekko-agent/shared';
 import { useStore } from '../../store.js';
 import { useVisibleInterval } from '../../visibleInterval.js';
 import { ChevronIcon } from '../../icons.js';
@@ -53,23 +53,14 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
     <div className="fold-panel-body">
       <AioModels categories />
       <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
-      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings settings={status.settings} changed={changed} />}
+      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings />}
     </div>
   </details>;
 }
 
-function AtomicSettings({ settings, changed }: { settings: EngineSettings; changed: () => void }) {
+function AtomicSettings() {
   const [saving, pending] = useState(false);
   const [info, notify] = useState('');
-  async function save(update: Partial<EngineSettings>) {
-    pending(true);
-    try {
-      await window.nekko.engineSettingsSave(update);
-      changed();
-      notify('Чтобы применить изменения, выгрузите и снова загрузите модель.');
-    } catch (error) { notify(String(error)); }
-    finally { pending(false); }
-  }
   async function check() {
     pending(true);
     try {
@@ -81,23 +72,7 @@ function AtomicSettings({ settings, changed }: { settings: EngineSettings; chang
     finally { pending(false); }
   }
   return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-    <legend>Swift-Qwen4 · Atomic Engine</legend>
-    <label>Спекулятивная генерация
-      <select className="quiet-field ml-2" value={settings.atomicDraft ?? 'mtp'}
-        onChange={e => void save({ atomicDraft:e.target.value as EngineSettings['atomicDraft'] })}>
-        <option value="mtp">MTP · 3</option><option value="hybrid">HybridSpec</option>
-        <option value="dflash2">DFlash 2</option><option value="none">Выкл.</option>
-      </select>
-    </label>
-    <label>Кэш KV
-      <select className="quiet-field ml-2" value={settings.atomicKv ?? 'q8_0'}
-        onChange={e => void save({ atomicKv:e.target.value as EngineSettings['atomicKv'] })}>
-        <option value="q8_0">Q8_0</option><option value="tq4">TurboQuant MSE · 4 бит (эксперимент)</option>
-        <option value="iq4_nl">IQ4_NL</option>
-      </select>
-    </label>
-    <label><input type="checkbox" checked={settings.atomicLoop ?? true}
-      onChange={e => void save({ atomicLoop:e.target.checked })}/> Loop T2 · два прохода</label>
+    <legend>Atomic Engine · Muse Glimmer</legend>
     <p>Atomic и stable-diffusion.cpp обновляются вместе с Неко из feravolt/nekko-agent.</p>
     <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>
     <output aria-live="polite">{info}</output>

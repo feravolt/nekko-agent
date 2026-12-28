@@ -21,8 +21,6 @@ const tasks = [
   ['reviewer', 'Проверьте предпосылки, результат и крайние случаи.'],
   ['researcher', 'Укажите, каких данных не хватает и как проверить выводы.'],
   ['tester', 'Найдите контрпример и предложите проверку.'],
-  ['architect', 'Сравните варианты и объясните выбор с учётом ограничений.'],
-  ['engineer', 'Уточните реализацию, риски интеграции и способ проверки.'],
 ]
 // A future roster can have only index scores or only HLE results. Keep the
 // renderer type stable even if one whole JSON column currently contains null.
@@ -43,3 +41,8 @@ export const kiloAgents = roster.map((model: KiloModel, i) => ({
 
 const ranks = new Map(kiloAgents.map((model, i) => [model.id, i]))
 export const kiloRank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER
+
+// An older daemon can still advertise a previous roster after a desktop update.
+export function rankedKilo<T extends { id: string }>(rows: T[]) {
+  return rows.filter(m => ranks.has(m.id)).sort((a, b) => kiloRank(a.id) - kiloRank(b.id))
+}

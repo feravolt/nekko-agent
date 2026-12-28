@@ -46,7 +46,7 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   } else {
     const models = await service.call<Array<{id: string; path: string}>>(IpcChannels.engineModels);
     const local = localPeer(models, job.localModel ?? settings.defaultModelId);
-    if (!local) throw new Error('Подключите Muse или Swift в библиотеке моделей.');
+    if (!local) throw new Error('Подключите Muse Glimmer в библиотеке моделей.');
     model = local.id;
     const server = await service.call<{running: boolean; settings: {port: number; apiKey?: string}}>(IpcChannels.engineStatus);
     if (!server.running) await service.call('engine:start');

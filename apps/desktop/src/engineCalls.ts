@@ -1,3 +1,4 @@
+import { KILO, rankedKilo } from './atomic/kilo.js';
 import { IpcChannels, type NekkoApi } from '@nekko-agent/shared';
 
 /** The shared wire contract. Each transport supplies its own guarded call.
@@ -22,8 +23,14 @@ export function engineCalls(call: (channel: string, ...args: unknown[]) => Promi
     testProvider: (id) => call(IpcChannels.providersTest, id),
     testProviderConfig: (cfg) => call(IpcChannels.providersTestConfig, cfg),
 
-    listModels: (providerId) => call(IpcChannels.modelsList, providerId),
-    listModelsStatus: (providerId) => call(IpcChannels.modelsListStatus, providerId),
+    listModels: async (providerId) => {
+      const rows: Awaited<ReturnType<NekkoApi['listModels']>> = await call(IpcChannels.modelsList, providerId);
+      return providerId === KILO ? rankedKilo(rows) : rows;
+    },
+    listModelsStatus: async (providerId) => {
+      const result = await call(IpcChannels.modelsListStatus, providerId);
+      return providerId === KILO ? { ...result, models: rankedKilo(result.models) } : result;
+    },
     pullModel: (providerId, model) => call(IpcChannels.modelPull, providerId, model),
     loadModel: (providerId, model) => call(IpcChannels.modelLoad, providerId, model),
     unloadModel: (providerId, model) => call(IpcChannels.modelUnload, providerId, model),
