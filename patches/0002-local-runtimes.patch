@@ -68,10 +68,10 @@ index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c109
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e460149f78 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..2861128270ea1ef5c60e121f9ae896daf4f2d835 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,91 +1,131 @@
+@@ -1,91 +1,145 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -82,20 +82,20 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e4
 +# FeraVolt AIO
  
 -Run powerful AI models on your own computer, or bring in supported online providers when you want them. Chat, cowork and code in one app, or use the same engine from the Local Web UI, CLI or MCP.
-+**Full Local · Uncensored GPT / Agent + Media**
++**All-in-one GPT agent for Windows · Local uncensored models and optional free online services**
  
 -Free and open source. MIT licensed. No account needed for local AI. Local work can run offline after setup.
-+A Windows coding agent, photo studio, video generator and voice assistant in one chat.<br>
-+Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
++Code, files, voice, images, video and music in one chat.<br>
++Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.3/NekkoAgent-Setup-0.12.1022-feravolt.3-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.3/SHA256SUMS.txt)
++[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/latest) · [**Muse R3**](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [**All models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt)
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
  
 -## Highlights
-+**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.3/NekkoAgent-Setup-0.12.1022-feravolt.3-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.3` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
++**Неко объединяет чат, работу с кодом и файлами, голос и медиастудию.** Основной сценарий — локальные модели без цензуры. Для нового профиля рекомендуем **Muse Glimmer R3**. В том же чате можно выбрать Swift, одну из семи бесплатных моделей Kilo или собрать рой. Для медиа доступны локальный режим, онлайн и автоматическое переключение при ошибке. Внешние сервисы получают запрос и необходимые вложения. У них бывают очереди и лимиты. Для работы без отправки данных выберите «Только локально».
  
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
@@ -106,37 +106,57 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e4
 -- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
 -- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. Install it from [npm](https://www.npmjs.com/package/nekko-agent); see [CLI and MCP](docs/CLI.md).
 -- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
-+## From a photo to a film
++## Muse on RX 6700 XT
  
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
-+Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
++Atomic Engine r8 · Xeon E5-1680 v3 · 12 GiB VRAM · 131,072-token context · Q8_0 KV · no speculative decoding
  
 -## Install
-+| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
-+|:--:|:--:|:--:|:--:|
-+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
++| Muse Glimmer 1.5 30B | Short reply, tokens/s | ~130K input, tokens/s | First prefill, s | Russian checks |
++|---|---:|---:|---:|---:|
++| **FeraVolt R3** | **33.38** | **29.02** | 499.55 | **92/96** |
++| FeraVolt R2 | 34.97 | 30.24 | 498.00 | 91/96 |
++| GSQ IQ2_S | 32.57 | 28.24 | 491.58 | 92/96 |
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
++Six streamed replies per run, including reasoning. All three retrieved five of six totals in the long document. R3 keeps 52 attention output matrices in Q6_K. It matched GSQ on these checks and was faster at generation. R2 decoded faster than both. At 130,880 input tokens and 192 output tokens R3 reached 29.04 tokens/s in a separate run. [Measurements and conditions](docs/perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28) · [Reproduce the tests](scripts/muse/README.md)
  
 -### Install from npm
-+For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
++**Переход со старой нумерации.** Если у Вас версия без суффикса, например 0.12.1028, один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/latest) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.4` число `0.12.1022` соответствует тегу Неко, а `4` — номер сборки форка. [Подробнее](docs/feravolt.md#версии-и-обновления).
  
 -For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
-+## Что добавлено в форке
++## From a photo to a film
  
 -```bash
 -npm install --global nekko-agent
 -nekko-agent status
 -```
-+В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
++Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
  
 -For the full app in your browser, run [`nekko-agent-local-web-ui`](https://www.npmjs.com/package/nekko-agent-local-web-ui):
-+### Чат, агенты и память
++| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
++|:--:|:--:|:--:|:--:|
++| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
  
 -```bash
 -npx nekko-agent-local-web-ui
 -```
++[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
+ 
+-More in [Install from npm](https://nekkoagent.com/docs/npm).
++For small edits Swift estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
+ 
+-## Run from source
++## Что добавлено в форке
+ 
+-### Prerequisites
++В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
+ 
+-- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
+-- [Rust through rustup](https://rustup.rs) (includes Cargo)
++### Чат, агенты и память
+ 
+-Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
 +| Возможность | Что изменилось |
 +|---|---|
 +| Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
@@ -148,13 +168,23 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e4
 +| Память RSI | Локальная модель разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется E5 Small INT8 на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
 +| Решения | Laya FP16 на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
  
--More in [Install from npm](https://nekkoagent.com/docs/npm).
+-```bash
+-node --version       # 22.12.0 or newer
+-npm --version
+-rustc --version
+-cargo --version
+-```
 +Swift держит в памяти контекст до десяти диалогов. При возврате к пяти чередующимся чатам в [локальном тесте](docs/perf-history.md#feravolt-windows-0121020-feravolt1) медиана обработки запроса сократилась с 1263 до 284 мс. Первое обращение стало медленнее. Кеш не записывается на диск.
  
--## Run from source
+-### Build and launch
 +### Медиа и голос прямо в чате
  
--### Prerequisites
+-```bash
+-git clone https://github.com/nekko-labs/nekko-agent
+-cd nekko-agent
+-npm install
+-npm run local        # build the desktop app and launch it
+-```
 +| Возможность | Что изменилось |
 +|---|---|
 +| Работа с запросами | Запрос сразу попадает в историю, результат открывается в чате. [Навыки](skills) помогают уточнить описание кадра, движения и звука. Можно прикрепить исходник или продолжить работу с предыдущим результатом. |
@@ -167,11 +197,13 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e4
 +| Библиотека | Сгенерированные снимки обычных локальных чатов видны в разделе «Изображения». Запись можно скрыть и вернуть. Для файлов на диске отдельно доступно перемещение в корзину Windows. |
 +| Один режим для всех медиа | В **Настройки → Основные → Медиа и голос** выберите «Только на ПК», «Авто» с отправкой в сеть при ошибке или «Только онлайн». По умолчанию обработка локальная. Режим охватывает диктовку, озвучку, эффекты, музыку, генерацию, правку и улучшение фото, а также видео. Для онлайн-обработки можно выбрать [публичные сервисы без регистрации](docs/feravolt.md#медиа-и-голос). Есть [варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) для инструментальной музыки, правки фото и движения камеры по снимку. Очереди и лимиты зависят от сервиса. |
  
--- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
--- [Rust through rustup](https://rustup.rs) (includes Cargo)
+-Or run the Local Web UI at `http://localhost:1440`:
 +### Движки, установка и доступ
  
--Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
+-```bash
+-npm run build:nekkod # build the engine on a fresh checkout
+-npm run web
+-```
 +| Возможность | Что изменилось |
 +|---|---|
 +| Текст и зрение | Новый профиль выбирает [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer). При наличии [калибровки R3](scripts/muse/README.md) приоритет у неё. [Atomic Engine](patches/atomic-engine) использует контекст 128К, кэш Q8_0 и зрение на ЦП, без MTP и DFlash. На RX 6700 XT при заполнении всех 131 072 позиций R3 выдала 29,04 токена/с. На 96 русских заданиях у R3 и GSQ по 92 верных ответа, у R2 — 91. [Сравнение на одном движке](docs/perf-history.md). Второй профиль — Swift-Qwen4 35B A3B IQ3_S с контекстом 128K, MTP, Loop T2 и кешем KV Q8_0. Проектор изображений работает на процессоре. Дополнительно доступны HybridSpec, DFlash 2 и экспериментальный TurboQuant. |
@@ -180,57 +212,39 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e4
 +| Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
 +| Сборка | Windows x64, Haswell AVX2, Rust O3 и полная LTO, C/C++ с ThinLTO, ROCm/HIP gfx1031. [Патчи трёх проектов](patches/README.md) отделены от исходных ревизий. Доступны [инструкция по сборке](docs/feravolt.md#сборка-и-проверка) и [замеры](docs/perf-history.md). |
  
--```bash
--node --version       # 22.12.0 or newer
--npm --version
--rustc --version
--cargo --version
--```
+-Or with Docker:
 +**Конфиденциальность.** Облачная модель может получить историю чата, вложения и общие правила. Онлайн-сервисы медиа получают данные для выбранной задачи. Не добавляйте пароли и ключи в инструкции. Для работы без отправки данных выберите локальный чат и режим медиа «Только на ПК».
  
--### Build and launch
+-```bash
+-docker compose up    # same, in a container
+-```
 +## What runs locally
  
--```bash
--git clone https://github.com/nekko-labs/nekko-agent
--cd nekko-agent
--npm install
--npm run local        # build the desktop app and launch it
--```
+-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
 +Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
- 
--Or run the Local Web UI at `http://localhost:1440`:
++
 +| When | Model | Job |
 +|---|---|---|
 +| On startup, when configured | Multilingual E5 Small INT8 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
 +| On startup, called on demand | Laya multilingual FP16 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
 +| Chat and vision | Muse Glimmer 1.5 30B, preferring R3 if installed. On an RX 6700 XT, R3 reached 29.04 tokens/s at the 128K boundary with CPU vision and no draft model. Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The local swarm reuses the selected worker. Kilo uses online providers. |
-+| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input. The selected chat model writes the answer. |
++| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input on the CPU when GPU memory is tight. The selected chat model writes the answer. |
 +| Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
 +| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Swift Vision for multi-image prompts. |
 +| Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
 +| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
 +| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
 +| Music and sound | ACE-Step 1.5 Turbo Q8, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
- 
--```bash
--npm run build:nekkod # build the engine on a fresh checkout
--npm run web
--```
++
 +Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
- 
--Or with Docker:
++
 +## Run it locally
- 
--```bash
--docker compose up    # same, in a container
--```
++
 +1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
-+2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Swift, its draft vocabulary, T2 adapter and optional vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
-+3. **Restart** and choose **Только локально** for offline work. Swift is the default on a fresh configured installation. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
++2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Muse R3 and the optional INT4 vision projector. Swift requires its own draft vocabulary and T2 adapter. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
++3. **Restart** and choose **Только локально** for offline work. A fresh profile prefers Muse R3 when installed. Existing model choices are kept. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
 +4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
- 
--See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
++
 +Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
 +
 +## What this fork adds
@@ -240,7 +254,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e4
 +| Area | FeraVolt additions |
 +|---|---|
 +| Agent | Russian defaults, editable [shared rules](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
-+| Text and vision | [Atomic Engine](patches/atomic-engine) with Swift-Qwen4 35B A3B IQ3_S, 128K context, MTP, Loop T2 and Q8_0 KV. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
++| Text and vision | [Atomic Engine](patches/atomic-engine) with Muse Glimmer R3, CPU vision and 128K context. Swift-Qwen4 35B A3B IQ3_S supports MTP and Loop T2. Optional HybridSpec, DFlash 2 and experimental TurboQuant. CPU mmproj stays warm with Swift. |
 +| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
 +| Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
 +| Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
@@ -248,15 +262,15 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..de44e9ebd25e9ed89674263b19cfe5e4
 +| Desktop | Optional launch password, per-model API keys, local RU/EN speech controls, built-in Russian agent instructions, Ponytail and an optional Tailscale setup link |
 +| Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
 +
-+**Choose your chat model.** In Settings → General → New chats, pick Swift or any of seven free Kilo models. The picker keeps the build-time order by Intelligence Index, then HLE, with unrated routes last. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Settings → Agents → Your instructions lets you edit or reset the shared rules. Cloud providers can receive these rules and chat context and may use them for training.
++**Choose your chat model.** In Settings → General → New chats, pick Muse, Swift or any of seven free Kilo models. The picker keeps the build-time order by Intelligence Index, then HLE, with unrated routes last. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Settings → Agents → Your instructions lets you edit or reset the shared rules. Cloud providers can receive these rules and chat context and may use them for training.
 +
 +**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. One selector sets all eight tasks to local only (default), local with automatic online fallback, or online only. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. [Alternatives without ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, photo editing, background replacement and camera moves on a still photo. Public servers still have queues and limits.
 +
-+**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
++**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected local Muse or Swift fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
 +
 +## Follow upstream
 +
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1022-feravolt.3) · [Verify your models](scripts/check-aio.py)
++[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/latest) · [Verify your models](scripts/check-aio.py)
 +
 +The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
  
@@ -276,10 +290,10 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..327170892a52189ea5ddd36eb44e095981601e18
+index 0000000000000000000000000000000000000000..a3d698960afb81ed452a52d845c9ab46905d3ab2
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,200 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import json
@@ -302,11 +316,54 @@ index 0000000000000000000000000000000000000000..327170892a52189ea5ddd36eb44e0959
 +}
 +
 +
-+def muse_config(model, name, context, work):
++def dedicated_mib():
++    """Peak adapter usage across Windows GPUs, without creating a GPU context."""
++    if os.name != "nt":
++        return None
++    import ctypes as ct
++
++    class Value(ct.Structure):
++        _fields_ = [("status", ct.c_uint32), ("bytes", ct.c_int64)]
++
++    class Row(ct.Structure):
++        _fields_ = [("name", ct.c_wchar_p), ("value", Value)]
++
++    query = ct.c_void_p()
++    counter = ct.c_void_p()
++    size, count = ct.c_uint32(), ct.c_uint32()
++    try:
++        pdh = ct.WinDLL("pdh.dll", winmode=0x800)  # system32 only
++        if pdh.PdhOpenQueryW(None, 0, ct.byref(query)):
++            return None
++        try:
++            path = r"\GPU Adapter Memory(*)\Dedicated Usage"
++            if pdh.PdhAddEnglishCounterW(query, path, 0, ct.byref(counter)):
++                return None
++            if pdh.PdhCollectQueryData(query):
++                return None
++            args = counter, 0x400, ct.byref(size), ct.byref(count)  # PDH_FMT_LARGE
++            pdh.PdhGetFormattedCounterArrayW(*args, None)
++            if not 0 < size.value <= 1024 * 1024:
++                return None
++            buf = ct.create_string_buffer(size.value)
++            if pdh.PdhGetFormattedCounterArrayW(*args, buf) or count.value * ct.sizeof(Row) > len(buf):
++                return None
++            rows = (Row * count.value).from_buffer(buf)
++            valid = [r.value.bytes for r in rows if r.value.status in (0, 1) and r.value.bytes >= 0]
++            return max(valid) // (1024 * 1024) if valid else None
++        finally:
++            pdh.PdhCloseQuery(query)
++    except (OSError, AttributeError):
++        return None
++
++
++def muse_config(model, name, context, work, pressure=False):
 +    mode = os.environ.get("NEKKO_MUSE_LOAD_MODE", "auto").lower()
 +    # R3 adds 528 MiB in attention projections. Smaller chunks leave room for
 +    # the elastic KV cache at 128K on a 12 GiB card without reducing precision.
 +    chunk = "512" if model.name.lower().endswith("-ru-rdna2-r3.gguf") else "1024"
++    if pressure:
++        chunk = "256"
 +    args = ["--serve", "--load-mode", mode if mode in {"dio", "mmap"} else "auto", "--model", str(model), "--ctx", str(context),
 +            "--elastic", "1", "--kv-init", str(min(context, 4096)),
 +            "--kv", "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", "auto",
@@ -326,9 +383,12 @@ index 0000000000000000000000000000000000000000..327170892a52189ea5ddd36eb44e0959
 +                sampling=dict(temperature=1.0, top_p=0.95, top_k=64))
 +
 +
-+def configure(model, name, context, draft, kv, loop, work):
++def configure(model, name, context, draft, kv, loop, work, *, used_mib=None):
++    # R3 needs about 10 GiB for device weights plus up to 1 GiB of KV.
++    # Shrink transient allocations when the desktop already occupies a GiB.
++    pressure = used_mib is not None and used_mib >= 1024
 +    if model.name.lower() in MUSE:
-+        return muse_config(model, name, context, work)
++        return muse_config(model, name, context, work, pressure)
 +    swift = model.name.lower() == SWIFT
 +    worker = ROOT / "bin" / "strata-poly.exe"
 +    args = ["--serve", "--model", str(model), "--max-context", str(context),
@@ -361,7 +421,7 @@ index 0000000000000000000000000000000000000000..327170892a52189ea5ddd36eb44e0959
 +    if swift:
 +        # Reuse complete turns and common system prompts across agent roles.
 +        # The existing automatic conversation RAM budget still applies. No disk spill.
-+        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1",
++        args += ["--prompt-batch", "1024" if pressure else "2048", "--stage-ring", "1", "--stage-next", "1",
 +                 "--conversation-cache-slots", "10", "--conversation-cache-min-tokens", "512",
 +                 "--shared-prefix-mib", "768", "--radix-prefix"]
 +        env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
@@ -378,6 +438,11 @@ index 0000000000000000000000000000000000000000..327170892a52189ea5ddd36eb44e0959
 +
 +
 +def main():
++    if sys.argv[1:] == ["--used-vram"]:
++        used = dedicated_mib()
++        if used is not None:
++            print(used)
++        return
 +    ap = argparse.ArgumentParser()
 +    ap.add_argument("--model", type=Path, required=True)
 +    ap.add_argument("--name", required=True)
@@ -415,7 +480,7 @@ index 0000000000000000000000000000000000000000..327170892a52189ea5ddd36eb44e0959
 +                export.rename(work)
 +            except FileExistsError:
 +                pass
-+    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work)
++    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work, used_mib=dedicated_mib())
 +    # Keep the worker config local, unique to the port and free of credentials.
 +    conf = work / f"run-{a.port}.json"
 +    conf.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
@@ -2032,10 +2097,10 @@ index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..08ecd9b9cbc11d9b89d33ca9d4242aeadf7f9cc2
+index 0000000000000000000000000000000000000000..d7dbfffcb5839d4293837fe533de19376b4f2fbc
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,595 @@
+@@ -0,0 +1,610 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -2086,8 +2151,13 @@ index 0000000000000000000000000000000000000000..08ecd9b9cbc11d9b89d33ca9d4242aea
 +                                stdout=subprocess.PIPE if capture else log, stderr=log,
 +                                timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW)
 +    if result.returncode:
++        with (work / 'engine.log').open('rb') as log:
++            log.seek(max(0, log.seek(0, os.SEEK_END) - 16384))
++            tail = log.read().decode(errors='replace')
 +        if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
-+            print((work / 'engine.log').read_bytes()[-1500:].decode(errors='replace'), file=sys.stderr)
++            print(tail[-1500:], file=sys.stderr)
++        if re.search(r'out of (?:device |video )?memory|hipErrorOutOfMemory|VK_ERROR_OUT_OF_DEVICE_MEMORY|failed to allocate (?:GPU|device) memory', tail, re.I):
++            raise MemoryError(f'{name} не хватило памяти.')
 +        raise RuntimeError(f'{name} завершился с ошибкой {result.returncode}. Проверьте модели и свободную видеопамять.')
 +    return result.stdout
 +
@@ -2547,12 +2617,22 @@ index 0000000000000000000000000000000000000000..08ecd9b9cbc11d9b89d33ca9d4242aea
 +            part = dict(p, seconds=seconds, seed=(p['seed'] + index) % 2147483647)
 +            try:
 +                hits, photo, previous = render_part(part, Path(tmp), photo, voice, offset, output_file, previous)
-+            except FloatingPointError as err:
++            except (FloatingPointError, MemoryError) as err:
++                if isinstance(err, MemoryError):
++                    if seconds == 1:
++                        raise RuntimeError(f'{err} Освободите видеопамять и повторите попытку.') from err
++                    emit(stage='Мало видеопамяти. Продолжаю более короткими фрагментами.')
 +                if seconds == 1:
 +                    raise RuntimeError(f'{err} вернул повреждённый кадр после повторной попытки.') from err
 +                # Keep the last valid anchor and completed scenes. Shorter attention
 +                # windows also reduce peak memory on cards with a small VRAM budget.
-+                durations[index:index+1] = [seconds-1, 1]
++                if isinstance(err, MemoryError):
++                    # Cap all remaining parts too. Do not repeat the oversized allocation.
++                    left = sum(durations[index:])
++                    limit = seconds - 1
++                    durations[index:] = [limit] * (left // limit) + ([left % limit] if left % limit else [])
++                else:
++                    durations[index:index+1] = [seconds-1, 1]
 +                continue
 +        index += 1
 +        matched += hits
@@ -2628,7 +2708,7 @@ index 0000000000000000000000000000000000000000..08ecd9b9cbc11d9b89d33ca9d4242aea
 +    except Exception as exc:
 +        if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
 +            raise
-+        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError))
++        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError, MemoryError))
 +             else 'Не удалось обработать медиа. Проверьте файлы моделей.')
 +        sys.exit(1)
 diff --git a/apps/desktop/e2e/scenarios/skills-marketplace.tsx b/apps/desktop/e2e/scenarios/skills-marketplace.tsx
@@ -2715,10 +2795,10 @@ index aa841135340d96bc055662e0f6b06193a7f1aa66..26f53a3c6fb33fa8e654992c8019e9ed
    fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="light"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; connect-src \'none\'"><link rel="stylesheet" href="styled.css"></head><body><div id="root"></div><script src="fixture.js"></script></body></html>');
 diff --git a/apps/desktop/scripts/agents-sandbox.cjs b/apps/desktop/scripts/agents-sandbox.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..dffa3d461ca87b47f950305bc401417982c703ed
+index 0000000000000000000000000000000000000000..53558eb638fb9e98f76dc1085b9b31697d7deadb
 --- /dev/null
 +++ b/apps/desktop/scripts/agents-sandbox.cjs
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,97 @@
 +// Run with NEKKO_LAYOUT_SANDBOX=agents-sandbox.cjs and layout-evidence-integration.cjs.
 +const { app, BrowserWindow, session } = require('electron');
 +const fs = require('node:fs');
@@ -2749,7 +2829,7 @@ index 0000000000000000000000000000000000000000..dffa3d461ca87b47f950305bc4014179
 +        f.bridge.profilesList = async () => ({activeProfileId:'sample'});
 +        const kilo = { id:'kilo-free', kind:'openai-compat', label:'Kilo Free', enabled:true, baseUrl:'https://ai-gateway.kilo.ai/api/v1' };
 +        const local = { id:'nekko-engine', enabled:true, kind:'llamacpp', label:'Nekko' };
-+        const model = { id:'swift/Swift-Qwen4-35B', providerId:local.id, name:'Swift', contextWindow:131072 };
++        const model = { id:'muse/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3', providerId:local.id, name:'Muse Glimmer 1.5 · R3', contextWindow:131072 };
 +        Object.assign(f.settings,{ language:'ru', providers:[local,kilo], defaultProviderId:local.id, defaultModelId:model.id });
 +        f.bridge.listProviders = async () => [local,kilo];
 +        f.bridge.engineModels = async () => [model];
@@ -2786,6 +2866,30 @@ index 0000000000000000000000000000000000000000..dffa3d461ca87b47f950305bc4014179
 +    if (expected.length !== 7 || JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Incorrect Kilo order ' + rows);
 +    report.checks.push('Kilo models ' + rows.join(', '));
 +    await shot('kilo');
++    await click('[data-atomic-controls] button');
++    for (const surface of ['window', 'composer', 'full']) {
++      await run(`(async () => {
++        const f = layoutFixture, { providers, activeProviderId, activeModelId } = f.store.getState();
++        await f.showFolderComposer(false, true, ${js(surface)}, '');
++        f.store.setState({ providers, activeProviderId, activeModelId });
++      })()`);
++      for (const [width, height] of [[720, 560], [900, 620], [1120, 700]]) {
++        win.setContentSize(width, height);
++        await sleep(520);
++        const layout = await run(`(() => {
++          const bar = document.querySelector('.composer-bar');
++          const row = document.querySelector('[data-composer-mode-row]');
++          const editor = document.querySelector('.composer-editor-wrap > [contenteditable]');
++          const box = row.getBoundingClientRect();
++          return { inside: bar.contains(row), overflow: bar.scrollWidth - bar.clientWidth,
++            visible: box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1,
++            editor: editor?.getBoundingClientRect().height };
++        })()`);
++        if (width !== 900) await shot(surface + '-' + width);
++        report.checks.push({ surface, width, ...layout });
++        if (!layout.inside || !layout.visible || layout.overflow > 1 || !(layout.editor >= 76)) report.errors.push(surface + ' toolbar at ' + width);
++      }
++    }
 +    if (win.isVisible()) throw Error('fixture became visible');
 +  } catch (e) { report.errors.push(String(e.stack || e)); }
 +  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
@@ -3348,10 +3452,10 @@ index 0000000000000000000000000000000000000000..b1a13e8b462bed1996277a63dc838a4a
 +}
 diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8cd7101a560ac12e97406e1bb7e2c32f172a343d
+index 0000000000000000000000000000000000000000..65cd837263b69cbd5c6938be879024ac41b5e41d
 --- /dev/null
 +++ b/apps/desktop/src/main/localVoice.ts
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,150 @@
 +import { app, ipcMain } from 'electron';
 +import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
 +import { existsSync, globSync } from 'node:fs';
@@ -3427,9 +3531,18 @@ index 0000000000000000000000000000000000000000..8cd7101a560ac12e97406e1bb7e2c32f
 +      await writeFile(wav, data);
 +      const args = ['-m', model, '-l', 'auto', '-t', '8', '-nt', '-np', '-otxt', '-of', output, '-f', wav];
 +      const options = { cwd: home, windowsHide: true, timeout: 90000 };
++      // On a 12 GiB card Whisper needs its own working space alongside an active chat.
++      const probe = join(bin, 'atomic/launch.py');
++      const probePython = join(bin, 'atomic/python/python.exe');
++      const used = existsSync(probe) && existsSync(probePython)
++        ? await run(probePython, ['-I', '-B', probe, '--used-vram'], { ...options, timeout: 2500 })
++          .then(result => Number(result.stdout.trim())).catch(() => 0)
++        : 0;
++      const cpuOnly = used >= 9728;
 +      try {
-+        await run(cli, args, options);
-+      } catch {
++        await run(cli, cpuOnly ? [...args, '-ng'] : args, options);
++      } catch (error) {
++        if (cpuOnly) throw error;
 +        // The graphics card may be occupied by a long video or a pinned model.
 +        await run(cli, [...args, '-ng'], options);
 +      }
@@ -3981,15 +4094,14 @@ index d197dbcf835c29b329e3835b9aaa0d48462ba505..e72e23e0e5700f2b68b85d3fc24ed562
        })}
 diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..822e246844bd95a0eb92aeb8605f11f33f92b297
+index 0000000000000000000000000000000000000000..de1390fefa62657ed9477c3be7a3c1cecb78514b
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AioModels.tsx
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,33 @@
 +import { russian } from '../russian.js';
 +
 +const guide = 'https://github.com/feravolt/nekko-agent/blob/main/docs/aio-gpt.md';
 +const sections = [
-+  ['Muse Glimmer', 'muse-glimmer'],
 +  ['Swift-Qwen4', 'swift-qwen4'],
 +  ['E5 · Laya', 'e5--laya'],
 +  ['MOSS · LoRA · MODNet', 'moss'],
@@ -3998,8 +4110,7 @@ index 0000000000000000000000000000000000000000..822e246844bd95a0eb92aeb8605f11f3
 +  ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
 +];
 +
-+function ModelLink({ title, section }: { title: string; section?: string }) {
-+  const url = section ? guide + '#' + section : guide;
++function ModelLink({ title, url = guide }: { title: string; url?: string }) {
 +  return <a className="inline-block py-2 text-sm text-ink-soft underline transition-colors hover:text-ink"
 +    href={url} rel="noreferrer" target="_blank"
 +    onClick={(e) => {
@@ -4015,7 +4126,8 @@ index 0000000000000000000000000000000000000000..822e246844bd95a0eb92aeb8605f11f3
 +    <summary className="cursor-pointer transition-colors hover:text-ink">{title}</summary>
 +    <div className="flex flex-wrap gap-x-5">
 +      <ModelLink title={russian ? 'Все файлы и SHA-256' : 'All files and SHA-256'} />
-+      {sections.map(([name, id]) => <ModelLink key={id} title={name} section={id} />)}
++      <ModelLink title="Muse Glimmer 1.5 · R3" url="https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF" />
++      {sections.map(([name, id]) => <ModelLink key={id} title={name} url={guide + '#' + id} />)}
 +    </div>
 +  </details>;
 +}
@@ -11587,7 +11699,7 @@ index b2e7602472c0d7e93a85eac48d1e0b84ec4bbbe2..19f57b9287e28b012d1b691d9ccb8b7f
      }
  }
 diff --git a/crates/nekkod/src/chat_client.rs b/crates/nekkod/src/chat_client.rs
-index 608b476cbb5c9875e4f26149f85c8e1e09990475..361b22db4fd3f246a5786285beb375ec4fefc565 100644
+index a34a7aceaafc61d7dd1bc196958c93a9e0e7485f..a7478e87a6b89c720550e976aa9afccb4e2be3ac 100644
 --- a/crates/nekkod/src/chat_client.rs
 +++ b/crates/nekkod/src/chat_client.rs
 @@ -26,11 +26,12 @@ pub struct ProviderClient {
@@ -11856,7 +11968,7 @@ index 0000000000000000000000000000000000000000..1779898b1e2d864ac839bfc4d6b47ccc
 +Если доступны инструменты, назовите новый чат по теме в 2–4 словах через set_chat_title, сохранив номер задачи и название пользователя. Для сложной работы ведите update_plan. Вызывайте complete_session только по прямой просьбе после выполнения задачи. Уточняйте лишь то, что влияет на результат.
 \ No newline at end of file
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index ad65403aa95c38f9142968e0933b1d868dca4f35..61fe06dc887381b73ba2f294e680673b3adce0ff 100644
+index e48315ce2b09a355ca0b830b661bdf56cbe36a48..66011142c1435d72318aeed36083732ef45f66de 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
 @@ -97,11 +97,13 @@ mod messaging;

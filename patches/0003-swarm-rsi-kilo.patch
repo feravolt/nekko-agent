@@ -104,7 +104,7 @@ index 0000000000000000000000000000000000000000..ca7e0cca424640278933ef55b8f654e7
 +}
 diff --git a/apps/desktop/src/atomic/kilo-models.json b/apps/desktop/src/atomic/kilo-models.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..7e682b06286de17f3419d00ed95684ec304120aa
+index 0000000000000000000000000000000000000000..a1d3881dafaf497a7eca8fff00154404333aef6d
 --- /dev/null
 +++ b/apps/desktop/src/atomic/kilo-models.json
 @@ -0,0 +1,58 @@
@@ -150,17 +150,17 @@ index 0000000000000000000000000000000000000000..7e682b06286de17f3419d00ed95684ec
 +    "hle": 0.0481927710843374
 +  },
 +  {
-+    "id": "prime-intellect/intellect-4:free",
-+    "name": "INTELLECT-4",
-+    "slug": "intellect-4",
-+    "contextLength": 1048576,
++    "id": "recursive/flint-v1.1:free",
++    "name": "Flint 1.1",
++    "slug": "flint-v1-1",
++    "contextLength": 262144,
 +    "score": null,
 +    "hle": null
 +  },
 +  {
-+    "id": "recursive/flint-v1.1:free",
-+    "name": "Flint 1.1",
-+    "slug": "flint-v1-1",
++    "id": "liquid/lfm-3-1.7b:free",
++    "name": "LFM3-1.7B",
++    "slug": "lfm-3-1-7b",
 +    "contextLength": 262144,
 +    "score": null,
 +    "hle": null
@@ -1635,7 +1635,7 @@ index 0000000000000000000000000000000000000000..48e108809803f6f48baf95e37669e09c
 +  return { control, activity, report, prepare, busy, enabled: available && mode !== 'off' };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 1ecd32e7613ac0432b49490f311b1f9df65a4756..b60c2715b46515fda9cd9e79deff791e4fbac56f 100644
+index 1ecd32e7613ac0432b49490f311b1f9df65a4756..1d5a7aef222a696224aa102673701d8029233303 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -1,3 +1,4 @@
@@ -2127,7 +2127,7 @@ index 1ecd32e7613ac0432b49490f311b1f9df65a4756..b60c2715b46515fda9cd9e79deff791e
    // The message box as a panel: not on a new chat's greeting.
    const panel = panelWanted && !cleanStart;
 +  const unified = !panel && !!window.nekkoChrome?.atomic;
-+  const singleBar = unified && !imageMode && !videoMode && !voiceMode && !header && !wallWindow && surface === 'full';
++  const singleBar = unified && !imageMode && !videoMode && !voiceMode && surface !== 'transcript';
    // The box's bottom row (Run on, folder, Configurations, the model, the context meter). Under the bar on the card; in the bar of a panel.
    // Photo and Voice run on this computer and keep no folder: their row is Configurations and the model.
    const agentRow = !imageMode && !voiceMode;
@@ -2374,7 +2374,7 @@ index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..e6145c9674bf6f7f7702e574f6591743
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index 678dc21740ef58b42e8827c2a6a64fa95c6cf297..7fa6aa6f89ac50ccda568b71e990966c734e8730 100644
+index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46caa0a7231 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
 @@ -95,6 +95,10 @@ impl OpenAiCompatProvider {
@@ -2438,7 +2438,7 @@ index 678dc21740ef58b42e8827c2a6a64fa95c6cf297..7fa6aa6f89ac50ccda568b71e990966c
          if self.config.kind == ProviderKind::Openrouter
              && super::prompt_caching::gemini_model(&req.model)
              && req.prompt_caching != Some(false)
-@@ -304,6 +331,24 @@ impl OpenAiCompatProvider {
+@@ -310,6 +337,24 @@ impl OpenAiCompatProvider {
      }
  
      pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
@@ -2463,7 +2463,7 @@ index 678dc21740ef58b42e8827c2a6a64fa95c6cf297..7fa6aa6f89ac50ccda568b71e990966c
          let listed = self.list_models_live().await;
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
-@@ -922,6 +967,34 @@ mod cache_policy_tests {
+@@ -929,6 +974,34 @@ mod cache_policy_tests {
          }
      }
  
@@ -2711,7 +2711,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..cd24aea87e37635b85a901ef757f285d
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 19eeb1ae3b3f4d01f133eb0bf207368f758463c9..2ee0b8a6f3c18f4f5e58c52a1dea82f56fd7fdc3 100644
+index 42e9f1b3c173dd50c781a2a57a22030b7a9390c5..54b956d4598a2d704d1c048d1f5cd7c4af648d93 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
 @@ -1937,6 +1937,7 @@ impl Turns {
@@ -2741,7 +2741,7 @@ index 19eeb1ae3b3f4d01f133eb0bf207368f758463c9..2ee0b8a6f3c18f4f5e58c52a1dea82f5
              tools = if small_local {
                  nekko_codemode::offer_with_core(direct, &wrapped)
              } else {
-@@ -2168,8 +2178,17 @@ impl Turns {
+@@ -2172,8 +2182,17 @@ impl Turns {
              "promptProfile": facts.pointer("/promptProfile/profile").cloned().unwrap_or(Value::Null),
              "optimizedPrompt": facts.pointer("/promptProfile/optimized") == Some(&Value::Bool(true)) && !external && !sandbox && optimized_workflow,
          }));
@@ -2760,7 +2760,7 @@ index 19eeb1ae3b3f4d01f133eb0bf207368f758463c9..2ee0b8a6f3c18f4f5e58c52a1dea82f5
          }
          let role_guard = role.as_ref().map(|role| (role.worker, role.projected_children.clone()));
          let dynamic_role = role.map(|role| {
-@@ -2202,6 +2221,27 @@ impl Turns {
+@@ -2206,6 +2225,27 @@ impl Turns {
          keep_turn_context(&mut session_value, messages_before, parts);
          // Attach fresh role data to this request's user message only. A spawn
          // resume has no new input; use its latest user message for this run.
@@ -2788,7 +2788,7 @@ index 19eeb1ae3b3f4d01f133eb0bf207368f758463c9..2ee0b8a6f3c18f4f5e58c52a1dea82f5
          let role_context = dynamic_role.and_then(|data| {
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
-@@ -2400,6 +2440,9 @@ impl Turns {
+@@ -2404,6 +2444,9 @@ impl Turns {
          let thinking = config.kind != ProviderKind::Llamacpp
              || config.managed_cache_prompt != Some(true)
              || facts.get("thinking") != Some(&json!(false));
@@ -2798,7 +2798,7 @@ index 19eeb1ae3b3f4d01f133eb0bf207368f758463c9..2ee0b8a6f3c18f4f5e58c52a1dea82f5
          let measure = cfg!(any(target_os = "windows", target_os = "linux"))
              && matches!(
                  config.kind,
-@@ -2410,7 +2453,7 @@ impl Turns {
+@@ -2414,7 +2457,7 @@ impl Turns {
                  .is_some_and(|u| matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")));
          let provider = create_provider(config);
          // An Anthropic API key's own rate limits, read off each response.
@@ -2807,7 +2807,7 @@ index 19eeb1ae3b3f4d01f133eb0bf207368f758463c9..2ee0b8a6f3c18f4f5e58c52a1dea82f5
              let accounts = shared.stores.accounts.clone();
              ProviderClient::with_headers(
                  provider,
-@@ -2421,6 +2464,7 @@ impl Turns {
+@@ -2425,6 +2468,7 @@ impl Turns {
          } else {
              ProviderClient::new(provider)
          };
@@ -2815,7 +2815,7 @@ index 19eeb1ae3b3f4d01f133eb0bf207368f758463c9..2ee0b8a6f3c18f4f5e58c52a1dea82f5
          let client = if measure { client.metered(shared.stores.accounts.clone()) } else { client };
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
-@@ -5101,7 +5145,9 @@ impl TurnTools {
+@@ -5268,7 +5312,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
