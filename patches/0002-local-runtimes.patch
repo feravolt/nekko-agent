@@ -69,10 +69,10 @@ index 819e0a336dbe5210af3ec1aca6274c7b0b004a8c..0dac53eeb036f617cf5a47deb31eb728
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..a9ecf8322af501efc46e4ffdd68eb79a51d6bf63 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..5f9a31eef971f83330b64136c87c510e4f117fe3 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,91 +1,145 @@
+@@ -1,91 +1,147 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -107,57 +107,65 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a9ecf8322af501efc46e4ffdd68eb79a
 -- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
 -- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. Install it from [npm](https://www.npmjs.com/package/nekko-agent); see [CLI and MCP](docs/CLI.md).
 -- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
-+## Muse on RX 6700 XT
++**Анализ изображений на CPU.** В Atomic r9 проектор Muse обработал значок 512×512 за 9,76 с вместо 13,30 с, а фон 640×400 за 8,43 с вместо 11,64 с. Медианы трёх запусков на Xeon E5-1680 v3 без кэша. Выходные данные совпали побитово на обеих картинках. [Условия и результаты](docs/perf-history.md#muse-vision-r9)
  
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
-+Atomic Engine r8 · Xeon E5-1680 v3 · 12 GiB VRAM · 131,072-token context · Q8_0 KV · no speculative decoding
++## Muse on RX 6700 XT
  
 -## Install
++Text generation benchmark on Atomic Engine r8 · Xeon E5-1680 v3 · 12 GiB VRAM · 131,072-token context · Q8_0 KV · no speculative decoding
+ 
+-Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
 +| Muse Glimmer 1.5 30B | Short reply, tokens/s | ~130K input, tokens/s | First prefill, s | Russian checks |
 +|---|---:|---:|---:|---:|
 +| **FeraVolt R3** | **33.38** | **29.02** | 499.55 | **92/96** |
 +| FeraVolt R2 | 34.97 | 30.24 | 498.00 | 91/96 |
 +| GSQ IQ2_S | 32.57 | 28.24 | 491.58 | 92/96 |
  
--Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
+-### Install from npm
 +Six streamed replies per run, including reasoning. All three retrieved five of six totals in the long document. R3 keeps 52 attention output matrices in Q6_K. It matched GSQ on these checks and was faster at generation. R2 decoded faster than both. At 130,880 input tokens and 192 output tokens R3 reached 29.04 tokens/s in a separate run. [Measurements and conditions](docs/perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28) · [Reproduce the tests](scripts/muse/README.md)
  
--### Install from npm
-+**Переход со старой нумерации.** Если у Вас версия без суффикса, например 0.12.1028, один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/latest) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.4` число `0.12.1022` соответствует тегу Неко, а `4` — номер сборки форка. [Подробнее](docs/feravolt.md#версии-и-обновления).
- 
 -For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
-+## From a photo to a film
++**Переход со старой нумерации.** Если у Вас версия без суффикса, например 0.12.1028, один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/latest) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.4` число `0.12.1022` соответствует тегу Неко, а `4` — номер сборки форка. [Подробнее](docs/feravolt.md#версии-и-обновления).
  
 -```bash
 -npm install --global nekko-agent
 -nekko-agent status
 -```
-+Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
++## From a photo to a film
  
 -For the full app in your browser, run [`nekko-agent-local-web-ui`](https://www.npmjs.com/package/nekko-agent-local-web-ui):
-+| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
-+|:--:|:--:|:--:|:--:|
-+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
++Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
  
 -```bash
 -npx nekko-agent-local-web-ui
 -```
-+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
++| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
++|:--:|:--:|:--:|:--:|
++| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
  
 -More in [Install from npm](https://nekkoagent.com/docs/npm).
-+For small edits Muse estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
++[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
  
 -## Run from source
-+## Что добавлено в форке
++For small edits Muse estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
  
 -### Prerequisites
-+В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
++## Что добавлено в форке
  
 -- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
 -- [Rust through rustup](https://rustup.rs) (includes Cargo)
-+### Чат, агенты и память
++В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
  
 -Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
++### Чат, агенты и память
+ 
+-```bash
+-node --version       # 22.12.0 or newer
+-npm --version
+-rustc --version
+-cargo --version
+-```
 +| Возможность | Что изменилось |
 +|---|---|
 +| Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
@@ -169,16 +177,8 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a9ecf8322af501efc46e4ffdd68eb79a
 +| Память RSI | У ответа появляется короткая отметка «Вспомнила», «Запомнила» или «Уточнила». Нажмите её для просмотра. Управление заметками находится в разделе «Память». Из памяти участникам Kilo доступны лишь общие правила из фиксированного списка. Текст запроса получает провайдер. |
 +| Решения | [Laya R1](docs/aio-gpt.md#e5--laya) на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
  
--```bash
--node --version       # 22.12.0 or newer
--npm --version
--rustc --version
--cargo --version
--```
-+**Проверено на Xeon E5-1680 v3 и RX 6700 XT.** На короткой русской записи предварительно загруженный Whisper распознал фразу за 0,244 с. Kokoro подготовил первый звук целой тестовой реплики за 0,636 с после фоновой загрузки. [Условия, ограничения и замеры AVX2](docs/perf-history.md#local-voice-and-vision).
- 
 -### Build and launch
-+### Медиа и голос прямо в чате
++**Проверено на Xeon E5-1680 v3 и RX 6700 XT.** На короткой русской записи предварительно загруженный Whisper распознал фразу за 0,244 с. Kokoro подготовил первый звук целой тестовой реплики за 0,636 с после фоновой загрузки. [Условия, ограничения и замеры AVX2](docs/perf-history.md#local-voice-and-vision).
  
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
@@ -186,6 +186,9 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a9ecf8322af501efc46e4ffdd68eb79a
 -npm install
 -npm run local        # build the desktop app and launch it
 -```
++### Медиа и голос прямо в чате
+ 
+-Or run the Local Web UI at `http://localhost:1440`:
 +| Возможность | Что изменилось |
 +|---|---|
 +| Работа с запросами | Запрос сразу попадает в историю, результат открывается в чате. [Навыки](skills) помогают уточнить описание кадра, движения и звука. Можно прикрепить исходник или продолжить работу с предыдущим результатом. |
@@ -198,13 +201,13 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a9ecf8322af501efc46e4ffdd68eb79a
 +| Библиотека | Сгенерированные снимки обычных локальных чатов видны в разделе «Изображения». Запись можно скрыть и вернуть. Для файлов на диске отдельно доступно перемещение в корзину Windows. |
 +| Один режим для всех медиа | В **Настройки → Основные → Медиа и голос** выберите «Только на ПК», «Авто» с отправкой в сеть при ошибке или «Только онлайн». По умолчанию обработка локальная. Режим охватывает диктовку, озвучку, эффекты, музыку, генерацию, правку и улучшение фото, а также видео. Для онлайн-обработки можно выбрать [публичные сервисы без регистрации](docs/feravolt.md#медиа-и-голос). Есть [варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) для инструментальной музыки, правки фото и движения камеры по снимку. Очереди и лимиты зависят от сервиса. |
  
--Or run the Local Web UI at `http://localhost:1440`:
-+### Движки, установка и доступ
- 
 -```bash
 -npm run build:nekkod # build the engine on a fresh checkout
 -npm run web
 -```
++### Движки, установка и доступ
+ 
+-Or with Docker:
 +| Возможность | Что изменилось |
 +|---|---|
 +| Текст и зрение | Новый профиль выбирает [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer). При наличии [калибровки R3](scripts/muse/README.md) приоритет у неё. [Atomic Engine](patches/atomic-engine) использует контекст 128К, кэш Q8_0 и зрение на ЦП, без MTP и DFlash. На RX 6700 XT при заполнении всех 131 072 позиций R3 выдала 29,04 токена/с. На 96 русских заданиях у R3 и GSQ по 92 верных ответа, у R2 — 91. [Сравнение на одном движке](docs/perf-history.md). |
@@ -213,15 +216,14 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a9ecf8322af501efc46e4ffdd68eb79a
 +| Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
 +| Сборка | Windows x64, Haswell AVX2, Rust O3 и полная LTO, C/C++ с ThinLTO, ROCm/HIP gfx1031. [Патчи трёх проектов](patches/README.md) отделены от исходных ревизий. Доступны [инструкция по сборке](docs/feravolt.md#сборка-и-проверка) и [замеры](docs/perf-history.md). |
  
--Or with Docker:
-+**Конфиденциальность.** Облачная модель может получить историю чата, вложения и общие правила. Онлайн-сервисы медиа получают данные для выбранной задачи. Не добавляйте пароли и ключи в инструкции. Для работы без отправки данных выберите локальный чат и режим медиа «Только на ПК».
- 
 -```bash
 -docker compose up    # same, in a container
 -```
-+## What runs locally
++**Конфиденциальность.** Облачная модель может получить историю чата, вложения и общие правила. Онлайн-сервисы медиа получают данные для выбранной задачи. Не добавляйте пароли и ключи в инструкции. Для работы без отправки данных выберите локальный чат и режим медиа «Только на ПК».
  
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
++## What runs locally
++
 +Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
 +
 +| When | Model | Job |
