@@ -615,10 +615,10 @@ index bcb57c7d7c7427cfe04e8e52c6a3c01e91b8b444..fc6f8d4cdbac309725cd12524b14953f
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 94255eef4ada25fe7681e42e2495cb98c7a79217..9b86ae33da109b5bf171ed227fa098bc660ebd60 100644
+index 94255eef4ada25fe7681e42e2495cb98c7a79217..f3ea572df993ce08556194b0ec0ef1a36ed23871 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -129,6 +129,232 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -129,6 +129,234 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -637,6 +637,8 @@ index 94255eef4ada25fe7681e42e2495cb98c7a79217..9b86ae33da109b5bf171ed227fa098bc
 +Every model returned order 3333's value for 3133. R3 and GSQ each won three paired checks. The first R2 score run stopped with HIP 719. The device also failed a standalone 4096-byte allocation. After an adapter restart the two incomplete score runs were repeated in full. A separate CPU compile overlapped part of the GSQ prefill, and checksums ran during R2 prefill.
 +
 +R3 with 130880 input and 192 generated tokens reached 29.0408 tokens/s (29.038–29.043), below 35. Reducing chunks to 256 gave 28.9192 tokens/s and increased the initial read from 498.2519 to 529.958 seconds. In a separate two-prompt probe varying Q6_K group sizes from 8 to 32 waves gave 33.2645–33.4575 tokens/s. Up to four tokens per verification improved a short copy task from 33.5315 to 37.3350 tokens/s, but ordinary short answers fell from 33.5164 to 32.5774. Combining that verification with 28-wave groups reached only 27.3627 tokens/s at the boundary. All three boundary runs retrieved 5/6 totals. Keep the 512-token R3 profile and the existing kernels.
++
++On the same Windows build host, a fresh Whisper v1.9.6 HIP build for gfx1031 had 190 Ninja steps. Repeating the media build with identical inputs took 4.2581 s, ran no Ninja steps and produced the same whisper-cli.exe SHA-256. Resolve the shared scratch directory before configuring CMake and compare files against the pinned ZIP before extracting to preserve unchanged source timestamps.
 +
 +### FeraVolt Windows 0.12.1022-feravolt.2 · Muse attention calibration (2026-12-28)
 +
@@ -851,7 +853,7 @@ index 94255eef4ada25fe7681e42e2495cb98c7a79217..9b86ae33da109b5bf171ed227fa098bc
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3231,3 +3457,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3231,3 +3459,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1416,10 +1418,10 @@ index 0000000000000000000000000000000000000000..92c834fd1277bf4c6c437bc5c3d5c931
 +} finally {Pop-Location}
 diff --git a/scripts/build-media.py b/scripts/build-media.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..246188c8345778a9a24af9a84ce56ae932603797
+index 0000000000000000000000000000000000000000..541b42efb24610b249ce2996cfe55d4e3711cd9c
 --- /dev/null
 +++ b/scripts/build-media.py
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,73 @@
 +"""Build the local speech recognizer and stage only the model-free media tools."""
 +import hashlib
 +import os
@@ -1430,7 +1432,7 @@ index 0000000000000000000000000000000000000000..246188c8345778a9a24af9a84ce56ae9
 +import zipfile
 +
 +root = Path(__file__).resolve().parents[1]
-+cache = root / '.scratch/media'
++cache = (root / '.scratch/media').resolve()
 +cache.mkdir(parents=True, exist_ok=True)
 +bin_dir = root / 'target/release/diffusion'
 +media = bin_dir / 'media'
@@ -1470,7 +1472,14 @@ index 0000000000000000000000000000000000000000..246188c8345778a9a24af9a84ce56ae9
 +
 +with archive('whisper', 'https://codeload.github.com/ggml-org/whisper.cpp/zip/refs/tags/v1.9.6',
 +             'b30a7eb598a85356d85ef31e1116b2dd22edeeb45393262cc2ee40ba64745011') as source:
-+    source.extractall(cache / 'sttsrc')
++    # Preserve mtimes for identical inputs so Ninja can reuse their HIP objects.
++    for entry in source.infolist():
++        if entry.is_dir():
++            continue
++        path = cache / 'sttsrc' / entry.filename
++        if path.is_file() and path.stat().st_size == entry.file_size and path.read_bytes() == source.read(entry):
++            continue
++        source.extract(entry, cache / 'sttsrc')
 +lib = cache / 'sttsrc/whisper.cpp-1.9.6'
 +rocm = Path(os.environ['ROCM_PATH']).as_posix()
 +os.environ['PATH'] = rocm + '/lib/llvm/bin;' + os.environ['PATH']
