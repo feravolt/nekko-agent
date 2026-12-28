@@ -145,6 +145,8 @@ Every model returned order 3333's value for 3133. R3 and GSQ each won three pair
 
 R3 with 130880 input and 192 generated tokens reached 29.0408 tokens/s (29.038–29.043), below 35. Reducing chunks to 256 gave 28.9192 tokens/s and increased the initial read from 498.2519 to 529.958 seconds. In a separate two-prompt probe varying Q6_K group sizes from 8 to 32 waves gave 33.2645–33.4575 tokens/s. Up to four tokens per verification improved a short copy task from 33.5315 to 37.3350 tokens/s, but ordinary short answers fell from 33.5164 to 32.5774. Combining that verification with 28-wave groups reached only 27.3627 tokens/s at the boundary. All three boundary runs retrieved 5/6 totals. Keep the 512-token R3 profile and the existing kernels.
 
+On the same Windows build host, a fresh Whisper v1.9.6 HIP build for gfx1031 had 190 Ninja steps. Repeating the media build with identical inputs took 4.2581 s, ran no Ninja steps and produced the same whisper-cli.exe SHA-256. Resolve the shared scratch directory before configuring CMake and compare files against the pinned ZIP before extracting to preserve unchanged source timestamps.
+
 ### FeraVolt Windows 0.12.1022-feravolt.2 · Muse attention calibration (2026-12-28)
 
 Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, HIP gfx1031, Atomic 7927c244c, 131072 context, both KV caches Q8_0, CPU vision, mmap, no MTP or DFlash. R3 is an optional calibration. It replaces only 52 R2 attention output matrices, adding 553779200 bytes. The other 679 tensors are byte-identical.

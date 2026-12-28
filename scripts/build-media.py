@@ -8,7 +8,7 @@ import urllib.request
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-cache = root / '.scratch/media'
+cache = (root / '.scratch/media').resolve()
 cache.mkdir(parents=True, exist_ok=True)
 bin_dir = root / 'target/release/diffusion'
 media = bin_dir / 'media'
@@ -48,7 +48,14 @@ stage('rife', archive('rife', f'{base}/nihui/rife-ncnn-vulkan/releases/download/
 
 with archive('whisper', 'https://codeload.github.com/ggml-org/whisper.cpp/zip/refs/tags/v1.9.6',
              'b30a7eb598a85356d85ef31e1116b2dd22edeeb45393262cc2ee40ba64745011') as source:
-    source.extractall(cache / 'sttsrc')
+    # Preserve mtimes for identical inputs so Ninja can reuse their HIP objects.
+    for entry in source.infolist():
+        if entry.is_dir():
+            continue
+        path = cache / 'sttsrc' / entry.filename
+        if path.is_file() and path.stat().st_size == entry.file_size and path.read_bytes() == source.read(entry):
+            continue
+        source.extract(entry, cache / 'sttsrc')
 lib = cache / 'sttsrc/whisper.cpp-1.9.6'
 rocm = Path(os.environ['ROCM_PATH']).as_posix()
 os.environ['PATH'] = rocm + '/lib/llvm/bin;' + os.environ['PATH']
