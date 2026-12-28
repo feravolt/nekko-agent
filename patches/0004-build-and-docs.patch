@@ -616,10 +616,10 @@ index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a31448599d4b8989125f0616778f480e1771d5f6..03216df04a9c85ea427e669da2b0a01def270371 100644
+index a31448599d4b8989125f0616778f480e1771d5f6..f461254e4c30a5053ae2a06abedc559337613616 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -145,6 +145,288 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -145,6 +145,290 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -637,6 +637,8 @@ index a31448599d4b8989125f0616778f480e1771d5f6..03216df04a9c85ea427e669da2b0a01d
 +Windows x64, Xeon E5-1680 v3, eight AVX2 threads on separate cores, mask `0x5555`, ROCm 10.2 Clang, O3, ThinLTO, no image cache. [Reproduction](../scripts/muse/README.md#проверка-проектора-и-префилла-r3) alternates the encoder before patch 0016 and the patched encoder in separate processes, with a three-second pause. The timer excludes loading the projector and generating the text reply. A different loop order in the screening run took 9.97 s against 9.98 s for the selected order, too close to justify another change. Earlier runs during compilation are excluded from this comparison.
 +
 +Every FP32 output byte matched in all six encodes per image. The SHA-256 digests were `c126244f19792929cb133a68f0151550f78f60f0c667a58971935aee70a6e4d4` for the icon and `494dd071129112ab47c8a553c0d6767da96da20057cfc8bb7362bcbfdb9b8b5d` for the background. Coverage is limited to these inputs. A separate RX 6700 XT test of the five R3 quantized prompt formats found 0 failures in 1,488,640 comparisons across 18 widths. All 38,195,200 global attention results matched bit for bit.
++
++A separate isolated desktop daemon run used Muse R3 with E5 and Laya resident. The same Russian question about the icon returned «Тёмно-фиолетовый» in 14.218 s on the first request and 3.161 s on the repeat, including text generation. The earlier run below recorded 17.747 s and 3.125 s. These are individual requests on different builds, so the 0.036 s increase on repeat is not a reliable change in cache latency. The E5 single-input median in the new run was 6.17 ms.
 +
 +<a id="local-voice-and-vision"></a>
 +
@@ -908,7 +910,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..03216df04a9c85ea427e669da2b0a01d
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3247,3 +3529,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3247,3 +3531,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
