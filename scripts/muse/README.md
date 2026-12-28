@@ -1,5 +1,7 @@
 # Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 
+[Готовая R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Установка в Неко](../../docs/aio-gpt.md#muse-glimmer)
+
 Сценарии собирают локальную текстовую модель `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf` из [исходного BF16 OpenUncensored](https://huggingface.co/OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored/tree/efcdce88c6f18667ce7e03fc3b03a910c06586ef). Имя файла оставлено таким же, как у первой калибровки. Для R2 нужен отдельный каталог. Исходный чекпойнт уже содержит модификацию автора, повторная проекция не применяется. Для изображений нужен внешний совместимый проектор.
 
 ## Подборка данных

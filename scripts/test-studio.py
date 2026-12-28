@@ -70,6 +70,32 @@ class StudioTests(unittest.TestCase):
             self.assertIn('language=ru', run.call_args.args[0])
             self.assertIn('use_cot_caption=false', run.call_args.args[0])
 
+    def test_memory_retry_preserves_time_seed_and_anchors(self):
+        calls = []
+        def render(p, tmp, photo, voice, offset, out, previous):
+            calls.append((offset, p['seconds'], p['seed'], photo, previous))
+            if offset == 3 and p['seconds'] == 3:
+                raise MemoryError()
+            return 0, offset, offset + 1
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'ff'), mock.patch.object(studio, 'emit'), mock.patch.object(studio, 'render_part', render):
+            studio.movie(dict(seconds=9, seed=42, lips=False), Path(tmp), None, None, [])
+            self.assertEqual([(0, 3, 42, None, None), (3, 3, 43, 0, 1), (3, 2, 43, 0, 1),
+                              (5, 2, 44, 3, 4), (7, 2, 45, 5, 6)], calls)
+            self.assertEqual(len((Path(tmp)/'parts.txt').read_text().splitlines()), 4)
+
+    def test_memory_retry_is_bounded(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'emit'), mock.patch.object(studio, 'render_part', side_effect=MemoryError) as render:
+            with self.assertRaisesRegex(RuntimeError, 'видеопамять'):
+                studio.movie(dict(seconds=3, seed=42, lips=False), Path(tmp), None, None, [])
+            self.assertEqual([3, 2, 1], [call.args[0]['seconds'] for call in render.call_args_list])
+
+    def test_only_failed_allocations_trigger_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for error, expected in [('hipErrorOutOfMemory', MemoryError), ('invalid file', RuntimeError)]:
+                with self.assertRaises(expected):
+                    studio.run([sys.executable, '-I', '-B', '-c', f'import sys; sys.exit("{error}")'], Path(tmp), 'Wan')
+
     def test_clip_drift_guard(self):
         latent = np.random.default_rng(1).normal(size=(1, 48, 10, 30, 52)).astype('float32')
         source = latent.copy()

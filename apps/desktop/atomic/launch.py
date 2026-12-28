@@ -20,11 +20,54 @@ MUSE = {
 }
 
 
-def muse_config(model, name, context, work):
+def dedicated_mib():
+    """Peak adapter usage across Windows GPUs, without creating a GPU context."""
+    if os.name != "nt":
+        return None
+    import ctypes as ct
+
+    class Value(ct.Structure):
+        _fields_ = [("status", ct.c_uint32), ("bytes", ct.c_int64)]
+
+    class Row(ct.Structure):
+        _fields_ = [("name", ct.c_wchar_p), ("value", Value)]
+
+    query = ct.c_void_p()
+    counter = ct.c_void_p()
+    size, count = ct.c_uint32(), ct.c_uint32()
+    try:
+        pdh = ct.WinDLL("pdh.dll", winmode=0x800)  # system32 only
+        if pdh.PdhOpenQueryW(None, 0, ct.byref(query)):
+            return None
+        try:
+            path = r"\GPU Adapter Memory(*)\Dedicated Usage"
+            if pdh.PdhAddEnglishCounterW(query, path, 0, ct.byref(counter)):
+                return None
+            if pdh.PdhCollectQueryData(query):
+                return None
+            args = counter, 0x400, ct.byref(size), ct.byref(count)  # PDH_FMT_LARGE
+            pdh.PdhGetFormattedCounterArrayW(*args, None)
+            if not 0 < size.value <= 1024 * 1024:
+                return None
+            buf = ct.create_string_buffer(size.value)
+            if pdh.PdhGetFormattedCounterArrayW(*args, buf) or count.value * ct.sizeof(Row) > len(buf):
+                return None
+            rows = (Row * count.value).from_buffer(buf)
+            valid = [r.value.bytes for r in rows if r.value.status in (0, 1) and r.value.bytes >= 0]
+            return max(valid) // (1024 * 1024) if valid else None
+        finally:
+            pdh.PdhCloseQuery(query)
+    except (OSError, AttributeError):
+        return None
+
+
+def muse_config(model, name, context, work, pressure=False):
     mode = os.environ.get("NEKKO_MUSE_LOAD_MODE", "auto").lower()
     # R3 adds 528 MiB in attention projections. Smaller chunks leave room for
     # the elastic KV cache at 128K on a 12 GiB card without reducing precision.
     chunk = "512" if model.name.lower().endswith("-ru-rdna2-r3.gguf") else "1024"
+    if pressure:
+        chunk = "256"
     args = ["--serve", "--load-mode", mode if mode in {"dio", "mmap"} else "auto", "--model", str(model), "--ctx", str(context),
             "--elastic", "1", "--kv-init", str(min(context, 4096)),
             "--kv", "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", "auto",
@@ -44,9 +87,12 @@ def muse_config(model, name, context, work):
                 sampling=dict(temperature=1.0, top_p=0.95, top_k=64))
 
 
-def configure(model, name, context, draft, kv, loop, work):
+def configure(model, name, context, draft, kv, loop, work, *, used_mib=None):
+    # R3 needs about 10 GiB for device weights plus up to 1 GiB of KV.
+    # Shrink transient allocations when the desktop already occupies a GiB.
+    pressure = used_mib is not None and used_mib >= 1024
     if model.name.lower() in MUSE:
-        return muse_config(model, name, context, work)
+        return muse_config(model, name, context, work, pressure)
     swift = model.name.lower() == SWIFT
     worker = ROOT / "bin" / "strata-poly.exe"
     args = ["--serve", "--model", str(model), "--max-context", str(context),
@@ -79,7 +125,7 @@ def configure(model, name, context, draft, kv, loop, work):
     if swift:
         # Reuse complete turns and common system prompts across agent roles.
         # The existing automatic conversation RAM budget still applies. No disk spill.
-        args += ["--prompt-batch", "2048", "--stage-ring", "1", "--stage-next", "1",
+        args += ["--prompt-batch", "1024" if pressure else "2048", "--stage-ring", "1", "--stage-next", "1",
                  "--conversation-cache-slots", "10", "--conversation-cache-min-tokens", "512",
                  "--shared-prefix-mib", "768", "--radix-prefix"]
         env.update(STRATA_IQ3S_BMI2="1", STRATA_EXPERIMENT_IQ3S_ROWS="1",
@@ -96,6 +142,11 @@ def configure(model, name, context, draft, kv, loop, work):
 
 
 def main():
+    if sys.argv[1:] == ["--used-vram"]:
+        used = dedicated_mib()
+        if used is not None:
+            print(used)
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", type=Path, required=True)
     ap.add_argument("--name", required=True)
@@ -133,7 +184,7 @@ def main():
                 export.rename(work)
             except FileExistsError:
                 pass
-    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work)
+    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work, used_mib=dedicated_mib())
     # Keep the worker config local, unique to the port and free of credentials.
     conf = work / f"run-{a.port}.json"
     conf.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")

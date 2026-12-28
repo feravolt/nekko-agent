@@ -1,6 +1,6 @@
 # FeraVolt AIO · модели для Windows
 
-Комплект FeraVolt для Windows x64, версия 0.12.1021. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1021) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
+Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
 
 1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
 2. Сверьте названия и папки с [перечнем 48 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
@@ -10,18 +10,18 @@
 
 ## Muse Glimmer
 
-Для новых чатов установите два файла в `text\Muse-Glimmer-1.5`. Первый содержит модель, второй позволяет ей читать изображения. Сохраните имена файлов. Неко найдёт папку при запуске. Выбранная ранее модель сохранится. Для смены откройте «Настройки → Основные → Новые чаты».
+Положите модель в `text\Muse-Glimmer-1.5`. Для чата достаточно первого файла. Для распознавания изображений добавьте в ту же папку проектор. Сохраните имена файлов.
 
-- [Muse Glimmer 1.5 30B · GSQ-RCO IQ2_S](https://huggingface.co/Abiray/Muse-Glimmer-1.5-30B-GSQ-RCO-Uncensored-abliterated-GGUF/resolve/3de5cb57d6fb522daac554b738b898a65dd9864f/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S.gguf)
+- [Скачать Muse Glimmer 1.5 30B · FeraVolt R3 · GGUF, 12,20 ГиБ](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF/resolve/146307bba0be46487432812736ea77c9387ae1ff/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf?download=true)
 - [Проектор INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf)
 
-Atomic сначала пробует прямое чтение (DIO). Если оно недоступно, движок открывает файл через mmap. Для ручного выбора задайте переменную `NEKKO_MUSE_LOAD_MODE` со значением `dio` или `mmap` перед запуском. Контекст растёт с 4096 до 131 072 токенов. Кэш Q8_0, один запрос за раз, зрение работает на ЦП. Черновая модель не нужна. Swift остаётся доступной, если установлены её файлы.
+[Карточка R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Как пересобрать из BF16](../scripts/muse/README.md) · [Сравнение R3, R2 и GSQ](perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28)
 
-### Muse Glimmer 1.5 · RU RDNA2
+Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. В остальных разделах ссылки ведут к поставщикам соответствующих моделей.
 
-Для [калибровки R3](../scripts/muse/README.md) используйте отдельное имя `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf`. Если в новом профиле доступны несколько вариантов Muse, Неко выбирает R3. Добавление R3 сохранит ранее выбранную модель. Для запуска используется Atomic.
+После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Swift можно оставить рядом. Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
 
-Чтобы добавить свой вариант, [соберите R2 из BF16](../scripts/muse/README.md) и положите `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf` рядом с тем же проектором в `C:\AI\MODELS\text\Muse-Glimmer-1.5`. В чате выберите «Muse Glimmer 1.5 · RU RDNA2». Сохраните выбор в настройках модели по умолчанию, если хотите использовать его для новых чатов. Исходный GSQ и Swift можно оставить рядом. Новый профиль при наличии обоих вариантов Muse начинает с GSQ. Ни один GGUF не входит в установщик.
+Atomic выбирает способ чтения автоматически. Для ручного выбора задайте `NEKKO_MUSE_LOAD_MODE` равной `dio` или `mmap`. Контекст растёт с 4096 до 131 072 токенов. Кеш Q8_0, один запрос за раз, зрение работает на ЦП.
 
 ## Swift-Qwen4
 

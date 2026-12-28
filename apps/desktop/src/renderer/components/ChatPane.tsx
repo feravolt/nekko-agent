@@ -4114,7 +4114,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // The message box as a panel: not on a new chat's greeting.
   const panel = panelWanted && !cleanStart;
   const unified = !panel && !!window.nekkoChrome?.atomic;
-  const singleBar = unified && !imageMode && !videoMode && !voiceMode && !header && !wallWindow && surface === 'full';
+  const singleBar = unified && !imageMode && !videoMode && !voiceMode && surface !== 'transcript';
   // The box's bottom row (Run on, folder, Configurations, the model, the context meter). Under the bar on the card; in the bar of a panel.
   // Photo and Voice run on this computer and keep no folder: their row is Configurations and the model.
   const agentRow = !imageMode && !voiceMode;

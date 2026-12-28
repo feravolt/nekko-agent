@@ -40,17 +40,17 @@
     "hle": 0.0481927710843374
   },
   {
-    "id": "prime-intellect/intellect-4:free",
-    "name": "INTELLECT-4",
-    "slug": "intellect-4",
-    "contextLength": 1048576,
+    "id": "recursive/flint-v1.1:free",
+    "name": "Flint 1.1",
+    "slug": "flint-v1-1",
+    "contextLength": 262144,
     "score": null,
     "hle": null
   },
   {
-    "id": "recursive/flint-v1.1:free",
-    "name": "Flint 1.1",
-    "slug": "flint-v1-1",
+    "id": "liquid/lfm-3-1.7b:free",
+    "name": "LFM3-1.7B",
+    "slug": "lfm-3-1-7b",
     "contextLength": 262144,
     "score": null,
     "hle": null

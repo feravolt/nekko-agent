@@ -28,7 +28,7 @@ app.whenReady().then(async () => {
         f.bridge.profilesList = async () => ({activeProfileId:'sample'});
         const kilo = { id:'kilo-free', kind:'openai-compat', label:'Kilo Free', enabled:true, baseUrl:'https://ai-gateway.kilo.ai/api/v1' };
         const local = { id:'nekko-engine', enabled:true, kind:'llamacpp', label:'Nekko' };
-        const model = { id:'swift/Swift-Qwen4-35B', providerId:local.id, name:'Swift', contextWindow:131072 };
+        const model = { id:'muse/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3', providerId:local.id, name:'Muse Glimmer 1.5 · R3', contextWindow:131072 };
         Object.assign(f.settings,{ language:'ru', providers:[local,kilo], defaultProviderId:local.id, defaultModelId:model.id });
         f.bridge.listProviders = async () => [local,kilo];
         f.bridge.engineModels = async () => [model];
@@ -65,6 +65,30 @@ app.whenReady().then(async () => {
     if (expected.length !== 7 || JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Incorrect Kilo order ' + rows);
     report.checks.push('Kilo models ' + rows.join(', '));
     await shot('kilo');
+    await click('[data-atomic-controls] button');
+    for (const surface of ['window', 'composer', 'full']) {
+      await run(`(async () => {
+        const f = layoutFixture, { providers, activeProviderId, activeModelId } = f.store.getState();
+        await f.showFolderComposer(false, true, ${js(surface)}, '');
+        f.store.setState({ providers, activeProviderId, activeModelId });
+      })()`);
+      for (const [width, height] of [[720, 560], [900, 620], [1120, 700]]) {
+        win.setContentSize(width, height);
+        await sleep(520);
+        const layout = await run(`(() => {
+          const bar = document.querySelector('.composer-bar');
+          const row = document.querySelector('[data-composer-mode-row]');
+          const editor = document.querySelector('.composer-editor-wrap > [contenteditable]');
+          const box = row.getBoundingClientRect();
+          return { inside: bar.contains(row), overflow: bar.scrollWidth - bar.clientWidth,
+            visible: box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1,
+            editor: editor?.getBoundingClientRect().height };
+        })()`);
+        if (width !== 900) await shot(surface + '-' + width);
+        report.checks.push({ surface, width, ...layout });
+        if (!layout.inside || !layout.visible || layout.overflow > 1 || !(layout.editor >= 76)) report.errors.push(surface + ' toolbar at ' + width);
+      }
+    }
     if (win.isVisible()) throw Error('fixture became visible');
   } catch (e) { report.errors.push(String(e.stack || e)); }
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));

@@ -73,9 +73,18 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
       await writeFile(wav, data);
       const args = ['-m', model, '-l', 'auto', '-t', '8', '-nt', '-np', '-otxt', '-of', output, '-f', wav];
       const options = { cwd: home, windowsHide: true, timeout: 90000 };
+      // On a 12 GiB card Whisper needs its own working space alongside an active chat.
+      const probe = join(bin, 'atomic/launch.py');
+      const probePython = join(bin, 'atomic/python/python.exe');
+      const used = existsSync(probe) && existsSync(probePython)
+        ? await run(probePython, ['-I', '-B', probe, '--used-vram'], { ...options, timeout: 2500 })
+          .then(result => Number(result.stdout.trim())).catch(() => 0)
+        : 0;
+      const cpuOnly = used >= 9728;
       try {
-        await run(cli, args, options);
-      } catch {
+        await run(cli, cpuOnly ? [...args, '-ng'] : args, options);
+      } catch (error) {
+        if (cpuOnly) throw error;
         // The graphics card may be occupied by a long video or a pinned model.
         await run(cli, [...args, '-ng'], options);
       }

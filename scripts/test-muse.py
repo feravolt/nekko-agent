@@ -36,6 +36,15 @@ with tempfile.TemporaryDirectory() as temp:
     r3 = model.stem.lower().endswith("-ru-rdna2-r3")
     assert args[args.index("--prefill-chunk")+1] == ("512" if r3 else "1024")
     assert args[args.index("--kv")+1] == args[args.index("--kv-swa")+1] == "q8_0"
+    for used, low in ((1023, False), (1024, True)):
+        if r3:
+            a = launcher.configure(model, "muse", 131072, "none", "q8_0", False, path, used_mib=used)["args"]
+            assert a[a.index("--prefill-chunk")+1] == ("256" if low else "512")
+            assert a[a.index("--ctx")+1] == "131072"
+            assert a[a.index("--kv")+1] == a[a.index("--kv-swa")+1] == "q8_0"
+        a = launcher.configure(path / launcher.SWIFT, "swift", 131072, "none", "q8_0", False, path, used_mib=used)["args"]
+        assert a[a.index("--prompt-batch")+1] == ("1024" if low else "2048")
+        assert a[a.index("--max-context")+1] == "131072"
     template = path / "chat_template.jinja"
     template.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8")
     chat = ChatTemplate(template)

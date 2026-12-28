@@ -145,6 +145,14 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1022-feravolt.4 · GPU memory and local media (2026-12-28)
+
+Area — Windows x64, Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GiB. Single local probes on .3, separate test profile. These observations establish a baseline. They are not a before/after speed comparison.
+
+- Dedicated GPU usage measured 923 MiB idle and 11086 MiB with R3 loaded. At 9728 MiB or above Whisper now starts on CPU. Under concurrent compilation, the short Russian Kokoro sample took 0.641 s warm for 2.95 s of audio, English 0.438 s for 1.775 s. Transcription of both samples was checked. A four-thread Whisper run followed the eight-thread run, so cold start confounds the Russian times (4.992 s vs 2.547 s). English took 2.703 s vs 2.701 s. Kept eight threads.
+- SA3 produced a two-second effect in 2.30 s. ACE-Step Turbo Q8 rendered four instrumental seconds in 29.78 s. Wan generated one second of 720p video at 24 fps from a still in 62.67 s. MODNet compositing took 2.16 s. A 544 × 816 edit took 133.77 s with face similarity 0.998323. A machine restart interrupted the remaining media tests. The cause was not isolated.
+- The smaller prompt batches apply only when at least 1024 MiB is already in use. See the 256 vs 512 prefill cost below. The impact of the new routing and Wan retries on full-length production runs remains unmeasured.
+
 ### FeraVolt Windows 0.12.1022-feravolt.3 · Matched Muse runs and the 128K boundary (2026-12-28)
 
 Area: Atomic r8 Glimmer, HIP gfx1031

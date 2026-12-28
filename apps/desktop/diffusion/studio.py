@@ -48,8 +48,13 @@ def run(command, work, name, *, data=None, capture=False, timeout=1500):
                                 stdout=subprocess.PIPE if capture else log, stderr=log,
                                 timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW)
     if result.returncode:
+        with (work / 'engine.log').open('rb') as log:
+            log.seek(max(0, log.seek(0, os.SEEK_END) - 16384))
+            tail = log.read().decode(errors='replace')
         if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
-            print((work / 'engine.log').read_bytes()[-1500:].decode(errors='replace'), file=sys.stderr)
+            print(tail[-1500:], file=sys.stderr)
+        if re.search(r'out of (?:device |video )?memory|hipErrorOutOfMemory|VK_ERROR_OUT_OF_DEVICE_MEMORY|failed to allocate (?:GPU|device) memory', tail, re.I):
+            raise MemoryError(f'{name} не хватило памяти.')
         raise RuntimeError(f'{name} завершился с ошибкой {result.returncode}. Проверьте модели и свободную видеопамять.')
     return result.stdout
 
@@ -509,12 +514,22 @@ def movie(p, work, photo, voice, tracks):
             part = dict(p, seconds=seconds, seed=(p['seed'] + index) % 2147483647)
             try:
                 hits, photo, previous = render_part(part, Path(tmp), photo, voice, offset, output_file, previous)
-            except FloatingPointError as err:
+            except (FloatingPointError, MemoryError) as err:
+                if isinstance(err, MemoryError):
+                    if seconds == 1:
+                        raise RuntimeError(f'{err} Освободите видеопамять и повторите попытку.') from err
+                    emit(stage='Мало видеопамяти. Продолжаю более короткими фрагментами.')
                 if seconds == 1:
                     raise RuntimeError(f'{err} вернул повреждённый кадр после повторной попытки.') from err
                 # Keep the last valid anchor and completed scenes. Shorter attention
                 # windows also reduce peak memory on cards with a small VRAM budget.
-                durations[index:index+1] = [seconds-1, 1]
+                if isinstance(err, MemoryError):
+                    # Cap all remaining parts too. Do not repeat the oversized allocation.
+                    left = sum(durations[index:])
+                    limit = seconds - 1
+                    durations[index:] = [limit] * (left // limit) + ([left % limit] if left % limit else [])
+                else:
+                    durations[index:index+1] = [seconds-1, 1]
                 continue
         index += 1
         matched += hits
@@ -590,6 +605,6 @@ if __name__ == '__main__':
     except Exception as exc:
         if os.environ.get('NEKKO_STUDIO_DEBUG') == '1':
             raise
-        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError))
+        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError, MemoryError))
              else 'Не удалось обработать медиа. Проверьте файлы моделей.')
         sys.exit(1)
