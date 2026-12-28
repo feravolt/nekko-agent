@@ -119,7 +119,7 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..89a27ea7497e4d430a81ebb80646f9b8
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b75e57cd93fc4f65b6a9cbcb867bea82ad6ac407
+index 0000000000000000000000000000000000000000..1036eb54bac94505d36ebcad22a3fe0e00586c11
 --- /dev/null
 +++ b/docs/aio-gpt.md
 @@ -0,0 +1,94 @@
@@ -135,9 +135,9 @@ index 0000000000000000000000000000000000000000..b75e57cd93fc4f65b6a9cbcb867bea82
 +
 +## Калибровки R1 для RX 6700 XT
 +
-+Лимит 8 ГиБ не применяется к Swift Qwen4 и Muse Glimmer. Для остальных моделей это целевой расход видеопамяти при последовательном запуске. Неко не резервирует память других приложений. При нехватке видеопамяти закройте другие программы с высокой нагрузкой на GPU.
++При калибровке медиамоделей на RX 6700 XT ориентиром были 8 ГиБ видеопамяти. Для Swift Qwen4 и Muse Glimmer этот ориентир не использовался. При обычном запуске Неко не ограничивает объём видеопамяти по результатам калибровки.
 +
-+[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Настройки медиа в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). Настройки применяет код форка. JSON нужен для сверки. Калибровка весов касается R3, E5 и Laya. Для Swift и медиа используются исходные веса и настройки выполнения. Установщик .4 выпущен до появления профилей R1. В нём уже можно заменить E5 и Laya. Для остальных настроек нужны обновлённые файлы приложения.
++[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Параметры тестов в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). В JSON записаны условия замеров. Неко не загружает его при запуске. Для R3, E5 и Laya доступны откалиброванные веса, для Swift — профиль экспертов. Установщик .4 поддерживает замену E5 и Laya. Для профиля Swift нужен обновлённый загрузчик.
 +
 +## Muse Glimmer
 +
@@ -292,7 +292,7 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3407a94125f0571b9772709dfa7164c00cae5169
+index 0000000000000000000000000000000000000000..51ef0b6b52c60f83e6942542a63042e384bef0a8
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,284 @@
@@ -304,9 +304,9 @@ index 0000000000000000000000000000000000000000..3407a94125f0571b9772709dfa7164c0
 +
 +### Профили R1
 +
-+В [руководстве по моделям](aio-gpt.md) есть ссылки на E5, Laya и профиль экспертов Swift. Чтобы загрузить новые файлы после замены, полностью закройте Неко и запустите снова. E5 и Laya работают на ЦП. Окно Swift и Muse остаётся равным 131 072 токенам. Для этих двух моделей ограничение в 8 ГиБ не задано.
++В [руководстве по моделям](aio-gpt.md) есть ссылки на E5, Laya и профиль экспертов Swift. Чтобы загрузить новые файлы после замены, полностью закройте Неко и запустите снова. E5 и Laya работают на ЦП. Окно Swift и Muse остаётся равным 131 072 токенам.
 +
-+Для MOSS часть весов хранится в оперативной памяти. Wan декодирует кадр тремя полосами с перекрытием и сохраняет историю каждого фрагмента отдельно. ACE-Step выгружает промежуточные данные и декодирует музыку блоками на Vulkan. Видеопамять проверялась на одной задаче за раз. Другие программы и более тяжёлые запросы могут увеличить расход. [Результаты и условия](perf-history.md#feravolt-r1--ruen-helpers-and-media-on-gfx1031-2026-12-28).
++Ориентир в 8 ГиБ использовался только при калибровке медиа. Неко запускает Wan без заданного бюджета видеопамяти. Для MOSS можно вручную включить хранение весов в оперативной памяти. В ACE-Step движок сам выбирает размер блоков декодирования. [Результаты и условия](perf-history.md#feravolt-r1--ruen-helpers-and-media-on-gfx1031-2026-12-28).
 +
 +### Язык интерфейса
 +
@@ -633,7 +633,7 @@ index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a31448599d4b8989125f0616778f480e1771d5f6..57ab0353df84c5101e38c7672d0d538343f002d8 100644
+index a31448599d4b8989125f0616778f480e1771d5f6..7641d306457fc44a13c0dbac468d7c2af298a821 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -145,6 +145,264 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -642,7 +642,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..57ab0353df84c5101e38c7672d0d5383
  
 +### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
 +
-+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. The 8192 MiB target excludes Swift and Muse. One foreground inference workload at a time.
++Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. 8192 MiB was a calibration target for the media experiments only. The Wan budget, MOSS offload and ACE-Step session overrides in this table are historical test conditions. They no longer apply by default. One foreground inference workload at a time.
 +
 +| Local case | Before | R1 | What changed |
 +|---|---|---|---|
@@ -5950,10 +5950,10 @@ index 0000000000000000000000000000000000000000..7fb61ea194775cd50be749d79be569eb
 +            live(args.alternatives)
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ea696eb7b4c13fb87d7c35898ae29ab35c891ccf
+index 0000000000000000000000000000000000000000..9fd58a04e34a81b182130598052be29bdad0a530
 --- /dev/null
 +++ b/scripts/test-studio.py
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,184 @@
 +"""Run under the staged Python. No GPU, models, network or microphone required."""
 +from pathlib import Path
 +import sys
@@ -5997,6 +5997,7 @@ index 0000000000000000000000000000000000000000..ea696eb7b4c13fb87d7c35898ae29ab3
 +            script = (Path(tmp) / 'wan.dgl').read_text(encoding='utf8')
 +            self.assertNotIn('untrusted', script)
 +            self.assertIn('prompt='+malicious, run.call_args.args[0])
++            self.assertNotIn('--max-vram', run.call_args.args[0])
 +            self.assertIn('480, height = 832', script)
 +            self.assertIn('residual_diff_threshold = 0.04', script)
 +            self.assertIn('dit_to_vae_latents', script)
@@ -6026,9 +6027,9 @@ index 0000000000000000000000000000000000000000..ea696eb7b4c13fb87d7c35898ae29ab3
 +            self.assertIn('language=ru', run.call_args.args[0])
 +            self.assertIn('use_cot_caption=false', run.call_args.args[0])
 +            args = run.call_args.args[0]
-+            self.assertIn('ace_step.mem_saver=true', args)
-+            self.assertIn('ace_step.vae_tile_frames=128', args)
-+            self.assertIn('ace_step.vae_tile_overlap_frames=24', args)
++            self.assertEqual('vulkan', args[args.index('--backend') + 1])
++            for key in ('ace_step.mem_saver=', 'ace_step.vae_tile_frames=', 'ace_step.vae_tile_overlap_frames='):
++                self.assertFalse(any(str(arg).startswith(key) for arg in args), key)
 +
 +    def test_memory_retry_preserves_time_seed_and_anchors(self):
 +        calls = []
@@ -6139,7 +6140,7 @@ index 0000000000000000000000000000000000000000..ea696eb7b4c13fb87d7c35898ae29ab3
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e152f77d2b6e7251dc7b9a4da3ef35d259f96e2
+index 0000000000000000000000000000000000000000..ddd5794627310b00e531e0faf09bdafc27e330ec
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
 @@ -0,0 +1,66 @@
@@ -6208,7 +6209,7 @@ index 0000000000000000000000000000000000000000..3e152f77d2b6e7251dc7b9a4da3ef35d
 +
 +The E5 retrieval and Laya decision endpoints accept mixed precision vocabulary tables under the original ONNX filenames. The tokenizers, API names and CPU placement stay unchanged. Swift may seed its expert placement from a verified synthetic RU/EN profile. The engine updates only a per-model local cache. The public profile must never collect chat data or be replaced by the writable cache.
 +
-+Muse Glimmer and Swift Qwen4 have no 8 GiB budget. Other local pipelines target 8192 MiB on the RX 6700 XT. MOSS streams weights from host memory by default unless a preset explicitly chooses otherwise. Wan runs one LightVAE session at a time with independent overlapping strips and temporal state. ACE-Step uses bounded decoder tiles on Vulkan. A sample peak is not a device quota. Other apps, different inputs, long clips and concurrent workers can change memory use. Do not switch to a network service solely to meet this target.
++The 8 GiB figure describes a calibration experiment for media on the RX 6700 XT. It does not apply to Swift or Muse calibration. Do not impose that budget at runtime, import benchmark settings into user presets or route requests online based on it. MOSS honors the saved offload option. Wan leaves the SD memory budget unset and keeps the independent LightVAE strips and temporal state. ACE-Step uses the Vulkan backend with the engine's own memory and decoder defaults.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
 index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c8783d7feee 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
