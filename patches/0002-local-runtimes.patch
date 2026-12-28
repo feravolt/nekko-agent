@@ -68,7 +68,7 @@ index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c109
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..b897f8f0fd6e8112f2c66d67c64d0bdcf0cabbc0 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..1c10722ef9ade3ce12522dfa34eaf6a0c0df43bf 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -89,13 +89,13 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..b897f8f0fd6e8112f2c66d67c64d0bdc
 +Built for Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.1/NekkoAgent-Setup-0.12.1022-feravolt.1-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.1/SHA256SUMS.txt)
++[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.2/NekkoAgent-Setup-0.12.1022-feravolt.2-x64.exe) · [**Get the models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Русское руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.2/SHA256SUMS.txt)
  
 -[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
  
 -## Highlights
-+**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.1/NekkoAgent-Setup-0.12.1022-feravolt.1-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.1` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
++**Переход с 0.12.1028 и более ранних сборок.** Один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022-feravolt.2/NekkoAgent-Setup-0.12.1022-feravolt.2-x64.exe) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.2` число `0.12.1020` взято из тега Неко, `1` — номер сборки форка на этой базе. [Как устроена нумерация](docs/feravolt.md#версии-и-обновления).
  
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
@@ -256,7 +256,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..b897f8f0fd6e8112f2c66d67c64d0bdc
 +
 +## Follow upstream
 +
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1022-feravolt.1) · [Verify your models](scripts/check-aio.py)
++[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1022-feravolt.2) · [Verify your models](scripts/check-aio.py)
 +
 +The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
  
@@ -276,10 +276,10 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..29e8a9a330bd070124f1472666e9b9650407c278
+index 0000000000000000000000000000000000000000..b0532db4553e9dd140ea2a86806ddd9d4fe72640
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,146 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import json
@@ -295,6 +295,7 @@ index 0000000000000000000000000000000000000000..29e8a9a330bd070124f1472666e9b965
 +
 +MUSE = {
 +    "muse-glimmer-1.5-30b-uncensored-iq2_s-ru-rdna2.gguf",
++    "muse-glimmer-1.5-30b-uncensored-iq2_s-ru-rdna2-r3.gguf",
 +    "muse-glimmer-1.5-30b-uncensored-gsq-rco-iq2_s.gguf",
 +    "muse-glimmer-1.5-30b-gsq-rco-iq2_xs-r1.gguf",
 +    "muse-glimmer-1.5-30b-gsq-rco-iq2_xs-r1-rdna2.gguf",
@@ -9519,7 +9520,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..d7196a633ce02f86529d94b6155f464309cf652e 100644
+index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..13cec883708b34d9298c14df21cc06a4c28745f0 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
 @@ -49,6 +49,58 @@ fn truthy(m: &Value, k: &str) -> bool {
@@ -9619,7 +9620,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..d7196a633ce02f86529d94b6155f4643
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -912,11 +995,82 @@ pub fn explain_load_error(log: &[String]) -> String {
+@@ -912,11 +995,83 @@ pub fn explain_load_error(log: &[String]) -> String {
  /// At most this many pictures to edit from, as the Photo composer allows.
  pub const MAX_REF_IMAGES: usize = 4;
  /// Their data URLs together, under the engine router's 25 MB request limit.
@@ -9672,6 +9673,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..d7196a633ce02f86529d94b6155f4643
 +    [
 +        "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
 +        "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2",
++        "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
 +        "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1",
 +        "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1-RDNA2",
 +    ]
@@ -9703,7 +9705,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..d7196a633ce02f86529d94b6155f4643
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -926,7 +1080,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -926,7 +1081,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -9714,7 +9716,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..d7196a633ce02f86529d94b6155f4643
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -953,7 +1109,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -953,7 +1110,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -9764,7 +9766,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..d7196a633ce02f86529d94b6155f4643
          native["ref_images"] = Value::Array(refs);
      }
      let extra = nekko_js::stringify(&native);
-@@ -963,7 +1160,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -963,7 +1161,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));
@@ -9774,7 +9776,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..d7196a633ce02f86529d94b6155f4643
      body.insert("output_format".into(), json!("png"));
      Ok(nekko_js::stringify(&Value::Object(body)))
 diff --git a/crates/nekko-engine/src/library.rs b/crates/nekko-engine/src/library.rs
-index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..1e4a953d9ae3209ba695bd1013df0335ae28bfaa 100644
+index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..f026fb9a66cb82b3d74e5b5b5da9cdaea242674a 100644
 --- a/crates/nekko-engine/src/library.rs
 +++ b/crates/nekko-engine/src/library.rs
 @@ -58,6 +58,9 @@ pub fn model_modality(
@@ -9787,7 +9789,7 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..1e4a953d9ae3209ba695bd1013df0335
      let unreadable = readable == Some(&Value::Bool(false));
      if !arch.is_empty() {
          if test(
-@@ -718,6 +721,23 @@ fn describe_with(
+@@ -718,6 +721,25 @@ fn describe_with(
      if let Some(meta) = meta {
          put_header_checks(&mut m, meta);
      }
@@ -9795,7 +9797,9 @@ index f7e9de361d7ed4b0c3d46504f1529c9108f5a761..1e4a953d9ae3209ba695bd1013df0335
 +        && crate::launch::is_muse(p)
 +        && m.get("architecture").and_then(Value::as_str) == Some("muse-glimmer")
 +    {
-+        let label = if file.contains("IQ2_S-RU-RDNA2") {
++        let label = if file.contains("IQ2_S-RU-RDNA2-R3") {
++            "Muse Glimmer 1.5 30B · RU RDNA2 R3"
++        } else if file.contains("IQ2_S-RU-RDNA2") {
 +            "Muse Glimmer 1.5 30B · IQ2_S RU RDNA2"
 +        } else if file.contains("IQ2_XS-R1") {
 +            if file.contains("RDNA2") { "Muse · IQ2_XS R1 RDNA2" } else { "Muse · IQ2_XS R1" }
@@ -10397,10 +10401,10 @@ index adae47a657499ff26538a3c71eee4853a0d4aa32..5b4102696c24419a85983afe3dcb4140
  fn phone_image_matches_ts_golden() {
      let cases: Value = serde_json::from_str(include_str!("golden/phone-image.json")).unwrap();
 diff --git a/crates/nekko-settings/src/lib.rs b/crates/nekko-settings/src/lib.rs
-index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..d533837d8eef105fa18029c8dcd511535dfbbf32 100644
+index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..29c8cd6b6d0cd6119857ba3a859132cd10da3006 100644
 --- a/crates/nekko-settings/src/lib.rs
 +++ b/crates/nekko-settings/src/lib.rs
-@@ -743,15 +743,137 @@ impl SettingsStore {
+@@ -743,15 +743,138 @@ impl SettingsStore {
          s
      }
  
@@ -10433,6 +10437,7 @@ index 3ff557582292ee19ed2f7c6348cd5cf355347ec4..d533837d8eef105fa18029c8dcd51153
 +        let muse = [
 +            "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
 +            "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2",
++            "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
 +            "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1-RDNA2",
 +            "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1",
 +        ]
