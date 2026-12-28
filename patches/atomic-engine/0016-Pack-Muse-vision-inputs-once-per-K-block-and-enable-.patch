@@ -1,0 +1,123 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: feravolt <2546305+feravolt@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:09:34 +0600
+Subject: [PATCH] Pack Muse vision inputs once per K block and enable Haswell
+ preprocessing
+
+---
+ engine/src/glimmer/CMakeLists.txt     |  5 +++
+ engine/src/glimmer/glimmer_vision.cpp | 46 +++++++++++++++------------
+ terminal/tools/hip/gfx1031.py         |  2 +-
+ 3 files changed, 32 insertions(+), 21 deletions(-)
+
+diff --git a/engine/src/glimmer/CMakeLists.txt b/engine/src/glimmer/CMakeLists.txt
+index e9eb29345..17f8e5e95 100644
+--- a/engine/src/glimmer/CMakeLists.txt
++++ b/engine/src/glimmer/CMakeLists.txt
+@@ -253,6 +253,11 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|x86|i686)$")
+     endif()
+   else()
+     set_source_files_properties(glimmer_cpu_ffn_base.cpp glimmer_vision.cpp glimmer_main.cpp PROPERTIES COMPILE_OPTIONS "-msse4.2;-mno-avx;-mno-avx2;-mno-fma;-mno-f16c;-ffp-contract=off")
++    # The Windows gfx1031 package already requires Haswell. Let packing and
++    # preprocessing use its vector registers too, retaining strict FP contraction.
++    if(STRATA_GLIMMER_VISION_HASWELL)
++      set_source_files_properties(glimmer_vision.cpp PROPERTIES COMPILE_OPTIONS "-march=haswell;-ffp-contract=off")
++    endif()
+     set_source_files_properties(glimmer_cpu_ffn_avx2.cpp glimmer_vision_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-ffp-contract=off")
+     set_source_files_properties(glimmer_cpu_ffn_avx512.cpp glimmer_vision_avx512.cpp PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx2;-mfma;-mf16c;-ffp-contract=off")
+   endif()
+diff --git a/engine/src/glimmer/glimmer_vision.cpp b/engine/src/glimmer/glimmer_vision.cpp
+index 37c7ec5c8..c80ba3152 100644
+--- a/engine/src/glimmer/glimmer_vision.cpp
++++ b/engine/src/glimmer/glimmer_vision.cpp
+@@ -735,6 +735,7 @@ inline uint16_t f32_to_bf16_rne_host(float v) noexcept {
+ struct LinearContext {
+     VisionThreadPool& pool;
+     VisionSimdOps ops;
++    AlignedF32Buf packed_x;
+     std::vector<AlignedF32Buf> ap_bufs;
+     std::vector<AlignedF32Buf> bp_bufs;
+     std::vector<AlignedF32Buf> tmp_bufs;
+@@ -781,24 +782,30 @@ void linear_batch_cpu(LinearContext& ctx, const RawTensor& w, const float* bias,
+     // Shard across N when enough N-tiles exist (true for all ViT layers: N >= 1536 -> >= 24 tiles),
+     // otherwise shard across (m_tile, n_tile) for small-N test matrices.
+     if (n_tiles_n >= ctx.pool.num_threads() || n_tiles_m == 1) {
+-        ctx.pool.parallel_for(n_tiles_n, [&](int wid, int nt) {
+-            if (ctx.cancelled.load(std::memory_order_relaxed)) return;
+-            const int n0 = nt * NC;
+-            const int nb = std::min(NC, N - n0);
+-            const int n_panels = (nb + NR - 1) / NR;
+-
+-            auto& ap_buf = ctx.ap_bufs[static_cast<size_t>(wid)];
+-            auto& bp_buf = ctx.bp_bufs[static_cast<size_t>(wid)];
+-            auto& tmp_buf = ctx.tmp_bufs[static_cast<size_t>(wid)];
+-            ap_buf.ensure(static_cast<size_t>(MC) * KC);
+-            bp_buf.ensure(static_cast<size_t>(n_panels) * static_cast<size_t>(NR) * KC);
+-            tmp_buf.ensure(KC);
++        // Reuse each packed K block across all output channels. Both parallel_for
++        // calls join before returning, so the next block can reuse the same buffer.
++        const size_t rows = (static_cast<size_t>(T) + MR - 1) / MR * MR;
++        ctx.packed_x.ensure(rows * KC);
++        for (int k0 = 0; k0 < K; k0 += KC) {
++            if (ctx.check_cancel()) return;
++            const int kb = std::min(KC, K - k0);
++            const bool do_accum = (k0 > 0) || accum_init;
++            ctx.pool.parallel_for(n_tiles_m, [&](int, int mt) {
++                const int m0 = mt * MC;
++                pack_a_tile(x, K, m0, std::min(MC, T - m0), k0, kb, MR,
++                            ctx.packed_x.ptr + static_cast<size_t>(m0) * kb);
++            });
+ 
+-            for (int k0 = 0; k0 < K; k0 += KC) {
+-                if (wid == 0 && ctx.check_cancel()) return;
++            ctx.pool.parallel_for(n_tiles_n, [&](int wid, int nt) {
+                 if (ctx.cancelled.load(std::memory_order_relaxed)) return;
+-                const int kb = std::min(KC, K - k0);
+-                const bool do_accum = (k0 > 0) || accum_init;
++                const int n0 = nt * NC;
++                const int nb = std::min(NC, N - n0);
++                const int n_panels = (nb + NR - 1) / NR;
++
++                auto& bp_buf = ctx.bp_bufs[static_cast<size_t>(wid)];
++                auto& tmp_buf = ctx.tmp_bufs[static_cast<size_t>(wid)];
++                bp_buf.ensure(static_cast<size_t>(n_panels) * static_cast<size_t>(NR) * KC);
++                tmp_buf.ensure(KC);
+ 
+                 // Dequantize and pack W[n0..n0+nb, k0..k0+kb) once for all T tokens.
+                 for (int p = 0; p < n_panels; ++p) {
+@@ -810,10 +817,9 @@ void linear_batch_cpu(LinearContext& ctx, const RawTensor& w, const float* bias,
+ 
+                 for (int m0 = 0; m0 < T; m0 += MC) {
+                     const int mc = std::min(MC, T - m0);
+-                    pack_a_tile(x, K, m0, mc, k0, kb, MR, ap_buf.ptr);
+                     for (int i0 = 0; i0 < mc; i0 += MR) {
+                         const int mr_v = std::min(MR, mc - i0);
+-                        const float* ap_panel = ap_buf.ptr + static_cast<size_t>(i0) * static_cast<size_t>(kb);
++                        const float* ap_panel = ctx.packed_x.ptr + static_cast<size_t>(m0 + i0) * static_cast<size_t>(kb);
+                         float* c_row = y + static_cast<size_t>(m0 + i0) * static_cast<size_t>(N) + n0;
+                         for (int p = 0; p < n_panels; ++p) {
+                             const int j0 = p * NR;
+@@ -824,8 +830,8 @@ void linear_batch_cpu(LinearContext& ctx, const RawTensor& w, const float* bias,
+                         }
+                     }
+                 }
+-            }
+-        });
++            });
++        }
+     } else {
+         const int total_tiles = n_tiles_m * n_tiles_n;
+         ctx.pool.parallel_for(total_tiles, [&](int wid, int task) {
+diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
+index 999a5ae76..a7b3b9f13 100644
+--- a/terminal/tools/hip/gfx1031.py
++++ b/terminal/tools/hip/gfx1031.py
+@@ -66,7 +66,7 @@ def build(rocm: Path, jobs: int) -> None:
+         f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={BIN.as_posix()}",
+         "-DCMAKE_BUILD_TYPE=Release", "-DSTRATA_PORTABLE=ON", *HOST_FLAGS,
+         "-DSTRATA_ENABLE_HIP=ON", "-DSTRATA_ENABLE_CUDA=OFF", "-DCMAKE_HIP_ARCHITECTURES=gfx1031",
+-        "-DSTRATA_BUILD_GLIMMER=ON", "-DSTRATA_BUILD_POLY=ON", "-DSTRATA_BUILD_TESTS=ON", "-DSTRATA_BUILD_SPLIT=OFF",
++        "-DSTRATA_GLIMMER_VISION_HASWELL=ON", "-DSTRATA_BUILD_GLIMMER=ON", "-DSTRATA_BUILD_POLY=ON", "-DSTRATA_BUILD_TESTS=ON", "-DSTRATA_BUILD_SPLIT=OFF",
+         f"-DCMAKE_C_COMPILER={llvm}/bin/clang.exe", f"-DCMAKE_CXX_COMPILER={llvm}/bin/clang++.exe",
+         f"-DCMAKE_HIP_COMPILER={llvm}/bin/clang++.exe", f"-DCMAKE_HIP_COMPILER_ROCM_ROOT={root}",
+         f"-DCMAKE_PREFIX_PATH={root}",
