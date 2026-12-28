@@ -8,6 +8,7 @@ from statistics import median
 import subprocess
 import sys
 import tempfile
+import time
 
 root = Path(__file__).resolve().parents[2]
 repo = root / "vendor/atomic-engine"
@@ -72,6 +73,7 @@ def compare(args, tmp):
         expected = None
         for turn in range(args.runs):
             for name in list(times)[::(-1 if turn % 2 else 1)]:
+                time.sleep(3)  # Keep a fixed pause between full CPU encodes.
                 out = tmp / (name + ".bin")
                 run = subprocess.run([tmp / (name + ".exe"), args.projector.resolve(), image.resolve(),
                                       out, args.mask], capture_output=True, text=True)

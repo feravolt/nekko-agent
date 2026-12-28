@@ -145,6 +145,21 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+<a id="muse-vision-r9"></a>
+
+### FeraVolt Windows 0.12.1022-feravolt.5 · Muse CPU image encoding (2026-12-28)
+
+Atomic Engine r9 packs each block of input rows once and lets all output tiles read it. For a layer with 8,960 output channels this removes 139 duplicate packs per block. Preprocessing now uses the same Haswell target as the release. The AVX2 kernels, FP32 accumulation order, INT4 weights and image grid are unchanged. No fast math or extra GPU memory is required.
+
+| Bundled PNG | Visual tokens | Previous, seconds | New, seconds | Median time saved |
+| --- | ---: | --- | --- | ---: |
+| icon-512.png, 512 × 512 | 361 | 13.12, 13.30, 13.42 | 9.76, 9.64, 9.95 | 26.6% |
+| background.png, 640 × 400 | 308 | 11.69, 11.64, 11.61 | 8.41, 8.43, 8.51 | 27.6% |
+
+Windows x64, Xeon E5-1680 v3, eight AVX2 threads on separate cores, mask `0x5555`, ROCm 10.2 Clang, O3, ThinLTO, no image cache. [Reproduction](../scripts/muse/README.md#проверка-проектора-и-префилла-r3) alternates the encoder before patch 0016 and the patched encoder in separate processes, with a three-second pause. The timer excludes loading the projector and generating the text reply. A different loop order in the screening run took 9.97 s against 9.98 s for the selected order, too close to justify another change. Earlier runs during compilation are excluded from this comparison.
+
+Every FP32 output byte matched in all six encodes per image. The SHA-256 digests were `c126244f19792929cb133a68f0151550f78f60f0c667a58971935aee70a6e4d4` for the icon and `494dd071129112ab47c8a553c0d6767da96da20057cfc8bb7362bcbfdb9b8b5d` for the background. Coverage is limited to these inputs. A separate RX 6700 XT test of the five R3 quantized prompt formats found 0 failures in 1,488,640 comparisons across 18 widths. All 38,195,200 global attention results matched bit for bit.
+
 <a id="local-voice-and-vision"></a>
 
 ### FeraVolt · Local speech and CPU vision (2026-12-28)

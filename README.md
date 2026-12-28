@@ -15,9 +15,11 @@ Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://githu
 
 **Неко объединяет чат, работу с кодом и файлами, голос и медиастудию.** Основной сценарий — локальные модели без цензуры. Для нового профиля рекомендуем **Muse Glimmer R3**. В том же чате можно выбрать одну из пяти бесплатных моделей Kilo или собрать рой. Для медиа доступны локальный режим, онлайн и автоматическое переключение при ошибке. Внешние сервисы получают запрос и необходимые вложения. У них бывают очереди и лимиты. Для работы без отправки данных выберите «Только локально».
 
+**Анализ изображений на CPU.** В Atomic r9 проектор Muse обработал значок 512×512 за 9,76 с вместо 13,30 с, а фон 640×400 за 8,43 с вместо 11,64 с. Медианы трёх запусков на Xeon E5-1680 v3 без кэша. Выходные данные совпали побитово на обеих картинках. [Условия и результаты](docs/perf-history.md#muse-vision-r9)
+
 ## Muse on RX 6700 XT
 
-Atomic Engine r8 · Xeon E5-1680 v3 · 12 GiB VRAM · 131,072-token context · Q8_0 KV · no speculative decoding
+Text generation benchmark on Atomic Engine r8 · Xeon E5-1680 v3 · 12 GiB VRAM · 131,072-token context · Q8_0 KV · no speculative decoding
 
 | Muse Glimmer 1.5 30B | Short reply, tokens/s | ~130K input, tokens/s | First prefill, s | Russian checks |
 |---|---:|---:|---:|---:|
