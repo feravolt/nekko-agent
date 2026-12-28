@@ -147,7 +147,7 @@ numbers and conditions here even when raw traces are linked elsewhere.
 
 ### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
 
-Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. The 8192 MiB target excludes Swift and Muse. One foreground inference workload at a time.
+Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. 8192 MiB was a calibration target for the media experiments only. The Wan budget, MOSS offload and ACE-Step session overrides in this table are historical test conditions. They no longer apply by default. One foreground inference workload at a time.
 
 | Local case | Before | R1 | What changed |
 |---|---|---|---|
