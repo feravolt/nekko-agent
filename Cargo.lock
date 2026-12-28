@@ -2711,6 +2711,7 @@ dependencies = [
  "tokio",
  "url",
  "windows",
+ "windows-core",
  "yaml-rust2",
 ]
 
