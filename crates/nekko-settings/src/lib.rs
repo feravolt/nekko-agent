@@ -772,6 +772,7 @@ impl SettingsStore {
         let muse = [
             "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
             "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2",
+            "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
             "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1-RDNA2",
             "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1",
         ]

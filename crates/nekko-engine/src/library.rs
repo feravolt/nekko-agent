@@ -725,7 +725,9 @@ fn describe_with(
         && crate::launch::is_muse(p)
         && m.get("architecture").and_then(Value::as_str) == Some("muse-glimmer")
     {
-        let label = if file.contains("IQ2_S-RU-RDNA2") {
+        let label = if file.contains("IQ2_S-RU-RDNA2-R3") {
+            "Muse Glimmer 1.5 30B · RU RDNA2 R3"
+        } else if file.contains("IQ2_S-RU-RDNA2") {
             "Muse Glimmer 1.5 30B · IQ2_S RU RDNA2"
         } else if file.contains("IQ2_XS-R1") {
             if file.contains("RDNA2") { "Muse · IQ2_XS R1 RDNA2" } else { "Muse · IQ2_XS R1" }

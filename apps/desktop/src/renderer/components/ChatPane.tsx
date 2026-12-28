@@ -1,3 +1,4 @@
+import { localPack } from '../../atomic/dispatch.js';
 import { PROMPT_SAVE_ACTIONS, recordPromptRun, type PromptSaveKind } from '../promptReuse.js';
 import { SavePromptDialog } from './SavePromptDialog.js';
 import { PromptReuseTip } from './PromptReuseTip.js';
@@ -3905,12 +3906,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // The nudge when a chat nears its window: what starting fresh would save.
   const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
-  const atomic128 = providerId === 'nekko-engine' && (
-    modelId?.endsWith('/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002') ||
-    modelId?.endsWith('/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2') ||
-    modelId?.endsWith('/Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S') ||
-    /\/Muse-Glimmer-1\.5-30B-GSQ-RCO-IQ2_XS-R1(?:-RDNA2)?$/.test(modelId ?? '')
-  );
+  const atomic128 = providerId === 'nekko-engine' && !!localPack(modelId ?? '');
   const contextWindow = atomic128 ? Math.min(selectedModelInfo?.contextLength || 131072, 131072) : selectedModelInfo?.contextLength ?? 0;
   const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
 

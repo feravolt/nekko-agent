@@ -56,7 +56,18 @@ class Reader:
     def check_source(self,src):
         emb=src.get('model.language_model.embed_tokens.weight')
         got=self.value('token_embd.weight')
-        check(got.shape==emb.shape and hashlib.sha256(got).digest()==hashlib.sha256(emb).digest(),'embedding bytes')
+        def stream_digest(mapped):
+            h=hashlib.sha256()
+            with open(mapped.filename,'rb') as src:
+                src.seek(mapped.offset)
+                left=mapped.nbytes
+                while left:
+                    block=src.read(min(4<<20,left))
+                    check(len(block)>0,'embedding EOF')
+                    h.update(block)
+                    left-=len(block)
+            return h.digest()
+        check(got.shape==emb.shape and stream_digest(got)==stream_digest(emb),'embedding bytes')
         check(self.value('output_norm.weight').tobytes()==final_norm(src).tobytes(),'output norm')
         for i in range(52):
             for k in NORM_KEYS:

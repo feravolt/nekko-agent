@@ -1,0 +1,170 @@
+From b0706778d77563c5e6620b34893ac1b0e1487c65 Mon Sep 17 00:00:00 2001
+From: FeraVolt <fera.volt@gmail.com>
+Date: Mon, 28 Dec 2026 08:25:34 +0600
+Subject: [PATCH] Optimize linear Q8 attention and top-k selection for Muse on
+ RDNA2
+
+---
+ engine/src/glimmer/hip/glimmer_hip_engine.cu  | 39 ++++++++++++++-----
+ .../hip/glimmer_hip_prompt_attn_rdna2.cuh     | 28 ++++++++-----
+ 2 files changed, 47 insertions(+), 20 deletions(-)
+
+diff --git a/engine/src/glimmer/hip/glimmer_hip_engine.cu b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+index fbdf7b941..826c91b80 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_engine.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+@@ -547,15 +547,33 @@ int32_t sample_from_logits(const float* logits, int vocab, const SampleOptions&
+         for(int i=0;i<K;i++)cands.push_back({i,logits[i]});
+         std::make_heap(cands.begin(),cands.end(),by_score);
+         float outside=-INFINITY;
+-        for(int i=K;i<vocab;i++){
+-            float x=logits[i];
+-            if(x>cands.front().p){
+-                outside=std::max(outside,cands.front().p);
+-                std::pop_heap(cands.begin(),cands.end(),by_score);
+-                cands.back()={i,x};
+-                std::push_heap(cands.begin(),cands.end(),by_score);
+-            } else outside=std::max(outside,x);
++        const auto consider = [&](int i) {
++            const float x = logits[i];
++            if (x > cands.front().p) {
++                outside = std::max(outside, cands.front().p);
++                std::pop_heap(cands.begin(), cands.end(), by_score);
++                cands.back() = {i, x};
++                std::push_heap(cands.begin(), cands.end(), by_score);
++            } else {
++                outside = std::max(outside, x);
++            }
++        };
++        // The heap threshold never falls. A whole group below it can be
++        // skipped if its largest rejected score still participates in the
++        // boundary-tie check below. Visit other groups in original order.
++        int i = K;
++        for (; i <= vocab - 32; i += 32) {
++            float hi[8];
++            for (int j = 0; j < 8; ++j) {
++                hi[j] = std::max(std::max(logits[i+j], logits[i+j+8]),
++                                 std::max(logits[i+j+16], logits[i+j+24]));
++            }
++            float peak = hi[0];
++            for (int j = 1; j < 8; ++j) peak = std::max(peak, hi[j]);
++            if (peak <= cands.front().p) outside = std::max(outside, peak);
++            else for (int j = i; j < i + 32; ++j) consider(j);
+         }
++        for (; i < vocab; ++i) consider(i);
+         float high=std::max_element(cands.begin(),cands.end(),[](const Cand& a,const Cand& b){return a.p<b.p;})->p;
+         if(!std::isfinite(high) || (outside-high)*inv_t >= (cands.front().p-high)*inv_t)cands.clear();
+         else {
+@@ -2738,14 +2756,15 @@ struct GlimmerEngine::Impl {
+ 
+         if (w.pa_scratch != nullptr && gqa16_std && (lkv == KvMode::Fp16 || lkv == KvMode::Q8_0)) {
+             const int fmt = static_cast<int>(lfmt);
++            const bool linear = max_ctx > 0 && max_ctx <= 1048576 && sw_win == 0 && kv_cap == 0;
+             if (do_split ? hip_pa::launch_split(fmt, w.q, ck_ptr, cv_ptr, w.attn_out, w.d_pos, T, cfg.n_kv, sw_win, kv_cap, attn_scale, w.pa_scratch,
+                                                 w.kv_part_o, w.kv_part_m, w.kv_part_l, ([&](){
+                     static const int n=[](){ const char* s=std::getenv("GLIMMER_PA_WAVES");return s ? std::atoi(s) : 0; }();
+                     return T==1 && n>=4 && n<=256 ? (sw_win>0 ? std::min(n,64):n) : hip_pa::splits(T,sw_win);
+-                }()), 0, cfg.n_kv, w.stream)
++                }()), 0, cfg.n_kv, w.stream, linear)
+                          : (T > 16 && T <= kMaxChunk &&
+                             hip_pa::launch(fmt, w.q, ck_ptr, cv_ptr, w.attn_out, w.d_pos, T, cfg.n_head, cfg.n_kv, cfg.head_dim, sw_win, kv_cap,
+-                                           attn_scale, w.pa_scratch, w.stream)))
++                                           attn_scale, w.pa_scratch, w.stream, linear)))
+                 return;
+         }
+ 
+diff --git a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
+index 07d55875d..00ce74135 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
++++ b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
+@@ -99,7 +99,7 @@ __global__ void __launch_bounds__(256) k_pa_q(const float* __restrict__ q, uint3
+ 
+ // PART: a few queries over many cells (decoding): the cells are cut into n_split runs, one wave each (blockIdx.z), which leave their sums in
+ // part_o [T][kvn][n_split][16][128], the log2 maximum in part_m and the weights' sum in part_l [T][kvn][n_split][16] for k_pa_join
+-template <bool KV8, bool PART = false>
++template <bool KV8, bool PART = false, bool CONTIGUOUS = false>
+ __global__ void __launch_bounds__(CH) k_pa_rdna2(const uint32_t* __restrict__ qx, const float* __restrict__ qs, const char* __restrict__ ck, const char* __restrict__ cv,
+                                                  float* __restrict__ out, const int* __restrict__ d_pos, int n_kv, int sw_win, int kv_cap,
+                                                  int kv0 = 0, int n_split = 1, float* __restrict__ part_m = nullptr, float* __restrict__ part_l = nullptr) {
+@@ -122,9 +122,15 @@ __global__ void __launch_bounds__(CH) k_pa_rdna2(const uint32_t* __restrict__ qx
+     }
+     const int mask = kv_cap > 0 && (kv_cap & (kv_cap - 1)) == 0 ? kv_cap - 1 : 0;
+     const int stride = KV8 ? n_kv * (HD + 8) : n_kv * HD * 2, head_off = kvh * (KV8 ? HD : HD * 2), scale_off = n_kv * HD + kvh * 8;
+-    const auto at = [&](int c, int c0) -> long long {   // byte offset of a cell's row; past the end: the chunk's first cell, weight 0
++    constexpr int step_unroll = CONTIGUOUS && !PART ? 2 : 1;
++    const auto at = [&](int c, int c0) {   // byte offset of a cell's row; past the end: the chunk's first cell, weight 0
+         c = c < end ? c : c0;
+-        return (long long) (kv_cap <= 0 ? c : mask > 0 ? c & mask : (int) ((unsigned) c % (unsigned) kv_cap)) * stride;
++        // Two Q8_0 heads, 128 codes and four FP16 scales per head. The
++        // global cache is linear; the caller bounds the largest byte offset.
++        if constexpr (CONTIGUOUS) {
++            static_assert(KV8);
++            return c * (2 * (HD + 8));
++        } else return (long long) (kv_cap <= 0 ? c : mask > 0 ? c & mask : (int) ((unsigned) c % (unsigned) kv_cap)) * stride;
+     };
+     const u16x* qr = reinterpret_cast<const u16x*>(qx + cell * (HD / 2) * G);
+     const float qdown = qs[cell];
+@@ -137,7 +143,7 @@ __global__ void __launch_bounds__(CH) k_pa_rdna2(const uint32_t* __restrict__ qx
+     }
+ #pragma unroll 1
+     for (int c0 = beg; c0 < end; c0 += CH) {
+-        const long long mine = at(c0 + lane, c0);
++        const auto mine = at(c0 + lane, c0);
+         uint2 ksr = make_uint2(0, 0);
+         if constexpr (KV8) {
+             ksr = *reinterpret_cast<const uint2*>(ck + mine + scale_off);
+@@ -176,7 +182,7 @@ __global__ void __launch_bounds__(CH) k_pa_rdna2(const uint32_t* __restrict__ qx
+ #pragma unroll
+             for (int h = 0; h < G; ++h) part[h] = KV8 ? 0.0f : sc[h];
+             if (!KV8 && g == 2) { wsync(); stage_k(1); wsync(); }
+-#pragma unroll 1
++#pragma unroll step_unroll
+             for (int s = 0; s < 4; ++s) {
+                 h2 k[4];
+                 if constexpr (KV8) {
+@@ -243,7 +249,7 @@ __global__ void __launch_bounds__(CH) k_pa_rdna2(const uint32_t* __restrict__ qx
+                 for (int k = 0; k < 4; ++k) acc[h][k] = dot2(p, v[k], acc[h][k]);
+             }
+         };
+-#pragma unroll 1
++#pragma unroll step_unroll
+         for (int j = 0; j < CH / 2; j += 2) {
+             const VT a0 = vn[0], b0 = vn[1], a1 = vn[2], b1 = vn[3];
+             if (j + 2 < CH / 2) {
+@@ -323,7 +329,7 @@ inline bool device_ok() {   // the current device is gfx103x
+ }
+ // kv_fmt: 0 FP16, 1 int8 (KvCacheFmt).  False when it does not apply (the caller keeps its path).
+ inline bool launch(int kv_fmt, const float* q, const void* ck, const void* cv, float* out, const int* d_pos, int T, int n_head, int n_kv, int head_dim, int sw_win,
+-                   int kv_cap, float scale, void* scratch, hipStream_t s) {
++                   int kv_cap, float scale, void* scratch, hipStream_t s, bool linear = false) {
+     if (kv_fmt > 1 || kv_fmt < 0 || head_dim != HD || n_kv <= 0 || n_head != n_kv * G || T < 1 || scratch == nullptr) return false;
+     uint32_t* qx = static_cast<uint32_t*>(scratch);
+     float* qs = reinterpret_cast<float*>(static_cast<char*>(scratch) + (size_t) T * n_kv * G * HD * 2);
+@@ -331,7 +337,8 @@ inline bool launch(int kv_fmt, const float* q, const void* ck, const void* cv, f
+     const dim3 g((unsigned) T, (unsigned) n_kv);
+     const char *k = static_cast<const char*>(ck), *v = static_cast<const char*>(cv);
+     k_pa_q<<<g, 256, 0, s>>>(q, qx, qs, n_kv, sl);
+-    if (kv_fmt == 1) k_pa_rdna2<true><<<g, CH, 0, s>>>(qx, qs, k, v, out, d_pos, n_kv, sw_win, kv_cap);
++    if (linear && kv_fmt == 1 && n_kv == 2 && sw_win == 0 && kv_cap == 0) k_pa_rdna2<true, false, true><<<g, CH, 0, s>>>(qx, qs, k, v, out, d_pos, n_kv, sw_win, kv_cap);
++    else if (kv_fmt == 1) k_pa_rdna2<true><<<g, CH, 0, s>>>(qx, qs, k, v, out, d_pos, n_kv, sw_win, kv_cap);
+     else k_pa_rdna2<false><<<g, CH, 0, s>>>(qx, qs, k, v, out, d_pos, n_kv, sw_win, kv_cap);
+     return hipGetLastError() == hipSuccess;
+ }
+@@ -339,14 +346,15 @@ inline bool launch(int kv_fmt, const float* q, const void* ck, const void* cv, f
+ // n_split x 16 (x 128)
+ inline int splits(int T, int sw_win) { return T == 1 ? (sw_win > 0 ? 64 : 256) : (sw_win > 0 ? 32 : 64); }
+ inline bool launch_split(int kv_fmt, const float* q, const void* ck, const void* cv, float* out, const int* d_pos, int T, int n_kv, int sw_win, int kv_cap, float scale,
+-                         void* scratch, float* part_o, float* part_m, float* part_l, int n_split, int kv0, int kvn, hipStream_t s) {
++                         void* scratch, float* part_o, float* part_m, float* part_l, int n_split, int kv0, int kvn, hipStream_t s, bool linear = false) {
+     if (kv_fmt > 1 || kv_fmt < 0 || T < 1 || n_split < 1 || n_split > kMaxSplit || scratch == nullptr || part_o == nullptr) return false;
+     uint32_t* qx = static_cast<uint32_t*>(scratch);
+     float* qs = reinterpret_cast<float*>(static_cast<char*>(scratch) + (size_t) T * kvn * G * HD * 2);
+     const dim3 g((unsigned) T, (unsigned) kvn), gs((unsigned) T, (unsigned) kvn, (unsigned) n_split);
+     const char *k = static_cast<const char*>(ck), *v = static_cast<const char*>(cv);
+     k_pa_q<<<g, 256, 0, s>>>(q, qx, qs, kvn, scale * 1.4426950408889634f);
+-    if (kv_fmt == 1) k_pa_rdna2<true, true><<<gs, CH, 0, s>>>(qx, qs, k, v, part_o, d_pos, n_kv, sw_win, kv_cap, kv0, n_split, part_m, part_l);
++    if (linear && kv_fmt == 1 && n_kv == 2 && sw_win == 0 && kv_cap == 0) k_pa_rdna2<true, true, true><<<gs, CH, 0, s>>>(qx, qs, k, v, part_o, d_pos, n_kv, sw_win, kv_cap, kv0, n_split, part_m, part_l);
++    else if (kv_fmt == 1) k_pa_rdna2<true, true><<<gs, CH, 0, s>>>(qx, qs, k, v, part_o, d_pos, n_kv, sw_win, kv_cap, kv0, n_split, part_m, part_l);
+     else k_pa_rdna2<false, true><<<gs, CH, 0, s>>>(qx, qs, k, v, part_o, d_pos, n_kv, sw_win, kv_cap, kv0, n_split, part_m, part_l);
+     k_pa_join<<<dim3((unsigned) T, (unsigned) (kvn * G)), 256, 0, s>>>(part_o, part_m, part_l, out, n_split, d_pos, sw_win);
+     return hipGetLastError() == hipSuccess;

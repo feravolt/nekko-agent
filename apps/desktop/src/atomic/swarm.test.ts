@@ -1,4 +1,4 @@
-import { assignedRoles, localPeer, routingRequest } from './dispatch.js';
+import { assignedRoles, localModelName, localPeer, routingRequest } from './dispatch.js';
 import { describe, expect, it, vi } from 'vitest';
 import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from './rsi.js';
 import { swarm } from './swarm.js';
@@ -119,6 +119,11 @@ describe('automatic assignment', () => {
     expect(localPeer(rows)).toEqual(muse);
     const ru = {id:'ru', path:'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf'};
     expect(localPeer([...rows,ru],'ru')).toEqual(ru);
+    const r3 = {id:'r3', path:ru.path.replace('.gguf', '-R3.gguf')};
+    expect(localPeer([...rows,ru,r3], 'r3')).toEqual(r3);
+    expect(localModelName(r3.path)).toBe('Muse Glimmer 1.5 · RU RDNA2 R3');
+    expect(localModelName(ru.path)).toBe('Muse Glimmer 1.5 · RU RDNA2');
+    expect(localModelName('mmproj-' + r3.path)).toBeUndefined();
     expect(localPeer(rows, 'sw')).toEqual(swift);
     expect(localPeer(rows.slice(0,1))).toBeUndefined();
   });

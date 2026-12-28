@@ -119,6 +119,14 @@ def exercise(exe, profile, swift, photos=None, output=None):
         assert ('Muse-Glimmer' in selected or 'Swift-Qwen4' in selected) and settings['defaultProviderId'] == 'nekko-engine'
         ids = [m['id'] for m in api('engine:models')]
         assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
+        # A side-by-side calibration shares the projector, never the API identity.
+        stem = 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
+        muse = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
+        side_by_side = all((muse / (stem + suffix)).is_file() for suffix in ('.gguf', '-R3.gguf'))
+        if side_by_side:
+            for name in (stem, stem + '-R3'):
+                assert ids.count('muse/' + name) == 1, name
+            print('Muse R2 and R3 registered separately', flush=True)
         while elapsed() < 45000:
             status = api('decide:status')
             if status.get('loaded') and status.get('embeddings') and api('engine:running'):
@@ -140,6 +148,14 @@ def exercise(exe, profile, swift, photos=None, output=None):
                    'passage: A mechanic repairs the broken car.', 'passage: Котёнок спит в корзинке у окна.']
         body = {'model': 'multilingual-e5-small', 'input': strings}
         from urllib.error import HTTPError
+        if side_by_side:
+            try:
+                post(port, 'v1/chat/completions', dict(model='muse/' + stem + '-R3',
+                     messages=[dict(role='user', content='1+1')], max_tokens=1), scoped('muse/' + stem))
+                raise AssertionError('R3 accepted the key issued for R2')
+            except HTTPError as error:
+                assert error.code == 403, error.code
+            print('R3 rejected the R2 key', flush=True)
         for key, path, code in [(scoped(selected), 'v1/embeddings', 403),
                                 (scoped(body['model']) + 'bad', 'v1/embeddings', 401),
                                 (scoped(selected), 'v1/decisions', 403),

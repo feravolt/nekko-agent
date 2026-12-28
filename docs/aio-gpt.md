@@ -19,6 +19,8 @@ Atomic сначала пробует прямое чтение (DIO). Если �
 
 ### Muse Glimmer 1.5 · RU RDNA2
 
+Для [калибровки R3](../scripts/muse/README.md) используйте отдельное имя `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf`. Неко запускает R3 через Atomic. Если R2 уже выбрана, добавление R3 её не заменит.
+
 Чтобы добавить свой вариант, [соберите R2 из BF16](../scripts/muse/README.md) и положите `Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2.gguf` рядом с тем же проектором в `C:\AI\MODELS\text\Muse-Glimmer-1.5`. В чате выберите «Muse Glimmer 1.5 · RU RDNA2». Сохраните выбор в настройках модели по умолчанию, если хотите использовать его для новых чатов. Исходный GSQ и Swift можно оставить рядом. Новый профиль при наличии обоих вариантов Muse начинает с GSQ. Ни один GGUF не входит в установщик.
 
 ## Swift-Qwen4

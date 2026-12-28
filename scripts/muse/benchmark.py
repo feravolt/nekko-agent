@@ -9,8 +9,11 @@ import tempfile
 import threading
 from time import perf_counter
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ru_checks import grade
+
 root = Path(__file__).resolve().parents[2]
-runtime = root / "target/release/atomic"
+runtime = Path(os.environ.get("ATOMIC_DIR", root / "target/release/atomic"))
 terminal = runtime / "muse/terminal"
 sys.path[:0] = [str(runtime), str(terminal), str(terminal / "tools"), str(runtime / "packages")]
 from gguf_reader import GGUFFile
@@ -88,11 +91,18 @@ def run(worker, encode, tok, label, query, limit, temperature=0):
     return answer, len(times)-1, times[-1]-times[0]
 
 
-def bench(model, suite, work):
+def bench(model, suite, work, projector=None, prefill_chunk=None):
     use_family("muse")
     plan = configure(model, "muse", 131072, "none", "q8_0", True, work)
     if plan["arch"] != "muse-glimmer":
         raise ValueError("Use a supported Muse GGUF")
+    if projector is not None:
+        if not projector.is_file() or projector.suffix.lower() != '.gguf':
+            raise ValueError('Expected a local GGUF projector')
+        if '--mmproj' in plan['args']:
+            plan['args'][plan['args'].index('--mmproj') + 1] = str(projector.resolve())
+        else:
+            plan['args'].extend(['--mmproj', str(projector.resolve()), '--vision-mode', 'cpu', '--mmproj-ram', '1'])
     path = work / "chat_template.jinja"
     path.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8", newline="\n")
     chat = ChatTemplate(path)
@@ -101,7 +111,12 @@ def bench(model, suite, work):
     def encode(q):
         return tok.encode(chat.render([dict(role="user", content=q)], reasoning_effort="low"), True)
 
+    if prefill_chunk is not None:
+        args = plan["args"]
+        args[args.index("--prefill-chunk") + 1] = str(prefill_chunk)
     cmd = [plan["exe"], *plan["args"]]
+    emit(model=model.name, engine=Path(plan["exe"]).name, context=131072,
+         chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
     with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
                           creationflags=subprocess.CREATE_NO_WINDOW) as worker:
@@ -120,7 +135,9 @@ def bench(model, suite, work):
                 return run(worker, encode, tok, *args)
 
             gen("warm", "Ответь коротко по-русски. Какого цвета ясное небо?", 48)
-            if suite == "checks":
+            if suite == "score":
+                grade(gen, emit, QUESTIONS)
+            elif suite == "checks":
                 hits = 0
                 for i, (q, expected) in enumerate(QUESTIONS):
                     text, _, _ = gen(f"case{i}", q + " Ответь только целым числом.", 768)
@@ -152,7 +169,8 @@ def bench(model, suite, work):
                         hi = mid
                     else:
                         lo = mid
-                for order in (38, 3133, 6027):
+                emit(orders=lo)
+                for order in (38, 3133, 6027, 114, 2428, 4843):
                     assert order <= lo
                     gen(f"order{order}", "\n".join(lines[:lo]) + question.format(order), 192, 1)
                     emit(order=order, expected=137*order+82)
@@ -164,7 +182,9 @@ def bench(model, suite, work):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("suite", choices=["checks", "decode", "tail", "full"])
+    parser.add_argument("suite", choices=["score", "checks", "decode", "tail", "full"])
+    parser.add_argument('--mmproj', type=Path)
+    parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        bench(options.model.resolve(), options.suite, Path(tmp))
+        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk)

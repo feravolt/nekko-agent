@@ -13,6 +13,7 @@ SWIFT = "swift-qwen4-35b-a3b-uncensored-heretic-gsq-rco-iq3_s-00001-of-00002.ggu
 
 MUSE = {
     "muse-glimmer-1.5-30b-uncensored-iq2_s-ru-rdna2.gguf",
+    "muse-glimmer-1.5-30b-uncensored-iq2_s-ru-rdna2-r3.gguf",
     "muse-glimmer-1.5-30b-uncensored-gsq-rco-iq2_s.gguf",
     "muse-glimmer-1.5-30b-gsq-rco-iq2_xs-r1.gguf",
     "muse-glimmer-1.5-30b-gsq-rco-iq2_xs-r1-rdna2.gguf",

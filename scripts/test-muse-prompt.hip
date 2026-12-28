@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <random>
 #include <stdexcept>
 #include <vector>
 using namespace strata::glimmer::rdna2::prompt;
@@ -129,8 +130,69 @@ static int compare_joins() {
     return failures ? 1 : 0;
 }
 
+template<class T> static T* allocate(size_t count) {
+    T* ptr = nullptr;
+    check(hipMalloc(&ptr, count * sizeof(T)));
+    return ptr;
+}
+
+// Match both RDNA2 dispatches against the generic address calculation. A
+// linear key or value row has 256 signed bytes and eight half-precision scales.
+static void compare_global_attention() {
+    namespace pa = strata::glimmer::hip_pa;
+    constexpr int context = 131072, chunk = 1024, width = 4096;
+    constexpr int stride = 272, slices = 16 * 32 * pa::kMaxSplit;
+    std::mt19937 rng(202611u);
+    auto k = allocate<char>(context * stride), v = allocate<char>(context * stride);
+    std::vector<char> rows(context * stride);
+    for (auto dst : {k, v}) {
+        for (int row = 0; row < context; ++row) {
+            char* base = rows.data() + row * stride;
+            for (int i = 0; i < 256; ++i) base[i] = char(int(rng() % 201) - 100);
+            for (int i = 0; i < 8; ++i) {
+                const uint16_t scale = 0x2000 + rng() % 512;
+                std::memcpy(base + 256 + i * 2, &scale, 2);
+            }
+        }
+        check(hipMemcpy(dst, rows.data(), rows.size(), hipMemcpyHostToDevice));
+    }
+    std::vector<float> data(chunk * width);
+    for (float& x : data) x = (int(rng() % 2001) - 1000) * 0.001f;
+    auto q = allocate<float>(data.size()), y = allocate<float>(data.size());
+    auto p = allocate<float>(slices * pa::HD), m = allocate<float>(slices), l = allocate<float>(slices);
+    auto scratch = allocate<char>(pa::scratch_bytes(chunk, 2));
+    auto pos = allocate<int>(1);
+    check(hipMemcpy(q, data.data(), data.size() * sizeof(float), hipMemcpyHostToDevice));
+    int checked = 0;
+    for (int start : {0, 31, 2048, 8192, 129991}) for (int n : {1, 2, 5, 16, 17, 33, 127, 128, 512, 1024}) {
+        check(hipMemcpy(pos, &start, sizeof(int), hipMemcpyHostToDevice));
+        std::vector<float> reference(n * width);
+        const size_t size = reference.size() * sizeof(float);
+        for (bool fast : {false, true}) {
+            check(hipMemset(y, 255, size));
+            const bool ok = n <= 16
+                ? pa::launch_split(1, q, k, v, y, pos, n, 2, 0, 0, 0.08838835f, scratch,
+                                   p, m, l, pa::splits(n, 0), 0, 2, nullptr, fast)
+                : pa::launch(1, q, k, v, y, pos, n, 32, 2, 128, 0, 0, 0.08838835f, scratch, nullptr, fast);
+            if (!ok) throw std::runtime_error("global attention dispatch");
+            check(hipMemcpy(fast ? data.data() : reference.data(), y, size, hipMemcpyDeviceToHost));
+        }
+        for (float x : reference) if (!std::isfinite(x)) throw std::runtime_error("non-finite attention");
+        if (std::memcmp(reference.data(), data.data(), size)) {
+            std::fprintf(stderr, "attention mismatch at %d, width %d\n", start, n);
+            throw std::runtime_error("global attention mismatch");
+        }
+        checked += n * width;
+    }
+    for (auto ptr : {q, y, p, m, l}) check(hipFree(ptr));
+    for (auto ptr : {k, v, scratch}) check(hipFree(ptr));
+    check(hipFree(pos));
+    std::printf("global attention bitwise matches=%d\n", checked);
+}
+
 int main(int argc, char** argv) {
     if (compare_joins()) return 1;
+    compare_global_attention();
     for (const int n : {17, 31, 32, 33, 47, 63, 64, 65, 127, 128, 129, 159, 160, 161, 176, 192, 193, 549}) {
         int failed = compare(argc, argv, n);
         if (failed) return failed;

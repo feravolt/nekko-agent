@@ -67,8 +67,13 @@ def logits(state,model,steps,src):
     pred=np.empty((len(steps),V),np.float32)
     for start in range(0,V,8192):
         end=min(start+8192,V)
-        weight=f32(w[start:end]) if model is None else model.value('output.weight',start,end)
+        if model is None:
+            slab=np.memmap(w.filename,'<u2','r',offset=w.offset+start*H*2,shape=(end-start,H))
+            weight=f32(slab)
+            del slab
+        else:weight=model.value('output.weight',start,end)
         pred[:,start:end]=h@weight.T
+    if model is None:del w
     cap=CONFIG['final_logit_softcapping']
     pred=cap*np.tanh(pred*(CONFIG['output_multiplier']/cap))
     pred-=pred.max(axis=1,keepdims=True)
@@ -76,9 +81,9 @@ def logits(state,model,steps,src):
     check(np.isfinite(pred).all(),'invalid logits')
     return pred,h
 def measure(label,path,ids,segments,steps,positions):
-    model=Reader(path) if label=='r2' else (External(path) if label!='teacher' else None)
+    model=Reader(path) if label in ('r2', 'r3') else (External(path) if label!='teacher' else None)
     src=Weights()
-    if label=='r2':model.check_source(src)
+    if label in ('r2', 'r3'):model.check_source(src)
     tables=[]
     def read_model(_,i,key):
         value=model.value(f'blk.{i}.{key}.weight')
@@ -113,7 +118,7 @@ def measure(label,path,ids,segments,steps,positions):
     np.save(CACHE/(label+'.npy'),z,allow_pickle=False)
     np.save(CACHE/(label+'-hidden.npy'),h,allow_pickle=False)
     nll=-z[np.arange(len(steps)),ids[steps+1]]
-    checksum=model.info['sha256'] if label=='r2' else digest(path) if path else manifest['sha']
+    checksum=model.info['sha256'] if label in ('r2', 'r3') else digest(path) if path else manifest['sha']
     if label in EXPECTED:check(checksum==EXPECTED[label],label+' checkpoint mismatch')
     report=dict(sha256=checksum,tokens=hashlib.sha256(ids.tobytes()).hexdigest(),layer_errors=deviations,
             nll={k:float(np.mean(nll[idx])) for k,idx in positions.items()})
@@ -134,7 +139,7 @@ def compare(positions):
     a,x,src=load('teacher')
     output=dict(teacher=src)
     fingerprint=None
-    for label in ['gsq','r1','r2']:
+    for label in ['gsq','r1','r2','r3']:
         if not (CACHE/(label+'.json')).exists():continue
         b,y,report=load(label)
         check(report['tokens']==src['tokens'],'comparison token IDs')
@@ -150,13 +155,15 @@ def compare(positions):
                 cosine=float(np.mean(np.sum(ha*hb,axis=1)/(np.linalg.norm(ha,axis=1)*np.linalg.norm(hb,axis=1)))))
         output[label]=report;log(label,report['metrics'])
     json_write(D/'held-out.json',output)
-    if 'r2' in output:json_write(MODEL.with_suffix('.validation.json'),output)
+    if 'r2' in output or 'r3' in output:json_write(MODEL.with_suffix('.validation.json'),output)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--reference',type=Path)
     parser.add_argument('--r1',type=Path)
     parser.add_argument('--teacher',action='store_true')
-    parser.add_argument('--r2',action='store_true')
+    rounds = parser.add_mutually_exclusive_group()
+    rounds.add_argument('--r2',action='store_true')
+    rounds.add_argument('--r3',action='store_true')
     args=parser.parse_args()
     ids,segments,cut,mask,positions=render()
     steps=np.array(sum(positions.values(),[]),np.int32)-cut
@@ -166,7 +173,12 @@ if __name__=='__main__':
     CACHE.mkdir(exist_ok=True)
     def run(label,path):measure(label,path,ids,segments,steps,positions)
     if args.teacher:run('teacher',None)
-    if args.r2:run('r2',MODEL)
+    if args.r2 or args.r3:
+        label = 'r3' if args.r3 else 'r2'
+        info = json.loads(MODEL.with_suffix('.json').read_bytes())
+        is_attention = info.get('recipe') == 'bf16-r3-attention-output'
+        check(is_attention == args.r3, 'wrong checkpoint for ' + label)
+        run(label, MODEL)
     if args.reference:run('gsq',args.reference)
     if args.r1:run('r1',args.r1)
     if (CACHE/'teacher.json').exists():compare(positions)
