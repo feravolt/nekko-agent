@@ -1635,7 +1635,7 @@ index 0000000000000000000000000000000000000000..48e108809803f6f48baf95e37669e09c
 +  return { control, activity, report, prepare, busy, enabled: available && mode !== 'off' };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 1ecd32e7613ac0432b49490f311b1f9df65a4756..1d5a7aef222a696224aa102673701d8029233303 100644
+index 77b9737aecbe2731f87d29a90ade1485ba40dc54..ea9bcb87205edab79610ffb0348720ca060936c0 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -1,3 +1,4 @@
@@ -2711,7 +2711,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..cd24aea87e37635b85a901ef757f285d
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 42e9f1b3c173dd50c781a2a57a22030b7a9390c5..54b956d4598a2d704d1c048d1f5cd7c4af648d93 100644
+index 03bff3370aaf77b062930597877056259b9a181c..8cda81b7f67c6ca4b45db1e88a0b27b5217e88e2 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
 @@ -1937,6 +1937,7 @@ impl Turns {
@@ -2815,7 +2815,7 @@ index 42e9f1b3c173dd50c781a2a57a22030b7a9390c5..54b956d4598a2d704d1c048d1f5cd7c4
          let client = if measure { client.metered(shared.stores.accounts.clone()) } else { client };
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
-@@ -5268,7 +5312,9 @@ impl TurnTools {
+@@ -5269,7 +5313,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.

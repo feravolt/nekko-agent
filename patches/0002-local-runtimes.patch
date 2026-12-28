@@ -68,7 +68,7 @@ index a2ae4c99815a9d3c9935b8717da65621f21a1bc0..f2e47a82373729171cd1c72f9e12c109
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..2861128270ea1ef5c60e121f9ae896daf4f2d835 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..9247c3e980b68b9c32eb08007d149ea01ecdb220 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,145 @@
@@ -165,8 +165,8 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2861128270ea1ef5c60e121f9ae896da
 +| Основная модель | В **Настройки → Основные → Новые чаты** доступны Muse, Swift и семь бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). При первом запуске с установленной Muse она становится основной. Неко сохраняет ручной выбор при обновлении. Черновая модель и генератор изображений MOSS остаются в каталоге сервера. |
 +| Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Оставшиеся места занимают доступные модели без оценки. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в выпуске. |
 +| Рой | После включения роя локальная Laya выбирает исполнителя и помощника из отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до семи ролей — аналитика, исполнителя, рецензента, исследователя, тестировщика, архитектора и инженера. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
-+| Память RSI | Локальная модель разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется E5 Small INT8 на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
-+| Решения | Laya FP16 на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
++| Память RSI | Локальная модель разбирает ответы и сохраняет полезные заметки. Под ответом можно увидеть, что вспомнила или добавила модель. Доступны отключение и удаление записей. Для поиска используется [E5 Small R1](docs/aio-gpt.md#e5--laya) на процессоре или поиск по словам. [Ограничения приватности](docs/feravolt.md#рой-и-память). |
++| Решения | [Laya R1](docs/aio-gpt.md#e5--laya) на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
  
 -```bash
 -node --version       # 22.12.0 or newer
@@ -225,8 +225,8 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..2861128270ea1ef5c60e121f9ae896da
 +
 +| When | Model | Job |
 +|---|---|---|
-+| On startup, when configured | Multilingual E5 Small INT8 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
-+| On startup, called on demand | Laya multilingual FP16 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
++| On startup, when configured | Multilingual E5 Small R1 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
++| On startup, called on demand | Laya multilingual R1 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
 +| Chat and vision | Muse Glimmer 1.5 30B, preferring R3 if installed. On an RX 6700 XT, R3 reached 29.04 tokens/s at the 128K boundary with CPU vision and no draft model. Swift-Qwen4 35B A3B · Atomic HIP, CPU mmproj | Answers, runs tools, reads images, plans media prompts and reviews local memory. The local swarm reuses the selected worker. Kilo uses online providers. |
 +| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input on the CPU when GPU memory is tight. The selected chat model writes the answer. |
 +| Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
@@ -290,12 +290,13 @@ index 63a7082f70fb89920afca314714d9a740087d359..f2cfbc39eb34d3409dc1b684b816e31f
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..a3d698960afb81ed452a52d845c9ab46905d3ab2
+index 0000000000000000000000000000000000000000..2ae255bbae7b4e9478728af4038b18c80bd167b1
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,232 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
++import hashlib
 +import json
 +import os
 +from pathlib import Path
@@ -383,6 +384,35 @@ index 0000000000000000000000000000000000000000..a3d698960afb81ed452a52d845c9ab46
 +                sampling=dict(temperature=1.0, top_p=0.95, top_k=64))
 +
 +
++SWIFT_PROFILE = "feravolt-ru-en-r1.prof"
++SWIFT_PROFILE_SHA = "e4a28288d65762f2f5de9fc97bc5132e4f7f500418110a2b5b715fbd68b18ec0"
++
++
++def swift_profile(model, work):
++    # Strata updates counts after every turn. Never let it overwrite the public seed.
++    seed = model.with_name(SWIFT_PROFILE)
++    try:
++        if not seed.is_file() or seed.stat().st_size > 256 * 1024:
++            return None
++        data = seed.read_bytes()
++        if hashlib.sha256(data).hexdigest() != SWIFT_PROFILE_SHA:
++            return None
++        profile = work / SWIFT_PROFILE
++        if profile == seed:
++            return None
++        if not profile.exists():
++            with tempfile.TemporaryDirectory(dir=work) as tmp:
++                stage = Path(tmp) / SWIFT_PROFILE
++                stage.write_bytes(data)
++                try:
++                    stage.rename(profile)
++                except FileExistsError:
++                    pass
++        return profile
++    except OSError:
++        return None  # Optional optimization, including for read-only profiles.
++
++
 +def configure(model, name, context, draft, kv, loop, work, *, used_mib=None):
 +    # R3 needs about 10 GiB for device weights plus up to 1 GiB of KV.
 +    # Shrink transient allocations when the desktop already occupies a GiB.
@@ -419,6 +449,9 @@ index 0000000000000000000000000000000000000000..a3d698960afb81ed452a52d845c9ab46
 +            raise FileNotFoundError(adapter)
 +        args += ["--loop-adapter", str(adapter), "--loop-passes", "2"]
 +    if swift:
++        profile = swift_profile(model, work)
++        if profile is not None:
++            args += ["--expert-profile", str(profile)]
 +        # Reuse complete turns and common system prompts across agent roles.
 +        # The existing automatic conversation RAM budget still applies. No disk spill.
 +        args += ["--prompt-batch", "1024" if pressure else "2048", "--stage-ring", "1", "--stage-next", "1",
@@ -465,7 +498,6 @@ index 0000000000000000000000000000000000000000..a3d698960afb81ed452a52d845c9ab46
 +    import strata_tokenizer
 +    # The supervisor may terminate us without Python cleanup. Reuse only complete,
 +    # immutable tokenizer exports. Keep all writable state out of the app folder.
-+    import hashlib
 +    model = a.model
 +    stat = model.stat()
 +    key = hashlib.sha256(f"{model}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()
@@ -2097,10 +2129,10 @@ index 0000000000000000000000000000000000000000..2308ff1ce53701a208c8ab8a24192700
 +                print(json.dumps(dict(error='Kokoro')), flush=True)
 diff --git a/apps/desktop/diffusion/studio.py b/apps/desktop/diffusion/studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d7dbfffcb5839d4293837fe533de19376b4f2fbc
+index 0000000000000000000000000000000000000000..8b2638c09bfbc1913100366b64fcc262cd9eb5b0
 --- /dev/null
 +++ b/apps/desktop/diffusion/studio.py
-@@ -0,0 +1,610 @@
+@@ -0,0 +1,651 @@
 +"""Local media worker. One request on stdin, progress and one bounded result on stdout."""
 +import base64
 +import ctypes
@@ -2326,6 +2358,8 @@ index 0000000000000000000000000000000000000000..d7dbfffcb5839d4293837fe533de1937
 +        dest = work / f'music{attempt}.wav'
 +        run([RUNTIME / 'audio/audiocpp_cli.exe', '--task', 'gen', '--family', 'ace_step',
 +             '--model', ACE, '--backend', 'vulkan', '--threads', 8, '--task-route', 'text2music',
++             '--session-option', 'ace_step.mem_saver=true', '--session-option', 'ace_step.vae_tile_frames=128',
++             '--session-option', 'ace_step.vae_tile_overlap_frames=24',
 +             '--text', style, '--lyrics', lyrics or '[Instrumental]', '--request-option', 'language='+language,
 +             '--request-option', 'use_cot_caption=false', '--duration-seconds', max(16 if lyrics else 4, p['seconds']),
 +             '--seed', (p['seed'] + attempt * 104729) % 2147483647, '--out', dest], work, 'ACE-Step')
@@ -2413,7 +2447,7 @@ index 0000000000000000000000000000000000000000..d7dbfffcb5839d4293837fe533de1937
 +}}
 +'''
 +    (work / 'wan.dgl').write_text(script, encoding='utf8')
-+    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
++    run([HERE / 'sd-cli.exe', '-M', 'dgl', '--max-vram', '6.25', '--script', 'wan.dgl', '--dgl-arg', 'prompt='+p['scene'],
 +         '--tensor', 'raw', 'raw.npy', '-t', 8], work, 'Wan')
 +    return frames
 +
@@ -2440,6 +2474,43 @@ index 0000000000000000000000000000000000000000..d7dbfffcb5839d4293837fe533de1937
 +    return ceiling
 +
 +
++def decode_strips(latent, net, state):
++    """Decode 480p in fixed-shape strips. Keep causal history for each strip separately."""
++    from moss import np
++    h, w = latent.shape[-2:]
++    # Each 24x30 latent strip spans 384x480 pixels. Neighbours share 160px.
++    if (h, w) not in ((52, 30), (30, 52)):
++        feed = {'latent': np.ascontiguousarray(latent)}
++        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
++        pixels, *updated = net.run(None, feed)
++        return pixels, updated
++
++    vertical = h > w
++    joined, updated = None, []
++    # Crop the first and last two latent cells from the transition, then crossfade.
++    ramp = np.clip((np.arange(160, dtype=np.float32) - 32 + .5) / 96, 0, 1)
++    for idx, pos in enumerate((0, 14, 28)):
++        strip = latent[..., pos:pos+24, :] if vertical else latent[..., pos:pos+24]
++        feed = {'latent': np.ascontiguousarray(strip)}
++        if state:
++            feed.update({'cache'+str(n): v for n, v in enumerate(state[idx])})
++        pixels, *cache = net.run(None, feed)
++        updated.append(cache)
++        strip = pixels.swapaxes(-1, -2) if vertical else pixels
++        if strip.shape[-2:] != (480, 384):
++            raise RuntimeError('Неожиданный размер фрагмента LightVAE.')
++        if joined is None:
++            joined = np.empty((*strip.shape[:-1], 832), dtype=strip.dtype)
++        start = pos * 16
++        if idx:
++            seam = joined[..., start:start+160]
++            seam += (strip[..., :160] - seam) * ramp
++            joined[..., start+160:start+384] = strip[..., 160:]
++        else:
++            joined[..., :384] = strip
++    return (joined.swapaxes(-1, -2) if vertical else joined), updated
++
++
 +def decode(work, frames, previous):
 +    import moss
 +    from moss import np
@@ -2447,16 +2518,18 @@ index 0000000000000000000000000000000000000000..d7dbfffcb5839d4293837fe533de1937
 +    if not np.isfinite(latent).all():
 +        raise FloatingPointError('Wan')
 +    ceiling = limit_drift(latent, previous[2] if previous else None)
-+    start = None if previous else session(model('vae/lightvae-pro-*/start.onnx'))
-+    step = session(model('vae/lightvae-pro-*/step.onnx'))
++    decoder = None
 +    # At most one segment (37 RGB frames) stays in memory. A continuation
 +    # shares its unmodified first frame and the matching decoder state.
 +    state, images = (previous[0], [previous[1]]) if previous else ([], [])
 +    for i in range(len(images), latent.shape[2]):
 +        emit(stage=f'LightVAE Pro · {i+1}/{latent.shape[2]}')
-+        feed = {'latent': np.ascontiguousarray(latent[:, :, i:i+1])}
-+        feed.update({'cache'+str(n): v for n, v in enumerate(state)})
-+        pixels, *state = (step if i else start).run(None, feed)
++        if decoder is None:
++            decoder = session(model('vae/lightvae-pro-*/' + ('step' if i else 'start') + '.onnx'))
++        pixels, state = decode_strips(latent[:, :, i:i+1], decoder, state)
++        if i == 0:
++            # Do not retain both 1.38 GB DirectML sessions at once.
++            decoder = None
 +        if not np.isfinite(pixels).all():
 +            raise FloatingPointError('LightVAE')
 +        for rgb in pixels[0].transpose(1, 2, 3, 0):
@@ -5068,7 +5141,7 @@ index 2952b5c16148b8008d358a2b1ddb0a3216680bc8..87f410d1b145948ad7466914b90e3ee5
          )}
          {monitors.memory && (
 diff --git a/apps/desktop/src/renderer/components/RunningMonitor.tsx b/apps/desktop/src/renderer/components/RunningMonitor.tsx
-index 7c5cce4f0fbf80580b038f047aa118b3eff36d61..9352bf5dc6cc9938bf9a24fda58ac7ae53bb5086 100644
+index 8909414ea92ed039165b1141d63582c79ef5620f..9602d5176f5aa85ba65b8c6a36e5de4cbcce8a16 100644
 --- a/apps/desktop/src/renderer/components/RunningMonitor.tsx
 +++ b/apps/desktop/src/renderer/components/RunningMonitor.tsx
 @@ -1,3 +1,4 @@
@@ -5085,7 +5158,7 @@ index 7c5cce4f0fbf80580b038f047aa118b3eff36d61..9352bf5dc6cc9938bf9a24fda58ac7ae
    const computer = useWatchedComputer();
    const sessions = useStore(sessionsSel);
    const openChatPane = useStore((s) => s.openChatPane);
-@@ -366,6 +367,11 @@ function Usage({ bytes, cpu = 0, gpu, rate }: { bytes?: number; cpu?: number; gp
+@@ -376,6 +377,11 @@ function Usage({ bytes, cpu = 0, gpu, rate }: { bytes?: number; cpu?: number; gp
  const isVm = (name: string) => name.toLowerCase().startsWith('com.apple.virtualization.virtua');
  
  /** Only classify service helpers. A Git process in a chat is still that chat's work. */
@@ -5097,9 +5170,9 @@ index 7c5cce4f0fbf80580b038f047aa118b3eff36d61..9352bf5dc6cc9938bf9a24fda58ac7ae
  function helperKind(name: string) {
    const exe = name.toLowerCase().replace(/\.exe$/, '');
    if (/^(nekkod|nekko agent( service)?)$/.test(exe)) return 'Nekko engine';
-@@ -416,7 +422,7 @@ function NekkoSection({ view }: { view: ProcessesState['view'] }) {
+@@ -426,7 +432,7 @@ function NekkoSection({ view }: { view: ProcessesState['view'] }) {
      {view.window && <div key="window" className="running-monitor__row running-monitor__item" data-running-core="window"><span className="running-monitor__name">App window</span><Usage {...view.window} /></div>}
-     {['Nekko engine', 'Git manager', 'Connections', 'Terminals', 'CI runners', 'Hardware', 'Shells', 'Other helpers'].map((label) => {
+     {['Nekko engine', 'Git manager', 'Connections', 'Terminals', 'Hardware', 'Shells', 'Other helpers'].map((label) => {
        const items = groups.get(label);
 -      return items && <CoreGroup key={label} label={label} items={items} />;
 +      return items && <CoreGroup key={label} label={russian ? processLabels[label] : label} items={items} />;
@@ -8819,7 +8892,7 @@ index cd4fb70faf81487a6aa1d22646fb7eadc4df633f..3d4975ce4f384f0815ac2e2a89e8f729
 -export default defineConfig({ test: localWorkers });
 +export default defineConfig({ test: { ...localWorkers, setupFiles: ['./scripts/test-locale.mjs'] } });
 diff --git a/apps/website/index.html b/apps/website/index.html
-index d9d1670b5f29d50d6cf4ac9b278b4416689a77f2..5ae9dbc69bc6d6ba9a741b4d1bbbe2ac6ed938cc 100644
+index 93a71ecb6ffd30c69d6bcce0e27dd3eee691bd8a..2337cd6e860fc460b0050fc749966733b1afa4d7 100644
 --- a/apps/website/index.html
 +++ b/apps/website/index.html
 @@ -206,7 +206,7 @@
@@ -9129,10 +9202,10 @@ index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c
      });
      std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
 diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
-index 024e9dfef7ad553bbf9bfadb68a949539269a5d9..c2fded99faed345d19d5eacedf56cde966ac4a38 100644
+index 6d5a72cea9001cb73645988ab21313f53c473b53..0eff5a9a1ca818b58acea74728fd6100c48a9f41 100644
 --- a/crates/nekko-cloud/src/lib.rs
 +++ b/crates/nekko-cloud/src/lib.rs
-@@ -1056,7 +1056,7 @@ impl Cloud {
+@@ -1089,7 +1089,7 @@ impl Cloud {
          // What syncs on this computer, kind by kind (#3089).
          let mut kinds = json!({ "chats": s.kind_on("chats"), "library": s.kind_on("library") });
          if self.reusable.get().is_some() {
@@ -9331,23 +9404,23 @@ index 3a0b79cc489432034afe8b458885a11e5127d001..a7d4da044d807ccf6c37985caf895e05
          call(d, "sync:now", json!([])).await.unwrap();
      }
 diff --git a/crates/nekko-context/src/lib.rs b/crates/nekko-context/src/lib.rs
-index bd68e079e53725c36cb5cf48568ea0b28cd0d1e0..69c8e04152f615a852b97823da0e3793b68e4d23 100644
+index e0dfb01e44ea77c5acf8563f9047931ab903386f..49fd1899fc7b05959523c8108d88f6f1fd6f5e78 100644
 --- a/crates/nekko-context/src/lib.rs
 +++ b/crates/nekko-context/src/lib.rs
 @@ -39,7 +39,7 @@ pub use gather::{
  };
  pub use prompt::{
-     CHOICES_RULE, DESIGN_RULES, PromptContext, PromptProfile, SECURE_RUN_RULE, TECHNICAL_DIAGRAM_RULE, Workspace,
--    build_system_prompt, intro,
-+    build_system_prompt, build_with_rules, intro,
+     CHOICES_RULE, DESIGN_RULES, PromptContext, PromptProfile, SECURE_RUN_RULE, SIMULATOR_RULE, TECHNICAL_DIAGRAM_RULE,
+-    Workspace, build_system_prompt, intro,
++    Workspace, build_system_prompt, build_with_rules, intro,
  };
  pub use recall::{MemoryIndex, core_notes, render_recalled};
  pub use rules::{Guidance, ProjectGuidance, collect_rules, project_guidance};
 diff --git a/crates/nekko-context/src/prompt.rs b/crates/nekko-context/src/prompt.rs
-index ea9f647b3092c5ce6d3ee9a25dd3ac2dc6eec0fe..0f2563bc2001ecf68230d23f9efeca6ae819a09b 100644
+index d5fbed8e0e43f8d6ec4ea894983032c91cff370f..82e06abb279e38a23492daa7f3674d6e8a601ec9 100644
 --- a/crates/nekko-context/src/prompt.rs
 +++ b/crates/nekko-context/src/prompt.rs
-@@ -451,6 +451,39 @@ pub fn optimized_intro() -> String {
+@@ -456,6 +456,39 @@ pub fn optimized_intro() -> String {
  }
  
  pub fn build_system_prompt(ctx: &PromptContext) -> String {
@@ -9634,7 +9707,7 @@ index 8f843484dbf6d52744c032db0858e04dc25c55f2..82462013be83cdb64f0888f9573c69b1
              return Some(external);
          }
 diff --git a/crates/nekko-engine/src/launch.rs b/crates/nekko-engine/src/launch.rs
-index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..13cec883708b34d9298c14df21cc06a4c28745f0 100644
+index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..b7e9b23a4e5092dac5a9560c5625d19248a4fe3d 100644
 --- a/crates/nekko-engine/src/launch.rs
 +++ b/crates/nekko-engine/src/launch.rs
 @@ -49,6 +49,58 @@ fn truthy(m: &Value, k: &str) -> bool {
@@ -9696,13 +9769,16 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..13cec883708b34d9298c14df21cc06a4
  /* ------------------------------------------------------------- llama.cpp */
  
  /// Files a model needs beside its weights (`ModelCompanions`).
-@@ -740,6 +792,37 @@ pub fn diffusion_args(
+@@ -740,6 +792,40 @@ pub fn diffusion_args(
              ));
          }
      }
 +    // The user can still override the encoder and VAE in the image preset.
 +    let file = std::path::Path::new(model["path"].as_str().unwrap_or_default());
-+    if file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-")) {
++    // On gfx1031 the MOSS Q8 graph fits the media budget with streamed weights.
++    let moss =
++        file.file_name().is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().starts_with("moss-qizhen-"));
++    if moss {
 +        let models = file.parent().and_then(|p| p.parent()).ok_or("Missing MOSS model folder")?;
 +        paths.entry("llm").or_insert_with(|| json!(models.join("text/Qwen3.5-9B-Heretic2.1-MOSS-TE-Q8_0-ACTCAL.gguf")));
 +        paths.entry("vae").or_insert_with(|| json!(models.join("vae/flux2-vae-FP32-original-2026-11-17.safetensors")));
@@ -9734,7 +9810,16 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..13cec883708b34d9298c14df21cc06a4
      for key in ROLES {
          let Some(p) = paths.get(key).filter(|v| nekko_js::truthy(Some(v))).map(nekko_js::display) else { continue };
          if !std::fs::metadata(&p).is_ok_and(|m| m.is_file()) {
-@@ -912,11 +995,83 @@ pub fn explain_load_error(log: &[String]) -> String {
+@@ -753,7 +839,7 @@ pub fn diffusion_args(
+     for a in family.as_ref().and_then(|f| f["launchArgs"].as_array()).into_iter().flatten() {
+         args.push(text(Some(a)));
+     }
+-    if truthy(&preset, "offloadToCpu") {
++    if truthy(&preset, "offloadToCpu") || (moss && preset.get("offloadToCpu").is_none()) {
+         args.push("--offload-to-cpu".into());
+     }
+     if truthy(&preset, "clipOnCpu") {
+@@ -912,11 +998,83 @@ pub fn explain_load_error(log: &[String]) -> String {
  /// At most this many pictures to edit from, as the Photo composer allows.
  pub const MAX_REF_IMAGES: usize = 4;
  /// Their data URLs together, under the engine router's 25 MB request limit.
@@ -9819,7 +9904,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..13cec883708b34d9298c14df21cc06a4
          "Use a prompt, dimensions from 256 to 2048 in multiples of 64, 1 to 100 steps and CFG from 0 to 30.".to_string()
      };
      // A destructuring default applies to `undefined` only.
-@@ -926,7 +1081,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -926,7 +1084,9 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      let prompt = request.get("prompt").and_then(Value::as_str);
      let dims_ok = ["width", "height"].iter().all(|k| {
          request.get(*k).is_some_and(|v| {
@@ -9830,7 +9915,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..13cec883708b34d9298c14df21cc06a4
          })
      });
      let ok = prompt.is_some_and(|p| !nekko_js::trim(p).is_empty() && p.encode_utf16().count() <= 20_000)
-@@ -953,7 +1110,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -953,7 +1113,48 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let mut native =
          json!({ "sample_params": { "sample_steps": steps, "guidance": { "txt_cfg": cfg } }, "seed": seed });
@@ -9880,7 +9965,7 @@ index 7bbdd21837f46d434b7cd9a1356242813c57f7ac..13cec883708b34d9298c14df21cc06a4
          native["ref_images"] = Value::Array(refs);
      }
      let extra = nekko_js::stringify(&native);
-@@ -963,7 +1161,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
+@@ -963,7 +1164,7 @@ pub fn image_generation_body(request: &Value) -> Result<String, String> {
      }
      let prompt = format!("{}\n<sd_cpp_extra_args>{extra}</sd_cpp_extra_args>", prompt.unwrap_or_default());
      body.insert("prompt".into(), json!(prompt));
@@ -13040,7 +13125,7 @@ index c36426c0a0f4eae917339e279c732ada8c718e17..1e3e8648b0f26fdfe64636349dc66709
    /** `local` binds 127.0.0.1; `lan` binds 0.0.0.0 and is a deliberate act. */
    bind: 'local' | 'lan';
 diff --git a/packages/shared/src/settings.ts b/packages/shared/src/settings.ts
-index ea046982c967f0f5c4521ea3c6a23a86eb01d964..6d052faf566ebdbc55a13843c15f5a14ae1b97fe 100644
+index 05bde54b791bdea3afafe798fdcc579540e1884a..744040a2ef5f230931af9888b6a158ad6931314e 100644
 --- a/packages/shared/src/settings.ts
 +++ b/packages/shared/src/settings.ts
 @@ -348,6 +348,8 @@ export interface AppSettings {

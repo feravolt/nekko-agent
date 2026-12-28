@@ -119,19 +119,25 @@ index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..89a27ea7497e4d430a81ebb80646f9b8
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..9154ba4b4ecd451e3928e94fa5f0bfd48de48d83
+index 0000000000000000000000000000000000000000..b75e57cd93fc4f65b6a9cbcb867bea82ad6ac407
 --- /dev/null
 +++ b/docs/aio-gpt.md
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,94 @@
 +# FeraVolt AIO · модели для Windows
 +
 +Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
 +
 +1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-+2. Сверьте названия и папки с [перечнем 48 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
++2. Сверьте названия и папки с [перечнем 49 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
 +3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 +
 +Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
++
++## Калибровки R1 для RX 6700 XT
++
++Лимит 8 ГиБ не применяется к Swift Qwen4 и Muse Glimmer. Для остальных моделей это целевой расход видеопамяти при последовательном запуске. Неко не резервирует память других приложений. При нехватке видеопамяти закройте другие программы с высокой нагрузкой на GPU.
++
++[Профили и замеры](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration) · [Настройки медиа в JSON](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/blob/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/rx6700xt.json). Настройки применяет код форка. JSON нужен для сверки. Калибровка весов касается R3, E5 и Laya. Для Swift и медиа используются исходные веса и настройки выполнения. Установщик .4 выпущен до появления профилей R1. В нём уже можно заменить E5 и Laya. Для остальных настроек нужны обновлённые файлы приложения.
 +
 +## Muse Glimmer
 +
@@ -142,7 +148,7 @@ index 0000000000000000000000000000000000000000..9154ba4b4ecd451e3928e94fa5f0bfd4
 +
 +[Карточка R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Как пересобрать из BF16](../scripts/muse/README.md) · [Сравнение R3, R2 и GSQ](perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28)
 +
-+Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. В остальных разделах ссылки ведут к поставщикам соответствующих моделей.
++Контрольная сумма SHA-256 модели R3 — `75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906`. R3 — смешанная квантизация IQ2_S. Все 52 выходные матрицы внимания пересчитаны из исходных весов BF16 в Q6_K. Проектор распространяет автор исходной модели. Для Swift есть отдельный профиль экспертов. Веса E5 и Laya доступны в калибровке FeraVolt.
 +
 +После перезапуска Неко выберет R3 для нового профиля. В существующем профиле откройте «Настройки → Основные → Новые чаты» и выберите «Muse Glimmer 1.5 · R3». Swift можно оставить рядом. Для R3 не нужны другие сборки Muse, исходники BF16 и черновая модель.
 +
@@ -152,6 +158,7 @@ index 0000000000000000000000000000000000000000..9154ba4b4ecd451e3928e94fa5f0bfd4
 +
 +Папка `text/Swift-Qwen4`. Нужны обе части одной версии. Проектор работает на ЦП.
 +
++- [Профиль экспертов FeraVolt R1](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration/resolve/89bf96281639ca174d3a0a16ad2bae1d55f3ec2c/feravolt-ru-en-r1.prof) положите рядом с GGUF под именем `feravolt-ru-en-r1.prof`. Это статистика выбора экспертов на 12 синтетических запросах. Загрузчик R1 проверяет файл и создаёт рабочую копию в локальном кеше. Файл с исходными счётчиками остаётся неизменным. Не публикуйте рабочую копию.
 +- Swift Qwen4 35B A3B IQ3_S · [часть 1](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf) и [часть 2](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF/resolve/6e756eda6afacf513878395e435ba72364288f1d/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00002-of-00002.gguf).
 +- Зрение · [mmproj Q8](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf).
 +- Для двух проходов Loop T2 сохраните [оба файла адаптера](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/tree/main/mlx/default_t2) в подпапку `default_t2`. Рядом с GGUF требуется `draft-vocab-cyrillic.bin`. Это локально подготовленный словарь. Его хеш есть в списке, отдельная ссылка на скачивание пока отсутствует.
@@ -161,8 +168,10 @@ index 0000000000000000000000000000000000000000..9154ba4b4ecd451e3928e94fa5f0bfd4
 +
 +Оба помощника работают на ЦП. При включённом автозапуске локального сервера Неко подготавливает их в фоне. Большие модели загружаются по запросу.
 +
-+- В `embeddings/multilingual-e5-small` сохраните [веса E5 UINT8](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_uint8.onnx) под именем `model_int8.onnx` и [tokenizer.json](https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json). Размер вектора равен 384.
-+- Из [релиза Laya](https://github.com/nekko-labs/nekko-agent/releases/tag/decision-models-v1) скачайте пять файлов с префиксом `laya-multilingual.` в `decision/laya-multilingual`. Уберите префикс. Нужны `model_fp16.onnx`, `config.json`, `rl_agent_config.json`, `tokenizer_config.json` и `tokenizer.json`. См. [принятие решений](decision-models.md).
++- В `embeddings/multilingual-e5-small` сохраните [калибровку E5 R1](https://huggingface.co/FeraVolt/Multilingual-E5-Small-RU-EN-Q8-ONNX/resolve/1618e0603313512f507fe0f045760286fb2952f1/model_int8.onnx) под именем `model_int8.onnx` и [tokenizer.json](https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json). Размер вектора равен 384.
++- Сохраните [калибровку Laya R1](https://huggingface.co/FeraVolt/Laya-Multilingual-RU-EN-Q8-ONNX/resolve/3aa3ed0eba48fd0e3882f537293371998fec914b/model_fp16.onnx) в `decision/laya-multilingual` под именем `model_fp16.onnx`. Из [релиза Laya](https://github.com/nekko-labs/nekko-agent/releases/tag/decision-models-v1) скачайте четыре файла с префиксом `laya-multilingual.` в `decision/laya-multilingual`. Уберите префикс. Нужны `config.json`, `rl_agent_config.json`, `tokenizer_config.json` и `tokenizer.json`. См. [принятие решений](decision-models.md).
++
++В R1 квантизована таблица токенов. Для частых токенов оставлены точные значения. Остальные слои E5 используют FP32, Laya — FP16. Названия файлов сохранены для совместимости. Закройте Неко перед заменой весов и запустите снова. Для пересборки возьмите оригинальные файлы в отдельной папке, включая [E5 UINT8](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_uint8.onnx) для сравнения и FP16 из релиза Laya. В папку результатов положите [E5 FP32](https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model.onnx) под именем `e5-source.onnx`. Запустите `python -B scripts/calibrate-helpers.py RESULTS ORIGINALS e5 laya` с NumPy, ONNX, ONNX Runtime и Tokenizers. Для повторного запуска нужна чистая папка результатов.
 +
 +## MOSS
 +
@@ -210,10 +219,10 @@ index 0000000000000000000000000000000000000000..9154ba4b4ecd451e3928e94fa5f0bfd4
 +Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Kokoro.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..7747113b0d8c8fedde564935885e740d44372b5a
+index 0000000000000000000000000000000000000000..fa6c77846d6000829a3823f87d43e97291239522
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,49 @@
 +c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
 +6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -222,7 +231,7 @@ index 0000000000000000000000000000000000000000..7747113b0d8c8fedde564935885e740d
 +317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1  audio/stt/ggml-large-v3-turbo-q8_0.bin
 +2b784920660089011888fe88f2f48339c01334ad627c91cc0f88d947bc64fcf3  audio/tts/kokoro-ru-v2/onnx/model.onnx
 +83f6916d13ef0f556ac461f28308dc2bffa7ebeadee8ec9e2db5812020ea5bb4  decision/laya-multilingual/config.json
-+d5b9c4cff507b3370ab19c4dcd6302bd529bca8e9adaede6d48e95a2364e6d42  decision/laya-multilingual/model_fp16.onnx
++cfcf968a2b1b03a407a1f7f9093d0a011fb8dcbe19fbc362ae2c991c3b691b3d  decision/laya-multilingual/model_fp16.onnx
 +25061739243b617ad88d1219ba6f8a9c86c5881ca28df024fa2d9b3b2fcc30c6  decision/laya-multilingual/rl_agent_config.json
 +424b69444bf7b5809dc2cd2e36d0bd71b8055124dd24274d6db3c655d38205e7  decision/laya-multilingual/tokenizer_config.json
 +609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f  decision/laya-multilingual/tokenizer.json
@@ -233,7 +242,7 @@ index 0000000000000000000000000000000000000000..7747113b0d8c8fedde564935885e740d
 +28df14d57a225725ee5386f52eba422488450d37c9f40800ed4f62e8ba846692  detailers/interpolation/rife-v4.6-FP16-FP32-original-2026-11-17/flownet.param
 +8e804de2ae264fdfad607339846dabcc728d84191e2fc3433b156c40c83f906c  detailers/lipsync/wav2lip_gan_96-FP32-original-2026-11-17.onnx
 +6653528b62fe763403e18fa33a21c28755b27006e15d6be4b2c2c56c7ca4d27b  detailers/restoration/1xGaterV3Restore-FP32-original-2026-11-17.onnx
-+ee13574a23e4384619a172d4c0c8c6b825528fde30258c56130d5e3efcc9c8f1  embeddings/multilingual-e5-small/model_int8.onnx
++7b44e0bc6c7651a2a8c7bcc545bae99d629549df3d540b06fb6cd3bad0f7d75e  embeddings/multilingual-e5-small/model_int8.onnx
 +0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  embeddings/multilingual-e5-small/tokenizer.json
 +023442d55680780f5418bc345bff2d350d09da4f2f1e1c3dcdf5a1195d750efc  images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf
 +06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523  images/tokenizer.json
@@ -247,6 +256,7 @@ index 0000000000000000000000000000000000000000..7747113b0d8c8fedde564935885e740d
 +614a2011c0f32c84901ca74021c77368bb0f91f8db8b3e1a16b40e28a60b1cc3  text/Swift-Qwen4/default_t2/loop_adapter_mlx.json
 +29ad0883ac13cae577831a80fd68779f416fac9efb453212aef7c17526b42833  text/Swift-Qwen4/default_t2/loop_adapter_mlx.safetensors
 +e100739f784b79ee97531d117b74fce9e5d3e18558201610d5d3f8e65e6c4799  text/Swift-Qwen4/draft-vocab-cyrillic.bin
++e4a28288d65762f2f5de9fc97bc5132e4f7f500418110a2b5b715fbd68b18ec0  text/Swift-Qwen4/feravolt-ru-en-r1.prof
 +a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491  text/Swift-Qwen4/mmproj-Qwen4-35B-A3B-Q8_0.gguf
 +50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d  text/Swift-Qwen4/model.safetensors
 +99bca265590f6f8ac4b1331099be876920d4d73b0e901417c88dd4e593e90b61  text/Swift-Qwen4/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002.gguf
@@ -282,15 +292,21 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b6162a5006978a1fe96725e5250b1a5b02ea7f01
+index 0000000000000000000000000000000000000000..3407a94125f0571b9772709dfa7164c00cae5169
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,278 @@
+@@ -0,0 +1,284 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
 +
 +[Каталог AIO GPT](aio-gpt.md) содержит ссылки на модели, папки и проверку SHA-256. Откройте его после установки, в мастере настройки, в меню «Настройки → Основные → Язык и справка» или в разделе «Модели → Движки». Для новых установок выберите файл NekkoAgent-Setup. Обновления используют базовый установщик.
++
++### Профили R1
++
++В [руководстве по моделям](aio-gpt.md) есть ссылки на E5, Laya и профиль экспертов Swift. Чтобы загрузить новые файлы после замены, полностью закройте Неко и запустите снова. E5 и Laya работают на ЦП. Окно Swift и Muse остаётся равным 131 072 токенам. Для этих двух моделей ограничение в 8 ГиБ не задано.
++
++Для MOSS часть весов хранится в оперативной памяти. Wan декодирует кадр тремя полосами с перекрытием и сохраняет историю каждого фрагмента отдельно. ACE-Step выгружает промежуточные данные и декодирует музыку блоками на Vulkan. Видеопамять проверялась на одной задаче за раз. Другие программы и более тяжёлые запросы могут увеличить расход. [Результаты и условия](perf-history.md#feravolt-r1--ruen-helpers-and-media-on-gfx1031-2026-12-28).
 +
 +### Язык интерфейса
 +
@@ -595,7 +611,7 @@ index bc75cfd0e3f36767b60e6b61760ca53e57599661..c1d5f2bc4eddde4bc83d818aa29af7fa
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 2e0c2268fd5dada904dcf94813137445e671436f..de88e01abe228f9e674f2c98ddac42159bdffe71 100644
+index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a4c397f1b 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -87,7 +87,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -617,13 +633,33 @@ index 2e0c2268fd5dada904dcf94813137445e671436f..de88e01abe228f9e674f2c98ddac4215
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a31448599d4b8989125f0616778f480e1771d5f6..4d3bf231ce63eb971f5a17be22f2bfea6a11662c 100644
+index a31448599d4b8989125f0616778f480e1771d5f6..57ab0353df84c5101e38c7672d0d538343f002d8 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -145,6 +145,244 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -145,6 +145,264 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++### FeraVolt R1 · RU/EN helpers and media on gfx1031 (2026-12-28)
++
++Windows x64, Xeon E5-1680 v3, Radeon RX 6700 XT 12 GiB, .4 binaries and R1 Python helpers. Sampled total dedicated adapter memory includes desktop use. Peaks can fall between samples. The 8192 MiB target excludes Swift and Muse. One foreground inference workload at a time.
++
++| Local case | Before | R1 | What changed |
++|---|---|---|---|
++| Wan 2.2, photo to 1 s MP4 with RIFE | 12195 MiB, 54.838 s | 7281 MiB, 37.399 s | 6.25 GiB SD budget, one decoder session at a time, three overlapping strips. A separate 3 s run reached 7783 MiB in 79.062 s. |
++| MOSS CLI 736 × 1104, 8 steps, fixed seed | 9570 MiB, 28.112 s | 7116 MiB, 27.744 s | Stream weights from RAM. A 6.5 GiB managed SD budget alone reached 7608 MiB in 39.608 s. |
++| ACE-Step instrumental, 20 s | 9939 MiB, 23.226 s with memory saver and unrecognized tile keys | 7962 MiB, 24.899 s | Use the ace_step namespace, tile capacity 128 frames with 24 frames of overlap per side. Reducing unqualified tile settings alone had no effect. |
++| ACE-Step instrumental, 300 s | 8149 MiB, 118.525 s with memory saver | 8149 MiB, 112.902 s | Same tile settings. A 20 s Russian lyrics test with Whisper reached 7968 MiB in 30.23 s. |
++| E5 median CPU inference, four threads | 4.258 ms, 118054630 bytes | 5.451 ms, 186022448 bytes | Row-wise vocabulary Q8 with 517 exact rows. Mean cosine to FP32 improved from 0.994604 to 0.999999 on 24 inputs. Both retrieved 9 of 12 pairs. |
++| Laya median CPU inference, eight threads | 43.271 ms, 646462359 bytes | 43.48 ms, 454783692 bytes | 604 exact rows. All eight choices matched FP16, six were correct. Six threads measured 36.83 ms in the standalone harness. |
++| Swift Qwen4 MTP Loop T2, short decodes with 2048 prompt batch | 51.32 and 49.93 tokens/s | 51.10 and 52.45 tokens/s | Synthetic expert seed, baseline / seeded / seeded / baseline. Aggregate inter-token throughput per run on four prompts. Sequences differed. No reliable speedup or filled-context claim. |
++
++A separate clean rebuild produced byte-identical ONNX files. In this repeat, E5 changed from 3.929 to 4.787 ms on four threads. Laya changed from 33.744 to 33.502 ms on eight. Task results were unchanged. The two Laya timing comparisons point in different directions.
++
++On the same Wan latent, the first four-frame continuation compared with full-frame CPU decoding yielded 61.29 dB PSNR and 0.096 mean absolute channel error on a 255 scale. Landscape and portrait paths both ran. This is a small sample. Long videos have not been checked end to end.
++
++In an isolated chat the image request including Muse prompt preparation reached 11154 MiB. During the sampled SD server phase without a text worker we saw 7620 MiB. The 2944 × 4416 result was retrieved from history in 93.42 s including generation. A separate face, restoration, 4× and lip-sync fixture reached 1983 MiB. The voice probe reached 1962 MiB. SA3 at 30 seconds reached 1173 MiB. These are baselines. The original CPU models and the calibration harness used the same tokenizers and ONNX Runtime CPU, one warmup then three passes over synthetic examples.
++
 +### FeraVolt Windows 0.12.1022-feravolt.4 · GPU memory and local media (2026-12-28)
 +
 +Area — Windows x64, Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GiB. Single local probes on .3, separate test profile. These observations establish a baseline. They are not a before/after speed comparison.
@@ -865,7 +901,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..4d3bf231ce63eb971f5a17be22f2bfea
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3247,3 +3485,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3247,3 +3505,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1507,6 +1543,226 @@ index 0000000000000000000000000000000000000000..541b42efb24610b249ce2996cfe55d4e
 +subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-j', '5'], check=True)
 +shutil.copy2(lib / 'build/bin/whisper-cli.exe', bin_dir)
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
+diff --git a/scripts/calibrate-helpers.py b/scripts/calibrate-helpers.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c67af68fdd6e4bc1308dea01fa62922963fe6e7
+--- /dev/null
++++ b/scripts/calibrate-helpers.py
+@@ -0,0 +1,214 @@
++"""Rebuild the two local CPU models. Never uses a user profile or conversation."""
++from pathlib import Path
++from time import perf_counter
++from statistics import median
++import argparse
++import gc
++import hashlib
++import json
++import os
++
++os.environ['OMP_NUM_THREADS'] = '1'
++os.environ['RAYON_NUM_THREADS'] = '1'
++
++import numpy as np
++import onnx
++import onnxruntime as ort
++from onnx import helper as h, numpy_helper as nh
++from tokenizers import Tokenizer
++
++TRAIN = """Прочитай условия заказа и сроки доставки. Проверь ошибки в документе.
++Как восстановить пароль и открыть доступ к личному кабинету?
++Возврат товара, оплату и тарифы обсуждаем на русском и английском языках.
++Исправь неточность в коде, внеси изменения, проверь результат и запусти тесты.
++Найди заметки проекта, создай файл со списком задач и кратким описанием.
++Выбери действие и определи тип запроса. Что делать дальше?
++Напиши сценарий, обработай изображение, сделай фото, видео или музыку.
++Привет! Расскажи о себе. Что у тебя есть из инструментов? Какая сегодня погода?
++Проверь настройки приложения, обнови программу, настрой память и голос.
++Объясни, что означают эти числа. Мне нужно проверить время и цену.
++Как улучшить качество изображения без изменения лица и позы человека?
++Покажи сведения о компьютере, процессоре и видеокарте. Сколько памяти свободно?
++Review code, fix the bug and run the tests. Check the build output before publishing.
++Summarize this document, find the order status and verify the dates.
++Account and billing support. Change the password, report an incorrect charge or update the payment method.
++Decide whether the question is about a personal account, software or order details.
++Generate an image of a forest. Write a short song about the changes of the seasons.
++Rework the prompt and translate it to Russian and English. Show me the result.
++What are the next steps? Compare the results, create a plan and save notes in the project.
++I need to reset my password and sign in again. Explain how to access my saved data.
++The first answer is correct. Read the original and check for missing information.
++Write a Python script and a unit test. Build a desktop app. Plan a trip to the mountains.
++Time to upgrade your computer and reduce memory consumption. Run benchmarks on Windows.
++1234567890 / : , . ! ? - + = @ ( ) [ ] { } < > # _ ' " * |""".splitlines()
++TEST = [
++    ('Не удаётся войти после смены телефона', 'Восстановление доступа к аккаунту'),
++    ('В выписке вижу два списания за вчера', 'Повторная оплата картой'),
++    ('Как починить падающий модуль?', 'Отладка исходного кода'),
++    ('Убрать фон с портрета', 'Редактирование фотографий'),
++    ('My verification code never arrives', 'Signing into a locked account'),
++    ('Why is my invoice higher this month?', 'Unexpected charges on the bill'),
++    ('The script throws an exception at startup', 'Debugging program errors'),
++    ('Make the sunset brighter in the picture', 'Adjust colors in an image'),
++    ('Как добраться до побережья?', 'Маршрут к морю'),
++    ('Which train stops near the airport?', 'Public transport connections'),
++    ('Сравнить две сметы', 'Сопоставление расходов'),
++    ('Кошка на подоконнике', 'The cat by the window')]
++OPTIONS = ['Account access and authentication', 'Payments and refunds', 'Software development', 'Editing photos']
++
++
++def digest(p):
++    with p.open('rb') as fp:
++        return hashlib.file_digest(fp, 'sha256').hexdigest()
++
++
++def make(src, dst, tok, is_e5):
++    model = onnx.load(src)
++    g = model.graph
++    t = max(g.initializer, key=lambda t: len(t.raw_data))
++    ns = [n for n in g.node if t.name in n.input]
++    assert len(ns) == 1 and ns[0].op_type == 'Gather' and (ns[0].input[1] == 'input_ids')
++    base = ns[0]
++    at = next((i for i, v in enumerate(g.node) if v == base))
++    weight = nh.to_array(t)
++    rows, width = weight.shape
++    assert (rows, width) == ((250037, 384) if is_e5 else (256000, 768))
++    # Quantize vocabulary rows independently. Gather only rows used by this request.
++    # Exact copies of common calibration tokens bypass rounding.
++    keep = sorted({i for text in TRAIN + ['query: ', 'passage: '] for i in tok.encode(text).ids} | set(range(256)) | {i for i in tok.get_added_tokens_decoder() if i < rows})
++    mask = np.zeros(rows, dtype=np.int32)
++    mask[keep] = np.arange(1, len(keep) + 1, dtype=np.int32)
++    exact = np.zeros((len(keep) + 1, width), np.float32)
++    exact[1:] = weight[keep]
++    scales = np.zeros((rows, 1), np.float32)
++    mins = np.empty_like(scales)
++    codes = np.empty((rows, width), np.uint8)
++    for k in range(0, rows, 2048):
++        sl = slice(k, k + 2048)
++        x = weight[sl].astype(np.float32)
++        a = x.min(axis=1, keepdims=True)
++        step = np.maximum((x.max(axis=1, keepdims=True) - a) / 255, 1e-12)
++        q = np.clip(np.rint((x - a) / step), 0, 255)
++        # Least squares fit for the slope and intercept of each row.
++        z = q - q.mean(axis=1, keepdims=True)
++        s = np.sum(z * (x - x.mean(axis=1, keepdims=True)), axis=1, keepdims=True) / np.maximum(np.sum(z * z, axis=1, keepdims=True), 1e-08)
++        scales[sl] = s
++        mins[sl] = (x - q * s).mean(axis=1, keepdims=True)
++        codes[sl] = q.astype('uint8')
++    scales[keep] = 0
++    mins[keep] = 0
++    codes[keep] = 0
++    out = base.output[0]
++    dtype = t.data_type
++    assert dtype in (1, 10)
++    del weight
++    g.initializer.remove(t)
++    del t
++    nodes = []
++
++    def node(op, ins, o, **kwargs):
++        nodes.append(h.make_node(op, ins, [o], name='RDNA2_' + str(len(nodes)), **kwargs))
++    for idx, v in enumerate((codes, scales, mins, mask, exact)):
++        key = 'fv_table' + str(idx)
++        g.initializer.append(nh.from_array(v, key))
++        node('Gather', [key, 'input_ids' if idx != 4 else 'fv3'], 'fv' + str(idx))
++    node('Cast', ['fv0'], 'fvq', to=1)
++    node('Mul', ['fvq', 'fv1'], 'fvscaled')
++    node('Add', ['fvscaled', 'fv2'], 'fvapprox')
++    node('Add', ['fvapprox', 'fv4'], out if dtype == 1 else 'fvfull')
++    if dtype != 1:
++        node('Cast', ['fvfull'], out, to=dtype)
++    del g.node[at]
++    for n in reversed(nodes):
++        g.node.insert(at, n)
++    meta = model.metadata_props.add()
++    meta.key = 'feravolt.calibration'
++    meta.value = 'RU/EN rowwise uint8 least squares with exact token exceptions, v1'
++    onnx.save(model, dst)
++    return len(keep)
++
++
++def inputs(tok, is_e5):
++
++    def enc(text):
++        return tok.encode(text, add_special_tokens=False).ids
++    if is_e5:
++        for q, p in TEST:
++            for s in ('query: ' + q, 'passage: ' + p):
++                ids = np.array([tok.encode(s).ids], np.int64)
++                yield dict(input_ids=ids, attention_mask=np.ones_like(ids), token_type_ids=np.zeros_like(ids))
++    else:
++        sep = tok.token_to_id('<eos>')
++        mask = tok.token_to_id('<mask>')
++        for q, p in TEST[:8]:
++            ids = [tok.token_to_id('<bos>')] + enc('choice question: Choose the service category.') + [sep]
++            markers = []
++            for op in OPTIONS:
++                markers.append(len(ids))
++                ids += [mask] + enc(' ' + op)
++            ids += [sep] + enc(q) + [sep]
++            ids = np.array([ids], np.int64)
++            yield dict(input_ids=ids, attention_mask=np.ones_like(ids), marker_pos=np.array([markers], np.int64), marker_mask=np.ones((1, 4), bool), qtype=np.zeros(1, np.int64))
++
++
++def evaluate(file, xs, threads, is_e5):
++    opts = ort.SessionOptions()
++    opts.intra_op_num_threads = threads
++    opts.log_severity_level = 3
++    opts.add_session_config_entry('session.intra_op.allow_spinning', '0')
++    session = ort.InferenceSession(str(file), opts, providers=['CPUExecutionProvider'])
++    session.run(None, xs[0])
++    outputs = []
++    times = []
++    for rep in range(3):
++        for x in xs:
++            start = perf_counter()
++            y = session.run(None, x)[0]
++            times.append((perf_counter() - start) * 1000)
++            assert np.isfinite(y).all()
++            if rep == 0:
++                outputs.append(y.mean(axis=1).ravel() if is_e5 else y.ravel())
++    result = np.stack(outputs)
++    return (np.round(median(times), 3).item(), result)
++
++
++def run(kind, work, models):
++    e5 = kind == 'e5'
++    path = models / ('embeddings/multilingual-e5-small' if e5 else 'decision/laya-multilingual')
++    original = path / ('model_int8.onnx' if e5 else 'model_fp16.onnx')
++    src = work / 'e5-source.onnx' if e5 else original
++    if e5:
++        assert digest(src) == '4aa845c27760e06e9a686b9d8b5d440eae4b6612cd09e5b522b716d3941f77ff'
++    if not e5:
++        assert digest(src) == 'd5b9c4cff507b3370ab19c4dcd6302bd529bca8e9adaede6d48e95a2364e6d42', 'Expected original Laya FP16'
++    tok = Tokenizer.from_file(str(path / 'tokenizer.json'))
++    tok.no_padding()
++    xs = list(inputs(tok, e5))
++    dst = work / (kind + '-ru-en-q8.onnx')
++    if dst.exists():
++        raise FileExistsError(dst)
++    print(kind, 'exact token rows', make(src, dst, tok, e5), flush=True)
++    gc.collect()
++    ref = None
++    for name, file, threads in [('source', src, 4), ('installed', original, 4 if e5 else 8)] + [('r1', dst, n) for n in [2, 4, 6, 8]]:
++        ms, y = evaluate(file, xs, threads, e5)
++        if ref is None:
++            ref = y
++        if e5:
++            norm = lambda z: z / np.linalg.norm(z, axis=1, keepdims=True)
++            cos = (norm(y) * norm(ref)).sum(1)
++            sim = norm(y)[::2] @ norm(y)[1::2].T
++            metrics = dict(mean=float(cos.mean()), minimum=float(cos.min()), correct=int((sim.argmax(1) == np.arange(len(TEST))).sum()))
++        else:
++            top = y.argmax(axis=-1)
++            metrics = dict(agreement=int((top == ref.argmax(axis=-1)).sum()), correct=int((top == np.array([0, 1, 2, 3] * 2)).sum()), max_logit_delta=float(abs(ref - y).max()))
++        print(json.dumps(dict(kind=kind, name=name, threads=threads, ms=ms, size=file.stat().st_size, **metrics)), flush=True)
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('work', type=Path, help='Empty output directory, with e5-source.onnx for E5')
++    parser.add_argument('models', type=Path, help='Original AIO files, before installing R1')
++    parser.add_argument('names', nargs='+', choices=('e5', 'laya'))
++    args = parser.parse_args()
++    for name in args.names:
++        run(name, args.work, args.models)
 diff --git a/scripts/check-aio.py b/scripts/check-aio.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..459aefe3032ee8ece74220a2fccda731e71e2701
@@ -4703,7 +4959,7 @@ index 0000000000000000000000000000000000000000..1672f29970c0e8fd38be087123ef3eb4
 +(output / "version.txt").write_text("400a53052-gfx1031.10\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0229423bcabe328548ad4f67249f52d5c7e80bd2
+index 0000000000000000000000000000000000000000..ac375b564a786cbb99fd9a6837ae7bdd6e8da80a
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
 @@ -0,0 +1,234 @@
@@ -4830,8 +5086,8 @@ index 0000000000000000000000000000000000000000..0229423bcabe328548ad4f67249f52d5
 +        assert selected in ids and any('MOSS-Qizhen' in name for name in ids), ids
 +        # A side-by-side calibration shares the projector, never the API identity.
 +        stem = 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2'
-+        muse = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
-+        side_by_side = all((muse / (stem + suffix)).is_file() for suffix in ('.gguf', '-R3.gguf'))
++        muse_dir = Path('C:/AI/MODELS/text/Muse-Glimmer-1.5')
++        side_by_side = all((muse_dir / (stem + suffix)).is_file() for suffix in ('.gguf', '-R3.gguf'))
 +        if side_by_side:
 +            for name in (stem, stem + '-R3'):
 +                assert ids.count('muse/' + name) == 1, name
@@ -5467,10 +5723,10 @@ index 0000000000000000000000000000000000000000..d979c3e21bd843a92cf87bb78b0e3627
 +    check(Path(sys.argv[1]))
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..55ff79d22a306b579ed1c1a05b2192f7cf89af01
+index 0000000000000000000000000000000000000000..66468f08bbab9189f24be0a75fb712beda687025
 --- /dev/null
 +++ b/scripts/test-muse.py
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,80 @@
 +"""Check Muse tool history with the local GGUF template, without exporting user data."""
 +from pathlib import Path
 +import importlib.util
@@ -5518,6 +5774,21 @@ index 0000000000000000000000000000000000000000..55ff79d22a306b579ed1c1a05b2192f7
 +        a = launcher.configure(path / launcher.SWIFT, "swift", 131072, "none", "q8_0", False, path, used_mib=used)["args"]
 +        assert a[a.index("--prompt-batch")+1] == ("1024" if low else "2048")
 +        assert a[a.index("--max-context")+1] == "131072"
++        assert "--expert-profile" not in a and "--kv-resident" not in a
++        assert a[a.index("--vram-reserve-mib")+1] == "660"
++    import hashlib
++    seed = path / launcher.SWIFT_PROFILE
++    seed.write_bytes(b"0 1 2\n")
++    cache = path / "cache"
++    cache.mkdir()
++    assert launcher.swift_profile(path / launcher.SWIFT, cache) is None
++    with patch.object(launcher, "SWIFT_PROFILE_SHA", hashlib.sha256(seed.read_bytes()).hexdigest()):
++        a = launcher.configure(path / launcher.SWIFT, "swift", 131072, "none", "q8_0", False, cache)["args"]
++        dest = Path(a[a.index("--expert-profile")+1])
++        assert dest.parent == cache and dest.read_bytes() == seed.read_bytes()
++        dest.write_bytes(b"0 1 3\n")
++        assert launcher.swift_profile(path / launcher.SWIFT, cache).read_bytes() == b"0 1 3\n"
++        assert seed.read_bytes() == b"0 1 2\n"
 +    template = path / "chat_template.jinja"
 +    template.write_text(GGUFFile(model).metadata["tokenizer.chat_template"], encoding="utf8")
 +    chat = ChatTemplate(template)
@@ -5679,10 +5950,10 @@ index 0000000000000000000000000000000000000000..7fb61ea194775cd50be749d79be569eb
 +            live(args.alternatives)
 diff --git a/scripts/test-studio.py b/scripts/test-studio.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f08fc8909db22768d238318cf80784519e0d3a09
+index 0000000000000000000000000000000000000000..ea696eb7b4c13fb87d7c35898ae29ab35c891ccf
 --- /dev/null
 +++ b/scripts/test-studio.py
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,183 @@
 +"""Run under the staged Python. No GPU, models, network or microphone required."""
 +from pathlib import Path
 +import sys
@@ -5754,6 +6025,10 @@ index 0000000000000000000000000000000000000000..f08fc8909db22768d238318cf8078451
 +            self.assertEqual(2, run.call_count)
 +            self.assertIn('language=ru', run.call_args.args[0])
 +            self.assertIn('use_cot_caption=false', run.call_args.args[0])
++            args = run.call_args.args[0]
++            self.assertIn('ace_step.mem_saver=true', args)
++            self.assertIn('ace_step.vae_tile_frames=128', args)
++            self.assertIn('ace_step.vae_tile_overlap_frames=24', args)
 +
 +    def test_memory_retry_preserves_time_seed_and_anchors(self):
 +        calls = []
@@ -5805,6 +6080,25 @@ index 0000000000000000000000000000000000000000..f08fc8909db22768d238318cf8078451
 +            archived = library / (result['data'].split(':')[1]+'.mp4')
 +            self.assertEqual(movie.stat().st_size, archived.stat().st_size)
 +
++    def test_strip_order_and_independent_temporal_cache(self):
++        def render(_outputs, feed):
++            block = feed['latent']
++            first = block.flat[0]
++            if 'cache0' in feed:
++                self.assertEqual(feed['cache0'], first - 1)
++            return [block.repeat(16, -2).repeat(16, -1), first]
++
++        net = mock.Mock()
++        net.run.side_effect = render
++        for h, w in [(30, 52), (52, 30)]:
++            latent = np.arange(h*w, dtype=np.float32).reshape(1, 1, 1, h, w)
++            state = []
++            for step in range(2):
++                frame = latent + step
++                result, state = studio.decode_strips(frame, net, state)
++                np.testing.assert_array_equal(result, frame.repeat(16, -2).repeat(16, -1))
++                self.assertEqual(len(state), 3)
++
 +    def test_decode_keeps_an_exact_unmodified_boundary_in_memory(self):
 +        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(studio, 'model'), \
 +             mock.patch.object(studio, 'session') as session, mock.patch.object(studio, 'emit'):
@@ -5845,10 +6139,10 @@ index 0000000000000000000000000000000000000000..f08fc8909db22768d238318cf8078451
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5547cde00221f21377d86b1844c9b9d41e3d6008
+index 0000000000000000000000000000000000000000..3e152f77d2b6e7251dc7b9a4da3ef35d259f96e2
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,66 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -5909,6 +6203,12 @@ index 0000000000000000000000000000000000000000..5547cde00221f21377d86b1844c9b9d4
 +The single-row text composer also applies to the detached composer and wall window. Keep the two-line minimum, menu access and active model visible at 720 × 560 through 1120 × 700. Leave transcript, media and voice layouts alone. In a new local profile prefer the R3 GGUF in the model guide. Preserve an existing selection. Keep third-party projectors separate. The last two Kilo routes are unranked Flint 1.1 and LFM3-1.7B.
 +
 +Before loading a model, sample local Windows GPU memory without creating a GPU context. At 1024 MiB occupied, halve R3 and Swift prompt chunks without changing the context limit or KV precision. At 9728 MiB occupied start Whisper on CPU. If no reading is available retain the normal defaults and CPU fallback. A failed Wan allocation retries the current segment in shorter parts, retaining the previous anchor, offset and total duration. Stop after a one-second allocation fails. These local decisions do not authorize a network request. Retry logic is tested with simulated errors. Full-length video under memory pressure remains unverified.
++
++### Windows RU/EN calibration R1
++
++The E5 retrieval and Laya decision endpoints accept mixed precision vocabulary tables under the original ONNX filenames. The tokenizers, API names and CPU placement stay unchanged. Swift may seed its expert placement from a verified synthetic RU/EN profile. The engine updates only a per-model local cache. The public profile must never collect chat data or be replaced by the writable cache.
++
++Muse Glimmer and Swift Qwen4 have no 8 GiB budget. Other local pipelines target 8192 MiB on the RX 6700 XT. MOSS streams weights from host memory by default unless a preset explicitly chooses otherwise. Wan runs one LightVAE session at a time with independent overlapping strips and temporal state. ACE-Step uses bounded decoder tiles on Vulkan. A sample peak is not a device quota. Other apps, different inputs, long clips and concurrent workers can change memory use. Do not switch to a network service solely to meet this target.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
 index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c8783d7feee 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
@@ -6371,7 +6671,7 @@ index 0aab3c8db8502f5c3c33a6ea2a4f3ad72d4437ea..8ce3b3f035d61706ba04819183e41eb9
  ### A chat keeps the mode it was put in (2026-12-15, #5026)
  
 diff --git a/spec/context/model-sized-system-prompts.md b/spec/context/model-sized-system-prompts.md
-index 0d2c712e3471aafe801ff261b8f7ec1116197b0c..72a8f662b4cb5ca27a5813984193770ba5ccf5c6 100644
+index cf4230a1facdbe55a2ad93508aad67e6b5216bd3..c413547b9374bf42c26183e26e05e8c370568261 100644
 --- a/spec/context/model-sized-system-prompts.md
 +++ b/spec/context/model-sized-system-prompts.md
 @@ -62,3 +62,7 @@ Built-in text with `o200k_base` tokens (the prompt with `ask_user` and `update_p
