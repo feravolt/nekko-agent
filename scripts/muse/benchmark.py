@@ -158,7 +158,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                     for i, n in enumerate(sizes):
                         lead = "Перечень" if i % 2 else "Архив"
                         gen(f"width-{rep}-{i}", lead + ":" + " день" * n + " только ответ: 1+2?", 4)
-            elif suite == "full":
+            elif suite in ("full", "edge"):
                 lines = [f"Заказ {j} выдан, адрес доставки проверен. Итог {137*j+82} руб." for j in range(1, 8001)]
                 question = ("\nКакая сумма в заказе {}? Назови число, затем объясни по-русски, почему для бухгалтерии "
                             "важно хранить подтверждения оплаты. Дай три конкретных примера.")
@@ -174,6 +174,37 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                     assert order <= lo
                     gen(f"order{order}", "\n".join(lines[:lo]) + question.format(order), 192, 1)
                     emit(order=order, expected=137*order+82)
+                if suite == "edge":
+                    # Keep the full suite as a warm-up, then extend its cached ledger.
+                    budget = 192
+                    goal = 131072 - budget
+                    hi = len(lines)
+                    while hi - lo > 1:
+                        mid = (lo + hi) // 2
+                        if len(encode("\n".join(lines[:mid]) + question.format(3133))) > goal - 8:
+                            hi = mid
+                        else:
+                            lo = mid
+                    document = "\n".join(lines[:lo])
+                    for digits in range(1, 101):
+                        archive = "\nАрхив № " + "1" * digits + "."
+                        if len(encode(document + archive + question.format(3133))) == goal:
+                            break
+                    else:
+                        raise RuntimeError("Cannot align this tokenizer to the context limit")
+                    rates = []
+                    for order in (3133, 6027, 2428, 4843, 3333, 1256):
+                        query = document + archive + question.format(order)
+                        if order > lo or len(encode(query)) != goal:
+                            raise RuntimeError(f"Invalid edge request for order {order}")
+                        _, n, seconds = gen(f"edge{order}", query, budget, 1)
+                        if n + 1 != budget:
+                            raise RuntimeError(f"Stopped before the context limit for order {order}")
+                        rates.append((n, seconds))
+                        emit(edge=order, expected=137*order+82, orders=lo)
+                    emit(end_position=goal+budget, count=len(rates),
+                         min_tps=min(n/t for n, t in rates),
+                         stream_tps=sum(n for n, t in rates) / sum(t for n, t in rates))
         finally:
             timeout.cancel()
             worker.terminate()
@@ -182,7 +213,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("suite", choices=["score", "checks", "decode", "tail", "full"])
+    parser.add_argument("suite", choices=["score", "checks", "decode", "tail", "full", "edge"])
     parser.add_argument('--mmproj', type=Path)
     parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
     options = parser.parse_args()

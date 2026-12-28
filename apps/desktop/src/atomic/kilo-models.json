@@ -40,18 +40,18 @@
     "hle": 0.0481927710843374
   },
   {
-    "id": "recursive/flint-v1.1:free",
-    "name": "Flint 1.1",
-    "slug": "flint-v1-1",
-    "contextLength": 262144,
+    "id": "prime-intellect/intellect-4:free",
+    "name": "INTELLECT-4",
+    "slug": "intellect-4",
+    "contextLength": 1048576,
     "score": null,
     "hle": null
   },
   {
-    "id": "particle-ai/particle-1:free",
-    "name": "Particle-1",
-    "slug": "particle-1",
-    "contextLength": 1048576,
+    "id": "recursive/flint-v1.1:free",
+    "name": "Flint 1.1",
+    "slug": "flint-v1-1",
+    "contextLength": 262144,
     "score": null,
     "hle": null
   }

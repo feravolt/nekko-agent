@@ -770,9 +770,9 @@ impl SettingsStore {
         let root = std::path::Path::new(r"C:\AI\MODELS\text");
         let swift = "Swift-Qwen4-35B-A3B-Uncensored-Heretic-GSQ-RCO-IQ3_S-00001-of-00002";
         let muse = [
+            "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
             "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-IQ2_S",
             "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2",
-            "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3",
             "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1-RDNA2",
             "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ2_XS-R1",
         ]

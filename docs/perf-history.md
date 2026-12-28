@@ -129,6 +129,22 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+### FeraVolt Windows 0.12.1022-feravolt.3 · Matched Muse runs and the 128K boundary (2026-12-28)
+
+Area: Atomic r8 Glimmer, HIP gfx1031
+Result: measurement correction and rejected experiments
+Conditions: Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GiB, 131072 context, Q8_0 for both KV caches, 512-token chunks for every model, mmap, CPU vision, no draft model. The installed .2 runtime was the control for .3. Use [the benchmark](../scripts/muse/README.md). The six streamed replies in each set include reasoning. Throughput is total token intervals divided by total elapsed time between first and last tokens.
+
+| Model | Short, tokens/s | Around 130k input tokens, tokens/s | First prefill, s | Retrieved totals | Russian checks |
+|---|---:|---:|---:|---:|---:|
+| GSQ IQ2_S | 32.5669 | 28.2444 | 491.5768 | 5/6 | 92/96 |
+| R2 | 34.9694 | 30.2367 | 498.0038 | 5/6 | 91/96 |
+| R3 | 33.3783 | 29.0231 | 499.5504 | 5/6 | 92/96 |
+
+Every model returned order 3333's value for 3133. R3 and GSQ each won three paired checks. The first R2 score run stopped with HIP 719. The device also failed a standalone 4096-byte allocation. After an adapter restart the two incomplete score runs were repeated in full. A separate CPU compile overlapped part of the GSQ prefill, and checksums ran during R2 prefill.
+
+R3 with 130880 input and 192 generated tokens reached 29.0408 tokens/s (29.038–29.043), below 35. Reducing chunks to 256 gave 28.9192 tokens/s and increased the initial read from 498.2519 to 529.958 seconds. In a separate two-prompt probe varying Q6_K group sizes from 8 to 32 waves gave 33.2645–33.4575 tokens/s. Up to four tokens per verification improved a short copy task from 33.5315 to 37.3350 tokens/s, but ordinary short answers fell from 33.5164 to 32.5774. Combining that verification with 28-wave groups reached only 27.3627 tokens/s at the boundary. All three boundary runs retrieved 5/6 totals. Keep the 512-token R3 profile and the existing kernels.
+
 ### FeraVolt Windows 0.12.1022-feravolt.2 · Muse attention calibration (2026-12-28)
 
 Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB, HIP gfx1031, Atomic 7927c244c, 131072 context, both KV caches Q8_0, CPU vision, mmap, no MTP or DFlash. R3 is an optional calibration. It replaces only 52 R2 attention output matrices, adding 553779200 bytes. The other 679 tensors are byte-identical.

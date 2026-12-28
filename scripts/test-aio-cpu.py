@@ -71,7 +71,7 @@ def media_turns(api, photos, output):
         print(action, 'chat OK', round(time.perf_counter() - start, 2), 's', flush=True)
 
 
-def exercise(exe, profile, swift, photos=None, output=None):
+def exercise(exe, profile, swift, photos=None, output=None, muse=False):
     with socket.socket() as reserve:
         reserve.bind(('127.0.0.1', 0))
         port = reserve.getsockname()[1]
@@ -189,6 +189,17 @@ def exercise(exe, profile, swift, photos=None, output=None):
             answer = post(port, 'v1/decisions', dict(request, model='laya-multilingual'), scoped('laya-multilingual', True))['answers']['team']['choice']
             print('Laya', answer, flush=True)
             assert answer == expected
+        if muse:
+            assert selected == 'muse/' + stem + '-R3', selected
+            assert [m['id'] for m in catalog['models']].count(selected) == 1
+            reply = post(port, 'v1/chat/completions', {
+                'model': selected,
+                'messages': [{'role': 'user', 'content': 'Сколько будет 23 + 19? Ответь только числом.'}],
+                'max_tokens': 384, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}
+            }, scoped(selected))
+            assert reply['choices'][0]['message']['content'].strip().strip('*.') == '42'
+            assert api('decide:status')['loaded'] and api('decide:status')['embeddings']
+            print('Muse R3 chat + CPU helpers OK')
         if swift:
             selected = next(i for i in ids if '/Swift-Qwen4-' in i)
             answer = post(port, 'v1/chat/completions', {
@@ -213,10 +224,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('exe', type=Path)
     parser.add_argument('--swift', action='store_true')
+    parser.add_argument('--muse', action='store_true', help='Check R3 as the default with the CPU helpers')
     parser.add_argument('--media', nargs=2, type=Path, metavar=('PORTRAIT_PNG', 'SUNFLOWERS_PNG'))
     parser.add_argument('--output', type=Path, help='New folder for the media results')
     args = parser.parse_args()
     if args.media and not args.output:
         parser.error('--media needs --output')
     with tempfile.TemporaryDirectory(prefix='nekko-cpu-') as folder:
-        exercise(args.exe.resolve(strict=True), Path(folder), args.swift, args.media, args.output)
+        exercise(args.exe.resolve(strict=True), Path(folder), args.swift, args.media, args.output, args.muse)

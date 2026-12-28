@@ -27,7 +27,7 @@ When the app language is Russian, daily, weekly, monthly and yearly summaries us
 
 ## Windows fork 0.12.1025
 
-The seven free routes include Flint 1.1 and LFM3-1.7B as unranked fallbacks after an HTTP 429 from Particle-1. The diffusion build enables Opus in WebM. The chat video pipeline still returns MP4. See the [usage settings](monitors-budget-split-and-icons.md) for paid API limits.
+The seven free routes include INTELLECT-4 and Flint 1.1 as unranked fallbacks in 0.12.1022-feravolt.3. The diffusion build enables Opus in WebM. The chat video pipeline still returns MP4. See the [usage settings](monitors-budget-split-and-icons.md) for paid API limits.
 
 ## Windows fork 0.12.1028
 
@@ -43,7 +43,7 @@ A new Windows profile discovers Muse Glimmer GSQ IQ2_S and Swift separately. Pre
 
 The Windows RDNA2 profile processes short uncached continuations in compact projection tiles. Retain the existing arithmetic, mask padded positions and test the dispatch boundaries against decoded GGUF blocks. A locally calibrated Muse GGUF may share the vision projector with the reference model. Keep source weights, calibration state and generated GGUF files off the release channel. Compare quality on separate answers from the BF16 checkpoint and on independent Russian tasks. Report short generation and near-capacity retrieval separately. A faster decode alone does not establish quality or make a candidate the default.
 
-The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. On a 12 GiB card R3 uses 512-token prompt chunks and keeps the 131072 context and Q8_0 cache. Other Muse profiles retain 1024-token chunks. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Sustained 35 tokens/s at 128K is unverified.
+The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. A fresh profile prefers R3 over GSQ and R2 when available. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. On a 12 GiB card R3 uses 512-token prompt chunks and keeps the 131072 context and Q8_0 cache. Other Muse profiles retain 1024-token chunks. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Six 130880-token prompts with 192 output tokens reached 29.04 tokens/s on the RX 6700 XT. The 35 tokens/s target remains open.
 
 The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to select a lead from checked roles, with at most 4096 characters from the current question. The app adds an eligible second opinion. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If both chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
 

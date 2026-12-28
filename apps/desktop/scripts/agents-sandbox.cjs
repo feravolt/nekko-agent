@@ -57,14 +57,13 @@ app.whenReady().then(async () => {
     await click('[data-atomic-controls] button');
     await shot('swarm');
       if (!await run("!!document.querySelector('[data-atomic-panel] [data-primary-model]')")) throw Error('Missing swarm popup');
-    await run(`(() => {
-        const mode = document.querySelector('[data-atomic-panel] > label select');
-        mode.value = 'cloud';
-        mode.dispatchEvent(new Event('change', {bubbles:true}));
-      })()`);
-    await sleep(350);
-      const rows = await run(`[...document.querySelectorAll('[data-atomic-panel] > label input[type=checkbox]')].map(x => x.parentElement.innerText.trim().slice(0,2))`);
-      if (rows.join() !== '№1,№2,№3,№4,№5,№6,№7') throw Error('Incorrect Kilo order '+rows);
+    await click('[data-atomic-panel] button[data-swarm-mode="cloud"]');
+    if (!await run(`!!document.querySelector('[data-swarm-mode="cloud"][aria-pressed="true"]')`)) throw Error('Kilo mode did not open');
+    const expected = require('../src/atomic/kilo-models.json').map((model, index) => `№${index + 1} ${model.name}`);
+    const rows = await run(`[...document.querySelectorAll('[data-atomic-panel] details[open] label input[type=checkbox]')]
+      .map(input => input.nextElementSibling?.innerText.trim())`);
+    if (expected.length !== 7 || JSON.stringify(rows) !== JSON.stringify(expected)) throw Error('Incorrect Kilo order ' + rows);
+    report.checks.push('Kilo models ' + rows.join(', '));
     await shot('kilo');
     if (win.isVisible()) throw Error('fixture became visible');
   } catch (e) { report.errors.push(String(e.stack || e)); }
