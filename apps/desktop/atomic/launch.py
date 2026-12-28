@@ -22,10 +22,13 @@ MUSE = {
 
 def muse_config(model, name, context, work):
     mode = os.environ.get("NEKKO_MUSE_LOAD_MODE", "auto").lower()
+    # R3 adds 528 MiB in attention projections. Smaller chunks leave room for
+    # the elastic KV cache at 128K on a 12 GiB card without reducing precision.
+    chunk = "512" if model.name.lower().endswith("-ru-rdna2-r3.gguf") else "1024"
     args = ["--serve", "--load-mode", mode if mode in {"dio", "mmap"} else "auto", "--model", str(model), "--ctx", str(context),
             "--elastic", "1", "--kv-init", str(min(context, 4096)),
             "--kv", "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", "auto",
-            "--prefill-chunk", "1024", "--suffix", "auto"]
+            "--prefill-chunk", chunk, "--suffix", "auto"]
     mmproj = model.with_name("mmproj-Muse-Glimmer-1.5-30B-INT4.gguf")
     if mmproj.is_file():
         args += ["--mmproj", str(mmproj), "--vision-mode", "cpu", "--mmproj-ram", "1"]
