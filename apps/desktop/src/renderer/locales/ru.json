@@ -4765,5 +4765,19 @@
   "Deleted an automation": "Автоматизация удалена",
   "Stopped an automation’s run": "Выполнение автоматизации остановлено",
   "From your Nekko Cloud account": "Из Вашей учётной записи Nekko Cloud",
-  "Phone automations": "Управление автоматизациями с телефона"
+  "Phone automations": "Управление автоматизациями с телефона",
+  "{n} weeks old": "Возраст версии в неделях — {n}",
+  "Bringing you {version}": "Загружаю версию {version}",
+  "Check": "Проверить",
+  "Current version {version}": "Текущая версия {version}",
+  "Keep working": "Продолжить работу",
+  "Looks for a new version, and what it brings, at startup and every 6 hours when App updates is on.": "При включённых обновлениях Неко проверяет наличие новой версии и список изменений при запуске и каждые 6 часов.",
+  "Restart": "Перезапустить",
+  "Restart to update": "Перезапустить и обновить",
+  "Restarting when your agents finish.": "Неко перезапустится, когда агенты закончат работу.",
+  "See every change": "Все изменения",
+  "Update to {version}": "Обновить до {version}",
+  "Waiting for agents": "Ждём завершения работы агентов",
+  "You're all caught up.": "У Вас последняя версия.",
+  "Your chats and settings stay put.": "Чаты и настройки сохранятся."
 }
