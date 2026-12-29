@@ -144,7 +144,7 @@ index d1855ed52d7d9c3dd794734bf137fda5d66b4c8c..5b0718be54c7c33f66ae024f03bf65c9
  Conventions for any AI agent or human opening PRs in this repo. This file is
 diff --git a/docs/aio-gpt.md b/docs/aio-gpt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..bca7c2eab47965d9e038c56cbc3e19c2ccdb5482
+index 0000000000000000000000000000000000000000..237a31510d44b93e41f8ea930b00e9f050636e71
 --- /dev/null
 +++ b/docs/aio-gpt.md
 @@ -0,0 +1,84 @@
@@ -153,7 +153,7 @@ index 0000000000000000000000000000000000000000..bca7c2eab47965d9e038c56cbc3e19c2
 +Комплект FeraVolt для Windows x64. [Установщик и движки](https://github.com/feravolt/nekko-agent/releases/latest) рассчитаны на процессор с AVX2 и Radeon RX 6700 XT с 12 ГБ памяти. Устанавливайте только нужные группы. Движки входят в установщик. Веса скачиваются отдельно по Вашему выбору.
 +
 +1. Создайте папку `C:\AI\MODELS`. Все пути ниже начинаются в ней.
-+2. Сверьте названия и папки с [перечнем 40 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
++2. Сверьте названия и папки с [перечнем 39 файлов и их SHA-256](aio-gpt.sha256). В каждой группе с поиском по маске оставьте один вариант модели. Для видео, звуков и музыки нужен [FFmpeg](https://ffmpeg.org/download.html) с libx264, AAC и libmp3lame в `C:\Windows\ffmpeg.exe`.
 +3. Перезапустите приложение. Проверьте нужную команду из [руководства](feravolt.md). Каталог доступен в мастере и в настройках моделей под заголовком «Движки».
 +
 +Ссылки **на исходники** ведут к модели до локальной конвертации или к другой конфигурации весов. Простое переименование не меняет формат. Для полного совпадения нужны указанные файлы из готового комплекта. Отдельные авторы требуют авторизации, принятия условий или ограничивают коммерческое использование. Лицензия приложения не распространяется на веса.
@@ -194,7 +194,7 @@ index 0000000000000000000000000000000000000000..bca7c2eab47965d9e038c56cbc3e19c2
 +
 +Поместите [tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/resolve/main/tokenizer/tokenizer.json) в `images` рядом с GGUF. Сверьте хеш с манифестом.
 +
-+Для портретов и фотографий есть необязательная пара LoRA. Возьмите [Realism Enhancer v1](https://civitai.com/models/3023438?modelVersionId=3433342) и [Ultra Real MOSS V3](https://civitai.com/models/2462105?modelVersionId=3478360). Сохраните файлы в `loras` под точными именами из [манифеста](aio-gpt.sha256). Карточки найдены по SHA-256. [Afterlight v1](https://civitai.com/models/3016917?modelVersionId=3424873) оставлен для сравнения, автоматически не включается. Проверьте условия использования каждой модели.
++Для портретов и фотографий есть необязательная пара LoRA. Возьмите [Realism Enhancer v1](https://civitai.com/models/3023438?modelVersionId=3433342) и [Ultra Real MOSS V3](https://civitai.com/models/2462105?modelVersionId=3478360). Сохраните файлы в `loras` под точными именами из [манифеста](aio-gpt.sha256). Карточки найдены по SHA-256. Проверьте условия использования каждой модели.
 +
 +| Папка | Что искать | Источник |
 +| --- | --- | --- |
@@ -234,10 +234,10 @@ index 0000000000000000000000000000000000000000..bca7c2eab47965d9e038c56cbc3e19c2
 +Из исходников этой версии с Python 3.11 или новее запустите `python -B scripts/check-aio.py`. Добавьте `--sha256` для проверки содержимого. Программа читает только перечисленные файлы на этом ПК. Пропуски необязательных моделей допустимы для частичной установки. Проверка не устанавливает программы и не проверяет окружение Kokoro.
 diff --git a/docs/aio-gpt.sha256 b/docs/aio-gpt.sha256
 new file mode 100644
-index 0000000000000000000000000000000000000000..32f04cc85eb794075ba6b6c3f1606e935c778700
+index 0000000000000000000000000000000000000000..e13c448be6911a3b96fe5a1867a75b3eb131f1cf
 --- /dev/null
 +++ b/docs/aio-gpt.sha256
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,39 @@
 +c4f253c47d8feadb236619b2fe72a5df9c6a99751382738ed4b96be7ad1bc517  audio/sfx/stable-audio-3-small-sfx-conditioner-v1.0-FP32-original-2026-11-17.gguf
 +6f10289c40f87574cfd97e1f6f35e3e60d9fe17d3086fcf5a6d7942f3ee568f9  audio/sfx/stable-audio-3-small-sfx-dit-0.5B-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
 +1cba2eea5d4ff359bbaff867a1d160108599fe0cd02a797308c58760920b6d7e  audio/sfx/stable-audio-3-small-sfx-same-s-v1.0-Q8_0-Q6_K-GSQ-RCO-Vulkan-2026-11-17.gguf
@@ -261,7 +261,6 @@ index 0000000000000000000000000000000000000000..32f04cc85eb794075ba6b6c3f1606e93
 +0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  embeddings/multilingual-e5-small/tokenizer.json
 +023442d55680780f5418bc345bff2d350d09da4f2f1e1c3dcdf5a1195d750efc  images/MOSS-Qizhen-V4-8steps-Q8_0-ACTCAL.gguf
 +06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523  images/tokenizer.json
-+57d2a400af32a0afd9cd065c43ebeb6a0e44b153abaef0171ce6891b6b057d13  loras/afterlight-v1-BF16-original-2026-11-17.safetensors
 +d646701e1f9ec369d78146cbfd5fe71b4abaf145e33f6ab93ff698f6755354ee  loras/DR34ML4Y_TI2V_5B_V1-BF16-original-2026-11-17.safetensors
 +4a187913365a862503a4297d26248d95b440636b68e60239e68ffc952b737e70  loras/moss-realism-enhancer-v1-BF16-original-2026-11-17.safetensors
 +a2eef2f99d90c34a0ea17d9f013ee845e51518e5e120ed84795d24c98b68ba93  loras/ultra_real_moss_v3.safetensors
