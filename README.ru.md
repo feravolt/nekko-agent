@@ -78,9 +78,9 @@ Windows x64 · Ориентир 8–12 ГБ видеопамяти · Radeon gfx
 | Модель или набор | Задача | Результат |
 |---|---|---:|
 | [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, шесть ответов на русском до позиции 131 072, параллельно шла сборка | **28,76 токена/с** |
-| Muse INT4 · mmproj | Значок 512 × 512, ЦП, без кэша | **9,76 с** |
-| Multilingual E5 Small R1 | Один эмбеддинг, ЦП, 4 потока | **4,787 мс** |
-| Laya multilingual R1 | Одно решение, ЦП, 8 потоков | **33,502 мс** |
+| Muse R3 + INT4 mmproj | Первый ответ о значке 512 × 512, зрение на ЦП | **15,829 с** |
+| Multilingual E5 Small R1 | Один эмбеддинг через локальный сервер, ЦП | **6,14 мс** |
+| Laya multilingual R1 | Выбор категории на русском через локальный HTTP, ЦП | **55,36 мс** |
 | Whisper Large v3 Turbo Q8 | 3,425 с русской речи, Vulkan, после прогрева | **0,244 с** |
 | Kokoro RU v2 | Запись на 3,725 с после предзагрузки | **0,636 с** |
 | MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 шагов, веса в ОЗУ, CLI | **27,744 с** |
@@ -112,7 +112,7 @@ Windows x64 · Ориентир 8–12 ГБ видеопамяти · Radeon gfx
 | Nemotron 3.5 Lightning | — | 10,57% |
 | Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4,82% |
 
-[Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение](docs/perf-history.md#muse-vision-r9) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
+[Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение и модели на ЦП](docs/perf-history.md#helpers-r12) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 
 «Без цензуры» относится к выбранной локальной версии модели. Её поведение зависит от запроса. Песочница и подтверждения действий сохраняются. GPT обозначает формат общения. Веса OpenAI в комплект не входят. Перед использованием и распространением проверьте лицензию каждой модели.
 

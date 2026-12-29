@@ -78,9 +78,9 @@ One recent result per model or shared pipeline from the [test log](docs/perf-his
 | Model or pipeline | Workload | Result |
 |---|---|---:|
 | [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, six Russian replies ending at 131,072 tokens, concurrent builds | **28.76 tokens/s** |
-| Muse INT4 · mmproj | 512 × 512 icon, CPU, no cache | **9.76 s** |
-| Multilingual E5 Small R1 | One embedding, CPU, 4 threads | **4.787 ms** |
-| Laya multilingual R1 | One decision, CPU, 8 threads | **33.502 ms** |
+| Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
+| Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
+| Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
 | Whisper Large v3 Turbo Q8 | 3.425 s of Russian speech, warm Vulkan | **0.244 s** |
 | Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
 | MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
@@ -112,7 +112,7 @@ One recent result per model or shared pipeline from the [test log](docs/perf-his
 | Nemotron 3.5 Lightning | — | 10.57% |
 | Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4.82% |
 
-[DirectML conditions](docs/perf-history.md#media-onnx) · [Vision](docs/perf-history.md#muse-vision-r9) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
+[DirectML conditions](docs/perf-history.md#media-onnx) · [Vision and CPU helpers](docs/perf-history.md#helpers-r12) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 
 “Uncensored” describes the selected local fine-tune. Model behaviour varies. Sandbox and tool approvals still apply. GPT describes the chat experience. No OpenAI weights are bundled. Check each model’s licence before use or redistribution.
 

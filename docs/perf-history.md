@@ -223,6 +223,21 @@ RX 6700 XT, Windows x64, .4 runtime during compilation. [Reproduce](../scripts/b
 | Wav2Lip | 96 × 96 and 80 × 16 mel | 4.374 ms |
 | LightVAE Pro start | 1 × 48 × 1 × 30 × 24 | 246.588 ms |
 
+<a id="helpers-r12"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · Packaged agent (2026-12-29)
+
+Windows, Xeon E5-1680 v3 and RX 6700 XT, fresh profiles, [CPU and vision check](../scripts/test-aio-cpu.py) with `--muse --vision`. These are timings through the daemon, including request handling. The initial run overlapped two ThinLTO links. The second ran from win-unpacked after both finished, while Rust tests were still compiling. The load differed, so the following is a check of the packaged app and not a controlled comparison of engines.
+
+| Task | Staged | Unpacked installer |
+|---|---:|---:|
+| E5 R1, median of 11 single inputs via decide:embed | 9.06 ms | 6.14 ms |
+| Laya R1, Russian billing decision via local HTTP, median of five warm calls | 133.1 ms | 55.36 ms |
+| Laya R1, English account decision, same conditions | 117.32 ms | 54.73 ms |
+| Muse R3, icon colour, first reply including vision and generation | 15.957 s | 15.829 s |
+| Same image and question repeated | 3.142 s | 3.146 s |
+
+Both runs passed bilingual retrieval, routing, scoped API access and rejection checks. Both returned the expected colour. R3 CPU projector only and the full image reply are separate measurements.
+
 <a id="muse-r12"></a>
 ### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
 
