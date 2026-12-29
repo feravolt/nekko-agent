@@ -3496,7 +3496,7 @@ index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..9a1b45da4d1bc5ca1d5217183e722751
      expect(builder).toContain('executableName: NekkoAgent');
      // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
 diff --git a/apps/desktop/src/engineCalls.ts b/apps/desktop/src/engineCalls.ts
-index 30b5f9897954c2187b469ccdbbc4bee25d022161..7501320c70d184f37f1bfff0a8131b72d19ddee5 100644
+index 937a89761c95c32cf7238cb6814f26c26ff4780b..e5cb3e1ba26ea7f86b3d3833f3e4e850af3329f1 100644
 --- a/apps/desktop/src/engineCalls.ts
 +++ b/apps/desktop/src/engineCalls.ts
 @@ -1,3 +1,4 @@
@@ -8705,7 +8705,7 @@ index 0000000000000000000000000000000000000000..f058037ecbf136ff31d89bf46d9248e4
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 662a0cd99f519735e87e625e4b83b89bfe9c9b0d..0de05b1f2b42295d22247e4d1a7c8543b79c61f2 100644
+index c856d15f6571491ef2508a96e4023bb8535b8241..b278568a81d0c4cbadd743a820418331b2821662 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8730,7 +8730,7 @@ index 662a0cd99f519735e87e625e4b83b89bfe9c9b0d..0de05b1f2b42295d22247e4d1a7c8543
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -897,6 +914,7 @@
+@@ -907,6 +924,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -8738,7 +8738,7 @@ index 662a0cd99f519735e87e625e4b83b89bfe9c9b0d..0de05b1f2b42295d22247e4d1a7c8543
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3975,7 +3993,7 @@
+@@ -4003,7 +4021,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -8748,7 +8748,7 @@ index 662a0cd99f519735e87e625e4b83b89bfe9c9b0d..0de05b1f2b42295d22247e4d1a7c8543
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index da8fbd32dcab1cd4685ff2afbb92b5ce1038e46e..bf6a2d99b13c5ff0ad6f319096db971bf7b1b857 100644
+index e7719e1f76fd2e684916c2ba88237176a58c5c1d..741e0a56e5a2b677b5e327d1b88a51f6b4df005f 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8773,7 +8773,7 @@ index da8fbd32dcab1cd4685ff2afbb92b5ce1038e46e..bf6a2d99b13c5ff0ad6f319096db971b
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -897,6 +914,7 @@
+@@ -907,6 +924,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -8781,7 +8781,7 @@ index da8fbd32dcab1cd4685ff2afbb92b5ce1038e46e..bf6a2d99b13c5ff0ad6f319096db971b
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3975,7 +3993,7 @@
+@@ -4003,7 +4021,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -8791,7 +8791,7 @@ index da8fbd32dcab1cd4685ff2afbb92b5ce1038e46e..bf6a2d99b13c5ff0ad6f319096db971b
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 251b776cd6f7ca68e5f044122f4e44494f7b7399..28e0891668e2443466881e7cffd6b84d9a852eb0 100644
+index d11fff847c09254cd84b65605080650454ed68b6..38ea653d9c14e7a9c5eecd783bea6127230c0dec 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8816,7 +8816,7 @@ index 251b776cd6f7ca68e5f044122f4e44494f7b7399..28e0891668e2443466881e7cffd6b84d
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -897,6 +914,7 @@
+@@ -907,6 +924,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -8824,7 +8824,7 @@ index 251b776cd6f7ca68e5f044122f4e44494f7b7399..28e0891668e2443466881e7cffd6b84d
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3975,7 +3993,7 @@
+@@ -4003,7 +4021,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -8834,7 +8834,7 @@ index 251b776cd6f7ca68e5f044122f4e44494f7b7399..28e0891668e2443466881e7cffd6b84d
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 67ec0ab9bb9501b73f368b804b8f1cc4581ca47f..4a0f42f9b886f9520c49ae91312d50d1be7d071f 100644
+index 071da0b130b826e7f20da0d304ee3db98fe6aaf0..76b2ab74be3460b847fe860b5368a2c476c92f1d 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8859,7 +8859,7 @@ index 67ec0ab9bb9501b73f368b804b8f1cc4581ca47f..4a0f42f9b886f9520c49ae91312d50d1
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -897,6 +914,7 @@
+@@ -907,6 +924,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -8867,7 +8867,7 @@ index 67ec0ab9bb9501b73f368b804b8f1cc4581ca47f..4a0f42f9b886f9520c49ae91312d50d1
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3975,7 +3993,7 @@
+@@ -4003,7 +4021,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -8877,7 +8877,7 @@ index 67ec0ab9bb9501b73f368b804b8f1cc4581ca47f..4a0f42f9b886f9520c49ae91312d50d1
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index e02377ee1dab1c9ddb43a3c37d17f504a50d4734..31b6e7a07e7d0d06e6eb9d93a26a20f0cfa78656 100644
+index db58b4d7aaac96a1dbb017e2cce8f463828404ed..809e176a04d54b7c1135b655f15163f848de4aa2 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8902,7 +8902,7 @@ index e02377ee1dab1c9ddb43a3c37d17f504a50d4734..31b6e7a07e7d0d06e6eb9d93a26a20f0
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -897,6 +914,7 @@
+@@ -907,6 +924,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -8910,7 +8910,7 @@ index e02377ee1dab1c9ddb43a3c37d17f504a50d4734..31b6e7a07e7d0d06e6eb9d93a26a20f0
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3975,7 +3993,7 @@
+@@ -4003,7 +4021,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -8920,7 +8920,7 @@ index e02377ee1dab1c9ddb43a3c37d17f504a50d4734..31b6e7a07e7d0d06e6eb9d93a26a20f0
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index e4081b6b6a9bb438771584f7f8d08b2a7023e724..42fbac4c19a2102bfab09e28f33b2384fddf3bde 100644
+index e9a45ad52d129ae625096b6ce8e4249ea48ee749..e07b7f0e1c181878e272a22da3ad4dbf3e6b8cb9 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -8945,7 +8945,7 @@ index e4081b6b6a9bb438771584f7f8d08b2a7023e724..42fbac4c19a2102bfab09e28f33b2384
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -897,6 +914,7 @@
+@@ -907,6 +924,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -8953,7 +8953,7 @@ index e4081b6b6a9bb438771584f7f8d08b2a7023e724..42fbac4c19a2102bfab09e28f33b2384
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3975,7 +3993,7 @@
+@@ -4003,7 +4021,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -14543,10 +14543,10 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 0396392cf307cac0071f33692243f68e97ddac15..3ec68493861f7e52b081bc8d17354f62fb4e4fb3 100644
+index 4281528ab4d89f6dc8ac309d7336a51951d060f5..281270305b219e1dd8e19d3e86cec9a83f3603ad 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -583,6 +583,7 @@ pub const MACHINE: &[&str] = &[
+@@ -584,6 +584,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -14554,7 +14554,7 @@ index 0396392cf307cac0071f33692243f68e97ddac15..3ec68493861f7e52b081bc8d17354f62
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -787,6 +788,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -788,6 +789,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),

@@ -1062,10 +1062,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..bc93e847741c25c43cb16b563331cf6491c3f8b7
+index 0000000000000000000000000000000000000000..5ff7f414f2ba208f9e398e0c56c43a92a9718758
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4835 @@
+@@ -0,0 +1,4867 @@
 +{
 +  "Cancel the waiting run: {name}": "Отменить запуск в очереди «{name}»",
 +  "Find a computer": "Найти компьютер",
@@ -5899,7 +5899,39 @@ index 0000000000000000000000000000000000000000..bc93e847741c25c43cb16b563331cf64
 +  "Tries again after a failure: {n}": "Повторных попыток при ошибке — {n}",
 +  "May use: {tools}": "Доступные инструменты — {tools}",
 +  "May use no tools of its own": "Без собственных инструментов",
-+  "Order before: {steps}": "Прежний порядок — {steps}"
++  "Order before: {steps}": "Прежний порядок — {steps}",
++  "\"{name}\" stopped at \"{step}\".": "«{name}» — остановка на шаге «{step}».",
++  "\"{name}\" stopped before it was done.": "Выполнение «{name}» прервано.",
++  "\"{name}\" was cancelled.": "Запуск «{name}» отменён.",
++  "\"{step}\" couldn't connect": "На шаге «{step}» не удалось подключиться",
++  "\"{step}\" needs {name}": "Для шага «{step}» нужно подключить {name}",
++  "{n} things to connect": "Осталось подключить — {n}",
++  "{name} needs you to sign in again": "Войдите в {name} ещё раз",
++  "A model": "Модель",
++  "Allow {name}": "Разрешить доступ к {name}",
++  "Ask Nekko to look": "Попросить Неко разобраться",
++  "Finish setup": "Завершить настройку",
++  "For: {steps}": "Для шагов «{steps}»",
++  "It starts by itself once this is done.": "После настройки автоматизация запустится сама.",
++  "It stopped at \"{step}\"": "Остановка на шаге «{step}»",
++  "It stopped before it was done": "Выполнение прервано",
++  "It went in circles, so it stopped": "Выполнение остановлено из-за повторения шагов",
++  "My automation \"{name}\" stopped at \"{step}\". Find out why and suggest a fix. Don't run it.": "Автоматизация «{name}» остановилась на шаге «{step}». Выясни причину и предложи решение. Не запускай автоматизацию.",
++  "Needs {name}": "Нужно подключить {name}",
++  "needs setup": "нужна настройка",
++  "needs you": "требуется Ваше участие",
++  "no connection": "нет связи",
++  "no connection, trying again {when}": "нет связи, следующая попытка {when}",
++  "One thing to connect": "Осталось одно подключение",
++  "Run it again": "Запустить снова",
++  "Runs a command": "Выполняет команду",
++  "Sign in to {name}": "Войти в {name}",
++  "stopped": "остановлено",
++  "Technical details": "Технические сведения",
++  "The internet, or the service it uses, didn't answer.": "Нет связи с интернетом или сервис не отвечает.",
++  "The steps after it didn't run.": "Следующие шаги не выполнялись.",
++  "trying again": "повторная попытка",
++  "When you press Run": "При нажатии «Запустить»"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a5355809e1eef9 100644
@@ -16418,10 +16450,10 @@ index d36f928ac4192f6ecce931423eb10fbed63fbb95..1d3d59f6e27b6b64e0599a1f34f21e53
  
 diff --git a/apps/desktop/src/shellLocales/ru.json b/apps/desktop/src/shellLocales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..50b03b3c6c1c9a650a572e44b9f6bfee306cdf45
+index 0000000000000000000000000000000000000000..fbcb47cb2a1f7d20300774cd18a39227b39056cc
 --- /dev/null
 +++ b/apps/desktop/src/shellLocales/ru.json
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,82 @@
 +{
 +  "A chat": "Чат",
 +  "A step failed.": "Не удалось выполнить шаг.",
@@ -16499,5 +16531,8 @@ index 0000000000000000000000000000000000000000..50b03b3c6c1c9a650a572e44b9f6bfee
 +  "{name} finished": "Завершено — {name}",
 +  "Let {name} change automations?": "Разрешить устройству «{name}» менять автоматизации?",
 +  "your phone": "Ваш телефон",
-+  "It can’t until you say yes on this computer": "Подтвердите разрешение на этом компьютере."
++  "It can’t until you say yes on this computer": "Подтвердите разрешение на этом компьютере.",
++  "{name} needs setup": "«{name}» — нужна настройка",
++  "{name} needs you": "«{name}» — требуется Ваше участие",
++  "{name} stopped": "«{name}» — выполнение остановлено"
 +}
