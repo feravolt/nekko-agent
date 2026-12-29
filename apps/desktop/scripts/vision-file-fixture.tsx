@@ -12,6 +12,7 @@ const job = { id: `companions:${modelId}:mmproj-Qwen3.8-27B-BF16.gguf`, kind: 'm
 const bridge: any = {
   getSettings: async () => settings, updateSettings: async (patch: any) => Object.assign(settings, patch),
   listProviders: async () => providers, listModels: async () => models,
+  listModelsStatus: async () => ({ models }),
   getSession: async () => record, setSessionOptions: async (_: string, patch: any) => Object.assign(record, patch),
   pathForFile: (file: File) => `C:/files/${file.name}`,
   engineDownloads: async () => state === 'downloading' ? [job] : [],
