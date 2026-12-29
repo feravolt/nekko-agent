@@ -72,5 +72,8 @@
   "{chat}: continuing where it stopped.": "В чате «{chat}» работа продолжается с места остановки.",
   "{chat}: open it and press Retry to carry on.": "Откройте чат «{chat}» и нажмите «Повторить», чтобы продолжить.",
   "{name} failed": "Сбой при выполнении «{name}»",
-  "{name} finished": "Завершено — {name}"
+  "{name} finished": "Завершено — {name}",
+  "Let {name} change automations?": "Разрешить устройству «{name}» менять автоматизации?",
+  "your phone": "Ваш телефон",
+  "It can’t until you say yes on this computer": "Подтвердите разрешение на этом компьютере."
 }
