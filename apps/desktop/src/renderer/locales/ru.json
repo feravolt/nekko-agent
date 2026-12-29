@@ -4736,5 +4736,12 @@
   "It reads only text until it has one more file. {size} download. Send your message any time: the answer comes when the file is here.": "Пока модель понимает только текст. Для работы с фото нужен ещё один файл ({size}). Сообщение можно отправить сейчас. Модель ответит после загрузки.",
   "Downloading what {name} needs to see photos… {percent}%. It answers when the file is here.": "Загружаю модуль для работы {name} с фото — {percent} %. Модель ответит после загрузки.",
   "{name} needs one more file to see photos. {size} download.": "Для работы с фото модели {name} нужен ещё один файл ({size}).",
-  "Nekko found no file that lets {name} see photos. Pick a model that can.": "Не удалось найти модуль для работы {name} с фото. Выберите модель с поддержкой изображений."
+  "Nekko found no file that lets {name} see photos. Pick a model that can.": "Не удалось найти модуль для работы {name} с фото. Выберите модель с поддержкой изображений.",
+  "All {n} of your automations, in one list": "Все автоматизации в одном списке ({n})",
+  "Clear the time to make it repeat.": "Чтобы повторять запуск, очистите поле времени.",
+  "done": "выполнено",
+  "Got it": "Понятно",
+  "Once, at": "Время разового запуска",
+  "Open the chat it was made in, where its runs answer": "Открыть исходный чат с результатами запусков",
+  "The ones you made in chats are here too. They run exactly as before.": "Здесь теперь и автоматизации из чатов. Они работают по-прежнему."
 }
