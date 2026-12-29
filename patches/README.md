@@ -27,7 +27,7 @@ python -B patches/export.py --check
 - [SD #2774](https://github.com/leejet/stable-diffusion.cpp/pull/2774) includes the correction for signed −128. This dispatch targets the CPU INT8 and packed W4 linear paths. Ordinary GGUF Q8_0 and Q3_K inference on HIP uses different kernels.
 - [SD #2779](https://github.com/leejet/stable-diffusion.cpp/pull/2779) separates the two filter axes and skips unused input columns. [SD #2628](https://github.com/leejet/stable-diffusion.cpp/pull/2628) assembles temporal VAE tiles once. The ONNX LightVAE decoder and RIFE file interface are separate.
 - [SD #2775](https://github.com/leejet/stable-diffusion.cpp/pull/2775) keeps DAYBREAK intact. Patch 0011 also checks Unicode neighbours using SD’s existing utf8proc.
-- Atomic [#18](https://github.com/AtomicBot-ai/atomic-engine/pull/18) is already represented in the HIP series. The other proposal, [#26](https://github.com/AtomicBot-ai/atomic-engine/pull/26), targets DeepSeek on CUDA.
+- Atomic [#18](https://github.com/AtomicBot-ai/atomic-engine/pull/18) is already represented in the HIP series. [#26](https://github.com/AtomicBot-ai/atomic-engine/pull/26) targets DeepSeek on CUDA. [#35](https://github.com/AtomicBot-ai/atomic-engine/pull/35) adds Qwen4 adapters to strata-poly. Neither targets Muse Glimmer on gfx1031.
 
 Run `python -B scripts/test-sd-cpu.py` in the build environment with ROCm clang on PATH. The pinned upstream tensor header supplies the reference resize loop. Run `target/release/atomic/python/python.exe -I -B -X utf8 scripts/benchmark-media-onnx.py` with the optional weights installed for DirectML timings.
 
