@@ -670,10 +670,10 @@ index a11a3343e869206177f4d555464c82a005f34191..ef1d39936cb69a8c509484045cd82940
  ## What can I do with an imported chat?
  
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index aa457e066d0a35b55234682d5951205a11caf05a..8b810bbab267645ff0e23709f3bb7baea7c7fc8d 100644
+index aa457e066d0a35b55234682d5951205a11caf05a..1f942274f4ff5222791391fd46e718b620638c8a 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -192,6 +192,343 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -192,6 +192,358 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -707,6 +707,21 @@ index aa457e066d0a35b55234682d5951205a11caf05a..8b810bbab267645ff0e23709f3bb7bae
 +| MODNet | 512 × 512 | 24.954 ms |
 +| Wav2Lip | 96 × 96 and 80 × 16 mel | 4.374 ms |
 +| LightVAE Pro start | 1 × 48 × 1 × 30 × 24 | 246.588 ms |
++
++<a id="helpers-r12"></a>
++### FeraVolt Windows 0.12.1023-feravolt.5 · Packaged agent (2026-12-29)
++
++Windows, Xeon E5-1680 v3 and RX 6700 XT, fresh profiles, [CPU and vision check](../scripts/test-aio-cpu.py) with `--muse --vision`. These are timings through the daemon, including request handling. The initial run overlapped two ThinLTO links. The second ran from win-unpacked after both finished, while Rust tests were still compiling. The load differed, so the following is a check of the packaged app and not a controlled comparison of engines.
++
++| Task | Staged | Unpacked installer |
++|---|---:|---:|
++| E5 R1, median of 11 single inputs via decide:embed | 9.06 ms | 6.14 ms |
++| Laya R1, Russian billing decision via local HTTP, median of five warm calls | 133.1 ms | 55.36 ms |
++| Laya R1, English account decision, same conditions | 117.32 ms | 54.73 ms |
++| Muse R3, icon colour, first reply including vision and generation | 15.957 s | 15.829 s |
++| Same image and question repeated | 3.142 s | 3.146 s |
++
++Both runs passed bilingual retrieval, routing, scoped API access and rejection checks. Both returned the expected colour. R3 CPU projector only and the full image reply are separate measurements.
 +
 +<a id="muse-r12"></a>
 +### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
@@ -1017,7 +1032,7 @@ index aa457e066d0a35b55234682d5951205a11caf05a..8b810bbab267645ff0e23709f3bb7bae
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3294,3 +3631,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3294,3 +3646,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.

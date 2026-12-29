@@ -70,7 +70,7 @@ index 4b2760ce870343a18f257a64d69fdadc401b4627..0342fc7925583a6a5b4a2550839616b9
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..d4a42c7cd2b70bbbc2b11543ed02ce5dabf3bc60 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..a8a7bf805469c267b65dfc200e8b113d327ad318 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,120 @@
@@ -204,9 +204,9 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d4a42c7cd2b70bbbc2b11543ed02ce5d
 +| Model or pipeline | Workload | Result |
 +|---|---|---:|
 +| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, six Russian replies ending at 131,072 tokens, concurrent builds | **28.76 tokens/s** |
-+| Muse INT4 · mmproj | 512 × 512 icon, CPU, no cache | **9.76 s** |
-+| Multilingual E5 Small R1 | One embedding, CPU, 4 threads | **4.787 ms** |
-+| Laya multilingual R1 | One decision, CPU, 8 threads | **33.502 ms** |
++| Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
++| Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
++| Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
 +| Whisper Large v3 Turbo Q8 | 3.425 s of Russian speech, warm Vulkan | **0.244 s** |
 +| Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
@@ -247,7 +247,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d4a42c7cd2b70bbbc2b11543ed02ce5d
 +| Nemotron 3.5 Lightning | — | 10.57% |
 +| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4.82% |
 +
-+[DirectML conditions](docs/perf-history.md#media-onnx) · [Vision](docs/perf-history.md#muse-vision-r9) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
++[DirectML conditions](docs/perf-history.md#media-onnx) · [Vision and CPU helpers](docs/perf-history.md#helpers-r12) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 +
 +“Uncensored” describes the selected local fine-tune. Model behaviour varies. Sandbox and tool approvals still apply. GPT describes the chat experience. No OpenAI weights are bundled. Check each model’s licence before use or redistribution.
  
@@ -255,7 +255,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..d4a42c7cd2b70bbbc2b11543ed02ce5d
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..6fc5a9cb13fba977b2c94bb79200ce4e2595e0ec
+index 0000000000000000000000000000000000000000..d4487fb6e3cc4923aa6dc76860dc0ad03b83a650
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,121 @@
@@ -339,9 +339,9 @@ index 0000000000000000000000000000000000000000..6fc5a9cb13fba977b2c94bb79200ce4e
 +| Модель или набор | Задача | Результат |
 +|---|---|---:|
 +| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, шесть ответов на русском до позиции 131 072, параллельно шла сборка | **28,76 токена/с** |
-+| Muse INT4 · mmproj | Значок 512 × 512, ЦП, без кэша | **9,76 с** |
-+| Multilingual E5 Small R1 | Один эмбеддинг, ЦП, 4 потока | **4,787 мс** |
-+| Laya multilingual R1 | Одно решение, ЦП, 8 потоков | **33,502 мс** |
++| Muse R3 + INT4 mmproj | Первый ответ о значке 512 × 512, зрение на ЦП | **15,829 с** |
++| Multilingual E5 Small R1 | Один эмбеддинг через локальный сервер, ЦП | **6,14 мс** |
++| Laya multilingual R1 | Выбор категории на русском через локальный HTTP, ЦП | **55,36 мс** |
 +| Whisper Large v3 Turbo Q8 | 3,425 с русской речи, Vulkan, после прогрева | **0,244 с** |
 +| Kokoro RU v2 | Запись на 3,725 с после предзагрузки | **0,636 с** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 шагов, веса в ОЗУ, CLI | **27,744 с** |
@@ -373,7 +373,7 @@ index 0000000000000000000000000000000000000000..6fc5a9cb13fba977b2c94bb79200ce4e
 +| Nemotron 3.5 Lightning | — | 10,57% |
 +| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4,82% |
 +
-+[Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение](docs/perf-history.md#muse-vision-r9) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
++[Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение и модели на ЦП](docs/perf-history.md#helpers-r12) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 +
 +«Без цензуры» относится к выбранной локальной версии модели. Её поведение зависит от запроса. Песочница и подтверждения действий сохраняются. GPT обозначает формат общения. Веса OpenAI в комплект не входят. Перед использованием и распространением проверьте лицензию каждой модели.
 +
