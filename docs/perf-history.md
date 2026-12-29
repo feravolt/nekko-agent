@@ -192,7 +192,39 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
-<a id="muse-vision-r9"></a>
+<a id="sd-r13"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · SD CPU kernels (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3, ROCm clang, O3, Haswell, one thread during concurrent builds. [CPU test](../scripts/test-sd-cpu.py) uses a fixed seed, one warmup and nine alternating timed pairs. Times are medians. Lanczos uses the original loop from 400a53052. Matrix references are scalar C++ dot products built with the same flags.
+
+| Microbenchmark | Reference | Patched |
+|---|---:|---:|
+| INT8, 64 × 1024 by 512 output columns | 3.761 ms | 1.164 ms |
+| Packed W4, same dimensions | 30.987 ms | 1.206 ms |
+| Antialiased RGB Lanczos, 832 × 480 to 1280 × 720 | 100.299 ms | 25.308 ms |
+
+The AVX2 path reuses unpacked weights across rows. Both integer results matched including signed −128. Separable filtering reuses partial sums. Maximum absolute difference across the twelve normalized float resize cases was 5.96046448e-08. Temporal VAE tile assembly passed the ordering and failure checks. Its latency remains unmeasured. The timings exclude the full chat pipeline, HIP sampling, LightVAE Pro and RIFE.
+
+<a id="media-onnx"></a>
+### Windows media components · DirectML probes (2026-12-29)
+
+RX 6700 XT, Windows x64, .4 runtime during compilation. [Reproduce](../scripts/benchmark-media-onnx.py) with synthetic FP32 tensors and the packaged Python. Median of five warm synchronous inference calls per network. All returned finite tensors. Session creation, image preparation, face selection, tile assembly and file encoding are excluded. A single probe is a baseline only.
+
+| Model | One input | Time |
+|---|---|---:|
+| YuNet | 640 × 640 | 3.183 ms |
+| GPEN BFR | 512 × 512 | 72.419 ms |
+| SFace | 112 × 112 | 2.398 ms |
+| GaterV3 Restore | 496 × 496 | 133.776 ms |
+| ClearReality 4× | 432 × 432 | 36.156 ms |
+| MODNet | 512 × 512 | 24.954 ms |
+| Wav2Lip | 96 × 96 and 80 × 16 mel | 4.374 ms |
+| LightVAE Pro start | 1 × 48 × 1 × 30 × 24 | 246.588 ms |
+
+<a id="muse-r12"></a>
+### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. [Muse benchmark](../scripts/muse/benchmark.py), `decode --mmproj <INT4>`, Muse R3, 131072 capacity, Q8_0 global and sliding KV, 512-token chunks, CPU vision, no draft model. After warmup, six short Russian requests reached their 448-token limit. The stream included reasoning. Excluding the first token of each reply, 2682 intervals took 82.25883739999972 s, or **32.60439953652942 tokens/s**. The worker reported 10728967948 device bytes. Builds were running in parallel. This run did not measure full-context generation, answer quality or an improvement over a prior release. [R3 prompt checks](../scripts/test-muse-prompt.py) covered five formats and 1488640 pairs with zero failures.
 
 ### FeraVolt Windows 0.12.1023-feravolt.1 · Muse R3 (2026-12-29)
 
@@ -208,6 +240,8 @@ Conditions: Xeon E5-1680 v3, RX 6700 XT, R3, installed .5 worker, 131072 context
 | Auto | Q4_0 / Q8_0 | 33.10957709562987 |
 
 Moving two FFN groups per layer to the CPU reduced the reported GPU allocation from 10,728,967,948 to 10,566,508,300 bytes. Changing global KV precision changed the generated text. Retain automatic placement and Q8_0. This measures the modes exposed by the new controls, without establishing a build-to-build speedup, quality parity or throughput at full context.
+
+<a id="muse-vision-r9"></a>
 
 ### FeraVolt Windows 0.12.1022-feravolt.5 · Muse CPU image encoding (2026-12-28)
 

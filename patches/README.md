@@ -6,20 +6,30 @@ The fork keeps its own application and two independently replayable engine serie
 |---|---|---|---|
 | Nekko | [revision](base-commit) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
 | Atomic Engine | [revision](atomic-engine/base-commit) | [sixteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO, streaming and shared AVX2 vision input panels |
-| stable-diffusion.cpp | [revision](stable-diffusion.cpp/base-commit) | [two patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576) |
+| stable-diffusion.cpp | [revision](stable-diffusion.cpp/base-commit) | [eleven patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576), AVX2 INT8/W4, image resize, temporal VAE assembly and multilingual prompts |
 
 For the earlier 0.12.1024 tag, the correct patched diffusion tree for base `b8d5494a8` is `472b601d9ed8f99a358de761095513f777d82946`. Its build script retained the preceding tree check. Use that corrected tree ID when reproducing that archived version.
 
-## Reproduce 0.12.1023-feravolt.4
+## Reproduce 0.12.1023-feravolt.5
 
-Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1023-feravolt.4). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
+Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1023-feravolt.5). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
 
 See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.4 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.5 -Pinned
 python -B patches/export.py --check
 ```
+
+## Reviewed backports for 0.12.1023-feravolt.5
+
+- [Nekko #4214](https://github.com/nekko-labs/nekko-agent/pull/4214) removes inline Grok search markers. The fork limits this to recognized citation cards in assistant messages.
+- [SD #2774](https://github.com/leejet/stable-diffusion.cpp/pull/2774) includes the correction for signed −128. This dispatch targets the CPU INT8 and packed W4 linear paths. Ordinary GGUF Q8_0 and Q3_K inference on HIP uses different kernels.
+- [SD #2779](https://github.com/leejet/stable-diffusion.cpp/pull/2779) separates the two filter axes and skips unused input columns. [SD #2628](https://github.com/leejet/stable-diffusion.cpp/pull/2628) assembles temporal VAE tiles once. The ONNX LightVAE decoder and RIFE file interface are separate.
+- [SD #2775](https://github.com/leejet/stable-diffusion.cpp/pull/2775) keeps DAYBREAK intact. Patch 0011 also checks Unicode neighbours using SD’s existing utf8proc.
+- Atomic [#18](https://github.com/AtomicBot-ai/atomic-engine/pull/18) is already represented in the HIP series. The other proposal, [#26](https://github.com/AtomicBot-ai/atomic-engine/pull/26), targets DeepSeek on CUDA.
+
+Run `python -B scripts/test-sd-cpu.py` in the build environment with ROCm clang on PATH. The pinned upstream tensor header supplies the reference resize loop. Run `target/release/atomic/python/python.exe -I -B -X utf8 scripts/benchmark-media-onnx.py` with the optional weights installed for DirectML timings.
 
 ## Move to a new base
 

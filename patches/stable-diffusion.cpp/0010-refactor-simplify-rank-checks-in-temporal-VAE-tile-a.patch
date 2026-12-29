@@ -1,0 +1,37 @@
+From e10fb05ee789b9a169ec1f3bbba316769ae66641 Mon Sep 17 00:00:00 2001
+From: SuperUser-Dude <368160331+SuperUser-Dude@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 14:56:35 +0100
+Subject: [PATCH 10/11] refactor: simplify rank checks in temporal VAE tile
+ assembly
+
+(cherry picked from commit 97f0319ca6ad34bf8dab024314b64b8f4d1ac5c0)
+---
+ src/model/vae/vae_tiling.hpp | 11 +++--------
+ 1 file changed, 3 insertions(+), 8 deletions(-)
+
+diff --git a/src/model/vae/vae_tiling.hpp b/src/model/vae/vae_tiling.hpp
+index 090d00f7..ce2168ce 100644
+--- a/src/model/vae/vae_tiling.hpp
++++ b/src/model/vae/vae_tiling.hpp
+@@ -126,15 +126,10 @@ inline sd::Tensor<float> process_vae_temporal_tiles(const sd::Tensor<float>& inp
+     // Allocate the output once and write each tile at its running frame offset.
+     // slice_assign validates rank and shape and throws std::invalid_argument on mismatch.
+     std::vector<int64_t> shape = tiles[0].shape();
+-    if (shape.size() < 3) {
+-        sd::tensor_throw_invalid_argument("VAE temporal tiles require rank >= 3: tile_shape=" +
+-                                          sd::tensor_shape_to_string(shape));
+-    }
+-    int64_t frames = 0;
++    int64_t frames             = 0;
+     for (const auto& t : tiles) {
+-        if (t.dim() != tiles[0].dim()) {
+-            sd::tensor_throw_invalid_argument("VAE temporal tiles require matching rank: first_shape=" +
+-                                              sd::tensor_shape_to_string(shape) + ", tile_shape=" +
++        if (t.dim() < 3) {
++            sd::tensor_throw_invalid_argument("VAE temporal tiles require rank >= 3: tile_shape=" +
+                                               sd::tensor_shape_to_string(t.shape()));
+         }
+         frames += t.shape()[2];
+-- 
+2.56.1.windows.2
+

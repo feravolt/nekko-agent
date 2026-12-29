@@ -1,0 +1,52 @@
+From 6cecd6f24b4c236640829e7e4f7a72691ab65162 Mon Sep 17 00:00:00 2001
+From: FeraVolt <fera.volt@gmail.com>
+Date: Tue, 29 Dec 2026 20:49:22 +0600
+Subject: [PATCH 11/11] Keep BREAK inside Unicode words literal in multilingual
+ prompts
+
+---
+ src/core/util.cpp | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/src/core/util.cpp b/src/core/util.cpp
+index cfef3524..39969043 100644
+--- a/src/core/util.cpp
++++ b/src/core/util.cpp
+@@ -1,4 +1,5 @@
+ #include "core/util.h"
++#include "utf8proc.h"
+ #include <algorithm>
+ #include <cctype>
+ #include <cmath>
+@@ -908,6 +909,18 @@ std::vector<std::pair<std::string, float>> parse_prompt_attention(const std::str
+         return end + 1;
+     };
+ 
++    // ECMAScript word boundaries only see bytes. Include Unicode letters,
++    // marks, numbers and connectors so BREAK inside a word stays literal.
++    auto word_at = [&](size_t pos) {
++        if (pos >= prompt.size()) return false;
++        const auto* bytes = reinterpret_cast<const utf8proc_uint8_t*>(prompt.data());
++        for (int back = 0; pos && back < 3 && (bytes[pos] & 0xc0) == 0x80; ++back) --pos;
++        utf8proc_int32_t cp;
++        if (utf8proc_iterate(bytes + pos, prompt.size() - pos, &cp) <= 0) return false;
++        const auto category = utf8proc_category(cp);
++        return category >= UTF8PROC_CATEGORY_LU && category <= UTF8PROC_CATEGORY_PC;
++    };
++
+     std::smatch m;
+     auto cursor = prompt.cbegin();
+     auto flags  = std::regex_constants::match_default;
+@@ -943,7 +956,8 @@ std::vector<std::pair<std::string, float>> parse_prompt_attention(const std::str
+             square_brackets.pop_back();
+         } else if (text.size() == 2 && text[0] == '\\') {
+             res.push_back({text.substr(1), 1.0f});
+-        } else if (text == "BREAK") {
++        } else if (text == "BREAK" && !word_at(cursor - prompt.cbegin()) &&
++                   (m[0].first == prompt.cbegin() || !word_at(m[0].first - prompt.cbegin() - 1))) {
+             res.push_back({"BREAK", -1.0f});
+         } else {
+             res.push_back({text, 1.0f});
+-- 
+2.56.1.windows.2
+
