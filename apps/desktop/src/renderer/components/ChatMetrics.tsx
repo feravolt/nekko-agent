@@ -329,7 +329,7 @@ export function EffortSection(props: EffortProps) {
       <div className="col-start-2 flex min-w-0 items-center gap-2 pb-1">
         <span title={detail} data-effort-level className={`min-w-0 truncate text-xs font-semibold ${index < 0 ? 'text-ink-soft' : 'text-ink'}`} style={index >= 0 ? { color: `color-mix(in srgb, ${color} 75%, var(--ink))` } : undefined}>{shown}</span>
         {options.length > 0 && index < 0 && (
-          <button type="button" className="btn btn-ghost shrink-0 text-xs text-accent" onClick={() => pick(options[0])}>Use {effortLabel(options[0])}</button>
+          <button type="button" className="btn btn-ghost shrink-0 text-xs text-accent" onClick={() => pick(options[0])}>{russian ? `Выбрать «${effortLabel(options[0])}»` : `Use ${effortLabel(options[0])}`}</button>
         )}
       </div>
     </div>
@@ -398,7 +398,7 @@ export function EffortSlider(props: EffortProps) {
             <div className="flex w-full justify-between gap-1 text-2xs text-ink-faint" aria-hidden="true">
               {options.map((o) => <span key={o} className="min-w-0 break-words text-center" title={metadata?.levels.find((level) => level.effort === o)?.description}>{effortLabel(o)}</span>)}
             </div>
-            {index < 0 && <button type="button" className="text-xs text-accent" onClick={() => pick(options[0])}>Use {effortLabel(options[0])}</button>}
+            {index < 0 && <button type="button" className="text-xs text-accent" onClick={() => pick(options[0])}>{russian ? `Выбрать «${effortLabel(options[0])}»` : `Use ${effortLabel(options[0])}`}</button>}
             {metadata?.default && options.includes(metadata.default) && <p className="text-2xs text-ink-soft">Provider default: {effortLabel(metadata.default)}</p>}
             <p className="text-center text-2xs leading-snug text-ink-faint">
               {following ? "Following this computer's effort setting. " : ''}Higher effort thinks longer and spends more tokens.

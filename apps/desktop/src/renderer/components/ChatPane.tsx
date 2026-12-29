@@ -4123,7 +4123,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // Photo and Voice run on this computer and keep no folder: their row is Configurations and the model.
   const agentRow = !imageMode && !voiceMode;
   // Video keeps the folder and the chat's own model (its agent still talks); its Configurations chip replaces the Mode chip.
-  const wanLabel = videoRoute === 'online' ? 'LTX Video · Онлайн' : videoRoute === 'auto' ? 'Wan → LTX · Авто' : 'Wan 2.2 TI2V 5B · 720p';
+  const [videoEngine, videoDetail, videoModeLabel] = videoRoute === 'online' ? ['LTX', ' Video', 'Онлайн']
+    : videoRoute === 'auto' ? ['Wan', ' → LTX', 'Авто'] : ['Wan', ' 2.2 TI2V 5B', '720p'];
+  const wanLabel = videoEngine + videoDetail + ' · ' + videoModeLabel;
   const footRow = <>
                 {agentRow && <FleetRefused sessionId={sessionId} onSend={() => void send()} onRestore={(text) => { setDraft(text); composerRef.current?.focus(); }} />}
                 <div className="composer-foot-row flex min-w-0 items-center gap-2 px-2 pb-2 empty:hidden" data-composer-mode-row>
@@ -4132,7 +4134,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
                   </>}
                   {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
-                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready title={wanLabel} aria-label={wanLabel} aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}><span className="truncate">{wanLabel}</span></button>}
+                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready title={wanLabel} aria-label={wanLabel} aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}><span className="truncate">{videoEngine}<span data-wan-detail>{videoDetail}</span><span data-wan-mode> · {videoModeLabel}</span></span></button>}
                   {panelMode && !localWan && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
                   {modelInRow ? modelControls : agentRow && atomic.control}
                   <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">

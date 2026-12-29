@@ -21,15 +21,16 @@
   flex-shrink: 0;
   margin-left: 0;
 }
-[data-single-bar] [data-wan-ready] { max-width: 30cqi; min-width: 0; }
-@container chatbar (max-width: 540px) {
-  [data-single-bar] [data-wan-ready] { max-width: 17cqi; padding-inline: 6px; }
-}
+[data-single-bar] [data-wan-ready] { max-width: 30cqi; flex-shrink: 0; }
+[data-single-bar] [data-wan-ready] > span { color: var(--ink); }
 @container chatbar (max-width: 740px) {
+  [data-single-bar] [data-wan-detail] { display: none; }
   [data-single-bar] [data-mode-part],
   [data-single-bar] [data-chat-mode-button] .ctl-caret { display: none; }
 }
 @container chatbar (max-width: 540px) {
+  [data-single-bar] [data-wan-ready] { max-width: 17cqi; padding-inline: 6px; min-width: 48px; }
+  [data-single-bar] [data-wan-mode],
   [data-single-bar] [data-chat-mode-button] .truncate,
   [data-single-bar] [data-chat-mode-trigger] span { display: none; }
   [data-single-bar] [data-chat-mode-trigger],
