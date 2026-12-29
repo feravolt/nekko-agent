@@ -1,9 +1,15 @@
-From 12ee84e11fb6eb255d7263abc49bfe3d1e251901 Mon Sep 17 00:00:00 2001
+From fb82ffeb3a58fccae13e1c89868d6d51d3ae8c86 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 21:59:04 +0600
-Subject: [PATCH] Tune RDNA2 codebook loads and fuse optional Glimmer
+Subject: [PATCH 09/16] Tune RDNA2 codebook loads and fuse optional Glimmer
  projections
 
+---
+ engine/src/glimmer/glimmer_model.hpp          |  23 ++++
+ engine/src/glimmer/hip/glimmer_hip_engine.cu  |  16 +--
+ .../src/glimmer/hip/glimmer_hip_kernels.cuh   |  66 ++++++++++--
+ engine/src/glimmer/hip/glimmer_hip_quant.cu   | 101 ++++++++++++------
+ 4 files changed, 160 insertions(+), 46 deletions(-)
 
 diff --git a/engine/src/glimmer/glimmer_model.hpp b/engine/src/glimmer/glimmer_model.hpp
 index 938123d79..c5a3f60fc 100644

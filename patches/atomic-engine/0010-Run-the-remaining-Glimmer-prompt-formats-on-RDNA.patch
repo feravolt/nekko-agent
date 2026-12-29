@@ -1,9 +1,13 @@
-From d026aeef0a7d5612961e6e6d01ebf8307db0f56c Mon Sep 17 00:00:00 2001
+From 8f33556c8245a3cdf75f2995163fc57d263bc606 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 22:26:39 +0600
-Subject: [PATCH] Run the remaining Glimmer prompt formats on RDNA2 and tune
- decode groups
+Subject: [PATCH 10/16] Run the remaining Glimmer prompt formats on RDNA2 and
+ tune decode groups
 
+---
+ engine/src/glimmer/hip/glimmer_hip_quant.cu |  21 +++-
+ engine/src/glimmer/hip/glimmer_rdna2_i8.cuh | 110 ++++++++++++++++++--
+ 2 files changed, 121 insertions(+), 10 deletions(-)
 
 diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cu b/engine/src/glimmer/hip/glimmer_hip_quant.cu
 index 451e0e3a1..e4830b116 100644

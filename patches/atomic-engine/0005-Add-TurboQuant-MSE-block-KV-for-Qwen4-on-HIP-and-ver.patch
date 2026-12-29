@@ -1,7 +1,7 @@
-From 984f93a80e0576b0b551c88a8cbfd1ac02fd6149 Mon Sep 17 00:00:00 2001
+From 31361cc1abb2529ece16170facb24924c2f3f686 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:14:39 +0600
-Subject: [PATCH 5/7] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
+Subject: [PATCH 05/16] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
  packed restore
 
 ---
@@ -18,10 +18,10 @@ Subject: [PATCH 5/7] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
  create mode 100644 engine/src/poly/hip_turbo_kv.cuh
 
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index 3c74042fb..802c0c828 100644
+index 45f07c3be..cc8b96fb7 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
-@@ -4793,13 +4793,13 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+@@ -4798,13 +4798,13 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
      // Clover is a qwen35moe model trained to also guess a block of tokens at once (Qwen35)
      const bool qwen35 = name == "qwen35moe" || name == "clover_moe";
      const bool qwen4 = name == "qwen4exp";
@@ -38,7 +38,7 @@ index 3c74042fb..802c0c828 100644
  #endif
      }
      if (!o.ple_gguf.empty() && !qwen4)
-@@ -9542,7 +9542,7 @@ void Engine::load(const Options& o) {
+@@ -9557,7 +9557,7 @@ void Engine::load(const Options& o) {
                      // The bundled profile counts a single pass. Like the Titus loop branch,
                      // rank each repeated layer by expected visits per generated token.
                      // Never reweight a user's recorded profile or the live usage counters.
@@ -213,10 +213,10 @@ index 000000000..a1e91acef
 +}
 +} // namespace strata::poly
 diff --git a/engine/src/poly/kernels.cu b/engine/src/poly/kernels.cu
-index f5d584400..d67f80729 100644
+index 388213f0f..ed174f122 100644
 --- a/engine/src/poly/kernels.cu
 +++ b/engine/src/poly/kernels.cu
-@@ -19,6 +19,7 @@
+@@ -22,6 +22,7 @@
  #include "hip_split_attend.cuh"
  #include "hip_value_split.cuh"
  #include "hip_iq4_nl_kv.cuh"
@@ -225,10 +225,10 @@ index f5d584400..d67f80729 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index fd647da38..0a4fce309 100644
+index 4d99c91b1..7b2670186 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
-@@ -7097,6 +7097,7 @@ void usage() {
+@@ -7248,6 +7248,7 @@ void usage() {
                   "                         (default 0 = off)\n"
                   "  --no-draft             do not run the block that guesses ahead\n"
  #if defined(STRATA_USE_HIP)
@@ -236,7 +236,7 @@ index fd647da38..0a4fce309 100644
                   "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, MTP, DFlash2 or --no-draft\n"
  #endif
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
-@@ -8423,6 +8424,7 @@ int main(int argc, char** argv) {
+@@ -8954,6 +8955,7 @@ int main(int argc, char** argv) {
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
              else if (fmt == "iq4_nl") o.kv_format = KvFmt::kIq4Nl;
@@ -244,7 +244,7 @@ index fd647da38..0a4fce309 100644
              else if (fmt == "int8") o.kv_format = KvFmt::kInt8;
              else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
-@@ -8430,7 +8432,7 @@ int main(int argc, char** argv) {
+@@ -8961,7 +8963,7 @@ int main(int argc, char** argv) {
              else {
                  std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, "
  #ifdef STRATA_USE_HIP

@@ -1,7 +1,7 @@
-From c8b85e7f43816f3a23d6a679bdcff516d5ab936d Mon Sep 17 00:00:00 2001
+From e4fa9622d93877a36181eb5c9837f633b14fde7e Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 18:36:48 +0600
-Subject: [PATCH 6/7] Enable ThinLTO for host code in the Haswell HIP build
+Subject: [PATCH 06/16] Enable ThinLTO for host code in the Haswell HIP build
 
 ---
  terminal/tools/hip/gfx1031.py | 12 ++++++++++--

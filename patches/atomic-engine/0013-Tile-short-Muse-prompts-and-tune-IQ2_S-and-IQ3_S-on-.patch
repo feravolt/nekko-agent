@@ -1,7 +1,7 @@
-From 7d5fb8bba6293185ac76af1d92de6c52f1f27258 Mon Sep 17 00:00:00 2001
+From 0e3800417ef4f050817b9459cd3f9cc3313559b2 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Mon, 28 Dec 2026 01:34:13 +0600
-Subject: [PATCH] Tile short Muse prompts and tune IQ2_S and IQ3_S on RDNA2
+Subject: [PATCH 13/16] Tile short Muse prompts and tune IQ2_S and IQ3_S on RDNA2
 
 ---
  engine/src/glimmer/hip/glimmer_hip_engine.cu  | 13 +--
@@ -310,6 +310,3 @@ index 9ca582e9d..cd4b0ecd7 100644
 +    }
 +}
  } // namespace strata::glimmer::rdna2::prompt
--- 
-2.56.1.windows.2
-

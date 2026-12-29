@@ -478,7 +478,7 @@ index 7c146cde0937991db7b3d669d0999ad28d06a36b..8bda9c25fd338c78027b6abc80fc3736
    it('shows what Claude Code reported for a Claude Agent chat instead of the bundle estimate', () => {
      const bundle = { items: [{ id: 'c', source: 'conversation', label: 'Conversation', tokens: 3000, included: true }], contextWindow: 1000000 } as unknown as ContextBundle;
 diff --git a/apps/desktop/src/renderer/components/ChatMetrics.tsx b/apps/desktop/src/renderer/components/ChatMetrics.tsx
-index e389e49bf552e546547f855829f6ca8ec36de136..5bc9bcde58f2a2f9377cc43c6d6a87c93f2d1478 100644
+index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c88707e149e1e 100644
 --- a/apps/desktop/src/renderer/components/ChatMetrics.tsx
 +++ b/apps/desktop/src/renderer/components/ChatMetrics.tsx
 @@ -1,4 +1,5 @@
@@ -525,6 +525,24 @@ index e389e49bf552e546547f855829f6ca8ec36de136..5bc9bcde58f2a2f9377cc43c6d6a87c9
  }
  
  type EffortProps = {
+@@ -317,7 +329,7 @@ export function EffortSection(props: EffortProps) {
+       <div className="col-start-2 flex min-w-0 items-center gap-2 pb-1">
+         <span title={detail} data-effort-level className={`min-w-0 truncate text-xs font-semibold ${index < 0 ? 'text-ink-soft' : 'text-ink'}`} style={index >= 0 ? { color: `color-mix(in srgb, ${color} 75%, var(--ink))` } : undefined}>{shown}</span>
+         {options.length > 0 && index < 0 && (
+-          <button type="button" className="btn btn-ghost shrink-0 text-xs text-accent" onClick={() => pick(options[0])}>Use {effortLabel(options[0])}</button>
++          <button type="button" className="btn btn-ghost shrink-0 text-xs text-accent" onClick={() => pick(options[0])}>{russian ? `Выбрать «${effortLabel(options[0])}»` : `Use ${effortLabel(options[0])}`}</button>
+         )}
+       </div>
+     </div>
+@@ -386,7 +398,7 @@ export function EffortSlider(props: EffortProps) {
+             <div className="flex w-full justify-between gap-1 text-2xs text-ink-faint" aria-hidden="true">
+               {options.map((o) => <span key={o} className="min-w-0 break-words text-center" title={metadata?.levels.find((level) => level.effort === o)?.description}>{effortLabel(o)}</span>)}
+             </div>
+-            {index < 0 && <button type="button" className="text-xs text-accent" onClick={() => pick(options[0])}>Use {effortLabel(options[0])}</button>}
++            {index < 0 && <button type="button" className="text-xs text-accent" onClick={() => pick(options[0])}>{russian ? `Выбрать «${effortLabel(options[0])}»` : `Use ${effortLabel(options[0])}`}</button>}
+             {metadata?.default && options.includes(metadata.default) && <p className="text-2xs text-ink-soft">Provider default: {effortLabel(metadata.default)}</p>}
+             <p className="text-center text-2xs leading-snug text-ink-faint">
+               {following ? "Following this computer's effort setting. " : ''}Higher effort thinks longer and spends more tokens.
 diff --git a/apps/desktop/src/renderer/components/CleanStartGreeting.tsx b/apps/desktop/src/renderer/components/CleanStartGreeting.tsx
 index 99b8d81225f88f74ce2d177013f9ff9cfecdd908..11f58e69cf6f755778fac380f88f5712944b85de 100644
 --- a/apps/desktop/src/renderer/components/CleanStartGreeting.tsx

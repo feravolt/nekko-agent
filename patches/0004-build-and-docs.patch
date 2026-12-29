@@ -51,7 +51,7 @@ index b53041e3716dbaabdea99b55d89616c005654c30..a78004917cc9e92c7f1a0f2995654b41
            done
            : > want
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
-index bfbd3676f4a01a4946aa4ddc48466ed666d4148b..234cc521539958ab9ab27f85f143216231e33b97 100644
+index eb8bdc2f5a1d6da9de1a84ba94e1b0aa57c1d912..6dc172ce6ff52c58cbd46924fff2d59b6744836c 100644
 --- a/.github/workflows/release.yml
 +++ b/.github/workflows/release.yml
 @@ -1,24 +1,7 @@
@@ -80,7 +80,7 @@ index bfbd3676f4a01a4946aa4ddc48466ed666d4148b..234cc521539958ab9ab27f85f1432162
    workflow_dispatch:
      inputs:
        release_tag:
-@@ -658,4 +641,4 @@ jobs:
+@@ -677,4 +660,4 @@ jobs:
            publish apps/local-web-ui/cli-dist nekko-agent-local-web-ui
          env:
  
@@ -273,10 +273,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..48b5c676ee0ef989579c9ab3f73e67a31e7d0761
+index 0000000000000000000000000000000000000000..b873f32c676407c3c6ea9ecbd04f18878cd4db69
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,292 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -340,9 +340,15 @@ index 0000000000000000000000000000000000000000..48b5c676ee0ef989579c9ab3f73e67a3
 +
 +### Основная модель
 +
-+Для роя включите обработку на ПК или Kilo. При автовыборе Laya получает локально до 4096 символов текущего вопроса. Она выбирает ведущую роль. Неко добавляет помощника из отмеченных участников. Один отмеченный участник работает напрямую. Отключите автовыбор, чтобы задействовать всех отмеченных. Если Laya недоступна, сохраняется ручной состав. Laya не включает облако и не запускает инструменты.
++Для роя включите обработку на ПК или Kilo. При автовыборе Laya получает локально до 4096 символов текущего вопроса. Laya выбирает троих из отмеченных участников. Если отмечено меньше трёх, отвечают все отмеченные. Отключите автовыбор, чтобы задействовать всех отмеченных. Если Laya недоступна, сохраняется ручной состав. Laya не включает облако и не запускает инструменты.
 +
 +В «Настройки → Основные → Новые чаты» выберите Muse или одну из пяти моделей Kilo Free. Для текущего разговора нажмите название модели под полем ввода. Запускать участников роя не требуется. При выборе Kilo содержимое разговора и вложения может получить внешний провайдер. Он может использовать данные для обучения. В режиме «Только локально» облачные варианты скрыты.
++
++### Параметры чата
++
++В меню модели под списком есть ползунок «Глубина рассуждений». У [Muse Glimmer](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B) четыре уровня, у Kilo три. Для быстрого ответа выберите низкую глубину. При первом запуске Muse использует очень высокую глубину, температуру 1,0, top_p 0,95 и top_k 64. Ручной выбор пользователя сохраняется. Облачный сервис может ограничить глубину или проигнорировать параметр.
++
++В настройках загрузки Muse выберите «Авто», «Только GPU» или «Гибрид». В гибридном режиме задайте число групп FFN для ЦП в каждом слое. Старое число слоёв на GPU для Glimmer не применялось. После изменения настроек перезагрузите модель. В режиме «Авто» распределение определяет движок при загрузке. На RX 6700 XT с R3 быстрее всего работали «Авто» и «Только GPU» с Q8_0. Для экономии памяти доступен Q4_0 глобального внимания. Скользящее окно остаётся в Q8_0. TurboQuant 4 доступен в другом ядре Atomic для Qwen4. [Условия замеров](perf-history.md#feravolt-windows-0121023-feravolt1--muse-r3-2026-12-29).
 +
 +Основной чат и рой берут параметры из [профилей Kilo](../apps/desktop/src/atomic/kilo-sampling.json) по идентификатору модели. Явно заданная температура имеет приоритет. У новых моделей без профиля сохраняются настройки провайдера.
 +
@@ -468,7 +474,7 @@ index 0000000000000000000000000000000000000000..48b5c676ee0ef989579c9ab3f73e67a3
 +
 +Проверка на отдельном профиле — `python -B scripts/test-aio-cpu.py target/release/nekkod.exe --muse --vision`. Используется значок приложения.
 +
-+Нажмите «Рой» и выберите «На ПК» или Kilo. Локально Muse выполняет роли по очереди. В облаке пять моделей могут работать параллельно. Автовыбор поручает Laya подобрать двух участников. Если Laya недоступна, ответят все отмеченные. При выборе Kilo участники получают вопрос и общие правила, без истории и вложений. Основная модель Kilo может получить историю и вложения. Провайдер может использовать данные для обучения.
++Нажмите «Рой» и выберите «На ПК» или Kilo. Локально Muse выполняет роли по очереди. В облаке пять моделей могут работать параллельно. Автовыбор поручает Laya подобрать до трёх участников. Если Laya недоступна, ответят все отмеченные. При выборе Kilo участники получают вопрос и общие правила, без истории и вложений. Основная модель Kilo может получить историю и вложения. Провайдер может использовать данные для обучения.
 +
 +Перед сборкой [скрипт](../scripts/refresh-kilo.py) проверяет бесплатные текстовые модели Kilo и [рейтинг Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Сначала идут оценки Intelligence Index по убыванию, затем отдельно результаты Humanity’s Last Exam в процентах. Без оценки или ответа модель исключается. Если подходящих моделей меньше пяти, сборка остановится. Состав для воспроизведения с `-Pinned` хранится в [Git](../apps/desktop/src/atomic/kilo-models.json).
 +
@@ -564,7 +570,7 @@ index 0000000000000000000000000000000000000000..48b5c676ee0ef989579c9ab3f73e67a3
 +- При автоматическом запуске штатного локального сервера на Windows создаётся основной ключ, если его ещё нет. В разделе сервера откройте «Ключи отдельных моделей». Скопируйте ключ нужной модели и передавайте как Bearer в заголовке Authorization. Прежним клиентам без ключа понадобится обновить настройки. Замена основного ключа меняет все ключи моделей. Клиенты E5 и Laya получают отдельные ключи. У внутренних компонентов, таких как голос, адаптеры и фильтры, нет отдельного HTTP API.
 +- На последнем экране установщика можно открыть Tailscale или запустить его установку через WinGet. Войдите на компьютере и телефоне в одну сеть [Tailscale](https://tailscale.com/docs/install/windows). Затем подключите телефон в настройках Неко. Установка не выполняет вход и не открывает доступ из интернета.
 diff --git a/docs/fusion-routing.md b/docs/fusion-routing.md
-index 7f673efccf6a58b32dc558c6202381bdf9f740cc..94f20b4fbcfad86d11ce961571f2e7f053994bbf 100644
+index 221028913c88af25ca981dfcc31e4d3e9dfbbecb..5dfb7e7708ec6e49d1b20a1d87a16b38091e4d0a 100644
 --- a/docs/fusion-routing.md
 +++ b/docs/fusion-routing.md
 @@ -2,6 +2,8 @@
@@ -594,7 +600,7 @@ index bc75cfd0e3f36767b60e6b61760ca53e57599661..c1d5f2bc4eddde4bc83d818aa29af7fa
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a4c397f1b 100644
+index e64f6f108202370ef27beec9f5796fa90d6419c8..7d84205a74e57f115cdacb146d176387b1b37301 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -87,7 +87,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -616,14 +622,29 @@ index 46f0b50de54232258aa00e05bb3e829f2847b949..eac1fff20a296cb008cfb86d1f1b5c4a
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index a31448599d4b8989125f0616778f480e1771d5f6..f461254e4c30a5053ae2a06abedc559337613616 100644
+index 46656e82382916a3ded1a131c6ddf6b15be6287d..2538e1676483d25aadfaee941cf500171e9118ac 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -145,6 +145,290 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -177,6 +177,305 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
 +<a id="muse-vision-r9"></a>
++
++### FeraVolt Windows 0.12.1023-feravolt.1 · Muse R3 (2026-12-29)
++
++Area: Windows, Atomic Glimmer HIP placement and KV cache
++Result: hybrid reduced the allocation but slowed short replies
++Conditions: Xeon E5-1680 v3, RX 6700 XT, R3, installed .5 worker, 131072 context capacity. First three Russian prompts in `scripts/muse/benchmark.py`, warmed up, greedy, up to 224 tokens each, 669 timed tokens excluding the first token of each reply. One run per configuration.
++
++| CPU FFN groups per layer | Global / sliding KV | Tokens/s |
++|---|---|---:|
++| Auto (0) | Q8_0 / Q8_0 | 33.54925580880316 |
++| 0 | Q8_0 / Q8_0 | 33.623114657977304 |
++| 2 | Q8_0 / Q8_0 | 11.504918826581049 |
++| Auto | Q4_0 / Q8_0 | 33.10957709562987 |
++
++Moving two FFN groups per layer to the CPU reduced the reported GPU allocation from 10,728,967,948 to 10,566,508,300 bytes. Changing global KV precision changed the generated text. Retain automatic placement and Q8_0. This measures the modes exposed by the new controls, without establishing a build-to-build speedup, quality parity or throughput at full context.
 +
 +### FeraVolt Windows 0.12.1022-feravolt.5 · Muse CPU image encoding (2026-12-28)
 +
@@ -910,7 +931,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..f461254e4c30a5053ae2a06abedc5593
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3247,3 +3531,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3279,3 +3578,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -924,7 +945,7 @@ index a31448599d4b8989125f0616778f480e1771d5f6..f461254e4c30a5053ae2a06abedc5593
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..277aed38e0bb10e39c84dc33051ad98ba8eff195
+index 0000000000000000000000000000000000000000..57857347cac3452f27c0e3a881f591514dffabda
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -942,7 +963,7 @@ index 0000000000000000000000000000000000000000..277aed38e0bb10e39c84dc33051ad98b
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "39ed679c9-r9", "stable-diffusion.cpp": "400a53052-r11"}
++names = {"atomic-engine": "fe80adb0c-r10", "stable-diffusion.cpp": "400a53052-r11"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1298,7 +1319,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..a49c5dea517d4681067bb18851d1937d6d5d55f7
+index 0000000000000000000000000000000000000000..e8885fbeea4f8a12caaa04f9011901594ecc4fc2
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,171 @@
@@ -1336,7 +1357,7 @@ index 0000000000000000000000000000000000000000..a49c5dea517d4681067bb18851d1937d
 +}
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
-+$atomicPin='39ed679c9c54e102c622bb73afbdf0fd3f011bdd'
++$atomicPin='fe80adb0c645dff8d9ca3d66918e5f4872c0b1ea'
 +$sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
 +if (!$Pinned) {
 +    python -B scripts/refresh-kilo.py
@@ -1367,7 +1388,7 @@ index 0000000000000000000000000000000000000000..a49c5dea517d4681067bb18851d1937d
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '1c9010935c1c6c58c2eb7125b0147940be3895da'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '73d692e0819935cac749f7e3ca5bfd1e80b0cc0b'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '5b91115e0339a11c227eb15cf6cd56e1dcb7a24f'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -4970,7 +4991,7 @@ index 0000000000000000000000000000000000000000..e44805ab919178238ec05b9ebefb7b11
 +    main()
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e5581f1ca61d1fe2ff732f00f47758af1deaab7
+index 0000000000000000000000000000000000000000..2967ae352149206595a887c67ddaebb151823f9f
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,53 @@
@@ -5026,7 +5047,7 @@ index 0000000000000000000000000000000000000000..8e5581f1ca61d1fe2ff732f00f47758a
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("39ed679c9-gfx1031.9\n", encoding="ascii")
++(dest / "version.txt").write_text("fe80adb0c-gfx1031.10\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..191bc1247681e16ae443df412d476cdb078f09b8
@@ -5093,10 +5114,10 @@ index 0000000000000000000000000000000000000000..191bc1247681e16ae443df412d476cdb
 +(output / "version.txt").write_text("400a53052-gfx1031.11\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c862a4dbd8bcafc020f9b1fc16a406efe846bdce
+index 0000000000000000000000000000000000000000..e73b067bdf2c5b2c87087cfe13c43c508f0e40ae
 --- /dev/null
 +++ b/scripts/test-aio-cpu.py
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,260 @@
 +"""Start the packaged daemon with an isolated profile, check local RU/EN inference."""
 +import argparse
 +import base64
@@ -5238,6 +5259,22 @@ index 0000000000000000000000000000000000000000..c862a4dbd8bcafc020f9b1fc16a406ef
 +        catalog = api('models:listStatus', 'nekko-engine')
 +        assert not catalog.get('error') and selected in [m['id'] for m in catalog['models']], 'chat cannot see the default model'
 +        assert not any(m['id'].startswith('moss/') or m['id'] == 'swift/Swift-Qwen4' for m in catalog['models'])
++        engine_status = api('engine:status')
++        for kind, prefix in [('install', 'Atomic Engine '), ('diffusionInstall', 'stable-diffusion.cpp ')]:
++            item = engine_status[kind]
++            assert item['version'].startswith(prefix) and item['backend'] == 'hip'
++            print(kind, item['version'], item['backend'], flush=True)
++        if any(p['id'] == 'kilo-free' and p.get('enabled', True) for p in api('providers:list')):
++            cloud = api('models:listStatus', 'kilo-free')['models']
++            assert len(cloud) == 5
++            assert all([r['effort'] for r in m['effort']['levels']] == ['low', 'medium', 'high'] for m in cloud)
++            api('settings:update', {'defaultProviderId':'kilo-free', 'defaultModelId':cloud[0]['id']})
++            assert api('settings:get')['defaultProviderId'] == 'kilo-free'
++            assert selected in [m['id'] for m in api('models:listStatus', 'nekko-engine')['models']]
++            api('settings:update', {'defaultProviderId':'nekko-engine', 'defaultModelId':selected})
++            print('All five Kilo models have effort levels and Muse remains available', flush=True)
++        else:
++            print('Kilo disabled in sample profile', flush=True)
 +        assert not any(secret == p.get('apiKey') for p in api('providers:list'))
 +        print('helpers ready ms', elapsed(), status['model'], status['ep'], status['embeddings'], flush=True)
 +        assert status['model'] == 'laya-multilingual' and status['ep'] == 'cpu'
@@ -5291,6 +5328,9 @@ index 0000000000000000000000000000000000000000..c862a4dbd8bcafc020f9b1fc16a406ef
 +        if muse:
 +            assert selected == 'muse/' + stem + '-R3', selected
 +            assert [m['id'] for m in catalog['models']].count(selected) == 1
++            effort = next(m for m in catalog['models'] if m['id'] == selected)['effort']
++            assert [row['effort'] for row in effort['levels']] == ['low', 'medium', 'high', 'xhigh']
++            assert effort['default'] == 'xhigh'
 +            reply = post(port, 'v1/chat/completions', {
 +                'model': selected,
 +                'messages': [{'role': 'user', 'content': 'Сколько будет 23 + 19? Ответь только числом.'}],
@@ -5879,10 +5919,10 @@ index 0000000000000000000000000000000000000000..ee0e1e5e0a73bebcbe9bcf0120d8e4e9
 +    check(args.model, args.r3)
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f24df49d61e10f0d042f522294ef428eb6aaead0
+index 0000000000000000000000000000000000000000..73fff801bde628beb76609e5c8d037a32eb5198b
 --- /dev/null
 +++ b/scripts/test-muse.py
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,89 @@
 +"""Check Muse tool history with the local GGUF template, without exporting user data."""
 +from pathlib import Path
 +import importlib.util
@@ -5925,6 +5965,11 @@ index 0000000000000000000000000000000000000000..f24df49d61e10f0d042f522294ef428e
 +    r3 = model.stem.lower().endswith("-ru-rdna2-r3")
 +    assert args[args.index("--prefill-chunk")+1] == ("512" if r3 else "1024")
 +    assert args[args.index("--kv")+1] == args[args.index("--kv-swa")+1] == "q8_0"
++    hybrid = launcher.configure(model, "muse", 131072, "none", "q4_0", False, path, cpu_ffn=2)["args"]
++    assert hybrid[hybrid.index("--cpu-ffn")+1] == "2"
++    assert hybrid[hybrid.index("--kv")+1] == "q4_0"
++    assert hybrid[hybrid.index("--kv-swa")+1] == "q8_0"
++    assert args[args.index("--cpu-ffn")+1] == "auto"
 +    for used, low in ((1023, False), (1024, True)):
 +        if r3:
 +            a = launcher.configure(model, "muse", 131072, "none", "q8_0", False, path, used_mib=used)["args"]
@@ -6300,10 +6345,10 @@ index 0000000000000000000000000000000000000000..9fd58a04e34a81b182130598052be29b
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..6810ba95deb331880ed325fccfbc2c620f7dfd61
+index 0000000000000000000000000000000000000000..46dea3cf4498107427e8cdaff54767e6e30b4460
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,82 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -6361,7 +6406,13 @@ index 0000000000000000000000000000000000000000..6810ba95deb331880ed325fccfbc2c62
 +
 +The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. A fresh profile prefers R3 over GSQ and R2 when available. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. On a 12 GiB card R3 uses 512-token prompt chunks and keeps the 131072 context and Q8_0 cache. Other Muse profiles retain 1024-token chunks. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Six 130880-token prompts with 192 output tokens reached 29.04 tokens/s on the RX 6700 XT. The 35 tokens/s target remains open.
 +
-+The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to select a lead from checked roles, with at most 4096 characters from the current question. The app adds an eligible second opinion. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If both chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
++The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to rank checked roles, with at most 4096 characters from the current question. Take the three highest ranked eligible participants or the whole checked set if smaller. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If all chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
++
++## Windows model controls
++
++List the installed local chat model independently of the active cloud selection. Preserve a pending local lookup across unrelated catalogue refreshes. Offer low, medium, high and extra high for bundled Muse, with extra high as the model default and sampling 1.0 / 0.95 / 64 (temperature, top_p, top_k). Offer low through high for the curated Kilo routes. Preserve provider sampling profiles and explicit user overrides. A gateway accepting the parameter does not guarantee the backend honors it.
++
++For Muse expose automatic placement, GPU text inference or a per-layer CPU FFN group count. A legacy GPU layer count has no meaning here. Keep the active and next-load configurations distinct. Use Q8_0 by default and permit Q4_0 for global attention only. Do not advertise TurboQuant for Glimmer. Never activate cloud inference when changing these settings.
 +
 +## Desktop composer
 +
@@ -6371,7 +6422,7 @@ index 0000000000000000000000000000000000000000..6810ba95deb331880ed325fccfbc2c62
 +
 +## Windows fork 0.12.1022-feravolt.4
 +
-+The single-row text composer also applies to the detached composer and wall window. Keep the two-line minimum, menu access and active model visible at 720 × 560 through 1120 × 700. Leave transcript, media and voice layouts alone. In a new local profile prefer the R3 GGUF in the model guide. Preserve an existing selection. Keep third-party projectors separate.
++The single-row composer includes video mode and also applies to the detached composer and wall window. Keep the two-line minimum, menu access and active model visible at 720 × 560 through 1120 × 700. Keep the transcript, still image controls and voice layouts intact. In a new local profile prefer the R3 GGUF in the model guide. Preserve an existing selection. Keep third-party projectors separate.
 +
 +Before loading a model, sample local Windows GPU memory without creating a GPU context. At 1024 MiB occupied, halve R3 prompt chunks without changing the context limit or KV precision. At 9728 MiB occupied start Whisper on CPU. If no reading is available retain the normal defaults and CPU fallback. A failed Wan allocation retries the current segment in shorter parts, retaining the previous anchor, offset and total duration. Stop after a one-second allocation fails. These local decisions do not authorize a network request. Retry logic is tested with simulated errors. Full-length video under memory pressure remains unverified.
 +
@@ -6381,7 +6432,7 @@ index 0000000000000000000000000000000000000000..6810ba95deb331880ed325fccfbc2c62
 +
 +The 8 GiB figure describes a calibration experiment for media on the RX 6700 XT. It does not apply to Swift or Muse calibration. Do not impose that budget at runtime, import benchmark settings into user presets or route requests online based on it. MOSS honors the saved offload option. Wan leaves the SD memory budget unset and keeps the independent LightVAE strips and temporal state. ACE-Step uses the Vulkan backend with the engine's own memory and decoder defaults.
 diff --git a/spec/agents/media-tools-for-chat-agents.md b/spec/agents/media-tools-for-chat-agents.md
-index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c8783d7feee 100644
+index f0c88f66a01dee7b6461e3e356e22ab38576273d..e502b4f1a0f77d107bd6ac423862806c0ab6e838 100644
 --- a/spec/agents/media-tools-for-chat-agents.md
 +++ b/spec/agents/media-tools-for-chat-agents.md
 @@ -1,151 +1,201 @@
@@ -6437,7 +6488,7 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c87
 -
 -- **OpenRouter** on the user's key: pictures and clips (an async `/api/v1/videos`). Which picture endpoint to use is checked against OpenRouter's own API reference at that PR, since sources disagree.
 -- **Recraft** (directly or through OpenRouter) for vector output: real SVG, not a traced bitmap. It is paid per picture (V4.1 vector $0.08, Pro vector $0.30 on 2026-11-18) and has no downloadable weights.
--- **A free local fallback** for vectors may trace a local picture (for example with vtracer), labelled as traced.
+-- **A free local fallback** for vectors may trace a local picture, labelled as traced.
 -- **Costs** show before every paid call, one picture per call (see Decisions), priced from the provider's listing, and land in the Budget dock. A per-chat spending cap stops an agent looping on paid generations.
 -
 -### Fusion `[proposed]`
@@ -6517,10 +6568,10 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c87
 -     - **What comes back:** the sanitized SVG's code in the result (up to 12,000 characters, the rest with `path`) for the agent to place in a page or change; a PNG preview (`resvg`, without fonts or embedded pictures) as the result's picture, so the chat shows it and models that read pictures see it; a `.svg` `path` saves the sanitized code in the project.
 -     - **Dependencies:** `roxmltree` and `resvg` (MIT or Apache-2.0), within the license policy (`scripts/third-party.mjs check`).
 -   - **7b, local tracing** `[implemented 2026-11-19; trace unit test, a daemon test with the fake sd-server (which answers a flat-style prompt with a real PNG), and a hidden before/after Settings capture]`.
--     - **Without a cloud vector model**, `format: "svg"` makes one picture with a local picture model (the one named, else the first that creates), its prompt extended with a flat style (a few solid colours, bold shapes, white background, no gradients or detail), and traces it with `vtracer`'s poster preset (`filter_speckle` 8) in `svg_safe::trace_png`, then sanitizes it like any SVG. The PNG is read with `resvg`'s own `tiny-skia`, so no other image library is added. The result begins "Traced a vector picture (SVG) from a picture made with … on this computer (free). A trace, not a native vector …" and points to Recraft through OpenRouter as better; code, preview and `path` as for Recraft. `media_models` says a local model makes traced SVG.
+-     - **Without a cloud vector model**, `format: "svg"` makes one picture with a local picture model (the one named, else the first that creates), its prompt extended with a flat style (a few solid colours, bold shapes, white background, no gradients or detail), and traces it with our own tracer (`trace.rs`, since 2026-12-29; `vtracer` before) in `svg_safe::trace_png`, then sanitizes it like any SVG. The PNG is read with `resvg`'s own `tiny-skia`, so no other image library is added. The result begins "Traced a vector picture (SVG) from a picture made with … on this computer (free). A trace, not a native vector …" and points to Recraft through OpenRouter as better; code, preview and `path` as for Recraft. `media_models` says a local model makes traced SVG.
 -     - **Settings → Agents → Pictures** gains a **Vector graphics (SVG)** line under the picture model: "Recraft through OpenRouter · recommended" with its price when an OpenRouter provider is enabled; otherwise "Traced from this computer's pictures · free", saying it is cruder and that adding OpenRouter gives clean SVG; or "Not available yet" with both ways to get it. The section's help no longer says nothing leaves the computer: it names paid cloud models on OpenRouter, which ask first.
 -     - **Docs:** "Vector graphics (SVG)" in `docs/local-models.md` gives the three ways (Recraft, traced, the agent writing SVG) and how to use an SVG in a site.
--     - `vtracer` 0.6 (MIT or Apache-2.0) is within the license policy. A real local SVG model (OmniSVG, Apache-2.0) needs PyTorch, which Nekko does not ship: a research issue, not this step.
+-     - Tracing is our own code, bounded for noisy and very large pictures. A real local SVG model (OmniSVG, Apache-2.0) needs PyTorch, which Nekko does not ship: a research issue, not this step.
 -8. **Fusion chooses the media model** `[implemented 2026-11-19; unit tests and a daemon test with a stand-in OpenRouter; Settings text change captured]`. Decided by Davide 2026-11-19:
 -   - **When:** the chat is in Fusion (Auto with provider switching, not offline or incognito, as `fusionEnabled`) and nothing named a model: not the call, not the chat's own picture model, not the Settings default (an explicit choice always wins). Vector pictures keep their own default (Recraft, else traced).
 -   - **By strategy** (`settings.fusion.strategy`, read by the daemon): **Quality first** takes the highest media tier, cloud included, the cheaper on a tie; for clips, a cloud video model when there is one. **Balanced, Economical, Local first, Capacity fallback** stay on this computer when a local model can do the task (create or edit), else take the cheapest cloud model; for clips, a local video model first.
@@ -6620,7 +6671,7 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c87
 +
 +- **OpenRouter** on the user's key: pictures and clips (an async `/api/v1/videos`). Which picture endpoint to use is checked against OpenRouter's own API reference at that PR, since sources disagree.
 +- **Recraft** (directly or through OpenRouter) for vector output: real SVG, not a traced bitmap. It is paid per picture (V4.1 vector $0.08, Pro vector $0.30 on 2026-11-18) and has no downloadable weights.
-+- **A free local fallback** for vectors may trace a local picture (for example with vtracer), labelled as traced.
++- **A free local fallback** for vectors may trace a local picture, labelled as traced.
 +- **Costs** show before every paid call, one picture per call (see Decisions), priced from the provider's listing, and land in the Budget dock. A per-chat spending cap stops an agent looping on paid generations.
 +
 +### Fusion `[proposed]`
@@ -6700,10 +6751,10 @@ index 2faad032b174e24ce9b8054dff279fecd6127594..68e1620340b6c0095cf39f11cbad9c87
 +     - **What comes back:** the sanitized SVG's code in the result (up to 12,000 characters, the rest with `path`) for the agent to place in a page or change; a PNG preview (`resvg`, without fonts or embedded pictures) as the result's picture, so the chat shows it and models that read pictures see it; a `.svg` `path` saves the sanitized code in the project.
 +     - **Dependencies:** `roxmltree` and `resvg` (MIT or Apache-2.0), within the license policy (`scripts/third-party.mjs check`).
 +   - **7b, local tracing** `[implemented 2026-11-19; trace unit test, a daemon test with the fake sd-server (which answers a flat-style prompt with a real PNG), and a hidden before/after Settings capture]`.
-+     - **Without a cloud vector model**, `format: "svg"` makes one picture with a local picture model (the one named, else the first that creates), its prompt extended with a flat style (a few solid colours, bold shapes, white background, no gradients or detail), and traces it with `vtracer`'s poster preset (`filter_speckle` 8) in `svg_safe::trace_png`, then sanitizes it like any SVG. The PNG is read with `resvg`'s own `tiny-skia`, so no other image library is added. The result begins "Traced a vector picture (SVG) from a picture made with … on this computer (free). A trace, not a native vector …" and points to Recraft through OpenRouter as better; code, preview and `path` as for Recraft. `media_models` says a local model makes traced SVG.
++     - **Without a cloud vector model**, `format: "svg"` makes one picture with a local picture model (the one named, else the first that creates), its prompt extended with a flat style (a few solid colours, bold shapes, white background, no gradients or detail), and traces it with our own tracer (`trace.rs`, since 2026-12-29; `vtracer` before) in `svg_safe::trace_png`, then sanitizes it like any SVG. The PNG is read with `resvg`'s own `tiny-skia`, so no other image library is added. The result begins "Traced a vector picture (SVG) from a picture made with … on this computer (free). A trace, not a native vector …" and points to Recraft through OpenRouter as better; code, preview and `path` as for Recraft. `media_models` says a local model makes traced SVG.
 +     - **Settings → Agents → Pictures** gains a **Vector graphics (SVG)** line under the picture model: "Recraft through OpenRouter · recommended" with its price when an OpenRouter provider is enabled; otherwise "Traced from this computer's pictures · free", saying it is cruder and that adding OpenRouter gives clean SVG; or "Not available yet" with both ways to get it. The section's help no longer says nothing leaves the computer: it names paid cloud models on OpenRouter, which ask first.
 +     - **Docs:** "Vector graphics (SVG)" in `docs/local-models.md` gives the three ways (Recraft, traced, the agent writing SVG) and how to use an SVG in a site.
-+     - `vtracer` 0.6 (MIT or Apache-2.0) is within the license policy. A real local SVG model (OmniSVG, Apache-2.0) needs PyTorch, which Nekko does not ship: a research issue, not this step.
++     - Tracing is our own code, bounded for noisy and very large pictures. A real local SVG model (OmniSVG, Apache-2.0) needs PyTorch, which Nekko does not ship: a research issue, not this step.
 +8. **Fusion chooses the media model** `[implemented 2026-11-19; unit tests and a daemon test with a stand-in OpenRouter; Settings text change captured]`. Decided by Davide 2026-11-19:
 +   - **When:** the chat is in Fusion (Auto with provider switching, not offline or incognito, as `fusionEnabled`) and nothing named a model: not the call, not the chat's own picture model, not the Settings default (an explicit choice always wins). Vector pictures keep their own default (Recraft, else traced).
 +   - **By strategy** (`settings.fusion.strategy`, read by the daemon): **Quality first** takes the highest media tier, cloud included, the cheaper on a tie; for clips, a cloud video model when there is one. **Balanced, Economical, Local first, Capacity fallback** stay on this computer when a local model can do the task (create or edit), else take the cheapest cloud model; for clips, a local video model first.
@@ -6854,10 +6905,10 @@ index cf4230a1facdbe55a2ad93508aad67e6b5216bd3..c413547b9374bf42c26183e26e05e8c3
 +
 +Settings → Agents → Your instructions lets the owner edit or reset a concise common rule set. Keep the server request wrapper, additional instructions and the three profile previews distinct. Ordinary chat, child agents with personal settings and swarm consultations reuse the common rules. Isolated sandboxes ignore the personal replacement. Preserve tool permissions and context boundaries. Warn that cloud participants can receive the rules. The desktop check covers save and restore. A local Swift chat also followed a custom rule in a temporary profile.
 diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
-index c9d4abf7873f3205689910c3a7cb210cb045dc52..20ad68ee86499dbb3d3de5a68732dc043b347927 100644
+index 6a0dc09693a09caac669b4ae6f855e26a8b40236..22583c0fcba672e65474d9954e099c475b0641fc 100644
 --- a/spec/desktop/library-and-first-visit-guide.md
 +++ b/spec/desktop/library-and-first-visit-guide.md
-@@ -191,3 +191,13 @@ The guide uses original inline artwork and reads no files or external resources.
+@@ -192,3 +192,13 @@ The guide uses original inline artwork and reads no files or external resources.
  - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
  - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
  - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.
@@ -6888,7 +6939,7 @@ index d99c4101a44fbadb1a9e6619286a452d5f1447cd..67a27efd398ab918410a734e644f3a84
 +
 +The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
-index bc3ca8e0f3d0f34cbc263d93ccf83d7efbdadb3b..9f4ac9758009467ad6a965dcd2511179f7d48901 100644
+index 2e04aa8f58c2829a1be7aa37def5aa28c3f34557..de5e5426d7f021d3a1008ea76ff0a7c6c60370fe 100644
 --- a/spec/models/models-providers.md
 +++ b/spec/models/models-providers.md
 @@ -165,3 +165,7 @@ Implemented: favorites remain in their original provider group as well as the pi

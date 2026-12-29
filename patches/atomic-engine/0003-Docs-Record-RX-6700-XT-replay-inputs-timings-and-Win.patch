@@ -1,8 +1,8 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 40f840e5865062432016a9246c340d4703ce34cf Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:57:34 +0600
-Subject: [PATCH] Record RX 6700 XT replay inputs, timings and Windows build
- steps
+Subject: [PATCH 03/16] Record RX 6700 XT replay inputs, timings and Windows
+ build steps
 
 ---
  README.md                                     |  2 +-
@@ -18,10 +18,10 @@ Subject: [PATCH] Record RX 6700 XT replay inputs, timings and Windows build
  create mode 100644 docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv
 
 diff --git a/README.md b/README.md
-index 6233fa2c9..2ebbbdea0 100644
+index 8b1a4963f..215c416af 100644
 --- a/README.md
 +++ b/README.md
-@@ -270,7 +270,7 @@ The [native Qwen4 guide](docs/QWEN4_NATIVE.md) covers [CUDA](docs/QWEN4_NATIVE.m
+@@ -307,7 +307,7 @@ The [native Qwen4 guide](docs/QWEN4_NATIVE.md) covers [CUDA](docs/QWEN4_NATIVE.m
  
  - [Troubleshooting](docs/TROUBLESHOOTING.md) · [Client settings](docs/DETAILS.md#using-it) · [Integration guide](docs/DEVELOPER_INTEGRATION_HANDOFF.md)
  - [Qwen4 settings](docs/QWEN4_POLY.md) · [Quantization](docs/QUANTS.md) · [Engine internals](docs/BACKENDS.md)
@@ -31,7 +31,7 @@ index 6233fa2c9..2ebbbdea0 100644
  Some guides and translations use upstream names and releases. For atomic-engine, use this checkout or the [atomic-engine releases](https://github.com/AtomicBot-ai/atomic-engine/releases/latest). The Qwen4 quick start covers single-device CUDA and Metal only.
  
 diff --git a/docs/AMD_HIP.md b/docs/AMD_HIP.md
-index 2673458ed..d3b5e86da 100644
+index af75f65d9..8d660a1ac 100644
 --- a/docs/AMD_HIP.md
 +++ b/docs/AMD_HIP.md
 @@ -28,7 +28,8 @@ has both. Other AMD architectures and mixed AMD/NVIDIA runs are not supported.
@@ -181,15 +181,15 @@ index 000000000..89fe71a32
 +fixed256,llama.cpp,8,languages,50,256,256,limit,1071.163,12420.188,12.42044,20.5307
 +fixed256,llama.cpp,8,novel,62,256,256,limit,1126.505,12403.396,12.40345,20.5588
 diff --git a/docs/bench-results/README.md b/docs/bench-results/README.md
-index fd5e32943..7c5deef7d 100644
+index 1257c1c28..85f9702f8 100644
 --- a/docs/bench-results/README.md
 +++ b/docs/bench-results/README.md
 @@ -4,7 +4,7 @@ Raw results and short reports from measurement runs, one folder per run, named b
  the PolyStrata version, hardware and method of its own day, and none is a statement about a later release. Current numbers are in the
  [docs](../README.md) and the [README](../../README.md); how to measure is in [BENCHMARK_PROTOCOL.md](../BENCHMARK_PROTOCOL.md).
  
--This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 208 folders and 3 loose files, 3512 files in all.
-+This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 209 folders and 3 loose files, 3515 files in all.
+-This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 209 folders and 3 loose files, 3556 files in all.
++This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 210 folders and 3 loose files, 3559 files in all.
  
  
  ## 2026-09
@@ -198,11 +198,11 @@ index fd5e32943..7c5deef7d 100644
  | [2026-12-17-qwen4-auto3](2026-12-17-qwen4-auto3/) | Qwen4-35B-A3B IQ2_XS on CUDA · Atomic Engine r7 and Auto 3 | 5 |
  | [2026-12-17-qwen4-auto3-ple](2026-12-17-qwen4-auto3-ple/) | Qwen4 Auto 3 on CUDA with 16 and 32 GiB host memory budgets | 5 |
 +| [2026-12-20-rx6700xt-qwen4](2026-12-20-rx6700xt-qwen4/) | Qwen4 on a Windows RX 6700 XT with HIP | 3 |
- | [2026-12-28-nemochonk-vast](2026-12-28-nemochonk-vast/) | NemoChonk Nano 95B A7B Preview on Vast.ai (28 December 2026) | 134 |
+ | [2026-12-28-muse-glimmer](2026-12-28-muse-glimmer/) | Muse Glimmer 1.5 30B on eight devices, 28 December 2026 | 23 |
+ | [2026-12-28-nemochonk-vast](2026-12-28-nemochonk-vast/) | NemoChonk Nano 95B A7B Preview on Vast.ai (28 December 2026) | 155 |
  
- ## Loose files
 diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
-index 92d8129ca..ee2bc4d70 100644
+index e4b2156b4..473e38f58 100644
 --- a/docs/models/qwen4.md
 +++ b/docs/models/qwen4.md
 @@ -5,6 +5,34 @@ For Windows with 8 GB VRAM and 16 GB RAM, follow the

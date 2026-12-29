@@ -1,7 +1,7 @@
-From 960bd7bcff44a32ecbbff320a13adbffb6aa9434 Mon Sep 17 00:00:00 2001
+From 2a41109c636c86e31d7a8d063ad7cec94e4365f0 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 18:16:56 +0600
-Subject: [PATCH 7/7] Compile and verify the Windows streaming extension with
+Subject: [PATCH 07/16] Compile and verify the Windows streaming extension with
  Haswell ThinLTO
 
 ---

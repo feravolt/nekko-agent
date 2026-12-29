@@ -1,7 +1,7 @@
-From 3da4cf5b22d02baa37923ab09e481bf57bd51bf5 Mon Sep 17 00:00:00 2001
+From 40f586700e5fa4feb5b8cc78d05c730f15f497e7 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:54:55 +0600
-Subject: [PATCH 2/7] Reject draft models and automatic KV selection with HIP
+Subject: [PATCH 02/16] Reject draft models and automatic KV selection with HIP
  IQ4_NL
 
 ---
@@ -12,10 +12,10 @@ Subject: [PATCH 2/7] Reject draft models and automatic KV selection with HIP
  4 files changed, 10 insertions(+), 5 deletions(-)
 
 diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
-index 17ec5d86b..0bbf37a1c 100644
+index 52d4b1812..ab846f123 100644
 --- a/engine/cmake/strata_poly.cmake
 +++ b/engine/cmake/strata_poly.cmake
-@@ -565,7 +565,6 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+@@ -584,7 +584,6 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
    target_include_directories(poly_merge_attn_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
                                                            ${_strata_gpu_include_directories})
    target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
@@ -23,7 +23,7 @@ index 17ec5d86b..0bbf37a1c 100644
    if(STRATA_ENABLE_HIP)
      add_executable(poly_hip_iq4_nl_kv_test src/poly/hip_iq4_nl_kv_test.cu)
      target_include_directories(poly_hip_iq4_nl_kv_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-@@ -573,6 +572,7 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+@@ -592,6 +591,7 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
      add_test(NAME poly_hip_iq4_nl_kv_test COMMAND poly_hip_iq4_nl_kv_test)
      set_tests_properties(poly_hip_iq4_nl_kv_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
    endif()
@@ -32,10 +32,10 @@ index 17ec5d86b..0bbf37a1c 100644
                              ${_strata_gpu_include_directories})
    target_link_libraries(poly_hip_value_split_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index 2060d2f64..7df9c3348 100644
+index 99999ccf6..00a78d4d3 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
-@@ -4790,8 +4790,8 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+@@ -4795,8 +4795,8 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
      const bool qwen4 = name == "qwen4exp";
      if (o.kv_format == KvFmt::kIq4Nl) {
  #ifdef STRATA_USE_HIP
@@ -47,10 +47,10 @@ index 2060d2f64..7df9c3348 100644
  #else
          throw std::runtime_error("--kv iq4_nl requires HIP");
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 0c4c5f31a..f7764c142 100644
+index 56872a8f7..d9eace994 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
-@@ -8388,7 +8388,11 @@ int main(int argc, char** argv) {
+@@ -8919,7 +8919,11 @@ int main(int argc, char** argv) {
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
              else if (fmt == "nvfp4" || fmt == "fp4") o.kv_format = KvFmt::kNvfp4;
              else {

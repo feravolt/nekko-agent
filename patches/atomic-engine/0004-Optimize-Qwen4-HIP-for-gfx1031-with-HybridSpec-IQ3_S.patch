@@ -1,7 +1,7 @@
-From f5fbef46d64a789b93b99e33886be07bec97116a Mon Sep 17 00:00:00 2001
+From fc4f3ca792f85320bb8082b4cbb506112acbfeb0 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:04:04 +0600
-Subject: [PATCH 4/7] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S
+Subject: [PATCH 04/16] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S
  cache and AVX2 experts
 
 ---
@@ -27,7 +27,7 @@ Subject: [PATCH 4/7] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S
  create mode 100644 engine/tests/core/hybridspec_test.cpp
 
 diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
-index ee2bc4d70..471664ac9 100644
+index 473e38f58..26dd76cc9 100644
 --- a/docs/models/qwen4.md
 +++ b/docs/models/qwen4.md
 @@ -33,6 +33,45 @@ Wait for `READY` and send `QUIT` on its own line to exit. The optional `--kv iq4
@@ -77,10 +77,10 @@ index ee2bc4d70..471664ac9 100644
  
  The AtomicChat catalog keeps its existing names. For the other Qwen4 files use the matching family.
 diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
-index 0bbf37a1c..a6a55c923 100644
+index ab846f123..2f471f0bb 100644
 --- a/engine/cmake/strata_poly.cmake
 +++ b/engine/cmake/strata_poly.cmake
-@@ -566,6 +566,9 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+@@ -585,6 +585,9 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
                                                            ${_strata_gpu_include_directories})
    target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
    if(STRATA_ENABLE_HIP)
@@ -406,7 +406,7 @@ index dab3f356a..f5f579ae3 100644
  
  /// Checks that ggml-cpu has a dot product for both types.  Call once per layer format at load.
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index 7df9c3348..3c74042fb 100644
+index 00a78d4d3..45f07c3be 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
 @@ -2,6 +2,11 @@
@@ -421,7 +421,7 @@ index 7df9c3348..3c74042fb 100644
  #include "spec_auto.hpp"
  #include "cold_lut_cache.hpp"
  #include "basinkv.hpp"
-@@ -4791,8 +4796,8 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+@@ -4796,8 +4801,8 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
      if (o.kv_format == KvFmt::kIq4Nl) {
  #ifdef STRATA_USE_HIP
          if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv || o.auto_kv ||
@@ -432,7 +432,7 @@ index 7df9c3348..3c74042fb 100644
  #else
          throw std::runtime_error("--kv iq4_nl requires HIP");
  #endif
-@@ -9533,6 +9538,26 @@ void Engine::load(const Options& o) {
+@@ -9548,6 +9553,26 @@ void Engine::load(const Options& o) {
                  if (!prior_.empty()) {
                      auto_profile_loaded_ = true;
                      std::fprintf(stderr, "strata-poly: auto-loaded built-in expert profile %s\n", found.c_str());
@@ -459,7 +459,7 @@ index 7df9c3348..3c74042fb 100644
                  }
              }
          }
-@@ -9986,6 +10011,47 @@ void Engine::load(const Options& o) {
+@@ -10001,6 +10026,47 @@ void Engine::load(const Options& o) {
      start_swaps();
      reset();
      if (opt_.lock_experts) pin_cold_buffers();
@@ -507,7 +507,7 @@ index 7df9c3348..3c74042fb 100644
      build_mirror();
  #if defined(_WIN32) && !defined(STRATA_USE_HIP) && !defined(STRATA_GPU_SYCL) && !defined(STRATA_GPU_METAL)
      // Reserve the checkpoint and the follower's required upload buffers before any optional pinned bytes.
-@@ -15260,6 +15326,17 @@ bool Engine::bell_job_one(ExpertBell* bell, uint32_t seq, const float* hx, float
+@@ -15275,6 +15341,17 @@ bool Engine::bell_job_one(ExpertBell* bell, uint32_t seq, const float* hx, float
          else
              host[n_host++] = {L.exp_gate + e * L.gu_stride, L.exp_up + e * L.u_stride, L.exp_down + e * L.d_bytes, w,
                                row, gs, us};
@@ -540,7 +540,7 @@ index 5554ef6ab..9a70bf5b8 100644
          return mirror_of_.empty() ? nullptr : mirror_of_[(size_t) il * (size_t) n_expert_ + (size_t) e];
      }
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index f7764c142..fd647da38 100644
+index d9eace994..4d99c91b1 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -8,6 +8,7 @@
@@ -551,7 +551,7 @@ index f7764c142..fd647da38 100644
  #include "spec_auto.hpp"
  #include "basinkv.hpp"
  #include "batch_df2_buckets.hpp"
-@@ -1113,6 +1114,8 @@ struct Session {
+@@ -1127,6 +1128,8 @@ struct Session {
      strata::poly::ContextSuffixAutomaton sam;
      strata::spec::DraftPolicy policy;
      Guesses shared_guesses;               // whether the block is asked in a round, and for how many (guesses.hpp)
@@ -560,7 +560,7 @@ index f7764c142..fd647da38 100644
      // --partial-window: the window tokens the block's guesses may fill, from 2 up while they are right (wide_cap.hpp).
      // One for the Session, so for every request and room of --serve: each answer starts at 2, and what it learned of
      // the machine (the hold, the means) stays.  The batch slots' step() rounds do not go through it.
-@@ -1742,7 +1745,7 @@ struct Session {
+@@ -1764,7 +1767,7 @@ struct Session {
              const char* v = std::getenv("STRATA_POLY_OMNI_TREE");
              return !(v != nullptr && v[0] == '0');
          }();
@@ -569,16 +569,16 @@ index f7764c142..fd647da38 100644
          if (look) {
              const size_t prev_n = repeats_synced.size();
              const bool prefix_ok =
-@@ -1851,7 +1854,7 @@ struct Session {
+@@ -1881,7 +1884,7 @@ struct Session {
              strata::poly::PolyTreeSpec omni_tree{};
              const int block_window = engine.guesses_at_once() ? most : mtp_window;
              const bool use_leviathan = leviathan && s.temperature > 0.f && !follow;
 -            const bool use_dcut = engine.guesses_at_once() && !engine.is_dmtp_active() && !use_leviathan &&
 +            const bool use_dcut = !hybrid && engine.guesses_at_once() && !engine.is_dmtp_active() && !use_leviathan &&
                                    Guesses::dcut_enabled();
-             static const bool chain_cascade_on = [] {
-                 const char* v = std::getenv("STRATA_POLY_CHAIN_CASCADE");
-@@ -2221,19 +2224,19 @@ struct Session {
+             // The Muse Metal verifier computes one eight-row tile even for a short draft.
+             // The usual time-based confidence cut can spend a second pass on those same rows.
+@@ -2323,19 +2326,19 @@ struct Session {
                  // block guesses, each guess from the one before, while a guess more pays (Guesses).
                  const bool blocks = engine.drafts() && room && !(k == widest - 1 && policy.lookup_rate(match) >= 0.9) &&
                                      (!offload_window || max_new - r.produced > 1);
@@ -601,7 +601,7 @@ index f7764c142..fd647da38 100644
                  const int64_t cold0 = wide.active() ? engine.stats().cpu_experts : 0;   // --partial-window only
                  int drafts_called = 0;
                  if (ask) {
-@@ -2277,7 +2280,7 @@ struct Session {
+@@ -2379,7 +2382,7 @@ struct Session {
                          }
                          n_d = avail;
                          (void) asked_at;
@@ -610,13 +610,13 @@ index f7764c142..fd647da38 100644
                          double ask_ms = 0.0;
                          int avail = 0;
                          if (use_prefetched) {
-@@ -2305,9 +2308,27 @@ struct Session {
+@@ -2414,9 +2417,27 @@ struct Session {
                              usable = (int) std::min<int64_t>(avail, std::max<int64_t>(0, max_new - r.produced - 1));
                          if (pricing.confidence && !curve.confidence(priced)) pricing.confidence = 0.;
-                         if (price_text && learn && !engine.block_tree()) text_available = usable;
+                         if (price_text && (learn || muse_window) && !engine.block_tree()) text_available = usable;
 -                        n_d = guesses.choose_block(dp, usable, ask_ms, verify_base, extend_p,
--                                                   local_window ? &pricing : nullptr,
--                                                   text_available ? &text_calibration : nullptr);
+-                                                   (local_window || muse_window) ? &pricing : nullptr,
+-                                                   text_available ? &text_calibration : nullptr, full_muse_block);
 +                        if (hybrid) {
 +                            if (engine.block_tree())
 +                                throw std::runtime_error("HybridSpec requires linear DFlash2 proposals");
@@ -635,13 +635,13 @@ index f7764c142..fd647da38 100644
 +                            }
 +                        } else {
 +                            n_d = guesses.choose_block(dp, usable, ask_ms, verify_base, extend_p,
-+                                                       local_window ? &pricing : nullptr,
-+                                                       text_available ? &text_calibration : nullptr);
++                                                       (local_window || muse_window) ? &pricing : nullptr,
++                                                       text_available ? &text_calibration : nullptr, full_muse_block);
 +                        }
                          if (trace_tail && draft_trace.size() < 256) {
                              DraftTrace row{r.produced - 1, avail, n_d, {}, {}};
                              double joint = 1.0;
-@@ -2353,6 +2374,10 @@ struct Session {
+@@ -2462,6 +2483,10 @@ struct Session {
                          }
                      }
                      use = policy.choose(1 + n_d, k, match);
@@ -652,7 +652,7 @@ index f7764c142..fd647da38 100644
                      if (!use_leviathan && s.temperature <= 0.0f && engine.guesses_at_once() &&
                          !(grammar && grammar->active())) {
                          const strata::poly::PolyTreeSpec* bt = engine.block_tree();
-@@ -2539,6 +2564,11 @@ struct Session {
+@@ -2667,6 +2692,11 @@ struct Session {
                      if (text_available && !use.lookup)
                          text_calibration.observe(dp, text_available, 0, 0, t == d[0]);
                      const double cost = count(1, 1);
@@ -664,7 +664,7 @@ index f7764c142..fd647da38 100644
                      policy.observe(false, 1, 0, 0, cost);
                      if (fit_windows && cost > 0. && learn && bound > 1) {
                          const double ms = ms_since(round);
-@@ -2557,7 +2587,7 @@ struct Session {
+@@ -2685,7 +2715,7 @@ struct Session {
                  // When Block 1 produced a full confident block (use.t == most == 8, greedy T=0, linear),
                  // extend up to M=15 and verify in ONE zero-replay RO burst_window() (captured CUDA Graph on full-VRAM,
                  // 1-pass bit-plane LM head + cold-expert amortization on 8 GB offload). 100% lossless T=0!
@@ -673,7 +673,7 @@ index f7764c142..fd647da38 100644
                      s.temperature <= 0.0f && card_picks && use.t == most && most >= 8 && engine.can_burst_window() &&
                      engine.max_burst_window() >= 15) {
                      const int64_t ctx_room = engine.max_context() - draft_pos;
-@@ -2849,6 +2879,10 @@ struct Session {
+@@ -2980,6 +3010,10 @@ struct Session {
                      elapsed.at(use.t) += win_round_ms;
                  }
                  const bool win_recorded = engine.took_record();
@@ -684,7 +684,7 @@ index f7764c142..fd647da38 100644
                  if (fit_windows && learn && more && !win_recorded && !use.lookup && !active_tree) {
                      curve.add(use.t, right+1, win_round_ms);
                      if (choice.mode == SpecAuto::Mtp) mtp_widths.serial.add(use.t, right+1, win_round_ms);
-@@ -2895,6 +2929,7 @@ struct Session {
+@@ -3026,6 +3060,7 @@ struct Session {
                      prefetched_pos = engine.pos();
                  }
              }
@@ -692,7 +692,7 @@ index f7764c142..fd647da38 100644
              if (price_text)
                  std::fprintf(stderr, "strata-poly: auto-text checked=%u matched=%u extra=%u extra_hits=%u wider=%u shorter=%u\n",
                               text_calibration.checked,text_calibration.matched,text_calibration.extra,
-@@ -3108,10 +3143,13 @@ bool parse_gen(const std::string& line, long long& max_new, Sampling& s, int32_t
+@@ -3246,10 +3281,13 @@ bool parse_gen(const std::string& line, long long& max_new, Sampling& s, int32_t
          return !ids.empty();
      }
      if (geni) {
@@ -709,7 +709,7 @@ index f7764c142..fd647da38 100644
      }
      return parse_ids(p, ids);
  }
-@@ -6993,6 +7031,7 @@ void usage() {
+@@ -7144,6 +7182,7 @@ void usage() {
          "  --kv hybrid            prefer live FP16 to BasinKV conversion with the same memory guards\n"
          "  --spec-auto-dir DIR    calibration cache directory (default user cache, - for memory only)\n"
          "  --dflash2-auto         solo Qwen4: choose DFlash2 or native per prompt, keeping weights loaded\n"
@@ -717,7 +717,7 @@ index f7764c142..fd647da38 100644
          "  --dflash2-max-context N  inclusive input token cap for --dflash2-auto (default 32768)\n"
          "  --dflash2-min-free-mib N  start with N MiB free (default 6144, +2048 above 16K inputs)\n"
          "                         below 4096 MiB during decode, pause until the next prompt\n"
-@@ -7058,7 +7097,7 @@ void usage() {
+@@ -7209,7 +7248,7 @@ void usage() {
                   "                         (default 0 = off)\n"
                   "  --no-draft             do not run the block that guesses ahead\n"
  #if defined(STRATA_USE_HIP)
@@ -726,15 +726,15 @@ index f7764c142..fd647da38 100644
  #endif
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
                   "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
-@@ -8092,6 +8131,7 @@ int main(int argc, char** argv) {
-     bool want_serve = false;
+@@ -8614,6 +8653,7 @@ int main(int argc, char** argv) {
+ #endif
      bool explicit_kv = false;
      bool df2_auto = false, df2_limits = false, df2_cap_set = false, df2_floor_set = false, explicit_basin = false;
 +    bool hybridspec = strata::spec::hybridspec_env_on();
      std::string spec_dir;
      strata::poly::DFlash2Auto df2_policy;
      bool want_grammar = grammar_enabled();
-@@ -8415,6 +8455,7 @@ int main(int argc, char** argv) {
+@@ -8946,6 +8986,7 @@ int main(int argc, char** argv) {
          else if (a == "--spec-auto") o.spec_auto = true;
          else if (a == "--spec-auto-dir") spec_dir = val();
          else if (a == "--dflash2-auto") df2_auto = true;
@@ -742,7 +742,7 @@ index f7764c142..fd647da38 100644
          else if (a == "--dflash2-max-context" || a == "--dflash2-min-free-mib") {
              const char* text = val();
              const char* end = text + std::strlen(text);
-@@ -8844,6 +8885,15 @@ int main(int argc, char** argv) {
+@@ -9407,6 +9448,15 @@ int main(int argc, char** argv) {
          if (!df2_cap_set) df2_policy.max_context = INT_MAX;
          lookup = 0;
      }
@@ -758,7 +758,7 @@ index f7764c142..fd647da38 100644
      if (df2_limits && !df2_auto && !o.spec_auto) {
          std::fprintf(stderr, "strata-poly: DFlash2 limits require --dflash2-auto or --spec-auto\n");
          return 2;
-@@ -9168,6 +9218,13 @@ int main(int argc, char** argv) {
+@@ -9731,6 +9781,13 @@ int main(int argc, char** argv) {
                                       "(--conversation-cache-mib N asks for one anyway)\n");
          }
          Session ss(engine, eos, cache, lookup);
@@ -1366,10 +1366,10 @@ index eda663422..08319f485 100644
                          k1->fn(n, &ref[r], wp, act_ptrs[r]);
                          differ += std::memcmp(&got[r], &ref[r], sizeof(float)) != 0;
 diff --git a/terminal/data/settings-register.json b/terminal/data/settings-register.json
-index 6347e3e7d..e29d80f16 100644
+index bb2b010b3..fdeea8f47 100644
 --- a/terminal/data/settings-register.json
 +++ b/terminal/data/settings-register.json
-@@ -17350,6 +17350,62 @@
+@@ -17261,6 +17261,62 @@
     "retire_after": "",
     "retired_in": ""
    },

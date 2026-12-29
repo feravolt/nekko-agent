@@ -1,8 +1,8 @@
-From b0706778d77563c5e6620b34893ac1b0e1487c65 Mon Sep 17 00:00:00 2001
+From 550e425f9e19d910ea4dc596b10697e0e1be7e76 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Mon, 28 Dec 2026 08:25:34 +0600
-Subject: [PATCH] Optimize linear Q8 attention and top-k selection for Muse on
- RDNA2
+Subject: [PATCH 14/16] Optimize linear Q8 attention and top-k selection for Muse
+ on RDNA2
 
 ---
  engine/src/glimmer/hip/glimmer_hip_engine.cu  | 39 ++++++++++++++-----

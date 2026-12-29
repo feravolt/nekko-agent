@@ -42,10 +42,10 @@ index 0000000000000000000000000000000000000000..183dfd9d182127e9220c067077cca818
 +}
 diff --git a/apps/desktop/src/atomic/dispatch.ts b/apps/desktop/src/atomic/dispatch.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b4fd320ea6e460f9e2c87ca155ebd92b769d9d24
+index 0000000000000000000000000000000000000000..1e4a06b9fb0b1f8e3e81c24cab3099b281ed51dc
 --- /dev/null
 +++ b/apps/desktop/src/atomic/dispatch.ts
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,63 @@
 +// Match a task to a role, never to an arbitrary URL, tool, or model from the text.
 +const labels = ['analysis', 'writing', 'review', 'research', 'testing'];
 +const skills = [
@@ -74,10 +74,21 @@ index 0000000000000000000000000000000000000000..b4fd320ea6e460f9e2c87ca155ebd92b
 +}
 +
 +export function assignedRoles(choice: unknown, allowed: number[]) {
-+  const lead = allowed.find(i => choice === labels[i]);
++  // A single Laya pass returns a probability for each eligible role.
++  let result: { choice?: string; probabilities?: Record<string, number> } = {};
++  if (typeof choice !== 'string') return [];
++  if (choice.startsWith('{')) {
++    try { result = JSON.parse(choice); } catch { return []; }
++  } else result.choice = choice;
++  const eligible = [...new Set(allowed)].filter(i => Number.isInteger(i) && !!labels[i]);
++  const lead = eligible.find(i => result.choice === labels[i]);
 +  if (lead === undefined) return [];
-+  const check = [2, 4, 0, ...allowed].find(i => i !== lead && allowed.includes(i));
-+  return check === undefined ? [lead] : [lead, check];
++  const score = (i: number) => {
++    const value = result.probabilities?.[labels[i]];
++    return typeof value === 'number' && Number.isFinite(value) ? value : -1;
++  };
++  const rest = eligible.filter(i => i !== lead).sort((a, b) => score(b) - score(a));
++  return [lead, ...rest.slice(0, 2)];
 +}
 +
 +export function localPack(model: string) {
@@ -555,10 +566,10 @@ index 0000000000000000000000000000000000000000..ec00c390cc548c8cc75019e72b2c485f
 +}
 diff --git a/apps/desktop/src/atomic/swarm.test.ts b/apps/desktop/src/atomic/swarm.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8ac997c5dfeec44bf4dff185c38b14891669af77
+index 0000000000000000000000000000000000000000..6709bca01c97a506f5ee3ac8b3d9c2de3c50031c
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.test.ts
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,140 @@
 +import { assignedRoles, localModelName, localPeer, routingRequest } from './dispatch.js';
 +import { describe, expect, it, vi } from 'vitest';
 +import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from './rsi.js';
@@ -653,10 +664,13 @@ index 0000000000000000000000000000000000000000..8ac997c5dfeec44bf4dff185c38b1489
 +    const routed = vi.fn();
 +    const results = await swarm(bridge,'session',true,[2,3,4],question,notes,new AbortController().signal,vi.fn(),
 +      undefined,{auto:true,onRoute:routed});
-+    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',4],['cloud',2]]);
++    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',4],['cloud',2],['cloud',3]]);
 +    expect(jobs[0].input).toBe(question);
 +    expect(jobs[0].rules).toBeUndefined();
-+    expect(results.map(r => r.answer)).toEqual(['ok','ok']);
++    expect(results.map(r => r.answer)).toEqual(['ok','ok','ok']);
++    const ranking = JSON.stringify({choice:'testing', probabilities:{analysis:1, writing:0.02, review:0.07, research:0.09, testing:0.82}});
++    expect(assignedRoles(ranking,[1,2,3,4,4])).toEqual([4,3,2]);
++    expect(assignedRoles(ranking,[1,4])).toEqual([4,1]);
 +    expect(routed).toHaveBeenCalledWith(true);
 +    expect(assignedRoles('architecture',[0,2])).toEqual([]);
 +    expect(() => routingRequest('test',[1,5])).toThrow();
@@ -698,7 +712,7 @@ index 0000000000000000000000000000000000000000..8ac997c5dfeec44bf4dff185c38b1489
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b181696c3b6ee9e7aef9419e4c415445d6770e49
+index 0000000000000000000000000000000000000000..a9212039685328e2388ae0ffe7033b1c78b458a0
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
 @@ -0,0 +1,90 @@
@@ -732,8 +746,8 @@ index 0000000000000000000000000000000000000000..b181696c3b6ee9e7aef9419e4c415445
 +        id, sessionId, role: 0, kind: 'route', candidates: selected, input: question.slice(0, 4096),
 +      }, () => {});
 +      signal.throwIfAborted();
-+      const pair = assignedRoles(answer, selected);
-+      if (pair.length) assigned = pair;
++      const ranked = assignedRoles(answer, selected);
++      if (ranked.length) assigned = ranked;
 +    } catch {
 +      signal.throwIfAborted();
 +      // A missing decision model preserves the user's manual roster.
@@ -777,7 +791,7 @@ index 0000000000000000000000000000000000000000..b181696c3b6ee9e7aef9419e4c415445
 +  }
 +  if (cloud) await Promise.all(workers.map(run));
 +  else for (const worker of workers) await run(worker);
-+  // If both specialists failed, try remaining allowed roles until one succeeds.
++  // If all assigned specialists failed, try remaining allowed roles until one succeeds.
 +  if (assigned !== selected && workers.every(w => w.status === 'failed')) {
 +    for (const role of selected.filter(i => !assigned.includes(i))) {
 +      signal.throwIfAborted();
@@ -794,7 +808,7 @@ index 0000000000000000000000000000000000000000..b181696c3b6ee9e7aef9419e4c415445
 +}
 diff --git a/apps/desktop/src/main/atomicPeers.integration.test.ts b/apps/desktop/src/main/atomicPeers.integration.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..c6168268e2e1a88728ce066ca442253e5ad69b69
+index 0000000000000000000000000000000000000000..0c35acd8262a73d8239f351a5488d3db644a36a0
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.integration.test.ts
 @@ -0,0 +1,112 @@
@@ -868,13 +882,13 @@ index 0000000000000000000000000000000000000000..c6168268e2e1a88728ce066ca442253e
 +    ];
 +    const choices = [];
 +    for (const q of examples) {
-+      const a = await call('decide:run', routingRequest(q, [0,1,2,3,4,5,6]));
++      const a = await call('decide:run', routingRequest(q, [0,1,2,3,4]));
 +      choices.push(a.answers.lead.choice);
 +    }
 +    console.log('Laya RU/EN', choices);
 +    expect(new Set(choices).size).toBeGreaterThan(1);
-+    const wanted = ['architecture','testing','programming','review','programming','review',
-+      'testing','programming','research','writing','analysis','architecture'];
++    const wanted = ['writing','testing','writing','review','writing','review',
++      'testing','writing','research','writing','analysis','writing'];
 +    const score = choices.filter((c,i) => c === wanted[i]).length;
 +    console.log('routing score', score, '/', wanted.length);
 +    expect(score).toBeGreaterThanOrEqual(9);
@@ -890,13 +904,13 @@ index 0000000000000000000000000000000000000000..c6168268e2e1a88728ce066ca442253e
 +      return 'test';
 +    }};
 +    const routed = vi.fn();
-+    const replies = await swarm(bridge,session.id,kilo,kilo ? [0,1,2,3,4] : [0,2,4,6],
++    const replies = await swarm(bridge,session.id,kilo,[0,1,2,3,4],
 +      'Вычисли 17 + 25. Верни только число без объяснений.',[],controller.signal,()=>{},undefined,
 +      {auto:true,localModel:settings.defaultModelId,onRoute:routed});
 +    console.log('Assigned', roles, 'answers',replies.map(r=>r.answer.slice(0,60)));
 +    expect(routed).toHaveBeenCalledWith(true);
-+    expect(roles).toHaveLength(2);
-+    expect(replies).toHaveLength(2);
++    expect(new Set(roles).size).toBe(3);
++    expect(replies).toHaveLength(3);
 +    if (kilo) expect(replies.every(r => r.answer.includes('42'))).toBe(true);
 +    if (gpu) {
 +      expect(settings.defaultModelId).toContain('Muse-Glimmer');
@@ -912,10 +926,10 @@ index 0000000000000000000000000000000000000000..c6168268e2e1a88728ce066ca442253e
 +}, 300000);
 diff --git a/apps/desktop/src/main/atomicPeers.ts b/apps/desktop/src/main/atomicPeers.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b52f143e825992142bab33152c451047c61334d2
+index 0000000000000000000000000000000000000000..e558b7a8dde6d5bab1ee73f6251a4716fae04b5b
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.ts
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,113 @@
 +import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 +import type { AppSettings, Session } from '@nekko-agent/shared';
 +import { IpcChannels } from '@nekko-agent/shared';
@@ -942,9 +956,10 @@ index 0000000000000000000000000000000000000000..b52f143e825992142bab33152c451047
 +  if (job.kind === 'route') {
 +    signal.throwIfAborted();
 +    const request = routingRequest(job.input, job.candidates ?? []);
-+    const result = await service.call<{answers?: {lead?: {choice?: string}}}>('decide:run', request);
++    const result = await service.call<{answers?: {lead?: {choice?: string; probabilities?: Record<string, number>}}}>('decide:run', request);
 +    signal.throwIfAborted();
-+    return result?.answers?.lead?.choice ?? '';
++    const answer = result?.answers?.lead;
++    return JSON.stringify({ choice: answer?.choice, probabilities: answer?.probabilities });
 +  }
 +  if (job.kind === 'embed') {
 +    signal.throwIfAborted();
@@ -980,7 +995,7 @@ index 0000000000000000000000000000000000000000..b52f143e825992142bab33152c451047
 +    method:'POST', headers, redirect:'error', signal,
 +    body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
 +      stream:true, max_tokens:job.kind === 'review' ? 768 : 1024,
-+      ...(cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
++      ...(cloud ? kiloSampling(model) : { temperature:1, top_p:0.95, top_k:64, reasoning_effort:'low' }) }),
 +  });
 +  if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
 +  let pending = '', result = '';
@@ -1231,10 +1246,10 @@ index 25405f19aaa69318d0ad54dfb5ae95fab32310fd..0dcdd2a300424f8afc31a6f9ab9f5f43
 +}
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.test.tsx b/apps/desktop/src/renderer/components/AtomicPanel.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..f42b2bf748ac6ae945697a35491f7a282fd55e17
+index 0000000000000000000000000000000000000000..f18d63f4944be42cd16243a11d76c651f9d4f9a9
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.test.tsx
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,122 @@
 +// @vitest-environment jsdom
 +import React, { act } from 'react';
 +import { createRoot } from 'react-dom/client';
@@ -1325,6 +1340,7 @@ index 0000000000000000000000000000000000000000..f42b2bf748ac6ae945697a35491f7a28
 +    await click('[data-swarm-mode=cloud]');
 +    for (const a of kiloAgents) expect(panel().textContent).toContain(a.name.replace(/^№\d+ /, ''));
 +    expect(panel().textContent).not.toContain('RSI');
++    expect(panel().textContent).toContain('Laya выберет троих');
 +    expect(panel().querySelectorAll('input')).toHaveLength(6);
 +    expect(panel().textContent).toContain('HLE');
 +    expect(panel().textContent).toContain('AA');
@@ -1358,7 +1374,7 @@ index 0000000000000000000000000000000000000000..f42b2bf748ac6ae945697a35491f7a28
 +});
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..0efd21ba53d18e9a1682b3ee3286b09d71fddb02
+index 0000000000000000000000000000000000000000..370bf75254429becd7b2da2b830b4dc2621e581e
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 @@ -0,0 +1,261 @@
@@ -1589,7 +1605,7 @@ index 0000000000000000000000000000000000000000..0efd21ba53d18e9a1682b3ee3286b09d
 +            onChange={e => setAutomatic(e.target.checked)} />
 +          <span className="font-medium">Автовыбор</span>
 +          <span className="ml-auto text-right text-ink-soft">
-+            {auto ? 'Laya выберет двоих' : selected.length === 1 ? 'Один участник' : 'Все выбранные'}
++            {auto && selected.length >= 3 ? 'Laya выберет троих' : selected.length === 1 ? 'Один участник' : 'Все выбранные'}
 +          </span>
 +        </label>}
 +        <div role="group" aria-label={cloud ? 'Модели' : 'Роли'} className="mt-1">
@@ -1624,7 +1640,7 @@ index 0000000000000000000000000000000000000000..0efd21ba53d18e9a1682b3ee3286b09d
 +  return { control, activity, reports, message, prepare, busy, enabled: available && activeMode };
 +}
 diff --git a/apps/desktop/src/renderer/components/ChatPane.tsx b/apps/desktop/src/renderer/components/ChatPane.tsx
-index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef89e964c5 100644
+index 2d3fb4ad9fbdef03d64a1c0ea7ce9f0b983439eb..668d459ebffd6390da131469341148a0887921b2 100644
 --- a/apps/desktop/src/renderer/components/ChatPane.tsx
 +++ b/apps/desktop/src/renderer/components/ChatPane.tsx
 @@ -1,3 +1,4 @@
@@ -1774,7 +1790,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      finalizingReply.current = true;
      streamingRef.current = false;
      setStreaming(false);
-@@ -2157,7 +2187,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2161,7 +2191,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // A model with no known set cannot be asked: offer one that surely edits rather than ignore the photo.
        // A video model takes a photo as its first frame.
        const can = setup?.capabilities ?? [];
@@ -1783,7 +1799,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
          setEditOffer(true);
          return false;
        }
-@@ -2300,6 +2330,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2304,6 +2334,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try { return await sendNarration(override, admitted); }
        catch (e) { turnFailed(e); return false; }
      }
@@ -1791,7 +1807,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      const firstDraft = override === undefined && session?.messages.length === 0 && !session.omittedMessages && !imageMode;
      if (firstDraft) {
        if (firstDraftAttempts.has(sessionId)) return false;
-@@ -2374,6 +2405,58 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2378,6 +2409,58 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        } catch (e) { useStore.getState().pushToast('error', String((e as Error).message ?? e)); return false; }
      }
      const input = override ?? draft;
@@ -1850,7 +1866,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      if (imageMode) return input.trim() ? sendImage(input.trim(), override === undefined, admitted) : false;
      // Run on > Fleet (#5130): a blank chat's first prompt goes to a computer that can handle it, as a new chat there, or waits in Fleet's queue.
      const onFleet = !!useFleet.getState().chosen[sessionId];
-@@ -2408,17 +2491,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2412,17 +2495,17 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
      // The `goal` skill: `/goal <condition>` starts a long-running background
      // agent that keeps working until the condition is met (not a one-off turn).
@@ -1871,7 +1887,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
          workspaceId: session?.workspaceId,
          providerId: brain.providerId,
          modelId: brain.modelId,
-@@ -2443,14 +2526,32 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2447,14 +2530,32 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        // the reason is shown once per turn that actually moves providers.
        useStore.getState().pushToast('info', pick.reason);
      }
@@ -1906,7 +1922,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
        text: applyWorkflow(text),
        ...(images.length ? { images } : {}),
        ...(videos.length ? { videos } : {}),
-@@ -2463,12 +2564,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2467,12 +2568,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
          reason: pick.reason,
        } } : {}),
      };
@@ -1921,7 +1937,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
        clearActiveSkills();
        setReuseOffer(null);
        beginTurn(true);
-@@ -2493,6 +2594,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2497,6 +2598,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        }
      }
  
@@ -1929,7 +1945,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      const currentSettings = useStore.getState().settings;
      if (session && !session.incognito && override === undefined && !skills.length && !images.length && !videos.length
        && !sendablePaths.length && currentSettings && input.trim() && text === typed
-@@ -2810,6 +2912,25 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2814,6 +2916,25 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const voiceMode = (session ? session.chatType : summaryType) === 'voice';
    const videoMode = (session ? session.chatType : summaryType) === 'video';
    // Voice, Photo and Video unfold their Configurations inside the message box; Chat keeps its popover.
@@ -1955,7 +1971,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    const panelMode = panelModeOf(session ? session.chatType : summaryType);
    const [configurationsOpen, setConfigurationsOpen] = useConfigurationsOpen(session ?? null, setSession);
    // Bumped when the Photo setup lands a model, so the image controls read the library again.
-@@ -2827,7 +2948,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2831,7 +2952,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        try {
          const photo = typeof source !== 'string' && isHeicPhoto(source)
            ? await readComposerImage(source, readImage, window.nekko.normalizeHeic) : source;
@@ -1967,7 +1983,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
        }
        catch (e) { toast('error', (e as Error).message); }
      }
-@@ -2837,7 +2961,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2841,7 +2965,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        if (next.length > MAX_EDIT_PHOTOS) toast('info', `A picture can be edited from up to ${MAX_EDIT_PHOTOS} photos; the first ${MAX_EDIT_PHOTOS} are kept.`);
        return next.slice(0, MAX_EDIT_PHOTOS);
      });
@@ -1976,7 +1992,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    const editPicture = useCallback((src: string) => { void addPhotos([src]); }, [addPhotos]);
    // Redo per part: the daemon reads one part again (or switches its version), rejoins the recording and answers with the reply.
    const [redoing, setRedoing] = useState<string | null>(null);
-@@ -2912,7 +3036,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2916,7 +3040,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const slashQuery = slashTrigger(draft, caretAt)?.query.toLowerCase() ?? null;
    // The person's own prompts, then their plugins' (#5463). A plugin's goes into a message the person reads and
    // sends; only their own can sit in a chat's system prompt (the pills below, the Mode panel).
@@ -1985,7 +2001,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    const pluginPrompts = useStore((s) => s.pluginPrompts);
    const savedPrompts: Array<PromptTemplate & { from?: string }> = pluginPrompts?.length ? [...ownPrompts, ...pluginPrompts] : ownPrompts;
    const slashMatches = slashQuery !== null ? savedPrompts.filter((p) => p.name.toLowerCase().includes(slashQuery)) : [];
-@@ -2925,13 +3049,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -2929,13 +3053,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    useEffect(() => {
      if (slashOpen) void useStore.getState().refreshSkills();
    }, [slashOpen]);
@@ -2004,7 +2020,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    const saveSkillAction = saveMatches.find(action => action.kind === 'skill');
    const savePromptAction = saveMatches.find(action => action.kind === 'prompt');
    const promptStart = skillMatches.length + Number(!!saveSkillAction);
-@@ -3081,7 +3207,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3085,7 +3211,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
      <button type="button" role="option" tabIndex={-1} id={slashOptionId(idx)} aria-selected={idx === slashSelected}
        className={`btn btn-ghost w-full shrink-0 justify-start px-2 text-left ${idx === slashSelected ? 'bg-surface-2' : ''}`}
        onClick={() => pickSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
@@ -2013,7 +2029,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      </button>
    );
  
-@@ -3235,9 +3361,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3239,9 +3365,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        : modelMediaSupport({ modelId: modelId ?? undefined, providerKind, model: activeModel }),
      [modelId, providerKind, activeModel],
    );
@@ -2030,7 +2046,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    const mediaDisabled = mediaSupport.image === 'no' && mediaSupport.video === 'no';
  
    /** Attach paths to the chat (files on disk), remembering any notes about them. */
-@@ -3503,7 +3633,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3507,7 +3637,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // Fresh files the chat still has: one removed elsewhere meanwhile is gone.
    const sendablePaths = freshPaths.filter((p) => session?.attachedPaths?.includes(p) ?? true);
    const hasComposerPayload = !!draft.trim() || pendingImages.length > 0 || pendingVideos.length > 0 || sendablePaths.length > 0 || activeSkills.length > 0;
@@ -2039,7 +2055,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    // An empty box has nothing to send: its last slot is Talk, beside the microphone, until something is typed or attached.
    // Photo and Voice chats give no spoken reply, and a blank chat bound for Fleet moves to another computer when it is sent.
    const composerEmpty = !hasComposerPayload && !composerStops;
-@@ -3524,8 +3654,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3528,8 +3658,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // (always the selected window's) or a full pane. A wall of transcript windows
    // must not each grow a popup when one provider goes away.
    const drivesChat = surface === 'transcript' ? selected === true : true;
@@ -2053,7 +2069,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
        ? unavailableModel
          ? `${unavailableModel} is not available right now${models.length === 0 ? ' (this provider has no models loaded)' : ''}. Select a model again.`
          : models.length === 0
-@@ -3681,6 +3814,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3685,6 +3818,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const rowsReadOnly = transcriptReadOnly(readOnly, session);
    const renderRow = useCallback(
      (row: TranscriptRow) => (
@@ -2061,7 +2077,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
        <TranscriptRowView
          row={row}
          basePath={artifactBasePath}
-@@ -3700,8 +3834,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3704,8 +3838,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
          onEditImage={imageMode ? editPicture : undefined}
          partRedo={voiceMode ? partRedo : undefined}
        />
@@ -2073,7 +2089,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    );
    // Width of the text column, for the height estimates of rows not yet measured.
    const columnWidth = Math.max(0, (paneWidth || 800) - 60);
-@@ -3725,7 +3861,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3729,7 +3865,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    // A session refresh can see the saved prompt before our receipt clears the
    // composer. Move them together, so a wrapped draft cannot shift the dock
    // by a line after the handoff animation has measured its target.
@@ -2082,7 +2098,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    // Someone's first ever new chat greets them by name, offers three starters picked in setup, and
    // shows a coach line under them until they dismiss it or send (firstPromptIntroGate.ts).
    const firstChat = useStore((s) => shouldShowFirstChat({ cleanStart: cleanStart && !imageMode, settings: s.settings, sessions: s.sessions, setupOpen: s.onboardingOpen, forced: s.devState === 'firstChat' }));
-@@ -3770,7 +3906,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3774,7 +3910,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The nudge when a chat nears its window: what starting fresh would save.
    const conversationTokens = ctx ? ctx.items.filter((i) => i.included && i.source === 'conversation').reduce((s, i) => s + i.tokens, 0) : 0;
@@ -2092,7 +2108,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
    const chatLong = !readOnly && !imageMode && contextWindow > 0 && ctxUsed / contextWindow >= LONG_CHAT_FRACTION && conversationTokens > 0 && !LONG_DISMISSED.has(sessionId);
  
    // Two rows on one grid (#4851): the bar holds +, the chat's mode (Chat,
-@@ -3791,8 +3928,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3795,8 +3932,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
        bundle={ctx}
        skill={skillTokens}
        draft={draft}
@@ -2103,7 +2119,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
        reported={reportedCtx}
        alignRight
      />
-@@ -3916,12 +4053,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3920,12 +4057,12 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
      setContextChangeNotice(null);
      store.showNewChat(next.id);
    };
@@ -2118,7 +2134,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      void window.nekko.setSessionOptions(sessionId, patch).then((saved) => {
        if (!saved) return;
        pickedModel.current = { sessionId, providerId: pid, modelId: saved.autoModel ? AUTO_MODEL_ID : mid };
-@@ -3934,7 +4071,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3938,7 +4075,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
    const pickerProviderId = primary?.providerId ?? providerId;
    const pickerModelId = primary?.modelId ?? modelId;
    const modelControls = (
@@ -2128,22 +2144,29 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      {(showModel || needsModel) && <ModelPicker
        providers={providers}
        filterProviders={modelProviderFilter}
-@@ -3975,6 +4113,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -3979,10 +4117,15 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
  
    // The message box as a panel: not on a new chat's greeting.
    const panel = panelWanted && !cleanStart;
 +  const unified = !panel && !!window.nekkoChrome?.atomic;
-+  const singleBar = unified && !imageMode && !videoMode && !voiceMode && surface !== 'transcript';
++  const singleBar = unified && !imageMode && !voiceMode && surface !== 'transcript';
    // The box's bottom row (Run on, folder, Configurations, the model, the context meter). Under the bar on the card; in the bar of a panel.
    // Photo and Voice run on this computer and keep no folder: their row is Configurations and the model.
    const agentRow = !imageMode && !voiceMode;
-@@ -3987,22 +4127,23 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+   // Video keeps the folder and the chat's own model (its agent still talks); its Configurations chip replaces the Mode chip.
++  const [videoEngine, videoDetail, videoModeLabel] = videoRoute === 'online' ? ['LTX', ' Video', 'Онлайн']
++    : videoRoute === 'auto' ? ['Wan', ' → LTX', 'Авто'] : ['Wan', ' 2.2 TI2V 5B', '720p'];
++  const wanLabel = videoEngine + videoDetail + ' · ' + videoModeLabel;
+   const footRow = <>
+                 {agentRow && <FleetRefused sessionId={sessionId} onSend={() => void send()} onRestore={(text) => { setDraft(text); composerRef.current?.focus(); }} />}
+                 <div className="composer-foot-row flex min-w-0 items-center gap-2 px-2 pb-2 empty:hidden" data-composer-mode-row>
+@@ -3991,22 +4134,23 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    {!videoMode && <ChatControls session={session} isCloudModel={isCloudModel} modelId={modelId} providerId={providerId} onChange={setSession} toolsInWindow only="mode" />}
                    </>}
                    {/* Photo's Configurations (shape, Advanced) and its image model; Voice's Configurations. */}
 -                  {panelMode && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
 -                  {modelInRow && modelControls}
-+                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}>{videoRoute === 'online' ? 'LTX Video · Онлайн' : videoRoute === 'auto' ? 'Wan → LTX · Авто' : 'Wan 2.2 TI2V 5B · 720p'}</button>}
++                  {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready title={wanLabel} aria-label={wanLabel} aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}><span className="truncate">{videoEngine}<span data-wan-detail>{videoDetail}</span><span data-wan-mode> · {videoModeLabel}</span></span></button>}
 +                  {panelMode && !localWan && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
 +                  {modelInRow ? modelControls : agentRow && atomic.control}
                    <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
@@ -2165,7 +2188,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
      <div className="composer-details is-open empty:hidden" data-composer-details aria-label={tx('Chat details')}>
        {modelHint && <p role="status" data-model-note className="mb-1 flex items-center gap-2 text-xs" style={{ color: unavailableModel ? 'var(--warning)' : 'var(--accent)' }}><span aria-hidden>●</span>{modelHint}</p>}
        {!modelHint && planUsageNotice && <p role="status" data-plan-usage-note={planUsageNotice.kind} className="mb-1 flex items-center gap-2 text-xs" style={{ color: planUsageNotice.kind === 'near-limit' ? 'var(--warning)' : 'var(--ink-soft)' }}><span aria-hidden>●</span>{planUsageNotice.text}</p>}
-@@ -4167,10 +4308,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4171,10 +4315,13 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
              footer={
                <>
                  {/* The reply being written: repaints once a frame on its own. */}
@@ -2181,7 +2204,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                    sessionId={sessionId}
                    backgroundTasks={claudeBackground}
                    worker={workerName}
-@@ -4182,7 +4326,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4186,7 +4333,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                    done={doneSummary}
                    persisted={!streaming && !![...(session?.messages ?? [])].reverse().find((m) => m.role === 'assistant')?.turnStats}
                    blocked={errorNotice ? 'Needs attention' : approval ? 'Waiting for approval' : question ? 'Waiting for your answer' : secretAsk ? `Waiting for ${secretAsk.name}` : null}
@@ -2190,7 +2213,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                  <ChatBackgroundWork tasks={claudeBackground} subAgents={subagentChildren} sessionId={sessionId} live={streaming} />
                  <div role="group" aria-label={tx('Active watches')} className="empty:hidden">
                    <ActiveWatchChips sessionId={sessionId} />
-@@ -4329,7 +4473,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4333,7 +4480,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                      sessionId={sessionId}
                      marks={marks}
                      baseUsed={ctxUsed}
@@ -2199,7 +2222,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                      session={session}
                      streaming={streaming}
                      onCompacted={onCompacted}
-@@ -4412,7 +4556,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4416,7 +4563,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  <DockSignIn key={activeProvider.id} provider={activeProvider} label={tx('Reconnect ChatGPT')} onSignedIn={notifyModelsChanged} />
                </div>
              )}
@@ -2208,7 +2231,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
              {panel && <ComposerPanelHead queued={queued.length} hidden={panelState.hidden} maximised={panelState.maximised} />}
              {cleanStart && imageMode && session && <div data-photo-setup-slot><PhotoModelSetup session={session} onReady={photoReady} onShown={setPhotoSetupShown} /></div>}
              {/* The resize grip is part of the box: a wide invisible hit area on
-@@ -4451,7 +4595,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4455,7 +4602,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  >
                    <span className="composer-summary-model">{imageMode ? tx('Image') : modelId === AUTO_MODEL_ID ? tx('Fusion') : selectedModelInfo?.name ?? modelId ?? tx('Pick a model')}</span>
                    <span className="composer-summary-meta">
@@ -2217,7 +2240,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                      {session?.offline && ` · ${tx('Offline')}`}
                      {session?.incognito && <>{' · '}<span className="text-warning-text" data-incognito-summary>{tx('Incognito')}</span></>}
                    </span>
-@@ -4583,8 +4727,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4587,8 +4734,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                              className={`flex w-full flex-col rounded-lg px-2 py-1 text-left hover:bg-surface-2 ${i === slashSelected ? 'bg-surface-2' : ''} ${slashChecked('skill', sk.name) ? 'bg-accent-soft' : ''}`}
                              onMouseDown={(e) => e.preventDefault()}
                              onClick={() => toggleSlashIndex(i)} onMouseEnter={() => setMenuSel(i)} title={sk.description}>
@@ -2228,7 +2251,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                            </button>
                          ))}
                          {!skillMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching skills')}</p>}
-@@ -4603,7 +4747,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4607,7 +4754,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                              onMouseDown={(e) => e.preventDefault()}
                              onClick={() => toggleSlashIndex(idx)} onMouseEnter={() => setMenuSel(idx)}>
                              <span className="w-full truncate font-mono text-xs text-ink">{slashChecked('prompt', p.id) && <span className="mr-1 text-accent" aria-label={tx('Picked')}>✓</span>}/{p.name}</span>
@@ -2237,7 +2260,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                            </button>;
                          })}
                          {!slashMatches.length && <p className="px-2 py-1 text-xs text-ink-faint">{tx('No matching prompts')}</p>}
-@@ -4622,7 +4766,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4626,7 +4773,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   {/* Attachments ride inside the composer, at the top, separated by
                      a hairline. Floated above it they covered the instrument
                      strip. */}
@@ -2250,7 +2273,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                  {(pendingImages.length > 0 || pendingVideos.length > 0 || (session?.attachedPaths?.length ?? 0) > 0) && (
                    <div className="flex max-h-40 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-line px-3 py-2" data-composer-attachments>
                      {pendingVideos.map((video, i) => (
-@@ -4672,6 +4820,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4676,6 +4827,27 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          </button>
                        </div>
                      ))}
@@ -2278,7 +2301,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                      {/* Files attached to the chat, each saying what this model gets from it. */}
                      <AttachedFiles
                        paths={session?.attachedPaths ?? []}
-@@ -4793,7 +4962,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4797,7 +4969,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          >
                            <PhotoIcon className="h-3.5 w-3.5 shrink-0" />
                            <span className="flex-1">{tx('Photo / Video')}</span>
@@ -2287,7 +2310,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                          </button>
                          {(mediaDisabled || (mediaSupport.image !== 'yes' || mediaSupport.video !== 'yes')) && (
                            <p className="px-3 pb-1 text-2xs leading-snug text-ink-faint" role="note" data-composer-media-note>
-@@ -4838,7 +5007,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4842,7 +5014,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                              className="flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-xs hover:bg-surface-2"
                              onClick={() => beginSavePrompt(kind, draft)} onMouseEnter={dismissAttachFly}>
                              {kind === 'skill' ? <WandIcon className="h-3.5 w-3.5 shrink-0" /> : <FileIcon className="h-3.5 w-3.5 shrink-0" />}
@@ -2296,7 +2319,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                            </button>
                          ))}
                          {/* Simple has no strip above the box: its two switches live here. */}
-@@ -4917,7 +5086,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4921,7 +5093,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                                        <PickList
                                          rows={allSkills.map((sk) => ({
                                            id: sk.id, title: sk.description, hint: sk.description, checked: activeSkills.some((k) => k.name === sk.name),
@@ -2305,7 +2328,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                                          }))}
                                          onToggle={(id) => { const sk = allSkills.find((k) => k.id === id); if (sk) toggleSkill(sk); }}
                                          onDone={() => closeAttachMenu(true)}
-@@ -4925,7 +5094,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4929,7 +5101,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                                      ) : (
                                        <PickList
                                          rows={savedPrompts.map((prompt) => ({
@@ -2314,7 +2337,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                                            label: <span className="min-w-0 max-w-1/2 truncate text-xs text-ink">{prompt.name}</span>,
                                          }))}
                                          onToggle={(id) => { const p = savedPrompts.find((x) => x.id === id); if (p) togglePrompt(p.body); }}
-@@ -4976,8 +5145,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4980,8 +5152,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                        {header && !wallWindow && <ChatControls session={session} isCloudModel={isCloudModel} onChange={setSession} draft={draft} toolsInWindow only="privacy" hidePrivacy={!showPrivacy} />}
                      </div>
                    )}
@@ -2325,7 +2348,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                    <DictationButton key={sessionId} sessionId={sessionId} offerTalk={offerTalk}
                      onTalk={(text) => { voice.onText(text); return voice.onSend(); }}
                      onText={(text, sentence) => { voice.onText(text, sentence); composerRef.current?.focus(); }} onErase={voice.onErase} onEdit={voice.onEdit} onClear={voice.onClear} onSend={voice.onSend} lastWords={voice.lastWords} interpret={session?.interpret} onSession={(s) => { putCachedSession(s); setSession(s); }} />
-@@ -4991,7 +5160,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -4995,7 +5167,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                          data-composer-action={composerStops ? 'stop' : 'send'}
                          className={`composer-swap ${wallWindow ? 'wall-send' : 'send-avatar'} composer-action action-target composer-bar-button grid shrink-0 place-items-center rounded-full transition-[color,opacity,transform] duration-150 disabled:opacity-40`}
                          onClick={() => composerStops ? void stopReply() : void send()}
@@ -2334,7 +2357,7 @@ index 77b9737aecbe2731f87d29a90ade1485ba40dc54..82c6fcac0a41726648a2d155823cdaef
                          title={composerStops ? tx('Stop') : stopAvailable ? tx('Add to the queue') : tx('Send')}
                          aria-label={composerStops ? tx('Stop') : stopAvailable ? tx('Add to queue') : tx('Send')}
                        >
-@@ -5002,10 +5171,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
+@@ -5006,10 +5178,11 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                  </div>
                </div>
                  {panel && detailsRow}
@@ -2464,7 +2487,7 @@ index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..e6145c9674bf6f7f7702e574f6591743
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46caa0a7231 100644
+index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9be5563e0072bd0210f68453b4724123f53b90a5 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
 @@ -95,6 +95,10 @@ impl OpenAiCompatProvider {
@@ -2528,7 +2551,32 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46c
          if self.config.kind == ProviderKind::Openrouter
              && super::prompt_caching::gemini_model(&req.model)
              && req.prompt_caching != Some(false)
-@@ -310,6 +337,24 @@ impl OpenAiCompatProvider {
+@@ -159,7 +186,23 @@ impl OpenAiCompatProvider {
+         if let (Some(think), true) = (req.think, local) {
+             body.insert("chat_template_kwargs".into(), json!({ "enable_thinking": think }));
+         }
+-        if let Some(rung) = knob.and_then(|_| openai_effort(req)) {
++        if self.kilo_free() {
++            if let Some(level @ ("low" | "medium" | "high")) = openai_effort(req) {
++                body.insert("reasoning".into(), json!({"effort":level}));
++            }
++        } else if self.config.id == "nekko-engine" && self.config.kind == ProviderKind::Llamacpp
++            && self.base().starts_with("http://127.0.0.1:")
++            && req.model.rsplit(['/', '\\']).next().is_some_and(|id| id.to_ascii_lowercase().starts_with("muse-glimmer-"))
++        {
++            body.insert("temperature".into(), json!(req.temperature.unwrap_or(1.0)));
++            body.insert("top_p".into(), json!(0.95));
++            body.insert("top_k".into(), json!(64));
++            if req.think != Some(false)
++                && let Some(level @ ("low" | "medium" | "high" | "xhigh")) = openai_effort(req)
++            {
++                body.insert("reasoning_effort".into(), json!(level));
++            }
++        } else if let Some(rung) = knob.and_then(|_| openai_effort(req)) {
+             match knob.unwrap() {
+                 EffortKnob::ReasoningEffort => {
+                     body.insert("reasoning_effort".into(), json!(rung));
+@@ -310,6 +353,24 @@ impl OpenAiCompatProvider {
      }
  
      pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
@@ -2553,7 +2601,7 @@ index 93258ce224e0d716c9ff4dae0d8fe9d487856980..9c6b04397ae4b8ec50eec132b985c46c
          let listed = self.list_models_live().await;
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
-@@ -929,6 +974,34 @@ mod cache_policy_tests {
+@@ -929,6 +990,34 @@ mod cache_policy_tests {
          }
      }
  
@@ -2801,10 +2849,10 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f73a2f3ccba0e14fe29969113ac849d
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17ee591114e 100644
+index 7fb9631e67a1105d721a5632499229bc6ed0386e..5be4b3d79652f4cc28d8744f3cc0ee7e2147d296 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
-@@ -1937,6 +1937,7 @@ impl Turns {
+@@ -1952,6 +1952,7 @@ impl Turns {
              "allowBrowserControl": spec.get("allowBrowserControl").cloned().unwrap_or(json!(false)),
              "mcpTools": mcp_tools,
              "decide": !sandbox && facts.get("decide") == Some(&Value::Bool(true)),
@@ -2812,7 +2860,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
              "noTools": js::truthy(opts.get("noTools")),
          });
          let mut tools = turn::turn_tools(&tool_input);
-@@ -2020,8 +2021,17 @@ impl Turns {
+@@ -2035,8 +2036,17 @@ impl Turns {
          // cache (#4764). Ordered before the split too: `run_code`'s index
          // follows the order of the tools it wraps.
          turn::plan::cache_order(&mut tools);
@@ -2831,7 +2879,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
              tools = if small_local {
                  nekko_codemode::offer_with_core(direct, &wrapped)
              } else {
-@@ -2172,8 +2182,17 @@ impl Turns {
+@@ -2187,8 +2197,17 @@ impl Turns {
              "promptProfile": facts.pointer("/promptProfile/profile").cloned().unwrap_or(Value::Null),
              "optimizedPrompt": facts.pointer("/promptProfile/optimized") == Some(&Value::Bool(true)) && !external && !sandbox && optimized_workflow,
          }));
@@ -2850,7 +2898,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
          }
          let role_guard = role.as_ref().map(|role| (role.worker, role.projected_children.clone()));
          let dynamic_role = role.map(|role| {
-@@ -2206,6 +2225,27 @@ impl Turns {
+@@ -2221,6 +2240,27 @@ impl Turns {
          keep_turn_context(&mut session_value, messages_before, parts);
          // Attach fresh role data to this request's user message only. A spawn
          // resume has no new input; use its latest user message for this run.
@@ -2878,7 +2926,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
          let role_context = dynamic_role.and_then(|data| {
              let messages = session_value["messages"].as_array()?;
              let relevant = if js::truthy(opts.get("resume")) || js::truthy(opts.get("regenerate")) {
-@@ -2404,6 +2444,9 @@ impl Turns {
+@@ -2419,6 +2459,9 @@ impl Turns {
          let thinking = config.kind != ProviderKind::Llamacpp
              || config.managed_cache_prompt != Some(true)
              || facts.get("thinking") != Some(&json!(false));
@@ -2888,7 +2936,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
          let measure = cfg!(any(target_os = "windows", target_os = "linux"))
              && matches!(
                  config.kind,
-@@ -2414,7 +2457,7 @@ impl Turns {
+@@ -2429,7 +2472,7 @@ impl Turns {
                  .is_some_and(|u| matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")));
          let provider = create_provider(config);
          // An Anthropic API key's own rate limits, read off each response.
@@ -2897,7 +2945,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
              let accounts = shared.stores.accounts.clone();
              ProviderClient::with_headers(
                  provider,
-@@ -2425,6 +2468,7 @@ impl Turns {
+@@ -2440,6 +2483,7 @@ impl Turns {
          } else {
              ProviderClient::new(provider)
          };
@@ -2905,7 +2953,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
          let client = if measure { client.metered(shared.stores.accounts.clone()) } else { client };
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
-@@ -5277,7 +5321,9 @@ impl TurnTools {
+@@ -5316,7 +5360,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
@@ -2917,7 +2965,7 @@ index f0efeab616d931d9a6c892302c1d3c67f8ab7880..101b1fa58036fcf56634bf802febc17e
              let cloud = (!local_only && self.turns.dispatch_for(&self.shared.session_id).is_some())
                  .then_some(&side as &dyn crate::media_tools::CloudSide);
 diff --git a/packages/shared/src/chat.ts b/packages/shared/src/chat.ts
-index 1fc510c26658f4ddef15eeca52c6ff077383e627..6b47a34f54b5c212d62137ef0d98c57a6232ee02 100644
+index d759fdd1fae10186887e2c83378fbfa6db8123e6..a9e9f0d431b49e518632140190cb4c662dd6bc09 100644
 --- a/packages/shared/src/chat.ts
 +++ b/packages/shared/src/chat.ts
 @@ -484,6 +484,7 @@ export interface VoicePackStatus {
@@ -2928,7 +2976,7 @@ index 1fc510c26658f4ddef15eeca52c6ff077383e627..6b47a34f54b5c212d62137ef0d98c57a
    turnStrategy?: TurnStrategy;
    id: string;
    role: Role;
-@@ -687,6 +688,9 @@ export const DEFAULT_VOICE_CHAT_PARAMS: VoiceChatParams = {
+@@ -689,6 +690,9 @@ export const DEFAULT_VOICE_CHAT_PARAMS: VoiceChatParams = {
  
  /** An image-generation chat's settings, kept per chat. */
  export interface ImageChatParams {
@@ -2938,7 +2986,7 @@ index 1fc510c26658f4ddef15eeca52c6ff077383e627..6b47a34f54b5c212d62137ef0d98c57a
    /** An engine library model with `modality: 'image'`. */
    modelId?: string;
    width: number;
-@@ -700,6 +704,8 @@ export interface ImageChatParams {
+@@ -702,6 +706,8 @@ export interface ImageChatParams {
  export const DEFAULT_IMAGE_CHAT_PARAMS: ImageChatParams = { width: 1024, height: 1024, steps: 28, cfgScale: 4.5, seed: -1 };
  
  export interface GeneratedImageMeta {
@@ -2947,7 +2995,7 @@ index 1fc510c26658f4ddef15eeca52c6ff077383e627..6b47a34f54b5c212d62137ef0d98c57a
    modelId: string;
    width: number;
    height: number;
-@@ -714,6 +720,8 @@ export interface GeneratedImageMeta {
+@@ -716,6 +722,8 @@ export interface GeneratedImageMeta {
  }
  
  export interface ImageTurnOptions {
@@ -2956,7 +3004,7 @@ index 1fc510c26658f4ddef15eeca52c6ff077383e627..6b47a34f54b5c212d62137ef0d98c57a
    sessionId: string;
    prompt: string;
    params: ImageChatParams & { modelId: string };
-@@ -1621,6 +1629,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
+@@ -1623,6 +1631,8 @@ export function queueItemPayload(item: QueuedPrompt): QueuePayload {
  }
  
  export interface SendOptions {
