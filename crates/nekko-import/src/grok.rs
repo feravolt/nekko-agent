@@ -158,7 +158,8 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
         };
         let attachments = r.get("file_attachments").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
         missing_attachments += attachments.iter().filter(|a| !a.as_str().is_some_and(held)).count();
-        let text = strip_citations(r.get("message").and_then(Value::as_str).unwrap_or_default());
+        let raw = r.get("message").and_then(Value::as_str).unwrap_or_default();
+        let text = if role == "assistant" { strip_citations(raw) } else { raw.to_owned() };
 
         // A reply with no words of its own (a tool step, or only citations) is left out and counted.
         if text.trim().is_empty() {
@@ -212,6 +213,16 @@ fn strip_citations(text: &str) -> String {
         let Some(len) = rest[after..].find(RENDER_CLOSE) else { break };
         if rest[after..after + len].contains(RENDER_OPEN) {
             break;
+        }
+
+        // Grok also uses render blocks for other content. Preserve those verbatim.
+        let block = &rest[after..after + len];
+        let Some((attrs, _)) = block.split_once('>') else { break };
+        if !attrs.split_whitespace().any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'")) {
+            let end = after + len + RENDER_CLOSE.len();
+            out.push_str(&rest[..end]);
+            rest = &rest[end..];
+            continue;
         }
 
         out.push_str(&rest[..start]);
@@ -659,6 +670,26 @@ mod tests {
         assert_eq!(strip_citations("A <grok:renderer> tag.</grok:render>"), "A <grok:renderer> tag.</grok:render>");
         assert_eq!(strip_citations("No markup here."), "No markup here.");
         assert_eq!(strip_citations("Keep <b>this</b> and a < sign."), "Keep <b>this</b> and a < sign.");
+    }
+
+    #[test]
+    fn keep_user_examples_and_non_citation_cards() {
+        let example = bare(4);
+        let answer = "<grok:render type=\"math\">x + y</grok:render>";
+        let mut a = export(
+            vec![conversation(
+                "conv-code",
+                "Разметка",
+                vec![
+                    response("u1", "human", &example, None, 0),
+                    response("r1", "assistant", &format!("{answer}{}", card(2)), Some("u1"), 1),
+                ],
+            )],
+            &[],
+        );
+        let out = read(&mut a).unwrap();
+        let kept: Vec<_> = roles_and_text(&out.chats[0]).into_iter().map(|(_, text)| text).collect();
+        assert_eq!(kept, [example, answer.to_owned()]);
     }
 
     #[test]
