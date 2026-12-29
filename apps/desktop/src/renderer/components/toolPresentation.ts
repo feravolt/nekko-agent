@@ -35,6 +35,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   read_chat: 'Read another chat',
   todos: 'Your to-dos and reminders',
   validate_plugin: 'Check a plugin',
+  simulator: 'Reserve a simulator',
 };
 
 function humanize(name: string): string {
