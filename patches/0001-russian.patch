@@ -1050,10 +1050,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..a8cb6bb53a01868f5845a7a352fa7e2136f32543
+index 0000000000000000000000000000000000000000..c1984500a5206d312cb7eb2d90abd6444d33553c
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4713 @@
+@@ -0,0 +1,4720 @@
 +{
 +  "Cancel the waiting run: {name}": "Отменить запуск в очереди «{name}»",
 +  "Find a computer": "Найти компьютер",
@@ -5765,7 +5765,14 @@ index 0000000000000000000000000000000000000000..a8cb6bb53a01868f5845a7a352fa7e21
 +  "macOS will ask about your local network": "macOS запросит доступ к локальной сети",
 +  "Lets CI runners ask your router for its public address, so jobs can be kept away from it.": "Разрешить исполнителям CI узнать у маршрутизатора его внешний адрес, чтобы исключить доступ к нему из заданий.",
 +  "Choose Allow to use this. Without it, everything else still works. You can change it later in System Settings › Privacy & Security › Local Network.": "Нажмите «Разрешить». Остальные функции работают и без разрешения. Позже его можно изменить в разделе «Системные настройки → Конфиденциальность и безопасность → Локальная сеть».",
-+  "Off for now: macOS has to ask about your local network first.": "Пока отключено. Сначала macOS запросит доступ к локальной сети."
++  "Off for now: macOS has to ask about your local network first.": "Пока отключено. Сначала macOS запросит доступ к локальной сети.",
++  "Working now": "Сейчас в работе",
++  "Nothing is running.": "Нет активных задач.",
++  "CI job": "Задание CI",
++  "CI job, {repo}": "Задание CI · {repo}",
++  "1 CI job": "1 задание CI",
++  "{n} CI jobs": "Заданий CI — {n}",
++  "Starting a job": "Запуск задания"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a5355809e1eef9 100644

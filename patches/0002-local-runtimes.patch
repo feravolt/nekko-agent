@@ -8296,7 +8296,7 @@ index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc2416
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index ad03c1b1b550347c67d45680679c05f74b297db9..0eabdecfd654056883b8fe69ffe5d3149fd5ae92 100644
+index fa16aa55d91b62d538859ae91c3bd40bc452acbb..b40785277d13e2577d0a07aaf8f01f5e30f44a9d 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8339,7 +8339,7 @@ index ad03c1b1b550347c67d45680679c05f74b297db9..0eabdecfd654056883b8fe69ffe5d314
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 47ef7e88250b54a19814e6f98dd1f9a6acc4c1c7..ebc448649fe9e7af600359e73a832b58685c2d69 100644
+index 7daf58dc5c388c4a3593b1a0cf2c2eb25482af67..9e745510b8832a92d7bed9476a07d29dd9e17214 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8382,7 +8382,7 @@ index 47ef7e88250b54a19814e6f98dd1f9a6acc4c1c7..ebc448649fe9e7af600359e73a832b58
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 5da550cba33d19a512c930f71f7055624c17d133..8119ce691e5599aa2658becc83f69b4910a07abc 100644
+index e455559ff3322bb4cb9e5c4e9c398205ed20840a..754ed284810060abf9a8314b565475acbdb3f582 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8425,7 +8425,7 @@ index 5da550cba33d19a512c930f71f7055624c17d133..8119ce691e5599aa2658becc83f69b49
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 6931cf207230fe503af8b7f70c044e7ef9b9aca2..17a4de896659a6180537b7f6c3c34156d760b6f3 100644
+index f5818958f2da76b6261215bbf23cc879df705a8d..6bee910e353aa8d3f4c6bccef13fd527bf85107b 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8468,7 +8468,7 @@ index 6931cf207230fe503af8b7f70c044e7ef9b9aca2..17a4de896659a6180537b7f6c3c34156
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index ef0cf76f548cfa1638d9d6d2f31e897062781913..ae4733e719b4246336f75cb139fa377ba7757b2f 100644
+index 7bae631c9c917f3cdb9e9f3c9ff98770d4affa71..b33474b6f65870feb81e1c5bfdafc24e01ccb277 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8511,7 +8511,7 @@ index ef0cf76f548cfa1638d9d6d2f31e897062781913..ae4733e719b4246336f75cb139fa377b
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index cbcd4d35374d1b6ce14cddaf69be5671fba7686f..c9abcb6f878b52356e05885cdaa4a703017dc045 100644
+index b333a332c6befe511b80668223821a9b6a80a8bd..f5e50e06ec7c6732c92cf923c1af8412611fdc1f 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
