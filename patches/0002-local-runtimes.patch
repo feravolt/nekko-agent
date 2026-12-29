@@ -7262,6 +7262,101 @@ index 8e013f3fef09baf88374a04e923100bf3d6efaec..afc9481d5cef72400266b79350d371ad
        >
          <BrainGearIcon className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
          <span className="min-w-0 truncate" data-strategy-summary>
+diff --git a/apps/desktop/src/renderer/components/agent-console/WebTaskCard.tsx b/apps/desktop/src/renderer/components/agent-console/WebTaskCard.tsx
+index 74beed10f089fbcec6bd6cbef7387744be89ac71..d8606911ad14be4974f31806be8f74cac1025c64 100644
+--- a/apps/desktop/src/renderer/components/agent-console/WebTaskCard.tsx
++++ b/apps/desktop/src/renderer/components/agent-console/WebTaskCard.tsx
+@@ -1,6 +1,7 @@
+ import { useRef, useState } from 'react';
+ 
+ import { DECLINE_REASONS, downloadSize, type DeclineReason, type WebTaskAsk, type WebTaskStop } from '@nekko-agent/shared';
++import { engineText, russian } from '../../russian.js';
+ import { GfDownloadIcon, GfGlobeIcon, ShieldQuestionIcon } from '../../gentleface-icons.js';
+ 
+ /** What the person chose on a web task's prompt. */
+@@ -50,12 +51,12 @@ export function declineReasonsFor(ask: WebTaskAsk): DeclineReason[] {
+ 
+ /** The title, the yes and the no of each kind of prompt. */
+ export function webTaskWords(ask: WebTaskAsk, computerName?: string): { title: string; yes: string; no: string } {
+-  const on = computerName ? ` on ${computerName}` : '';
++  const on = computerName ? (russian ? ` на ${computerName}` : ` on ${computerName}`) : '';
+   switch (ask.kind) {
+-    case 'task': return { title: 'Web task', yes: `Start${on}`, no: 'Not now' };
+-    case 'stop': return { title: STOP_TITLE[ask.stop], yes: `${STOP_YES[ask.stop]}${on}`, no: 'Skip this step' };
+-    case 'download': return { title: 'Save this file?', yes: `Save${on}`, no: 'Don’t save' };
+-    case 'sign_in': return { title: `Sign in to ${ask.host}`, yes: 'Open the sign-in window', no: 'Not now' };
++    case 'task': return { title: engineText('Web task'), yes: engineText('Start') + on, no: engineText('Not now') };
++    case 'stop': return { title: engineText(STOP_TITLE[ask.stop]), yes: engineText(STOP_YES[ask.stop]) + on, no: engineText('Skip this step') };
++    case 'download': return { title: engineText('Save this file?'), yes: engineText('Save') + on, no: engineText('Don’t save') };
++    case 'sign_in': return { title: russian ? `Вход на ${ask.host}` : `Sign in to ${ask.host}`, yes: engineText('Open the sign-in window'), no: engineText('Not now') };
+   }
+ }
+ 
+@@ -104,13 +105,13 @@ export function WebTaskCard({ ask, reason, computerName, docked = false, onChoos
+     >
+       <div className="mx-auto flex max-w-5xl flex-wrap items-start gap-3">
+         <span data-icon-hover className="mt-0.5"><Icon className="h-5 w-5" /></span>
+-        <div className="min-w-0 flex-1 basis-72">
++        <div className="min-w-0 flex-1 basis-72 break-words">
+           <div className="text-sm font-semibold">{words.title}</div>
+           {ask.kind === 'task' && (
+             <>
+               <p className="mt-0.5 text-xs text-ink">{ask.goal}</p>
+               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{ask.sites.map((site) => <Site key={site} host={site} />)}</div>
+-              <p className="mt-1.5 text-2xs text-ink-faint">Nekko works on these sites without asking at each step. It still asks before paying, typing a password, sending, deleting, saving a file or using another site.</p>
++              <p className="mt-1.5 text-2xs text-ink-faint">{engineText('Nekko works on these sites without asking at each step. It still asks before paying, typing a password, sending, deleting, saving a file or using another site.')}</p>
+             </>
+           )}
+           {ask.kind === 'stop' && (
+@@ -118,7 +119,7 @@ export function WebTaskCard({ ask, reason, computerName, docked = false, onChoos
+               {ask.stop !== 'site' && <code className="mt-0.5 block whitespace-pre-wrap break-words font-mono text-xs text-ink-soft" data-web-task-step>{ask.step}</code>}
+               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                 {ask.host && <Site host={ask.host} />}
+-                {ask.stop === 'site' && <span className="text-2xs text-ink-faint">{ask.signedIn ? 'Not one of the sites you approved, and Nekko’s browser is signed in there.' : 'Not one of the sites you approved for this task.'}</span>}
++                {ask.stop === 'site' && <span className="text-2xs text-ink-faint">{engineText(ask.signedIn ? 'Not one of the sites you approved, and Nekko’s browser is signed in there.' : 'Not one of the sites you approved for this task.')}</span>}
+               </div>
+             </>
+           )}
+@@ -127,31 +128,31 @@ export function WebTaskCard({ ask, reason, computerName, docked = false, onChoos
+               <p className="mt-0.5 text-xs text-ink"><span className="font-mono" data-web-task-file>{ask.name}</span>{size && <span className="text-ink-faint"> · {size}</span>}</p>
+               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                 {ask.host && <Site host={ask.host} />}
+-                <span className="min-w-0 truncate text-2xs text-ink-faint" title={ask.folder}>to {ask.folder}</span>
++                <span className="min-w-0 truncate text-2xs text-ink-faint" title={ask.folder}>{russian ? 'в' : 'to'} {ask.folder}</span>
+               </div>
+-              {!ask.safe && <p className="mt-1.5 text-2xs text-ink-faint">This kind of file can run or unpack other files, so Nekko always asks before saving it.</p>}
++              {!ask.safe && <p className="mt-1.5 text-2xs text-ink-faint">{engineText('This kind of file can run or unpack other files, so Nekko always asks before saving it.')}</p>}
+             </>
+           )}
+           {ask.kind === 'sign_in' && (
+-            <p className="mt-0.5 text-xs text-ink-faint">A window opens on its page. Sign in, then close the window. Nekko cannot see the page while the window is open, and the sign-in is kept on this computer only.</p>
++            <p className="mt-0.5 text-xs text-ink-faint">{engineText('A window opens on its page. Sign in, then close the window. Nekko cannot see the page while the window is open, and the sign-in is kept on this computer only.')}</p>
+           )}
+         </div>
+         <div className="flex flex-wrap items-center gap-2">
+-          <button disabled={busy} className={`${buttonClass} btn-outline`} onClick={() => void choose({ ok: false })} title={`${words.no} (N or Esc)`}>{words.no}</button>
++          <button disabled={busy} className={`${buttonClass} btn-outline`} onClick={() => void choose({ ok: false })} title={russian ? `${words.no} (N или Esc)` : `${words.no} (N or Esc)`}>{words.no}</button>
+           <button disabled={busy} className={`${buttonClass} btn-primary`} onClick={() => void choose({ ok: true })} title={webTaskKeyApproves(ask) ? `${words.yes} (Y)` : words.yes}>{words.yes}</button>
+           {ask.kind === 'download' && ask.rule && (
+             <>
+-              <button disabled={busy} className={`${buttonClass} btn-outline`} data-download-always="site" onClick={() => void choose({ ok: true, always: 'site' })} title={`Save, and stop asking for documents, images and spreadsheets from ${ask.host}. Programs and archives still ask.`}>Always from {ask.host}</button>
+-              <button disabled={busy} className={`${buttonClass} btn-outline`} data-download-always="safe" onClick={() => void choose({ ok: true, always: 'safe' })} title="Save, and stop asking for documents, images and spreadsheets from any site of a task. Programs and archives still ask.">Always save safe files</button>
++              <button disabled={busy} className={`${buttonClass} btn-outline`} data-download-always="site" onClick={() => void choose({ ok: true, always: 'site' })} title={russian ? `Сохранить и больше не спрашивать о документах, изображениях и таблицах с ${ask.host}. Для программ и архивов подтверждение обязательно.` : `Save, and stop asking for documents, images and spreadsheets from ${ask.host}. Programs and archives still ask.`}>{russian ? 'Всегда с' : 'Always from'} {ask.host}</button>
++              <button disabled={busy} className={`${buttonClass} btn-outline`} data-download-always="safe" onClick={() => void choose({ ok: true, always: 'safe' })} title={engineText('Save, and stop asking for documents, images and spreadsheets from any site of a task. Programs and archives still ask.')}>{engineText('Always save safe files')}</button>
+             </>
+           )}
+         </div>
+       </div>
+       {reasons.length > 0 && (
+         <div className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-1.5 ps-8" data-web-task-reasons>
+-          <span className="text-2xs text-ink-faint">Or say why not:</span>
++          <span className="text-2xs text-ink-faint">{engineText('Or say why not:')}</span>
+           {DECLINE_REASONS.filter((r) => reasons.includes(r.key)).map((r) => (
+-            <button key={r.key} type="button" disabled={busy} data-decline-reason={r.key} className="rounded-full border border-line px-2 py-0.5 text-2xs text-ink-soft outline-hidden hover:bg-(--surface-3) focus-visible:ring-2 focus-visible:ring-(--ring) disabled:opacity-50" onClick={() => void choose({ ok: false, reason: r.key })}>{r.label}</button>
++            <button key={r.key} type="button" disabled={busy} data-decline-reason={r.key} className="rounded-full border border-line px-2 py-0.5 text-2xs text-ink-soft outline-hidden hover:bg-(--surface-3) focus-visible:ring-2 focus-visible:ring-(--ring) disabled:opacity-50" onClick={() => void choose({ ok: false, reason: r.key })}>{engineText(r.label)}</button>
+           ))}
+         </div>
+       )}
 diff --git a/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts b/apps/desktop/src/renderer/components/agent-console/localMedia.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..c32fdd7b2cf7fe33692fa3fdc5e7193a901be9fc
