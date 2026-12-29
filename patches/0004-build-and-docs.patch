@@ -50,6 +50,31 @@ index b53041e3716dbaabdea99b55d89616c005654c30..a78004917cc9e92c7f1a0f2995654b41
              done
            done
            : > want
+diff --git a/.github/workflows/nightly-release.yml b/.github/workflows/nightly-release.yml
+index 11a7d9c717efbed3373206a660469d1e7c4d3165..159f9e7f6c3b1a3ce9a7af61777c24fe63890e5f 100644
+--- a/.github/workflows/nightly-release.yml
++++ b/.github/workflows/nightly-release.yml
+@@ -32,7 +32,7 @@ permissions:
+ 
+ jobs:
+   tag-and-release:
+-    if: github.ref == 'refs/heads/main'
++    if: github.ref == 'refs/heads/main' && (github.repository != 'feravolt/nekko-agent' || github.event_name == 'workflow_dispatch')
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v7
+diff --git a/.github/workflows/promote-stable.yml b/.github/workflows/promote-stable.yml
+index f84e03fb4f9847596f1c86e363d0777b033692ec..c0b163d21400b6d6314abf6f8b74ae80f9ff4a96 100644
+--- a/.github/workflows/promote-stable.yml
++++ b/.github/workflows/promote-stable.yml
+@@ -33,6 +33,7 @@ permissions:
+ 
+ jobs:
+   promote:
++    if: github.repository != 'feravolt/nekko-agent' || github.event_name == 'workflow_dispatch'
+     runs-on: ubuntu-latest
+     steps:
+       - name: Pick the nightly
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
 index eb8bdc2f5a1d6da9de1a84ba94e1b0aa57c1d912..6dc172ce6ff52c58cbd46924fff2d59b6744836c 100644
 --- a/.github/workflows/release.yml
@@ -273,10 +298,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..fdc5ef0f9c7d93bb4bceec3f49ab712931f9d73e
+index 0000000000000000000000000000000000000000..95e87f5d4b30f6c34de787c4d66d859f088f978e
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,300 @@
+@@ -0,0 +1,302 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -510,6 +535,8 @@ index 0000000000000000000000000000000000000000..fdc5ef0f9c7d93bb4bceec3f49ab7129
 +Сравнение относится к прежнему набору моделей.
 +
 +## Сборка и проверка
++
++В форке задания Nightly release и Promote stable запускаются только вручную. Ночные сборки основной ветки больше не должны автоматически подменять выпуск `-feravolt.N` в канале Latest. После публикации сверьте тег Latest, состав файлов и контрольные суммы.
 +
 +Новый выпуск собирайте без `-Pinned`. Перед сборкой и упаковкой скрипт сверяет основные ветки и ревизии пулл-реквестов. Коммит Неко должен входить в историю форка. Режим `-Pinned` предназначен только для повторной сборки из чистого дерева на теге выпущенной версии.
 +
@@ -5004,6 +5031,20 @@ index 0000000000000000000000000000000000000000..e44805ab919178238ec05b9ebefb7b11
 +
 +if __name__ == '__main__':
 +    main()
+diff --git a/scripts/release-electron.test.mjs b/scripts/release-electron.test.mjs
+index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185dc2b5db4 100644
+--- a/scripts/release-electron.test.mjs
++++ b/scripts/release-electron.test.mjs
+@@ -124,6 +124,9 @@ test('a nightly is a prerelease that never becomes latest, and npm_only skips th
+   const dispatch = nightly.jobs['tag-and-release'].steps.find(s => s.name === 'Build, sign and publish the prerelease');
+   assert.match(dispatch.run, /gh workflow run release\.yml --ref "\$TAG" -f channel=nightly/);
+   const promote = yaml.load(await readFile(new URL('../.github/workflows/promote-stable.yml', import.meta.url), 'utf8'));
++  const manualOnFork = "github.repository != 'feravolt/nekko-agent' || github.event_name == 'workflow_dispatch'";
++  assert.equal(nightly.jobs['tag-and-release'].if, `github.ref == 'refs/heads/main' && (${manualOnFork})`);
++  assert.equal(promote.jobs.promote.if, manualOnFork);
+   const flip = promote.jobs.promote.steps.find(s => s.name === 'Make it the stable release');
+   assert.match(flip.run, /-F prerelease=false/);
+   assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..416c0e69ca9fa7ed280598184efa14470dd110dd
@@ -7050,10 +7091,10 @@ index 523dfb8dd65500c30570064dfc75f6bfe80ea801..95d418ec7e40e5f7e32663a2d0ec21e3
    - The engine reads the file when a package is inspected (`nekko_plugins::language`): texts only, the same `{blanks}`, no hidden or direction-changing characters, at most 4 MB and 20,000 texts. The consent sheet says "A language for the app: Italiano".
    - `plugins:languages` gives the languages of the plugins that are on, with their texts; two plugins with the same language: the first id wins. The desktop reads it when a plugin brings one (`languagePacks.ts`) and keeps a copy for the first page of the next run.
 diff --git a/spec/product/version-numbers.md b/spec/product/version-numbers.md
-index 5a799ca017b3f1ee96f3fb5afacab7dba81af128..e094a0b487481397aea41e4f9d876b85f74b01de 100644
+index 5a799ca017b3f1ee96f3fb5afacab7dba81af128..fc146b2f3795bf005688e2d199e4f745977b7892 100644
 --- a/spec/product/version-numbers.md
 +++ b/spec/product/version-numbers.md
-@@ -84,3 +84,7 @@ A fresh runner-local archive cache is seeded; builder rechecks its original pins
+@@ -84,3 +84,9 @@ A fresh runner-local archive cache is seeded; builder rechecks its original pins
  and performs its own extraction. No extracted-cache trust, patched dependency,
  mirror, disabled checksum or signing bypass. Changed builder versions/pins or
  unsupported platforms fail for review rather than silently changing tool identity.
@@ -7061,3 +7102,5 @@ index 5a799ca017b3f1ee96f3fb5afacab7dba81af128..e094a0b487481397aea41e4f9d876b85
 +## Windows fork revisions
 +
 +Use the most recent three-number Nekko tag reachable from the reviewed main branch, then append `-feravolt.N`. N starts at 1 on each base and increases numerically up to 65535. Use this suffix in tags, filenames, setup and feed metadata and the numeric fourth component in Windows resources. A regular build checks the base and upstream heads again before packaging. The pinned path reproduces a release without looking up current heads. Stable updates come from feravolt/nekko-agent. Skip drafts, prereleases and legacy unsuffixed tags once on this line. Upgrading from the previous numbering requires a one-time manual install. Tested with synthetic mixed tag lists. An automatic update between two published fork revisions is still unverified.
++
++On feravolt/nekko-agent, scheduled runs of Nightly release and Promote stable must skip their publishing jobs so a standard nightly cannot replace the fork's Latest release. Manual dispatch remains available. A new build must include the reviewed upstream commit in its history. Pinned reproduction requires a clean checkout at the requested tag. Check the public Latest tag and all asset digests after publication. The next scheduled run remains to be observed.
