@@ -73,19 +73,20 @@ Synthetic examples. For a direct composite, ask “Keep the person from the firs
 
 ## Measurements
 
-One recent result per model or shared pipeline from the [test log](docs/perf-history.md#sd-r13), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it.
+One recent result per model or shared pipeline from the [test log](docs/perf-history.md#sd-r13), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Four of six replies at the context limit returned the expected amount.
 
 | Model or pipeline | Workload | Result |
 |---|---|---:|
-| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, six short Russian prompts, 128K capacity, concurrent builds | **32.60 tokens/s** |
+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, six Russian replies ending at 131,072 tokens, concurrent builds | **28.76 tokens/s** |
 | Muse INT4 · mmproj | 512 × 512 icon, CPU, no cache | **9.76 s** |
 | Multilingual E5 Small R1 | One embedding, CPU, 4 threads | **4.787 ms** |
 | Laya multilingual R1 | One decision, CPU, 8 threads | **33.502 ms** |
 | Whisper Large v3 Turbo Q8 | 3.425 s of Russian speech, warm Vulkan | **0.244 s** |
 | Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
-| MOSS Qizhen V4 Q8 | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
+| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 | Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
 | ACE-Step 1.5 Turbo Q8 | 5 min instrumental, calibration run | **112.902 s** |
+| RIFE 4.6 | 13 → 25 frames, 720p PNG, including startup and file I/O | **3.973 s** |
 | Stable Audio 3 Small SFX | 2 s sound effect | **2.30 s** |
 
 **DirectML components.** Median of five warm calls with synthetic tensors. Each row covers a single crop, tile or strip.

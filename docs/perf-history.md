@@ -205,6 +205,8 @@ Windows x64, Xeon E5-1680 v3, ROCm clang, O3, Haswell, one thread during concurr
 
 The AVX2 path reuses unpacked weights across rows. Both integer results matched including signed −128. Separable filtering reuses partial sums. Maximum absolute difference across the twelve normalized float resize cases was 5.96046448e-08. Temporal VAE tile assembly passed the ordering and failure checks. Its latency remains unmeasured. The timings exclude the full chat pipeline, HIP sampling, LightVAE Pro and RIFE.
 
+The packaged RIFE v4.6 Vulkan CLI interpolated 13 RGB PNGs to 25 at 1280 × 720 in 3.973 s including cold start, read and write. One run on the RX 6700 XT while compiling. The inputs used the same seeded random texture shifted horizontally by four pixels per frame. All 25 output files decoded at the expected resolution. This isolates interpolation and file handling from Wan generation and video encoding.
+
 <a id="media-onnx"></a>
 ### Windows media components · DirectML probes (2026-12-29)
 
@@ -225,6 +227,8 @@ RX 6700 XT, Windows x64, .4 runtime during compilation. [Reproduce](../scripts/b
 ### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
 
 Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. [Muse benchmark](../scripts/muse/benchmark.py), `decode --mmproj <INT4>`, Muse R3, 131072 capacity, Q8_0 global and sliding KV, 512-token chunks, CPU vision, no draft model. After warmup, six short Russian requests reached their 448-token limit. The stream included reasoning. Excluding the first token of each reply, 2682 intervals took 82.25883739999972 s, or **32.60439953652942 tokens/s**. The worker reported 10728967948 device bytes. Builds were running in parallel. This run did not measure full-context generation, answer quality or an improvement over a prior release. [R3 prompt checks](../scripts/test-muse-prompt.py) covered five formats and 1488640 pairs with zero failures.
+
+A separate `edge --mmproj <INT4>` run used the same r12 build and KV settings during compilation. The first order lookup had 500019.2 ms of prefill. Five of six visible answers around 130K included the correct amount. Then six prompts of 130880 tokens each shared a long prefix and generated 192 tokens each, ending at position 131072. The worker streamed **28.76104264672394 tokens/s** overall with a minimum of 28.746011679009282. Four of the six visible replies contained the expected amount. The answer for order 3133 was incorrect, and order 3333 yielded no visible answer within budget. Throughput includes reasoning. The earlier r8 boundary run reported 29.04 tokens/s under different load. No speedup is established.
 
 ### FeraVolt Windows 0.12.1023-feravolt.1 · Muse R3 (2026-12-29)
 
