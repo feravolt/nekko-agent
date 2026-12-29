@@ -670,10 +670,10 @@ index a11a3343e869206177f4d555464c82a005f34191..ef1d39936cb69a8c509484045cd82940
  ## What can I do with an imported chat?
  
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index aa457e066d0a35b55234682d5951205a11caf05a..fbc0006f9a73514b7c9082647dc24df8ab4a38a5 100644
+index aa457e066d0a35b55234682d5951205a11caf05a..8b810bbab267645ff0e23709f3bb7baea7c7fc8d 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -192,6 +192,339 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -192,6 +192,343 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -689,6 +689,8 @@ index aa457e066d0a35b55234682d5951205a11caf05a..fbc0006f9a73514b7c9082647dc24df8
 +| Antialiased RGB Lanczos, 832 × 480 to 1280 × 720 | 100.299 ms | 25.308 ms |
 +
 +The AVX2 path reuses unpacked weights across rows. Both integer results matched including signed −128. Separable filtering reuses partial sums. Maximum absolute difference across the twelve normalized float resize cases was 5.96046448e-08. Temporal VAE tile assembly passed the ordering and failure checks. Its latency remains unmeasured. The timings exclude the full chat pipeline, HIP sampling, LightVAE Pro and RIFE.
++
++The packaged RIFE v4.6 Vulkan CLI interpolated 13 RGB PNGs to 25 at 1280 × 720 in 3.973 s including cold start, read and write. One run on the RX 6700 XT while compiling. The inputs used the same seeded random texture shifted horizontally by four pixels per frame. All 25 output files decoded at the expected resolution. This isolates interpolation and file handling from Wan generation and video encoding.
 +
 +<a id="media-onnx"></a>
 +### Windows media components · DirectML probes (2026-12-29)
@@ -710,6 +712,8 @@ index aa457e066d0a35b55234682d5951205a11caf05a..fbc0006f9a73514b7c9082647dc24df8
 +### FeraVolt Windows 0.12.1023-feravolt.5 · Atomic r12 (2026-12-29)
 +
 +Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. [Muse benchmark](../scripts/muse/benchmark.py), `decode --mmproj <INT4>`, Muse R3, 131072 capacity, Q8_0 global and sliding KV, 512-token chunks, CPU vision, no draft model. After warmup, six short Russian requests reached their 448-token limit. The stream included reasoning. Excluding the first token of each reply, 2682 intervals took 82.25883739999972 s, or **32.60439953652942 tokens/s**. The worker reported 10728967948 device bytes. Builds were running in parallel. This run did not measure full-context generation, answer quality or an improvement over a prior release. [R3 prompt checks](../scripts/test-muse-prompt.py) covered five formats and 1488640 pairs with zero failures.
++
++A separate `edge --mmproj <INT4>` run used the same r12 build and KV settings during compilation. The first order lookup had 500019.2 ms of prefill. Five of six visible answers around 130K included the correct amount. Then six prompts of 130880 tokens each shared a long prefix and generated 192 tokens each, ending at position 131072. The worker streamed **28.76104264672394 tokens/s** overall with a minimum of 28.746011679009282. Four of the six visible replies contained the expected amount. The answer for order 3133 was incorrect, and order 3333 yielded no visible answer within budget. Throughput includes reasoning. The earlier r8 boundary run reported 29.04 tokens/s under different load. No speedup is established.
 +
 +### FeraVolt Windows 0.12.1023-feravolt.1 · Muse R3 (2026-12-29)
 +
@@ -1013,7 +1017,7 @@ index aa457e066d0a35b55234682d5951205a11caf05a..fbc0006f9a73514b7c9082647dc24df8
  ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
  Area: iOS, Agents list
  Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3294,3 +3627,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3294,3 +3631,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
