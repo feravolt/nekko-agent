@@ -10,14 +10,14 @@ The fork keeps its own application and two independently replayable engine serie
 
 For the earlier 0.12.1024 tag, the correct patched diffusion tree for base `b8d5494a8` is `472b601d9ed8f99a358de761095513f777d82946`. Its build script retained the preceding tree check. Use that corrected tree ID when reproducing that archived version.
 
-## Reproduce 0.12.1023-feravolt.2
+## Reproduce 0.12.1023-feravolt.4
 
-Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1023-feravolt.2). The desktop hotfix reused the server and both engines from 0.12.1023-feravolt.1. The command below rebuilds from the pinned sources.
+Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1023-feravolt.4). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
 
 See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.2 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.4 -Pinned
 python -B patches/export.py --check
 ```
 

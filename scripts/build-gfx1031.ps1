@@ -21,6 +21,7 @@ function Get-ReviewedRefs([string]$url, [string]$ref, [string]$expected) {
 }
 function Get-UpstreamSnapshot {
     $base=(Get-Content -Raw patches/base-commit).Trim()
+    git merge-base --is-ancestor $base HEAD
     Get-ReviewedRefs $nekkoURL refs/heads/main $base
     Get-ReviewedRefs $atomicURL refs/heads/main $atomicPin
     Get-ReviewedRefs $sdURL refs/heads/master $sdPin
@@ -34,7 +35,12 @@ $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='fe80adb0c645dff8d9ca3d66918e5f4872c0b1ea'
 $sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
-if (!$Pinned) {
+if ($Pinned) {
+    $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
+    if ($release -ne (git rev-parse HEAD) -or (git status --porcelain --untracked-files=no)) {
+        throw "Use -Pinned only from a clean checkout of v$Version"
+    }
+} else {
     python -B scripts/refresh-kilo.py
     $reviewed=Get-UpstreamSnapshot
     $main=(Get-Content -Raw patches/base-commit).Trim()

@@ -68,7 +68,8 @@ subprocess.run(['cmake', '-S', lib, '-B', lib / 'build', '-G', 'Ninja', '-DCMAKE
                 '-DBUILD_SHARED_LIBS=OFF', '-DGPU_TARGETS=gfx1031', '-DAMDGPU_TARGETS=gfx1031', '-DCMAKE_HIP_ARCHITECTURES=gfx1031',
                 f'-DCMAKE_HIP_COMPILER_ROCM_ROOT={rocm}', f'-DCMAKE_PREFIX_PATH={rocm}',
                 f'-DCMAKE_HIP_COMPILER={rocm}/lib/llvm/bin/clang++.exe'], check=True)
-subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-j', '5'], check=True)
+subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-j',
+                os.environ.get('CMAKE_BUILD_PARALLEL_LEVEL') or '5'], check=True)
 shutil.copy2(lib / 'build/bin/whisper-cli.exe', bin_dir)
 shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 
