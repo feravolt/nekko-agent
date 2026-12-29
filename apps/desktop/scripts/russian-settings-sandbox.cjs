@@ -35,6 +35,7 @@ app.whenReady().then(async () => {
     for (let i = 0; i < 100 && !(await run('!!window.layoutFixture')); i++) await sleep(100);
     await run(`(() => {
       const f = layoutFixture;
+      const muse = 'muse/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3';
       Object.assign(f.bridge, {
         cloudStatus: async () => (${js(signedOut)}), cloudRefresh: async () => (${js(signedOut)}),
         onCloudStatus: () => () => {}, connectionsStatus: async () => ({ connections: [] }),
@@ -45,15 +46,15 @@ app.whenReady().then(async () => {
         } }),
         voicePacks: async () => ({ packs: [], ffmpeg: { source: 'system', path: 'C:/WINDOWS/ffmpeg.exe' } }),
         voiceStatus: async () => ({ installed: false }), listInstalledSkills: async () => [],
-        listExternalSkills: async () => [], engineModels: async () => [{id:'swift/Swift-Qwen4-35B'}],
+        listExternalSkills: async () => [], engineModels: async () => [{id:muse}, {id:'moss/MOSS-Qizhen-V4'}],
         updateSettings: async patch => ({ ...f.store.getState().settings, ...patch }),
       });
       let routes = { enabled:true, routes:Object.fromEntries(['tts','stt','sfx','music','image','edit','enhance','video'].map(k => [k,'auto'])) };
       window.nekkoStudio = { routes: async value => routes = value || routes, ready: async () => ({ stt: true, tts: true, wan: true }) };
       window.launchPassword = { enabled: async () => false };
-      Object.assign(f.settings, { language: 'ru', defaultProviderId: 'nekko-engine', defaultModelId: 'swift/Swift-Qwen4-35B',
+      Object.assign(f.settings, { language: 'ru', defaultProviderId: 'nekko-engine', defaultModelId: muse,
         providers: [{id:'kilo-free',enabled:true,kind:'openai-compat',baseUrl:'https://ai-gateway.kilo.ai/api/v1',label:'Kilo Free'},
-                    {id:'nekko-engine',enabled:true,kind:'llamacpp',label:'Swift'}] });
+                    {id:'nekko-engine',enabled:true,kind:'llamacpp',label:'Muse'}] });
       f.bridge.listProviders = async () => f.settings.providers;
       f.store.setState({ settings: { ...f.settings }, providers: f.settings.providers, view: 'chat' });
     })()`);
@@ -121,7 +122,11 @@ app.whenReady().then(async () => {
         if (id === 'aio-model') {
           await run(`(async () => {
             const selector = document.querySelector('[data-primary-model] select');
-            if (selector?.options.length !== 8) throw Error('Missing primary models');
+            const muse = layoutFixture.settings.defaultModelId;
+            const roster = ${js(require('../src/atomic/kilo-models.json').map(m => m.id))};
+            if (roster.length !== 5 || selector?.value !== muse ||
+                JSON.stringify([...selector.options].map(o => o.value)) !== JSON.stringify([muse,...roster]))
+              throw Error('Expected Muse and the five ranked Kilo models');
             for (const option of [...selector.options].slice(1)) {
               selector.value = option.value;
               selector.dispatchEvent(new Event('change', {bubbles:true}));
@@ -129,7 +134,14 @@ app.whenReady().then(async () => {
               const s = layoutFixture.store.getState().settings;
               if (s.defaultProviderId !== 'kilo-free' || s.defaultModelId !== option.value || s.defaultSessionOptions?.autoModel !== false)
                 throw Error('Failed to set primary model');
+              if (selector.options[0].value !== muse) throw Error('Local model disappeared');
             }
+            selector.value = muse;
+            selector.dispatchEvent(new Event('change', {bubbles:true}));
+            await new Promise(done => setTimeout(done, 60));
+            const restored = layoutFixture.store.getState().settings;
+            if (restored.defaultProviderId !== 'nekko-engine' || restored.defaultModelId !== muse)
+              throw Error('Failed to restore Muse');
             selector.scrollIntoView({block:'center'});
           })()`);
           await shot('ru-primary');
