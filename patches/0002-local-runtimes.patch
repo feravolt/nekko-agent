@@ -47,7 +47,7 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..f038102f551d0170313ff3b1ee6cca84
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/Cargo.lock b/Cargo.lock
-index 75f9191333e2a9b229f36a1c895d467ef2f1b7df..cd1648b1e4d0dc2a8d642c9277125979350d1f75 100644
+index 4b2760ce870343a18f257a64d69fdadc401b4627..0342fc7925583a6a5b4a2550839616b9a03a5e80 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2528,8 +2528,10 @@ name = "nekko-infer"
@@ -3473,7 +3473,7 @@ index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..9a1b45da4d1bc5ca1d5217183e722751
      expect(builder).toContain('executableName: NekkoAgent');
      // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
 diff --git a/apps/desktop/src/engineCalls.ts b/apps/desktop/src/engineCalls.ts
-index 8c213c73b1befb6ddf5070a6e13237f53db6392b..d7e835b092088464c1822d5bd4d5289048656b27 100644
+index 30b5f9897954c2187b469ccdbbc4bee25d022161..7501320c70d184f37f1bfff0a8131b72d19ddee5 100644
 --- a/apps/desktop/src/engineCalls.ts
 +++ b/apps/desktop/src/engineCalls.ts
 @@ -1,3 +1,4 @@
@@ -8570,7 +8570,7 @@ index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc2416
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 2d167fff6c53a6ec05d2b4eb363cd48731a431ee..803d80aa26ffd24f00b8d9d89f85045d8cdb2b0f 100644
+index c6239dd796274ddf76588d7927d94591d5dfcd94..05e7ba1b0bb35c6f3fab99ddc75c5bfb8b2a3909 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8613,7 +8613,7 @@ index 2d167fff6c53a6ec05d2b4eb363cd48731a431ee..803d80aa26ffd24f00b8d9d89f85045d
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 1bc0a725a5b016569abd131129b5448dbd88e045..f6cad9531a62c5b14fec4a5fad2e458260523dcb 100644
+index 08dfe26a43eb07586ca26ce11321a3b5eb57b456..ec621e4e05d209c4692cc82bc1eb0924c81a3184 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8656,7 +8656,7 @@ index 1bc0a725a5b016569abd131129b5448dbd88e045..f6cad9531a62c5b14fec4a5fad2e4582
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index ff59708ec5e8541af8b6651849c8d39de755eca0..eb6a3ea441e5eb133d9ca63db5bb009112ba6db3 100644
+index 2448e144cb20c83df39ae53fdc71520d014192f7..feb5e92f1c4b87e413a25d78b421fe213686a8d0 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8699,7 +8699,7 @@ index ff59708ec5e8541af8b6651849c8d39de755eca0..eb6a3ea441e5eb133d9ca63db5bb0091
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index bf2ba29b0ec45e3875ae6ca68d49bf27c89e793f..166a1e75202962f1df71cb5b0283fe26b2bd5622 100644
+index 9b94215379b021e3b7a59f5fa90e1a504bd10fc3..72d7dfd5a292e865c95e131587c7ef9d6571034c 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8742,7 +8742,7 @@ index bf2ba29b0ec45e3875ae6ca68d49bf27c89e793f..166a1e75202962f1df71cb5b0283fe26
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 6f3704ead64b751877dca1c284339e4e6d13514c..1de9b1ef908ada1911e89a0a41dc8f58334e84dc 100644
+index 77968e569a7a982296f9575a11e6c809fb609247..75f67f04d9f9d6227c6b0b57e164ed6115e7c88a 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8785,7 +8785,7 @@ index 6f3704ead64b751877dca1c284339e4e6d13514c..1de9b1ef908ada1911e89a0a41dc8f58
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index ebdcfac110f9f930ced02589ffbf3e325fa2fe47..aaabbb304d12e0031a0a2321b98e92508cb54dbf 100644
+index 5e2bfb79266c2b0d9e5f3ebedd156472613f65eb..d76f78fed45d2fce5e64b229edce11e17f6057c7 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -14132,10 +14132,10 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index ff22bb040d888908bac69cf2bca8388b9d87a1d2..41246398374fdf2e1361b2a7432030586310873f 100644
+index 93a89677e3fb68d76e99607cce2eab729641472c..c720037d4928b4cc76c6c441216398d7b5bd095b 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -581,6 +581,7 @@ pub const MACHINE: &[&str] = &[
+@@ -583,6 +583,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -14143,7 +14143,7 @@ index ff22bb040d888908bac69cf2bca8388b9d87a1d2..41246398374fdf2e1361b2a743203058
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -780,6 +781,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -782,6 +783,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),

@@ -1351,10 +1351,10 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..99e027743ddaba6bf697e4899ece0798
    // the app is still running with no window open, and a CLI or MCP client
    // pointed at it should not lose its connection because someone closed the
 diff --git a/apps/desktop/src/preload/index.ts b/apps/desktop/src/preload/index.ts
-index 25405f19aaa69318d0ad54dfb5ae95fab32310fd..0dcdd2a300424f8afc31a6f9ab9f5f43a5b7d115 100644
+index 877f459fb8142f35e94588f9be009db5905a53e6..92d51bc3947affa27467a1ddf932b0e9cb7b384e 100644
 --- a/apps/desktop/src/preload/index.ts
 +++ b/apps/desktop/src/preload/index.ts
-@@ -460,12 +460,23 @@ if (process.env.NEKKO_PRESENTER === '1') {
+@@ -465,12 +465,23 @@ if (process.env.NEKKO_PRESENTER === '1') {
   * desktop shell.
   */
  const chrome: WindowChromeBridge = {
@@ -1378,7 +1378,7 @@ index 25405f19aaa69318d0ad54dfb5ae95fab32310fd..0dcdd2a300424f8afc31a6f9ab9f5f43
    systemLanguages: process.argv.find((a) => a.startsWith(SYSTEM_LANGUAGES_ARG))?.slice(SYSTEM_LANGUAGES_ARG.length).split(',').filter(Boolean) ?? [],
    titleBarHeight: TITLEBAR_HEIGHT,
    setTitleBarOverlay: (theme: TitleBarOverlayTheme) => ipcRenderer.send(TITLEBAR_OVERLAY_CHANNEL, theme),
-@@ -510,3 +521,33 @@ const chrome: WindowChromeBridge = {
+@@ -515,3 +526,33 @@ const chrome: WindowChromeBridge = {
  };
  
  contextBridge.exposeInMainWorld('nekkoChrome', chrome);
