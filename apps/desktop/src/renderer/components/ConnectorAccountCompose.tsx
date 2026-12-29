@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ConnectorAccount } from '@nekko-agent/shared';
+import { engineText, russian } from '../russian.js';
 import { Row, Toggle } from './primitives/index.js';
 
 /** What the switch says it does, and what it does not. Shown once, under the row. */
@@ -93,16 +94,16 @@ export function ComposeRow({ account, onUpdated, reload }: {
     <div data-compose-row>
       <Row
         stacked
-        title="Save drafts and send email"
-        detail={detail}
+        title={engineText('Save drafts and send email')}
+        detail={engineText(detail)}
         trailing={(
           <span className="flex items-center gap-2 pr-2">
-            {phase === 'waiting' && <button className="btn btn-ghost text-xs" onClick={cancel}>Cancel</button>}
-            <Toggle value={on || phase === 'waiting'} disabled={phase === 'waiting'} onChange={(v) => void change(v)} label={`Save drafts and send email from ${account.account}`} />
+            {phase === 'waiting' && <button className="btn btn-ghost text-xs" onClick={cancel}>{engineText('Cancel')}</button>}
+            <Toggle value={on || phase === 'waiting'} disabled={phase === 'waiting'} onChange={(v) => void change(v)} label={russian ? `Сохранять черновики и отправлять письма с адреса ${account.account}` : `Save drafts and send email from ${account.account}`} />
           </span>
         )}
       />
-      {more && <p className="px-3 pb-2 text-xs text-ink-faint">{more}</p>}
+      {more && <p className="px-3 pb-2 text-xs text-ink-faint">{engineText(more)}</p>}
     </div>
   );
 }

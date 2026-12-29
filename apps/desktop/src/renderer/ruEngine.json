@@ -120,5 +120,17 @@
   "A window opens on its page. Sign in, then close the window. Nekko cannot see the page while the window is open, and the sign-in is kept on this computer only.": "Войдите на сайт в открывшемся окне и закройте его. Пока окно открыто, Неко не видит страницу. Данные входа сохранятся только на этом компьютере.",
   "Save, and stop asking for documents, images and spreadsheets from any site of a task. Programs and archives still ask.": "Сохранить и больше не спрашивать о документах, изображениях и таблицах с сайтов задачи. Для программ и архивов подтверждение обязательно.",
   "Always save safe files": "Всегда сохранять безопасные файлы",
-  "Or say why not:": "Причина отказа"
+  "Or say why not:": "Причина отказа",
+  "Automations can save drafts here, and send one only after a step asks you first. It can't read, move or delete your mail, and chats never use it.": "Автоматизации могут сохранять черновики и отправлять письма с Вашего подтверждения. Это разрешение не даёт права читать, перемещать и удалять письма. В чатах оно не используется.",
+  "Off. Nekko stopped using it. Google still lists the permission until you remove it at myaccount.google.com/permissions.": "Неко больше не использует разрешение. Чтобы отозвать его и в Google, откройте myaccount.google.com/permissions.",
+  "Google didn't allow it. Gmail stays read-only.": "Google не дал разрешения. В Gmail доступно только чтение.",
+  "The sign-in did not finish.": "Вход не завершён.",
+  "Could not start the sign-in.": "Не удалось начать вход.",
+  "Could not save that.": "Не удалось сохранить изменения.",
+  "Finish in your browser": "Завершите вход в браузере",
+  "On": "Включено",
+  "Off. Nekko can only read this mailbox.": "Выключено. Неко может только читать письма в этом ящике.",
+  "Google will ask about this one permission.": "Google запросит только это разрешение.",
+  "Save drafts and send email": "Сохранять черновики и отправлять письма",
+  "Cancel": "Отмена"
 }

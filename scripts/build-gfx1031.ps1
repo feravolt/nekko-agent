@@ -125,7 +125,7 @@ node apps/desktop/scripts/stage-daemon.mjs
 $env:CFLAGS='-O3 -march=haswell -mtune=haswell'
 $env:CXXFLAGS=$env:CFLAGS
 $env:PYTHONUTF8="1"
-python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --jobs 4
+python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --jobs ([Environment]::ProcessorCount)
 python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --check
 python -B scripts/stage-atomic.py
 $oldPath=$env:PATH
@@ -143,7 +143,7 @@ $env:CXXFLAGS=$env:CFLAGS
 $rp=$rocm.Replace('\','/')
 
 cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON -DSD_OPUS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
-cmake --build $build --target sd-server sd-cli -j 3
+cmake --build $build --target sd-server sd-cli --parallel ([Environment]::ProcessorCount)
 python -B scripts/build-media.py
 python -B scripts/build-tinyasr.py
 $env:PATH=$oldPath

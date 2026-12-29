@@ -72,7 +72,14 @@ pub fn read_attachments(root: Option<&Path>, spec: &str) -> Result<Vec<Attachmen
                 shown(p)
             ));
         }
-        let file = std::fs::File::open(&real).map_err(|_| format!("Attachment \"{}\" cannot be read.", shown(p)))?;
+        // Windows rejects a directory at open time. Keep the check on the opened file below.
+        let file = std::fs::File::open(&real).map_err(|_| {
+            if real.is_dir() {
+                format!("Attachment \"{}\" is not a file.", shown(p))
+            } else {
+                format!("Attachment \"{}\" cannot be read.", shown(p))
+            }
+        })?;
         let meta = file.metadata().map_err(|_| format!("Attachment \"{}\" cannot be read.", shown(p)))?;
         if !meta.is_file() {
             return Err(format!("Attachment \"{}\" is not a file.", shown(p)));
