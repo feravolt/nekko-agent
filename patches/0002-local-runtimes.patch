@@ -14511,7 +14511,7 @@ index 07dd6fe5f8d81e3747c5d3e05b5a41084a11f398..fa30a5ab51125e19312134d8d74746c9
    moeCacheMiB?: number;
    /** False keeps the KV cache in system RAM (`--no-kv-offload`). */
 diff --git a/packages/shared/src/settings.ts b/packages/shared/src/settings.ts
-index 927d8446655749062b6b9ad1dfda56cfb663a422..702271ccc6fd5d8782bce8b66f1397d4577928e3 100644
+index 34985afed6a27dc42b8e8bd5f20de518638f044d..b70db7346ec57af72d2efa84b76b9e52be7c82a1 100644
 --- a/packages/shared/src/settings.ts
 +++ b/packages/shared/src/settings.ts
 @@ -348,6 +348,8 @@ export interface AppSettings {
