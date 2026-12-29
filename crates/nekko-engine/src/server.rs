@@ -470,7 +470,8 @@ fn js_eq(a: Option<&Value>, b: Option<&Value>) -> bool {
 
 /// A reload with the same settings is not a reload (`sameParams`).
 fn same_params(a: &Value, b: &Value) -> bool {
-    const KEYS: [&str; 24] = [
+    const KEYS: [&str; 25] = [
+        "museCpuFfn",
         "contextTokens",
         "gpuLayers",
         "kvCacheDtype",
@@ -507,6 +508,14 @@ fn placement_for(
     gpu_capable: bool,
 ) -> (Option<Value>, Option<Value>, Option<&'static str>) {
     let total = model.get("layers").filter(|l| !l.is_null()).cloned();
+    if cfg!(windows) && model["path"].as_str().is_some_and(crate::launch::is_muse) {
+        // The auto planner decides at load time. No inferred GPU layer count.
+        return match params["museCpuFfn"].as_u64() {
+            Some(0) => (total.clone(), total, Some("gpu")),
+            Some(_) => (total, None, Some("gpu+cpu")),
+            None => (total, None, None),
+        };
+    }
     if model.get("format").and_then(Value::as_str) == Some("mlx") {
         return (total.clone(), total, Some("gpu"));
     }

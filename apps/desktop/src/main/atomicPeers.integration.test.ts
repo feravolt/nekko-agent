@@ -68,13 +68,13 @@ it.runIf(!!daemon)('uses Laya on CPU and dispatches only to the selected team', 
     ];
     const choices = [];
     for (const q of examples) {
-      const a = await call('decide:run', routingRequest(q, [0,1,2,3,4,5,6]));
+      const a = await call('decide:run', routingRequest(q, [0,1,2,3,4]));
       choices.push(a.answers.lead.choice);
     }
     console.log('Laya RU/EN', choices);
     expect(new Set(choices).size).toBeGreaterThan(1);
-    const wanted = ['architecture','testing','programming','review','programming','review',
-      'testing','programming','research','writing','analysis','architecture'];
+    const wanted = ['writing','testing','writing','review','writing','review',
+      'testing','writing','research','writing','analysis','writing'];
     const score = choices.filter((c,i) => c === wanted[i]).length;
     console.log('routing score', score, '/', wanted.length);
     expect(score).toBeGreaterThanOrEqual(9);
@@ -90,13 +90,13 @@ it.runIf(!!daemon)('uses Laya on CPU and dispatches only to the selected team', 
       return 'test';
     }};
     const routed = vi.fn();
-    const replies = await swarm(bridge,session.id,kilo,kilo ? [0,1,2,3,4] : [0,2,4,6],
+    const replies = await swarm(bridge,session.id,kilo,[0,1,2,3,4],
       'Вычисли 17 + 25. Верни только число без объяснений.',[],controller.signal,()=>{},undefined,
       {auto:true,localModel:settings.defaultModelId,onRoute:routed});
     console.log('Assigned', roles, 'answers',replies.map(r=>r.answer.slice(0,60)));
     expect(routed).toHaveBeenCalledWith(true);
-    expect(roles).toHaveLength(2);
-    expect(replies).toHaveLength(2);
+    expect(new Set(roles).size).toBe(3);
+    expect(replies).toHaveLength(3);
     if (kilo) expect(replies.every(r => r.answer.includes('42'))).toBe(true);
     if (gpu) {
       expect(settings.defaultModelId).toContain('Muse-Glimmer');

@@ -26,10 +26,21 @@ export function routingRequest(input: string, selected: number[]) {
 }
 
 export function assignedRoles(choice: unknown, allowed: number[]) {
-  const lead = allowed.find(i => choice === labels[i]);
+  // A single Laya pass returns a probability for each eligible role.
+  let result: { choice?: string; probabilities?: Record<string, number> } = {};
+  if (typeof choice !== 'string') return [];
+  if (choice.startsWith('{')) {
+    try { result = JSON.parse(choice); } catch { return []; }
+  } else result.choice = choice;
+  const eligible = [...new Set(allowed)].filter(i => Number.isInteger(i) && !!labels[i]);
+  const lead = eligible.find(i => result.choice === labels[i]);
   if (lead === undefined) return [];
-  const check = [2, 4, 0, ...allowed].find(i => i !== lead && allowed.includes(i));
-  return check === undefined ? [lead] : [lead, check];
+  const score = (i: number) => {
+    const value = result.probabilities?.[labels[i]];
+    return typeof value === 'number' && Number.isFinite(value) ? value : -1;
+  };
+  const rest = eligible.filter(i => i !== lead).sort((a, b) => score(b) - score(a));
+  return [lead, ...rest.slice(0, 2)];
 }
 
 export function localPack(model: string) {

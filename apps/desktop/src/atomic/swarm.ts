@@ -28,8 +28,8 @@ export async function swarm(
         id, sessionId, role: 0, kind: 'route', candidates: selected, input: question.slice(0, 4096),
       }, () => {});
       signal.throwIfAborted();
-      const pair = assignedRoles(answer, selected);
-      if (pair.length) assigned = pair;
+      const ranked = assignedRoles(answer, selected);
+      if (ranked.length) assigned = ranked;
     } catch {
       signal.throwIfAborted();
       // A missing decision model preserves the user's manual roster.
@@ -73,7 +73,7 @@ export async function swarm(
   }
   if (cloud) await Promise.all(workers.map(run));
   else for (const worker of workers) await run(worker);
-  // If both specialists failed, try remaining allowed roles until one succeeds.
+  // If all assigned specialists failed, try remaining allowed roles until one succeeds.
   if (assigned !== selected && workers.every(w => w.status === 'failed')) {
     for (const role of selected.filter(i => !assigned.includes(i))) {
       signal.throwIfAborted();

@@ -15,6 +15,8 @@ Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://githu
 
 **Неко объединяет чат, работу с кодом и файлами, голос и медиастудию.** Основной сценарий — локальные модели без цензуры. Для нового профиля рекомендуем **Muse Glimmer R3**. В том же чате можно выбрать одну из пяти бесплатных моделей Kilo или собрать рой. Для медиа доступны локальный режим, онлайн и автоматическое переключение при ошибке. Внешние сервисы получают запрос и необходимые вложения. У них бывают очереди и лимиты. Для работы без отправки данных выберите «Только локально».
 
+**Режимы Muse R3.** В [настройках чата](docs/feravolt.md#параметры-чата) можно выбрать глубину рассуждений и распределение вычислений. На коротких запросах с окном 128K режим «Авто» дал 33,55 токена/с, только GPU — 33,62, гибрид с двумя группами FFN на ЦП — 11,50. Для этой конфигурации оставили «Авто» и кэш Q8_0. [Условия проверки](docs/perf-history.md#feravolt-windows-0121023-feravolt1--muse-r3-2026-12-29).
+
 **Анализ изображений на CPU.** В Atomic r9 проектор Muse обработал значок 512×512 за 9,76 с вместо 13,30 с, а фон 640×400 за 8,43 с вместо 11,64 с. Медианы трёх запусков на Xeon E5-1680 v3 без кэша. Выходные данные совпали побитово на обеих картинках. [Условия и результаты](docs/perf-history.md#muse-vision-r9)
 
 ## Muse on RX 6700 XT
@@ -56,7 +58,7 @@ For small edits Muse estimates the area to redraw. The compositor restores the o
 | Чат | Вложения, режим, доступ, рой, модель, контекст и голос собраны в одной строке. Меню открываются за пределами поля ввода. Тема нового профиля — Nord. |
 | Основная модель | В **Настройки → Основные → Новые чаты** доступны Muse и пять бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). При первом запуске с установленной Muse она становится основной. Неко сохраняет ручной выбор при обновлении. Генератор изображений MOSS остаётся в каталоге сервера. |
 | Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Модели без подтверждённых оценок исключены. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в Git. |
-| Рой | После включения роя локальная Laya выбирает исполнителя и помощника из отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до пяти ролей — аналитика, исполнителя, рецензента, исследователя и тестировщика. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
+| Рой | После включения роя локальная Laya выбирает до трёх отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до пяти ролей — аналитика, исполнителя, рецензента, исследователя и тестировщика. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
 | Память RSI | У ответа появляется короткая отметка «Вспомнила», «Запомнила» или «Уточнила». Нажмите её для просмотра. Управление заметками находится в разделе «Память». Из памяти участникам Kilo доступны лишь общие правила из фиксированного списка. Текст запроса получает провайдер. |
 | Решения | [Laya R1](docs/aio-gpt.md#e5--laya) на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
 
@@ -127,7 +129,7 @@ Nekko provides the chat, workspace tools, approvals, skills, MCP, local server a
 | Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
 | Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
 | Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
-| Collaboration | Local RSI memory, optional Kilo swarm with five free routes checked at build time (AA index first, HLE separately), and automatic local [prompt guidance](skills) for photo, motion and sound |
+| Collaboration | Local RSI memory, optional Kilo swarm with up to three automatically selected participants from five free routes (AA index first, HLE separately, subject to provider quotas), and automatic local [prompt guidance](skills) for photo, motion and sound |
 | Desktop | Optional launch password, per-model API keys, local RU/EN speech controls, built-in Russian agent instructions, Ponytail and an optional Tailscale setup link |
 | Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
 

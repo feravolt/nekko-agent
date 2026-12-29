@@ -780,7 +780,12 @@ async fn admit(
     facts.insert("connectorSnippets".into(), connector_snippets);
     facts.insert("indexSnippets".into(), index_snippets);
     facts.insert("platform".into(), json!(platform()));
-    facts.insert("temperature".into(), json!(effort_temperature(&stats_effort)));
+    // A synthetic effort temperature would override the author's sampling profile.
+    if provider["id"] == "nekko-engine" && nekko_engine::launch::is_muse(model_id) {
+        facts.insert("temperature".into(), json!(1.0));
+    } else if provider["id"] != "kilo-free" {
+        facts.insert("temperature".into(), json!(effort_temperature(&stats_effort)));
+    }
     // Execution and reply stats must describe the same resolved choice.
     facts.insert("effort".into(), json!(effort_name(&stats_effort)));
     facts.insert("statsEffort".into(), json!(effort_name(&stats_effort)));

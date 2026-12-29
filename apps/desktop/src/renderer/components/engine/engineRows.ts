@@ -53,7 +53,7 @@ function chatRows(engines: EngineOption[]): EngineRow[] {
     return {
       id: e.id,
       name: atomic ? "Atomic Engine" : e.name,
-      detail: atomic && usable ? "ROCm · gfx1031 · Muse / Swift" : usable ? e.detail : e.reason ?? e.detail,
+      detail: atomic && usable ? "ROCm · gfx1031 · Glimmer / Poly" : usable ? e.detail : e.reason ?? e.detail,
       disabled: !usable,
       labels: (e.labels ?? []).map((l) => tx(LABELS[l])),
       inUse: Boolean(e.inUse),
@@ -74,7 +74,7 @@ function imageRows(install?: EngineInstall): EngineRow[] {
   return [{
     id: 'diffusion',
     name: 'stable-diffusion.cpp',
-    detail: tx('Runs SD3.5, FLUX and other image models.'),
+    detail: install.version?.startsWith('stable-diffusion.cpp ') ? 'ROCm · gfx1031 · MOSS / Wan' : tx('Runs SD3.5, FLUX and other image models.'),
     disabled: false,
     labels: [],
     inUse: installed,

@@ -40,6 +40,11 @@ with tempfile.TemporaryDirectory() as temp:
     r3 = model.stem.lower().endswith("-ru-rdna2-r3")
     assert args[args.index("--prefill-chunk")+1] == ("512" if r3 else "1024")
     assert args[args.index("--kv")+1] == args[args.index("--kv-swa")+1] == "q8_0"
+    hybrid = launcher.configure(model, "muse", 131072, "none", "q4_0", False, path, cpu_ffn=2)["args"]
+    assert hybrid[hybrid.index("--cpu-ffn")+1] == "2"
+    assert hybrid[hybrid.index("--kv")+1] == "q4_0"
+    assert hybrid[hybrid.index("--kv-swa")+1] == "q8_0"
+    assert args[args.index("--cpu-ffn")+1] == "auto"
     for used, low in ((1023, False), (1024, True)):
         if r3:
             a = launcher.configure(model, "muse", 131072, "none", "q8_0", False, path, used_mib=used)["args"]

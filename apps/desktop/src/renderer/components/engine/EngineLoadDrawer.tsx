@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { AirllmCompression, EngineBackend, EngineMemory, GpuFit, LoadParams, LocalModel, PlacementPlan, Recommendation, SplitPreset } from '@nekko-agent/shared';
 import { engineDraftsByDefault, engineKvDefault } from '@nekko-agent/shared';
+import { localPack } from '../../../atomic/dispatch.js';
+import { MuseLoadDrawer } from './MuseLoadDrawer.js';
 import { Toggle } from '../primitives/index.js';
 import { formatBytes, formatTokens } from '../runtimes/verdict.js';
 import { useStore } from '../../store.js';
@@ -49,7 +51,14 @@ import { tx, useTexts, msg } from '../../texts.js';
 // Library presets share an index file; finish earlier writes before later edits.
 let presetWrites = Promise.resolve();
 
-export function EngineLoadDrawer({
+export function EngineLoadDrawer(props: Parameters<typeof StandardLoadDrawer>[0]) {
+  if (window.nekkoChrome?.atomic && localPack(props.model.path ?? props.model.id) === 'Muse') {
+    return <MuseLoadDrawer key={props.model.id} {...props} />;
+  }
+  return <StandardLoadDrawer {...props} />;
+}
+
+function StandardLoadDrawer({
   providerId,
   model,
   loadedParams,

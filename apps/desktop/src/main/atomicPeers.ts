@@ -24,9 +24,10 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   if (job.kind === 'route') {
     signal.throwIfAborted();
     const request = routingRequest(job.input, job.candidates ?? []);
-    const result = await service.call<{answers?: {lead?: {choice?: string}}}>('decide:run', request);
+    const result = await service.call<{answers?: {lead?: {choice?: string; probabilities?: Record<string, number>}}}>('decide:run', request);
     signal.throwIfAborted();
-    return result?.answers?.lead?.choice ?? '';
+    const answer = result?.answers?.lead;
+    return JSON.stringify({ choice: answer?.choice, probabilities: answer?.probabilities });
   }
   if (job.kind === 'embed') {
     signal.throwIfAborted();
@@ -62,7 +63,7 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
     method:'POST', headers, redirect:'error', signal,
     body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
       stream:true, max_tokens:job.kind === 'review' ? 768 : 1024,
-      ...(cloud ? kiloSampling(model) : { temperature:0.2, chat_template_kwargs:{enable_thinking:false} }) }),
+      ...(cloud ? kiloSampling(model) : { temperature:1, top_p:0.95, top_k:64, reasoning_effort:'low' }) }),
   });
   if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
   let pending = '', result = '';

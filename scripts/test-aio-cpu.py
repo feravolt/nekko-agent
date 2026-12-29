@@ -192,6 +192,9 @@ def exercise(exe, profile, photos=None, output=None, muse=False, vision=False):
         if muse:
             assert selected == 'muse/' + stem + '-R3', selected
             assert [m['id'] for m in catalog['models']].count(selected) == 1
+            effort = next(m for m in catalog['models'] if m['id'] == selected)['effort']
+            assert [row['effort'] for row in effort['levels']] == ['low', 'medium', 'high', 'xhigh']
+            assert effort['default'] == 'xhigh'
             reply = post(port, 'v1/chat/completions', {
                 'model': selected,
                 'messages': [{'role': 'user', 'content': 'Сколько будет 23 + 19? Ответь только числом.'}],

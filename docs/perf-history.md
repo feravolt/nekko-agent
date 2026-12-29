@@ -179,6 +179,21 @@ numbers and conditions here even when raw traces are linked elsewhere.
 
 <a id="muse-vision-r9"></a>
 
+### FeraVolt Windows 0.12.1023-feravolt.1 · Muse R3 (2026-12-29)
+
+Area: Windows, Atomic Glimmer HIP placement and KV cache
+Result: hybrid reduced the allocation but slowed short replies
+Conditions: Xeon E5-1680 v3, RX 6700 XT, R3, installed .5 worker, 131072 context capacity. First three Russian prompts in `scripts/muse/benchmark.py`, warmed up, greedy, up to 224 tokens each, 669 timed tokens excluding the first token of each reply. One run per configuration.
+
+| CPU FFN groups per layer | Global / sliding KV | Tokens/s |
+|---|---|---:|
+| Auto (0) | Q8_0 / Q8_0 | 33.54925580880316 |
+| 0 | Q8_0 / Q8_0 | 33.623114657977304 |
+| 2 | Q8_0 / Q8_0 | 11.504918826581049 |
+| Auto | Q4_0 / Q8_0 | 33.10957709562987 |
+
+Moving two FFN groups per layer to the CPU reduced the reported GPU allocation from 10,728,967,948 to 10,566,508,300 bytes. Changing global KV precision changed the generated text. Retain automatic placement and Q8_0. This measures the modes exposed by the new controls, without establishing a build-to-build speedup, quality parity or throughput at full context.
+
 ### FeraVolt Windows 0.12.1022-feravolt.5 · Muse CPU image encoding (2026-12-28)
 
 Atomic Engine r9 packs each block of input rows once and lets all output tiles read it. For a layer with 8,960 output channels this removes 139 duplicate packs per block. Preprocessing now uses the same Haswell target as the release. The AVX2 kernels, FP32 accumulation order, INT4 weights and image grid are unchanged. No fast math or extra GPU memory is required.

@@ -53,12 +53,12 @@ export function Engines({ onChanged }: { onChanged?: () => void }) {
     <div className="fold-panel-body">
       <AioModels categories />
       <EngineGroups groups={engineGroups(status)} builds={status?.diffusionInstall?.available ?? []} loading={!status} open={open} onChanged={changed} />
-      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings />}
+      {status?.install?.version?.startsWith('Atomic Engine ') && <AtomicSettings status={status} />}
     </div>
   </details>;
 }
 
-function AtomicSettings() {
+function AtomicSettings({status}: {status: EngineStatus}) {
   const [saving, pending] = useState(false);
   const [info, notify] = useState('');
   async function check() {
@@ -72,7 +72,9 @@ function AtomicSettings() {
     finally { pending(false); }
   }
   return <fieldset disabled={saving} className="mt-3 grid gap-2 text-sm" data-atomic-settings>
-    <legend>Atomic Engine · Muse Glimmer</legend>
+    <legend>Встроенные движки</legend>
+    <span>{status.install?.version} · {status.install?.backend?.toUpperCase()}</span>
+    {status.diffusionInstall?.version && <span>{status.diffusionInstall.version} · {status.diffusionInstall.backend?.toUpperCase()}</span>}
     <p>Atomic и stable-diffusion.cpp обновляются вместе с Неко из feravolt/nekko-agent.</p>
     <button className="btn btn-ghost" onClick={() => void check()}>Проверить обновления</button>
     <output aria-live="polite">{info}</output>

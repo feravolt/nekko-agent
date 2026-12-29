@@ -407,7 +407,13 @@ pub(crate) async fn list_saved(
     {
         return Ok(models);
     }
-    let mut models = build(&config)?.list_models().await.map_err(|e| e.to_string())?;
+    let listed = build(&config)?.list_models().await;
+    let mut models = match listed {
+        Ok(models) => models,
+        Err(_) if id == "nekko-engine" && config["kind"] == "llamacpp"
+            && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:")) => Vec::new(),
+        Err(error) => return Err(error.to_string()),
+    };
     // The engine inventory also feeds Studio and speculative decoding. A chat
     // picker may use vision models, never a diffusion checkpoint or draft.
     if id == "nekko-engine"
@@ -421,6 +427,33 @@ pub(crate) async fn list_saved(
             })
             .collect();
         models.retain(|m| !excluded.contains(m.id.as_str()));
+        // The built-in inventory remains available while the loopback worker is idle.
+        // Do not add files from this computer to a remote provider's catalog.
+        if cfg!(windows) && config["kind"] == "llamacpp"
+            && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:"))
+        {
+            for row in &inventory {
+                let Some(mid) = row["id"].as_str() else { continue };
+                if !nekko_engine::launch::is_muse(mid) || excluded.contains(mid) || row["readable"] == false {
+                    continue;
+                }
+                if !models.iter().any(|m| m.id == mid) {
+                    models.push(nekko_agent::ModelInfo {
+                        id: mid.into(),
+                        provider_id: id.into(),
+                        name: row["name"].as_str().unwrap_or(mid).into(),
+                        config: row.get("preset").cloned(),
+                        context_length: row["preset"]["contextTokens"].as_u64().or(Some(131072)),
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+    }
+    for model in &mut models {
+        if let Some(effort) = bundled_effort(&config, &model.id) {
+            model.effort = Some(effort);
+        }
     }
     // Keep every live listing as admission evidence, without changing which
     // providers reuse their listing instead of querying their server.
@@ -491,10 +524,28 @@ fn catalog_cache() -> &'static CatalogCache {
     CACHE.get_or_init(CatalogCache::default)
 }
 
+// Capabilities of the two bundled routes. Cold admission and the picker use
+// the same contract, even if the user sends before opening the menu.
+fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
+    let base = config["baseUrl"].as_str()?.trim_end_matches('/');
+    let profile = if cfg!(windows) && config["id"] == "nekko-engine" && config["kind"] == "llamacpp"
+        && base.starts_with("http://127.0.0.1:") && nekko_engine::launch::is_muse(model_id)
+    {
+        json!({"levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"},{"effort":"xhigh"}],"default":"xhigh"})
+    } else if config["id"] == "kilo-free" && base == "https://ai-gateway.kilo.ai/api/v1" {
+        json!({"levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"}]})
+    } else {
+        return None;
+    };
+    serde_json::from_value(profile).ok()
+}
+
 /// Last live effort evidence for the already-resolved provider. Admission
 /// must not add a catalog request (or refresh credentials a second time).
 pub fn cached_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
-    catalog_cache().effort(config.get("id")?.as_str()?, catalog_key(config), model_id)
+    bundled_effort(config, model_id).or_else(|| {
+        catalog_cache().effort(config.get("id")?.as_str()?, catalog_key(config), model_id)
+    })
 }
 
 /// How long a provider's reported windows are trusted (`CACHE_MS`, context-window.ts).

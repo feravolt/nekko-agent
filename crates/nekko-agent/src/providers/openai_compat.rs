@@ -186,7 +186,23 @@ impl OpenAiCompatProvider {
         if let (Some(think), true) = (req.think, local) {
             body.insert("chat_template_kwargs".into(), json!({ "enable_thinking": think }));
         }
-        if let Some(rung) = knob.and_then(|_| openai_effort(req)) {
+        if self.kilo_free() {
+            if let Some(level @ ("low" | "medium" | "high")) = openai_effort(req) {
+                body.insert("reasoning".into(), json!({"effort":level}));
+            }
+        } else if self.config.id == "nekko-engine" && self.config.kind == ProviderKind::Llamacpp
+            && self.base().starts_with("http://127.0.0.1:")
+            && req.model.rsplit(['/', '\\']).next().is_some_and(|id| id.to_ascii_lowercase().starts_with("muse-glimmer-"))
+        {
+            body.insert("temperature".into(), json!(req.temperature.unwrap_or(1.0)));
+            body.insert("top_p".into(), json!(0.95));
+            body.insert("top_k".into(), json!(64));
+            if req.think != Some(false)
+                && let Some(level @ ("low" | "medium" | "high" | "xhigh")) = openai_effort(req)
+            {
+                body.insert("reasoning_effort".into(), json!(level));
+            }
+        } else if let Some(rung) = knob.and_then(|_| openai_effort(req)) {
             match knob.unwrap() {
                 EffortKnob::ReasoningEffort => {
                     body.insert("reasoning_effort".into(), json!(rung));

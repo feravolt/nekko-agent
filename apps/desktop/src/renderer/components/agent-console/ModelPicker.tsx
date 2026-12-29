@@ -118,9 +118,11 @@ export function ModelPicker({
   // A connected computer's Model Server is another machine's: when this machine
   // runs its own Model Server, the picker lists the local one and hides the
   // other machine's models (the daemon records which id is this machine's).
-  const listedProviders = allProviders.filter((p) => (p.kind !== 'acp-agent' || !!agentAppPlan(p)) && p.enabled !== false && (!filterProviders || filterProviders(p)));
-  const hasLocal = listedProviders.some((p) => p.computerId === undefined && servesLocalModels(p));
-  const providers = listedProviders.filter((p) => pickerListsProvider(p, hasLocal));
+  const providers = useMemo(() => {
+    const listed = allProviders.filter((p) => (p.kind !== 'acp-agent' || !!agentAppPlan(p)) && p.enabled !== false && (!filterProviders || filterProviders(p)));
+    const hasLocal = listed.some((p) => p.computerId === undefined && servesLocalModels(p));
+    return listed.filter((p) => pickerListsProvider(p, hasLocal));
+  }, [allProviders, filterProviders]);
   const [menu, setMenu] = useState<{x: number; y: number; pid: string; mid: string} | null>(null);
   // Only what the picker shows: the whole settings object is replaced on every save.
   const settings = useStore(useShallow((s) => s.settings && { favoriteModels: s.settings.favoriteModels, defaultProviderId: s.settings.defaultProviderId, defaultModelId: s.settings.defaultModelId }));
@@ -213,19 +215,21 @@ export function ModelPicker({
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
   }, [open, expanded]);
 
+  // Keep the same request alive while a faster provider is painting its rows.
+  const catalogIds = JSON.stringify(providers.map(p => p.id));
   // Each provider fills in as it answers. Waiting for all of them let one
   // unreachable server (a LAN box that is off) hold every other list, the
   // default model included, at "loading…" for as long as its connect hung.
   useEffect(() => {
     if (!open && !expanded) return;
     let live = true;
-    for (const p of providers) {
-      void withTimeout(window.nekko.listModels(p.id), MODEL_LIST_TIMEOUT_MS)
+    for (const pid of JSON.parse(catalogIds) as string[]) {
+      void withTimeout(window.nekko.listModels(pid), MODEL_LIST_TIMEOUT_MS)
         .then((m) => m, () => null)
-        .then((m) => { if (live) setByProvider((prev) => ({ ...prev, [p.id]: m })); });
+        .then((m) => { if (live) setByProvider((prev) => ({ ...prev, [pid]: m })); });
     }
     return () => { live = false; };
-  }, [open, expanded, providers]);
+  }, [open, expanded, catalogIds]);
   const pending = providers.some((p) => byProvider[p.id] === undefined && p.id !== providerId);
 
   const favSet = new Set(settings?.favoriteModels ?? []);

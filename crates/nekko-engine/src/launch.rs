@@ -69,6 +69,7 @@ pub fn atomic_args(
         _ => "mtp",
     };
     let kv = match settings["atomicKv"].as_str() {
+        _ if muse && params["kvCacheDtype"] == "q4_0" => "q4_0",
         Some(v @ ("iq4_nl" | "tq4")) if swift => v,
         _ => "q8_0",
     };
@@ -95,6 +96,14 @@ pub fn atomic_args(
         "--kv".into(),
         kv.into(),
     ];
+    if muse {
+        // Atomic splits FFN groups within each layer, not whole layers.
+        // Never reinterpret an old llama.cpp gpuLayers estimate as a CPU split.
+        if let Some(value) = params.get("museCpuFfn").filter(|v| !v.is_null()) {
+            let groups = value.as_u64().filter(|n| *n <= 78).ok_or("Muse CPU FFN must be in 0..78")?;
+            args.extend(["--cpu-ffn".into(), groups.to_string()]);
+        }
+    }
     if !swift || settings["atomicLoop"] == false {
         args.push("--no-loop".into());
     }

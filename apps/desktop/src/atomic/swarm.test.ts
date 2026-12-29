@@ -92,10 +92,13 @@ describe('automatic assignment', () => {
     const routed = vi.fn();
     const results = await swarm(bridge,'session',true,[2,3,4],question,notes,new AbortController().signal,vi.fn(),
       undefined,{auto:true,onRoute:routed});
-    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',4],['cloud',2]]);
+    expect(jobs.map(j => [j.kind,j.role])).toEqual([['route',0],['cloud',4],['cloud',2],['cloud',3]]);
     expect(jobs[0].input).toBe(question);
     expect(jobs[0].rules).toBeUndefined();
-    expect(results.map(r => r.answer)).toEqual(['ok','ok']);
+    expect(results.map(r => r.answer)).toEqual(['ok','ok','ok']);
+    const ranking = JSON.stringify({choice:'testing', probabilities:{analysis:1, writing:0.02, review:0.07, research:0.09, testing:0.82}});
+    expect(assignedRoles(ranking,[1,2,3,4,4])).toEqual([4,3,2]);
+    expect(assignedRoles(ranking,[1,4])).toEqual([4,1]);
     expect(routed).toHaveBeenCalledWith(true);
     expect(assignedRoles('architecture',[0,2])).toEqual([]);
     expect(() => routingRequest('test',[1,5])).toThrow();

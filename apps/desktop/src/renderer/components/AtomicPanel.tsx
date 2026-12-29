@@ -225,7 +225,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
             onChange={e => setAutomatic(e.target.checked)} />
           <span className="font-medium">Автовыбор</span>
           <span className="ml-auto text-right text-ink-soft">
-            {auto ? 'Laya выберет двоих' : selected.length === 1 ? 'Один участник' : 'Все выбранные'}
+            {auto && selected.length >= 3 ? 'Laya выберет троих' : selected.length === 1 ? 'Один участник' : 'Все выбранные'}
           </span>
         </label>}
         <div role="group" aria-label={cloud ? 'Модели' : 'Роли'} className="mt-1">

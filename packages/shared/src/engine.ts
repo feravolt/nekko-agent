@@ -922,6 +922,8 @@ export interface EngineLoadPreset {
   ttlSeconds?: number;
   cpuMoeLayers?: number;
   cpuFfnLayers?: number;
+  /** Atomic Glimmer FFN groups on CPU per layer. Missing = automatic. */
+  museCpuFfn?: number;
   moeCacheMiB?: number;
   kvOnGpu?: boolean;
   lazyTables?: boolean;

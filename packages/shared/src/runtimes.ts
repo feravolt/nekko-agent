@@ -225,6 +225,8 @@ export interface LoadParams {
   cpuMoeLayers?: number;
   /** The first N layers run their feed-forward from RAM (`--n-cpu-ffn`), for dense models. */
   cpuFfnLayers?: number;
+  /** Atomic Glimmer FFN groups on CPU per layer. Missing = automatic. */
+  museCpuFfn?: number;
   /** Spare VRAM for llama.cpp's cache of the busiest CPU-resident experts. */
   moeCacheMiB?: number;
   /** False keeps the KV cache in system RAM (`--no-kv-offload`). */

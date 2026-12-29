@@ -21,6 +21,10 @@
   flex-shrink: 0;
   margin-left: 0;
 }
+[data-single-bar] [data-wan-ready] { max-width: 30cqi; min-width: 0; }
+@container chatbar (max-width: 540px) {
+  [data-single-bar] [data-wan-ready] { max-width: 17cqi; padding-inline: 6px; }
+}
 @container chatbar (max-width: 740px) {
   [data-single-bar] [data-mode-part],
   [data-single-bar] [data-chat-mode-button] .ctl-caret { display: none; }

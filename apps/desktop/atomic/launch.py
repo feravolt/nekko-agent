@@ -62,7 +62,7 @@ def dedicated_mib():
         return None
 
 
-def muse_config(model, name, context, work, pressure=False):
+def muse_config(model, name, context, work, pressure=False, kv="q8_0", cpu_ffn="auto"):
     mode = os.environ.get("NEKKO_MUSE_LOAD_MODE", "auto").lower()
     # R3 adds 528 MiB in attention projections. Smaller chunks leave room for
     # the elastic KV cache at 128K on a 12 GiB card without reducing precision.
@@ -71,7 +71,7 @@ def muse_config(model, name, context, work, pressure=False):
         chunk = "256"
     args = ["--serve", "--load-mode", mode if mode in {"dio", "mmap"} else "auto", "--model", str(model), "--ctx", str(context),
             "--elastic", "1", "--kv-init", str(min(context, 4096)),
-            "--kv", "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", "auto",
+            "--kv", "q4_0" if kv == "q4_0" else "q8_0", "--kv-swa", "q8_0", "--cpu-ffn", str(cpu_ffn),
             "--prefill-chunk", chunk, "--suffix", "auto"]
     mmproj = model.with_name("mmproj-Muse-Glimmer-1.5-30B-INT4.gguf")
     if mmproj.is_file():
@@ -88,7 +88,7 @@ def muse_config(model, name, context, work, pressure=False):
         env["GLIMMER_IQ_REPACK"] = "0"
     return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),
                 tokenizer=str(work / "tokenizer"), model_name=name, env=env,
-                arch="muse-glimmer", reasoning_effort="low",
+                arch="muse-glimmer", reasoning_effort="xhigh",
                 sampling=dict(temperature=1.0, top_p=0.95, top_k=64))
 
 
@@ -121,12 +121,12 @@ def swift_profile(model, work):
         return None  # Optional optimization, including for read-only profiles.
 
 
-def configure(model, name, context, draft, kv, loop, work, *, used_mib=None):
+def configure(model, name, context, draft, kv, loop, work, *, used_mib=None, cpu_ffn="auto"):
     # R3 needs about 10 GiB for device weights plus up to 1 GiB of KV.
     # Shrink transient allocations when the desktop already occupies a GiB.
     pressure = used_mib is not None and used_mib >= 1024
     if model.name.lower() in MUSE:
-        return muse_config(model, name, context, work, pressure)
+        return muse_config(model, name, context, work, pressure, kv, cpu_ffn)
     swift = model.name.lower() == SWIFT
     worker = ROOT / "bin" / "strata-poly.exe"
     args = ["--serve", "--model", str(model), "--max-context", str(context),
@@ -190,7 +190,8 @@ def main():
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--context", type=int, default=131072)
     ap.add_argument("--draft", choices=["mtp", "dflash2", "hybrid", "none"], default="mtp")
-    ap.add_argument("--kv", choices=["q8_0", "iq4_nl", "tq4"], default="q8_0")
+    ap.add_argument("--cpu-ffn", choices=["auto", *map(str, range(79))], default="auto")
+    ap.add_argument("--kv", choices=["q8_0", "iq4_nl", "tq4", "q4_0"], default="q8_0")
     ap.add_argument("--no-loop", action="store_true")
     a = ap.parse_args()
     if not a.model.is_absolute() or not a.model.is_file() or a.model.suffix.lower() != ".gguf":
@@ -220,7 +221,7 @@ def main():
                 export.rename(work)
             except FileExistsError:
                 pass
-    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work, used_mib=dedicated_mib())
+    cfg = configure(model, a.name, a.context, a.draft, a.kv, not a.no_loop, work, used_mib=dedicated_mib(), cpu_ffn=a.cpu_ffn)
     # Keep the worker config local, unique to the port and free of credentials.
     conf = work / f"run-{a.port}.json"
     conf.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
