@@ -124,6 +124,9 @@ test('a nightly is a prerelease that never becomes latest, and npm_only skips th
   const dispatch = nightly.jobs['tag-and-release'].steps.find(s => s.name === 'Build, sign and publish the prerelease');
   assert.match(dispatch.run, /gh workflow run release\.yml --ref "\$TAG" -f channel=nightly/);
   const promote = yaml.load(await readFile(new URL('../.github/workflows/promote-stable.yml', import.meta.url), 'utf8'));
+  const manualOnFork = "github.repository != 'feravolt/nekko-agent' || github.event_name == 'workflow_dispatch'";
+  assert.equal(nightly.jobs['tag-and-release'].if, `github.ref == 'refs/heads/main' && (${manualOnFork})`);
+  assert.equal(promote.jobs.promote.if, manualOnFork);
   const flip = promote.jobs.promote.steps.find(s => s.name === 'Make it the stable release');
   assert.match(flip.run, /-F prerelease=false/);
   assert.match(flip.run, /-f make_latest=true/);
