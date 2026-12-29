@@ -1188,7 +1188,7 @@ index 0000000000000000000000000000000000000000..d550f34a5279d15ce0728a70ebf85e21
 +  });
 +}
 diff --git a/apps/desktop/src/main/index.ts b/apps/desktop/src/main/index.ts
-index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8ad04b15bc 100644
+index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..99e027743ddaba6bf697e4899ece0798a5d193fb 100644
 --- a/apps/desktop/src/main/index.ts
 +++ b/apps/desktop/src/main/index.ts
 @@ -1,5 +1,10 @@
@@ -1218,7 +1218,15 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
  import { createScreenAccess } from './screenAccess.js';
  import { setScreenGate } from './windowCapture.js';
  import { SCREEN_ACCESS_NEEDED_EVENT, SCREEN_ACCESS_REQUEST_CHANNEL, SCREEN_ACCESS_SETTINGS_CHANNEL, SCREEN_ACCESS_SETTINGS_URL, SCREEN_ACCESS_STATE_CHANNEL } from '../screenAccess.js';
-@@ -140,7 +147,8 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env:
+@@ -61,6 +68,7 @@ let quitting = false;
+ let mainWindow: BrowserWindow | null = null;
+ let launchReady: number | undefined;
+ let trayCompanion: ReturnType<typeof createTrayCompanion> | undefined;
++let trayColors: TitleBarOverlayTheme['tray'];
+ let memoryWatch: ReturnType<typeof createMemoryWatch> | undefined;
+ let stopNotifications: (() => void) | undefined;
+ let nativeNotifications: ReturnType<typeof createNativeNotificationPoster> | undefined;
+@@ -140,7 +148,8 @@ if (shouldHandOver({ platform: process.platform, packaged: app.isPackaged, env:
  }
  
  const appVersion = desktopVersion({ isPackaged: app.isPackaged, version: app.getVersion(), appPath: app.getAppPath() });
@@ -1228,7 +1236,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
  // Before any window or notification, which would otherwise carry Electron's default.
  if (process.platform === 'win32') app.setAppUserModelId(windowsAppId(app.isPackaged));
  registerDevLaunch(app);
-@@ -161,6 +169,8 @@ if (profileMove) {
+@@ -161,6 +170,8 @@ if (profileMove) {
    preservePackagedProfile(app);
    clearStagingProfile();
  }
@@ -1237,7 +1245,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
  
  /**
   * What the native buttons look like before the renderer has told us the theme.
-@@ -282,7 +292,7 @@ function savedLanguage(dir: string): unknown {
+@@ -282,7 +293,7 @@ function savedLanguage(dir: string): unknown {
  }
  
  function resolveWindowIcon(): string | undefined {
@@ -1246,7 +1254,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
  }
  
  /** A Windows toast loads its image itself, so a packaged icon has to leave app.asar. */
-@@ -332,12 +342,13 @@ function newAppWindow(bounds: { x?: number; y?: number; width: number; height: n
+@@ -332,12 +343,13 @@ function newAppWindow(bounds: { x?: number; y?: number; width: number; height: n
        // Enable <webview> for the in-app browser pane (BrowserPane).
        webviewTag: true,
        additionalArguments: [
@@ -1261,7 +1269,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
    return win;
  }
  
-@@ -451,6 +462,7 @@ function createScreenWindow(displayId: string, bounds: { x: number; y: number; w
+@@ -451,6 +463,7 @@ function createScreenWindow(displayId: string, bounds: { x: number; y: number; w
  }
  
  function createWindow(): void {
@@ -1269,7 +1277,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
    if (mainWindow && !mainWindow.isDestroyed()) { showWindow(); return; }
    // A first launch is sized to the screen before the window exists, so it
    // appears at that size rather than visibly growing into it.
-@@ -560,6 +572,33 @@ function registerDisplayWindows(dataDir: string): void {
+@@ -560,6 +573,33 @@ function registerDisplayWindows(dataDir: string): void {
      settingsUrl: SCREEN_ACCESS_SETTINGS_URL,
    });
    setScreenGate((sessionId) => screenAccess.need(sessionId));
@@ -1303,7 +1311,15 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
    ipcMain.handle(SCREEN_ACCESS_STATE_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.state(); });
    ipcMain.handle(SCREEN_ACCESS_REQUEST_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.request(); });
    ipcMain.handle(SCREEN_ACCESS_SETTINGS_CHANNEL, (e) => { if (!trusted(e)) throw new Error('untrusted'); return screenAccess.openSettings(); });
-@@ -750,6 +789,14 @@ if (!isPrimary) app.quit();
+@@ -633,6 +673,7 @@ function macSpaces(): SpacesApi {
+  */
+ function registerTitleBarOverlaySync(): void {
+   ipcMain.on(TITLEBAR_OVERLAY_CHANNEL, (e, theme: TitleBarOverlayTheme) => {
++    if (e.sender === mainWindow?.webContents && e.senderFrame === e.sender.mainFrame) trayColors = theme.tray;
+     // Kept for the next launch's window colours; validated as hex before it is written.
+     void writeThemeMirror(app.getPath('userData'), theme);
+     if (process.platform === 'darwin') return;
+@@ -750,6 +791,14 @@ if (!isPrimary) app.quit();
  
  app.whenReady().then(async () => {
    if (!isPrimary) return;
@@ -1318,7 +1334,15 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..d1a81fdffe8b90130d97e23539c86a8a
    if (process.env.NEKKO_LAUNCH_TIMING === '1') launchReady = Date.now();
    // No File/Edit/View/Window bar: it cost a whole strip of chrome above the UI
    // to duplicate shortcuts the app already owns. macOS keeps its menu — there
-@@ -950,6 +997,7 @@ app.whenReady().then(async () => {
+@@ -932,6 +981,7 @@ app.whenReady().then(async () => {
+     const service = engine;
+     trayCompanion = createTrayCompanion({
+       tray: desktopTray.tray,
++      colors: () => trayColors,
+       // A stopped service must not prevent hiding or shutting down the UI.
+       settings: async () => service.running
+         ? service.call<AppSettings>(IpcChannels.settingsGet)
+@@ -950,6 +1000,7 @@ app.whenReady().then(async () => {
  });
  
  app.on('window-all-closed', () => {
@@ -2619,10 +2643,16 @@ index 5f09de2e88ee7762bbf18a9eb10bd4c5f5f43f76..7bb2505d294bb19169f8712c66c7f301
        reportLanguage?: (lang: string, pack?: Readonly<Record<string, string>>) => void;
        deepLinksReady?: () => void;
 diff --git a/apps/desktop/src/windowChrome.ts b/apps/desktop/src/windowChrome.ts
-index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..e6145c9674bf6f7f7702e574f6591743e0fe8d57 100644
+index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..d6f5082e448bd9e666e2c49a6f36b5bf0d81630c 100644
 --- a/apps/desktop/src/windowChrome.ts
 +++ b/apps/desktop/src/windowChrome.ts
-@@ -65,6 +65,8 @@ export interface TitleBarOverlayTheme {
+@@ -61,10 +61,14 @@ export interface TitleBarOverlayTheme {
+   symbolColor: string;
+   /** The theme's `--paper`, for the next launch's window background (#5017). Not part of the overlay. */
+   paper?: string;
++  /** Resolved colours for the separate, sandboxed close-to-tray window. */
++  tray?: { surface: string; ink: string; muted: string; accent: string };
+ }
  
  /** What the preload bridge exposes as `window.nekkoChrome`. */
  export interface WindowChromeBridge {

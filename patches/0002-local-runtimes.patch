@@ -4258,19 +4258,106 @@ index 0000000000000000000000000000000000000000..613d1074d7df256c574886d0e99d9324
 +  }
 +  return { enabled: () => !!read(), check };
 +}
+diff --git a/apps/desktop/src/main/trayCompanion.test.ts b/apps/desktop/src/main/trayCompanion.test.ts
+index b120f16ddaba368eac95aa80b4376ce9e4ef4c8b..51a946a762805c9dba7cc468bab62f69e8c210a0 100644
+--- a/apps/desktop/src/main/trayCompanion.test.ts
++++ b/apps/desktop/src/main/trayCompanion.test.ts
+@@ -18,6 +18,32 @@ const setup = (settings: Partial<AppSettings> = {}) => {
+ };
+ afterEach(() => { mock.windows.length = 0; vi.useRealTimers(); });
+ describe('tray companion', () => {
++  it('reads the current window palette on every close, including the first hint', async () => {
++    const { options, companion: unused, hide } = setup();
++    unused.dispose();
++    const colors = {surface:'#252a33', ink:'#eceff4', muted:'#9ca6b6', accent:'#88c0d0'};
++    const companion = createTrayCompanion({...options, colors: () => colors});
++    await companion.closeWindow(hide);
++    const html = (i: number) => decodeURIComponent(mock.windows[i].loadURL.mock.calls[0][0]);
++    expect(html(0)).toContain('--surface:#252a33');
++    expect(html(0)).toContain('--accent:#88c0d0');
++    options.settings.mockResolvedValue({trayCloseHintSeen:true});
++    Object.assign(colors, {surface:'#fff',ink:'#232323',accent:'#123456'});
++    await companion.closeWindow(hide);
++    expect(html(1)).toContain('--surface:#fff');
++    expect(html(1)).toContain('--ink:#232323');
++    expect(html(1)).toContain('--accent:#123456');
++    expect(html(1)).not.toContain('#88c0d0');
++    companion.dispose();
++  });
++  it('does not interpolate CSS or markup from a palette', () => {
++    const html = companionHtml(false, true, 'Test', {
++      surface:'</style><script>', ink:'url(https://invalid.test)', muted:'var(--custom)', accent:'#abc;position:fixed',
++    });
++    expect(html).toContain('--surface:Canvas;');
++    expect(html).toContain('--accent:Highlight;');
++    expect(html).not.toMatch(/<script>|invalid\.test|--custom|position:fixed/);
++  });
+   it('persists the first-close hint, offers a shutdown shortcut and an X, and dismisses itself after 15 s', async () => {
+     vi.useFakeTimers(); const { options, companion, hide } = setup();
+     await companion.closeWindow(hide);
 diff --git a/apps/desktop/src/main/trayCompanion.ts b/apps/desktop/src/main/trayCompanion.ts
-index d9dd3177bf37e47bc6c22c9b365033748c121ef4..4252985c9090a82df24192a7367d2230529958cf 100644
+index d9dd3177bf37e47bc6c22c9b365033748c121ef4..c19b9816724c1455eefca290d9e338b30a5ea336 100644
 --- a/apps/desktop/src/main/trayCompanion.ts
 +++ b/apps/desktop/src/main/trayCompanion.ts
-@@ -18,7 +18,7 @@ export function companionHtml(first: boolean, serviceRunning: boolean, phrase =
+@@ -1,5 +1,6 @@
+ import { BrowserWindow, screen, type Rectangle, type Tray } from 'electron';
+ import type { AppSettings } from '@nekko-agent/shared';
++import type { TitleBarOverlayTheme } from '../windowChrome.js';
+ import { tx } from '../shellTexts.js';
+ 
+ export function companionBounds(tray: Rectangle, work: Rectangle, width = 340, height = 230): Rectangle {
+@@ -14,15 +15,29 @@ export const GUIDANCE_MS = 15_000;
+ /** The farewell shown on later closes is a quick wave. */
+ export const FAREWELL_MS = 2_000;
+ 
+-export function companionHtml(first: boolean, serviceRunning: boolean, phrase = tx('See ya!')): string {
++type TrayColors = TitleBarOverlayTheme['tray'];
++
++// Only opaque theme colours can enter this local document, never renderer CSS.
++function trayColor(value: unknown, fallback: string) {
++  return typeof value === 'string' && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value) ? value : fallback;
++}
++
++export function companionHtml(first: boolean, serviceRunning: boolean, phrase = tx('See ya!'), colors?: TrayColors): string {
    // The window is sized to fit; overflow is clipped so no scrollbar can appear.
    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Nekko tray companion</title><style>
-   *{box-sizing:border-box}html,body{height:100%;overflow:hidden}body{margin:0}.card{position:relative;height:100%;padding:14px 16px;background:#16161c;color:#ece9f5;font:14px system-ui;border:2px solid #c99bb3;border-radius:14px;display:flex;flex-direction:column;justify-content:center}main{display:flex;gap:14px;align-items:center}.wave main{justify-content:center}.wave h1{margin-right:0}.x{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;color:#c9c3dc;font-size:16px;line-height:1}.x:hover{background:#ffffff1a;color:#ece9f5}svg{flex:none;width:52px;height:46px;image-rendering:pixelated}.happy{animation:blink 1s steps(1) infinite}.closed{opacity:0;animation:blink 1s steps(1) infinite reverse}@keyframes blink{0%,85%{opacity:1}86%,100%{opacity:0}}@media(prefers-reduced-motion:reduce){.happy,.closed{animation:none}.closed{opacity:0}}h1{font-size:16px;margin:0 22px 4px 0}p{margin:0;line-height:1.45;color:#c9c3dc}nav{display:flex;gap:6px;margin-top:10px}a{color:#ece9f5;text-decoration:none}nav a{padding:3px 9px;border:1px solid #c99bb3;border-radius:6px;line-height:16px;white-space:nowrap;font-size:12px}a:focus-visible{outline:2px solid white;outline-offset:2px}.primary{background:#190019;border-color:#854f6c;color:#fff}
+-  *{box-sizing:border-box}html,body{height:100%;overflow:hidden}body{margin:0}.card{position:relative;height:100%;padding:14px 16px;background:#16161c;color:#ece9f5;font:14px system-ui;border:2px solid #c99bb3;border-radius:14px;display:flex;flex-direction:column;justify-content:center}main{display:flex;gap:14px;align-items:center}.wave main{justify-content:center}.wave h1{margin-right:0}.x{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;color:#c9c3dc;font-size:16px;line-height:1}.x:hover{background:#ffffff1a;color:#ece9f5}svg{flex:none;width:52px;height:46px;image-rendering:pixelated}.happy{animation:blink 1s steps(1) infinite}.closed{opacity:0;animation:blink 1s steps(1) infinite reverse}@keyframes blink{0%,85%{opacity:1}86%,100%{opacity:0}}@media(prefers-reduced-motion:reduce){.happy,.closed{animation:none}.closed{opacity:0}}h1{font-size:16px;margin:0 22px 4px 0}p{margin:0;line-height:1.45;color:#c9c3dc}nav{display:flex;gap:6px;margin-top:10px}a{color:#ece9f5;text-decoration:none}nav a{padding:3px 9px;border:1px solid #c99bb3;border-radius:6px;line-height:16px;white-space:nowrap;font-size:12px}a:focus-visible{outline:2px solid white;outline-offset:2px}.primary{background:#190019;border-color:#854f6c;color:#fff}
 -  </style></head><body><div class="card${first ? '' : ' wave'}"><main><svg viewBox="3 4 26 23"shape-rendering="crispEdges" aria-label="Nekko smiling and blinking"><path d="M4 5H6V7H8V9H11V10H21V9H24V7H26V5H28V19H27V22H25V24H22V26H10V24H7V22H5V19H4Z" fill="#16161c" stroke="#f3e8ee" stroke-width="2"/><g fill="#ffffff"><path class="happy" d="M9 17H10V15H11V14H12V15H13V17H12V16H10V17Z M19 17H20V15H21V14H22V15H23V17H22V16H20V17Z"/><path class="closed" d="M10 17H14V18H10Z M19 17H23V18H19Z"/></g><path d="M14 20H18V21H14Z" fill="#854f6c"/></svg><div><h1>${first ? tx('Nekko is still here!') : phrase}</h1><p>${first ? (serviceRunning ? tx('Your agents are still running here in the system tray. Closing the window does not stop them.') : tx('Nekko stays in the system tray. The service is currently stopped.')) : (serviceRunning ? tx('Your agents can keep working.') : tx('See you next time!'))}</p></div></main>${first ? `<nav aria-label="${tx('Close behavior')}"><a class="primary" href="https://nekko.invalid/dismiss">${tx('Got it')}</a><a href="https://nekko.invalid/shutdown">${tx('Shut down on close instead')}</a></nav><a class="x" href="https://nekko.invalid/dismiss" aria-label="${tx('Dismiss')}" title="${tx('Dismiss')}">&#215;</a>` : ''}</div></body></html>`;
-+  </style></head><body><div class="card${first ? '' : ' wave'}"><main><svg viewBox="3 4 26 23"shape-rendering="crispEdges" aria-label="Nekko smiling and blinking"><path d="M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z" fill="#16161c" stroke="#f3e8ee" stroke-width="2"/><g fill="#ffffff"><path class="happy" d="M9 17H10V15H11V14H12V15H13V17H12V16H10V17Z M19 17H20V15H21V14H22V15H23V17H22V16H20V17Z"/><path class="closed" d="M10 17H14V18H10Z M19 17H23V18H19Z"/></g><path d="M14 20H18V21H14Z" fill="#854f6c"/></svg><div><h1>${first ? tx('Nekko is still here!') : phrase}</h1><p>${first ? (serviceRunning ? tx('Your agents are still running here in the system tray. Closing the window does not stop them.') : tx('Nekko stays in the system tray. The service is currently stopped.')) : (serviceRunning ? tx('Your agents can keep working.') : tx('See you next time!'))}</p></div></main>${first ? `<nav aria-label="${tx('Close behavior')}"><a class="primary" href="https://nekko.invalid/dismiss">${tx('Got it')}</a><a href="https://nekko.invalid/shutdown">${tx('Shut down on close instead')}</a></nav><a class="x" href="https://nekko.invalid/dismiss" aria-label="${tx('Dismiss')}" title="${tx('Dismiss')}">&#215;</a>` : ''}</div></body></html>`;
++  :root{
++    color-scheme:light dark;
++    --surface:${trayColor(colors?.surface, 'Canvas')};
++    --ink:${trayColor(colors?.ink, 'CanvasText')};
++    --ink-soft:${trayColor(colors?.muted, 'CanvasText')};
++    --accent:${trayColor(colors?.accent, 'Highlight')};
++  }
++  *{box-sizing:border-box}html,body{height:100%;overflow:hidden}body{margin:0}.card{position:relative;height:100%;padding:14px 16px;background:var(--surface);color:var(--ink);font:14px system-ui;border:1px solid var(--accent);border-radius:14px;display:flex;flex-direction:column;justify-content:center}main{display:flex;gap:14px;align-items:center}.wave main{justify-content:center}.wave h1{margin-right:0}.x{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;color:var(--ink-soft);font-size:16px;line-height:1}.x:hover{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--ink)}svg{flex:none;width:52px;height:46px;image-rendering:pixelated}.happy{animation:blink 1s steps(1) infinite}.closed{opacity:0;animation:blink 1s steps(1) infinite reverse}@keyframes blink{0%,85%{opacity:1}86%,100%{opacity:0}}@media(prefers-reduced-motion:reduce){.happy,.closed{animation:none}.closed{opacity:0}}h1{font-size:16px;margin:0 22px 4px 0}p{margin:0;line-height:1.45;color:var(--ink-soft)}nav{display:flex;gap:6px;margin-top:10px}a{color:var(--ink);text-decoration:none}nav a{padding:3px 9px;border:1px solid var(--accent);border-radius:6px;line-height:16px;text-align:center;font-size:12px}a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary{background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--ink)}
++  </style></head><body><div class="card${first ? '' : ' wave'}"><main><svg viewBox="3 4 26 23" shape-rendering="crispEdges" aria-label="Nekko smiling and blinking"><path d="M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><g fill="var(--ink)"><path class="happy" d="M9 17H10V15H11V14H12V15H13V17H12V16H10V17Z M19 17H20V15H21V14H22V15H23V17H22V16H20V17Z"/><path class="closed" d="M10 17H14V18H10Z M19 17H23V18H19Z"/></g><path d="M14 20H18V21H14Z" fill="var(--accent)"/></svg><div><h1>${first ? tx('Nekko is still here!') : phrase}</h1><p>${first ? (serviceRunning ? tx('Your agents are still running here in the system tray. Closing the window does not stop them.') : tx('Nekko stays in the system tray. The service is currently stopped.')) : (serviceRunning ? tx('Your agents can keep working.') : tx('See you next time!'))}</p></div></main>${first ? `<nav aria-label="${tx('Close behavior')}"><a class="primary" href="https://nekko.invalid/dismiss">${tx('Got it')}</a><a href="https://nekko.invalid/shutdown">${tx('Shut down on close instead')}</a></nav><a class="x" href="https://nekko.invalid/dismiss" aria-label="${tx('Dismiss')}" title="${tx('Dismiss')}">&#215;</a>` : ''}</div></body></html>`;
  }
  
  /** A sandboxed local-only companion, never an application/deep-link target. */
+-export function createTrayCompanion(options: { tray: Tray; settings: () => Promise<AppSettings>; update: (patch: Partial<AppSettings>) => Promise<unknown>; quit: () => void; serviceRunning: () => boolean; onError: (message: string) => void }) {
++export function createTrayCompanion(options: { tray: Tray; colors?: () => TrayColors; settings: () => Promise<AppSettings>; update: (patch: Partial<AppSettings>) => Promise<unknown>; quit: () => void; serviceRunning: () => boolean; onError: (message: string) => void }) {
+   let popup: BrowserWindow | null = null;
+   let timer: ReturnType<typeof setTimeout> | undefined;
+   let busy = false;
+@@ -47,7 +62,7 @@ export function createTrayCompanion(options: { tray: Tray; settings: () => Promi
+         if (first && process.platform === 'win32') options.tray.displayBalloon({ title: tx('Nekko is still here!'), content: running ? tx('Your agents are still running in the system tray. Click the Nekko icon to return.') : tx('Nekko is in the system tray. The service is stopped.'), noSound: true });
+         const anchor = options.tray.getBounds();
+         const work = screen.getDisplayMatching(anchor).workArea;
+-        const win = new BrowserWindow({ ...companionBounds(anchor, work, first ? 340 : 310, first ? 150 : 100), title: 'Nekko tray companion', show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, transparent: true, backgroundColor: '#00000000', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
++        const win = new BrowserWindow({ ...companionBounds(anchor, work, first ? 360 : 310, first ? 166 : 100), title: 'Nekko tray companion', show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, transparent: true, backgroundColor: '#00000000', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+         popup = win;
+         win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+         win.webContents.on('will-navigate', (event, url) => {
+@@ -58,7 +73,7 @@ export function createTrayCompanion(options: { tray: Tray; settings: () => Promi
+           }
+         });
+         const phrases = [tx('See ya!'), tx('Nyaa!'), tx('Bye!'), tx('Catch you later!')];
+-        await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(companionHtml(first, running, phrases[Math.floor(Math.random() * phrases.length)])));
++        await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(companionHtml(first, running, phrases[Math.floor(Math.random() * phrases.length)], options.colors?.())));
+         if (disposed || popup !== win || win.isDestroyed()) return;
+         win.showInactive();
+         // The guidance goes away by itself after 15 s; the farewell after 2 s.
 diff --git a/apps/desktop/src/main/unlock.ts b/apps/desktop/src/main/unlock.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..1efa20ffbc42c1632ba9a76cdd101b28ae577862
@@ -4568,10 +4655,10 @@ index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2
 +  return entries;
 +}
 diff --git a/apps/desktop/src/renderer/chrome.ts b/apps/desktop/src/renderer/chrome.ts
-index b2223f32d0a1a8c986f083e606d9add7b3c7918a..67b5e0c7dd37802c8cf3334283e9d92f964badf6 100644
+index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4ec761e62a 100644
 --- a/apps/desktop/src/renderer/chrome.ts
 +++ b/apps/desktop/src/renderer/chrome.ts
-@@ -14,6 +14,7 @@
+@@ -14,10 +14,11 @@
   */
  
  interface WindowChrome {
@@ -4579,6 +4666,26 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..67b5e0c7dd37802c8cf3334283e9d92f
    serviceControl: (action: import('../engineChannels.js').ServiceAction) => Promise<import('../engineChannels.js').ServiceStatus>;
    platform: string;
    titleBarHeight: number;
+-  setTitleBarOverlay: (theme: { color: string; symbolColor: string; paper?: string }) => void;
++  setTitleBarOverlay: import('../windowChrome.js').WindowChromeBridge['setTitleBarOverlay'];
+   /** Absent on a preload older than this page, as in a dev reload. */
+   setPageZoom?: (factor: number) => void;
+   onPageReloading: (listener: (fadeMs: number) => void) => void;
+@@ -63,5 +64,13 @@ export function syncTitleBarOverlay(): void {
+   const color = (css.getPropertyValue('--titlebar-overlay') || css.getPropertyValue('--paper')).trim();
+   const symbolColor = css.getPropertyValue('--ink-soft').trim();
+   const paper = css.getPropertyValue('--paper').trim();
+-  if (color && symbolColor) windowChrome.setTitleBarOverlay({ color, symbolColor, paper });
++  if (color && symbolColor) windowChrome.setTitleBarOverlay({
++    color, symbolColor, paper,
++    tray: {
++      surface: css.getPropertyValue('--surface').trim(),
++      ink: css.getPropertyValue('--ink').trim(),
++      muted: symbolColor,
++      accent: css.getPropertyValue('--accent').trim(),
++    },
++  });
+ }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
 index d95f42c956df4d986cfdce701e539540181197d0..45c64c7e7efdbcd484b23b707c3f6ff5b26686b5 100644
 --- a/apps/desktop/src/renderer/clickLabels.json

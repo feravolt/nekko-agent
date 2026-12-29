@@ -16262,7 +16262,7 @@ index a7e87983209fda30b0cbfa5ffa8d8fc555b2169f..ab226d85d6fa73a0627f12397c164217
  
 diff --git a/apps/desktop/src/shellLocales/ru.json b/apps/desktop/src/shellLocales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..64a4b31969b9a5bc836d9c123105278bd756aef8
+index 0000000000000000000000000000000000000000..708dcb393681338c7aa159a4ae3660e02bd68921
 --- /dev/null
 +++ b/apps/desktop/src/shellLocales/ru.json
 @@ -0,0 +1,76 @@
@@ -16297,7 +16297,7 @@ index 0000000000000000000000000000000000000000..64a4b31969b9a5bc836d9c123105278b
 +  "Nekko Agent: your agents are still running here": "Nekko Agent · агенты продолжают работать на этом компьютере",
 +  "Nekko Cloud Pro has ended": "Подписка Nekko Cloud Pro закончилась",
 +  "Nekko is in the system tray. The service is stopped.": "Неко в области уведомлений. Служба остановлена.",
-+  "Nekko is still here!": "Неко всё ещё здесь!",
++  "Nekko is still here!": "Неко в трее",
 +  "Nekko stays in the system tray. The service is currently stopped.": "Неко остаётся в области уведомлений. Сейчас служба остановлена.",
 +  "Nyaa!": "Мяу!",
 +  "Open a new chat": "Открыть новый чат",
@@ -16319,7 +16319,7 @@ index 0000000000000000000000000000000000000000..64a4b31969b9a5bc836d9c123105278b
 +  "Set up Fleet on this computer?": "Настроить Fleet на этом компьютере?",
 +  "Settings…": "Настройки…",
 +  "Show All": "Показать все",
-+  "Shut down on close instead": "Завершать работу при закрытии окна",
++  "Shut down on close instead": "Выходить при закрытии",
 +  "Start model server": "Запустить сервер моделей",
 +  "Start Nekko service": "Запустить службу Неко",
 +  "Stop model server": "Остановить сервер моделей",
@@ -16333,7 +16333,7 @@ index 0000000000000000000000000000000000000000..64a4b31969b9a5bc836d9c123105278b
 +  "Usage limit reset": "Лимит использования обновлён",
 +  "View": "Вид",
 +  "Window": "Окно",
-+  "Your agents are still running here in the system tray. Closing the window does not stop them.": "Агенты продолжают работу в области уведомлений даже после закрытия окна.",
++  "Your agents are still running here in the system tray. Closing the window does not stop them.": "Агенты продолжают работу. Чтобы вернуться в Неко, нажмите значок в трее.",
 +  "Your agents are still running in the system tray. Click the Nekko icon to return.": "Агенты продолжают работать в области уведомлений. Нажмите значок Неко, чтобы вернуться.",
 +  "Your agents can keep working.": "Агенты могут продолжить работу.",
 +  "Your trial ends tomorrow": "Пробный период закончится завтра",

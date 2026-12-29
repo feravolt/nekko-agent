@@ -273,10 +273,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..8df4aa9d96b8ffc1bd53dbffc2b2712ac55e0119
+index 0000000000000000000000000000000000000000..897e6157f667cd12ad5a4dd0090c92a721726a64
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,298 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -485,6 +485,8 @@ index 0000000000000000000000000000000000000000..8df4aa9d96b8ffc1bd53dbffc2b2712a
 +В разделе «Память → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Отметка у ответа раскрывает использованные, добавленные и уточнённые заметки. При отсутствии изменений и обращений к памяти отметки нет. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
 +## Версии и обновления
++
++Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 +
 +Начиная с [`v0.12.1020-feravolt.1`](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1020-feravolt.1) первая часть версии совпадает с последним полным числовым [тегом Неко](https://github.com/nekko-labs/nekko-agent/tags), включая ночные сборки. В исходники также могут войти изменения основной ветки после тега. Точные коммиты записаны в [списке патчей](../patches/README.md).
 +
@@ -6992,6 +6994,19 @@ index 1f3593df8e038872290064bad9f9fbb40511a6fc..ca0d31e7dcaa3be2ad1223c1d2e4c873
  `[proposed 2026-11-08; nothing below is implemented unless marked. Plan only, see "Plan" at the end.]`
  
  **What it is for.** Nekko Agent runs chat and coding models today, local and cloud. The next step is models that only make pictures and videos. Someone who presses **Photo** or **Video** should end up making one, without first learning what a diffusion model, a text encoder, a VAE or a workflow graph is. Tools like ComfyUI give an expert full control by wiring those parts together by hand. Nekko does the opposite: a short, curated choice that downloads a complete, working set of files with the right settings already applied.
+diff --git a/spec/models/server-model-browser-and-desktop-tray.md b/spec/models/server-model-browser-and-desktop-tray.md
+index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c532413b057 100644
+--- a/spec/models/server-model-browser-and-desktop-tray.md
++++ b/spec/models/server-model-browser-and-desktop-tray.md
+@@ -6,6 +6,8 @@ split-from: SPEC.md (2026-10-22)
+ 
+ # Server, model browser and desktop tray
+ 
++In the FeraVolt desktop build, both the first close hint and the brief tray farewell take their surface, text, secondary text and accent from the main window at each close. Changing the theme or accent takes effect on the next close without restarting. Only opaque hexadecimal colours enter the sandboxed document. Missing values use system colours. Windows still paints its own native notifications.
++
+ Requested 2026-10-01. The Model server and Agent server cards share a row above the model library on wide screens and stack on narrow screens. The model server uses the same power icon as existing runtime controls. Server settings save automatically after two seconds without edits or when a field loses focus; invalid values and failed saves remain visible without discarding the draft.
+ 
+ Updated 2026-11-07 (the Agent server half superseded 2026-11-20, below: it moved to Settings > Server). The two servers are open sections, not cards, and their matching rows line up side by side: the header (name, power switch, launch switch), the description, and the status line (Running or Stopped, with the address to copy) each start at the same height, even when one description wraps to two lines. Each server's power control is a switch labeled with its state (Serving, Stopped, Working…, or why it cannot start, such as Not installed), the same kind of switch as "Start Server on Nekko Launch" beside it, because the old pill button read as a status badge. The image generation and MLX runtimes fold under a **Runtimes** disclosure below the model server's status, closed by default, like **Agent server settings**: most people never need to see which runtime build is installed.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
 index 45ccde746c8dc1d5850103985c7552edf0d06bc6..00a5f939913d1590edcf4ab2c646bccd4386b484 100644
 --- a/spec/models/system-speech-models.md
