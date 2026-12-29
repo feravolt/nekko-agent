@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { rename, writeFile } from 'node:fs/promises';
 import { mediaMode, mediaSettings } from '../mediaRoutes.js';
 
-export function setupMediaRoutes(dataDir: string, bin: string, allow: (event: Electron.IpcMainInvokeEvent) => void) {
+export function setupMediaRoutes(dataDir: string, bin: string, allow: (event: Electron.IpcMainInvokeEvent) => void, onChange?: () => void) {
   const file = join(dataDir, 'media-routing.json');
   function current() {
     try { return mediaSettings(JSON.parse(readFileSync(file, 'utf8'))); }
@@ -17,6 +17,7 @@ export function setupMediaRoutes(dataDir: string, bin: string, allow: (event: El
       const settings = mediaSettings(value);
       await writeFile(file + '.tmp', JSON.stringify(settings), { flag: 'w', mode: 0o600 });
       await rename(file + '.tmp', file);
+      onChange?.();
     }
     return current();
   });

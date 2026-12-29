@@ -6,7 +6,7 @@ const sections = [
   ['MOSS · LoRA · MODNet', 'moss'],
   ['Wan 2.2', 'wan-22'],
   ['ACE-Step 1.5 Turbo', 'ace-step-15-turbo'],
-  ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
+  ['Kokoro · TinyASR · SA3', 'kokoro--tinyasr--sa3'],
 ];
 
 function ModelLink({ title, url = guide }: { title: string; url?: string }) {

@@ -44,7 +44,10 @@ export async function localRecognizer(sessionId = useStore.getState().activeSess
   const voice = useStore.getState().settings?.voice;
   const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
   if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
-  if (mode === 'local') return (await studio.ready('voice')).stt ? studio : undefined;
+  if (mode === 'local') {
+    if (!(await studio.ready('voice')).stt) throw Error('Для диктовки на ПК установите TinyASR.');
+    return studio;
+  }
   return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => studio.hear(wav, release), async () => {
     if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
     useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');

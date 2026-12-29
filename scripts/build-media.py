@@ -1,4 +1,4 @@
-"""Build the local speech recognizer and stage only the model-free media tools."""
+"""Build the vocal check tool and stage only the model-free media tools."""
 import hashlib
 import os
 from pathlib import Path
@@ -72,13 +72,3 @@ subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-
                 os.environ.get('CMAKE_BUILD_PARALLEL_LEVEL') or '5'], check=True)
 shutil.copy2(lib / 'build/bin/whisper-cli.exe', bin_dir)
 shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
-
-# Keep this ABI and the per-library hashes in listen.py in sync.
-with archive('whisper-vulkan',
-             'https://api.nuget.org/v3-flatcontainer/whisper.net.runtime.vulkan/1.9.6/whisper.net.runtime.vulkan.1.9.6.nupkg',
-             'd2fcb589269d1a70ae164f1402adba977aad3504579dfb50fe993674527be11e') as bundle:
-    folder = bin_dir / 'whisper-vulkan'
-    folder.mkdir(exist_ok=True)
-    for name in ('whisper', 'ggml-base-whisper', 'ggml-whisper', 'ggml-cpu-whisper', 'ggml-vulkan-whisper'):
-        (folder / (name + '.dll')).write_bytes(bundle.read('build/win-x64/' + name + '.dll'))
-shutil.copy2(root / 'vendor/model-licenses/whisper-net-MIT.txt', bin_dir / 'LICENSE.whisper-net')

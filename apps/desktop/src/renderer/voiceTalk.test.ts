@@ -90,7 +90,7 @@ describe('Talk', () => {
     expect(phase()).toBe('listening');
   });
 
-  it('talks with local Whisper even with dictation off, without enabling it', async () => {
+  it('talks with local TinyASR even with dictation off, without enabling it', async () => {
     h.state.settings.voice.enabled = false;
     const ready = vi.fn(async () => ({ stt: true, tts: true }));
     const hear = vi.fn(async () => 'Что нового?');

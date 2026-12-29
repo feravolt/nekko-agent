@@ -145,14 +145,24 @@ $rp=$rocm.Replace('\','/')
 cmake -S $base -B $build -G Ninja "-DCMAKE_C_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -flto=thin -DNDEBUG" -DSD_HIPBLAS=ON -DSD_OPUS=ON "-DOpenMP_libomp_LIBRARY=$($PWD.Path.Replace('\','/'))/.scratch/openmp/Library/lib/libomp.lib" -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_BUILD_EXAMPLES=ON -DSD_BUILD_SHARED_LIBS=OFF -DGPU_TARGETS=gfx1031 -DAMDGPU_TARGETS=gfx1031 -DCMAKE_HIP_ARCHITECTURES=gfx1031 "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$rp" "-DCMAKE_PREFIX_PATH=$rp" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release "-DCMAKE_HIP_COMPILER=$rp/lib/llvm/bin/clang++.exe"
 cmake --build $build --target sd-server sd-cli -j 3
 python -B scripts/build-media.py
+python -B scripts/build-tinyasr.py
 $env:PATH=$oldPath
 $env:CFLAGS=$null
 $env:CXXFLAGS=$null
 python -B scripts/stage-diffusion.py $rocm
 foreach ($dir in "diffusion","atomic/bin"){node scripts/vc-runtime.mjs --copy "target/release/$dir" --arch x64}
 foreach ($output in 'target/release','apps/desktop/resources/bin') {
-    $obsolete=Join-Path $output 'diffusion/media/audio/model_specs/yue2.json'
-    if(Test-Path -LiteralPath $obsolete){Remove-Item -LiteralPath $obsolete -Force}
+    $dir=Join-Path $PWD "$output/diffusion"
+    if (!(Test-Path -LiteralPath $dir)) { continue }
+    if ((Get-Item -LiteralPath $dir).LinkType) { throw 'Unexpected staging link' }
+    foreach ($name in 'media/audio/model_specs/yue2.json','listen.py','LICENSE.whisper-net',
+            'whisper-vulkan/whisper.dll','whisper-vulkan/ggml-base-whisper.dll','whisper-vulkan/ggml-whisper.dll',
+            'whisper-vulkan/ggml-cpu-whisper.dll','whisper-vulkan/ggml-vulkan-whisper.dll') {
+        $stale=Join-Path $dir $name
+        if ((Test-Path -LiteralPath $stale -PathType Leaf) -and !(Get-Item -LiteralPath (Split-Path $stale)).LinkType) {
+            Remove-Item -LiteralPath $stale
+        }
+    }
 }
 python -B scripts/archive-gfx1031.py
 $bin="$PWD\apps\desktop\resources\bin"

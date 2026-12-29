@@ -37,3 +37,6 @@ b239203c8f0f19e705950cb6af3c202d80aa4d30b5e42e1c6a1277fdbab024b3  video/wan22-ti
 07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9  detailers/matting/modnet.onnx
 7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827  text/Muse-Glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf
 75db1092cdb3903760ffafbef90bed16411c0f0fc0ce92e5517aa569d7f68906  text/Muse-Glimmer-1.5/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf
+78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69  audio/stt/tinyasr/en-ru-uk.tzf
+f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31  audio/stt/tinyasr/silero_vad.onnx
+fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc  audio/stt/tinyasr/tinylid.bin

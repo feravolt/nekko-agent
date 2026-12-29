@@ -1,30 +1,25 @@
 import { app, ipcMain } from 'electron';
-import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, globSync } from 'node:fs';
-import { mkdtemp, writeFile, readFile, rm, lstat } from 'node:fs/promises';
+import { readFile, lstat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { promisify } from 'node:util';
 
-import { whisperWorker } from './whisperWorker.js';
+import { tinyAsrWorker } from './tinyAsrWorker.js';
 import { setupMediaRoutes } from './mediaRoutes.js';
 import { mediaMode } from '../mediaRoutes.js';
-
-const run = promisify(execFile);
 
 export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean, dataDir: string) {
   if (process.platform !== 'win32') return;
   const bin = !app.isPackaged && process.env.NEKKOD_PATH ? dirname(process.env.NEKKOD_PATH) : join(process.resourcesPath, 'bin');
   const home = join(bin, 'diffusion');
-  const cli = join(home, 'whisper-cli.exe');
-  const model = 'C:/AI/MODELS/audio/stt/ggml-large-v3-turbo-q8_0.bin';
   const speech = 'C:/AI/MODELS/audio/tts/kokoro-ru-v2';
   const python = join(speech, 'runtime/python.exe');
   const script = join(home, 'speech.py');
   const allow = (event: Electron.IpcMainInvokeEvent) => {
     if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
   };
-  const routes = setupMediaRoutes(dataDir, bin, allow);
+  const routes = setupMediaRoutes(dataDir, bin, allow, syncVoice);
   const voices = ['masha', 'sveta', 'dima'];
   const speechFiles = [
     'audio.json', 'gateway.py', 'english/config.json', 'english/voices/af_heart.bin', 'english/voices/am_michael.bin',
@@ -33,7 +28,7 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
   ].map(file => join(speech, file));
   ipcMain.handle('studio:ready', (event, scope?: string) => {
     allow(event);
-    const stt = existsSync(cli) && existsSync(model);
+    const stt = recognizer.available();
     const tts = existsSync(script) && existsSync(python) && speechFiles.every(p => existsSync(p));
     if (scope === 'voice') return { stt, tts };
     const wan = [join(bin, 'atomic/python/python.exe'), join(home, 'studio.py'), join(home, 'sd-cli.exe'),
@@ -56,10 +51,10 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     return readFile(path);
   });
 
-  const recognizer = whisperWorker(bin);
+  const recognizer = tinyAsrWorker(bin);
   app.on('before-quit', recognizer.stop);
   let recognizing = false;
-  ipcMain.handle('studio:hear', async (event, input: Uint8Array, release = false) => {
+  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
     allow(event);
     if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
     const data = Buffer.from(input);
@@ -67,39 +62,12 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
         data.readUInt32LE(16) !== 16 || data.readUInt16LE(20) !== 1 || data.readUInt16LE(22) !== 1 ||
         data.readUInt32LE(24) !== 16000 || data.readUInt16LE(34) !== 16 || data.toString('ascii', 36, 40) !== 'data' ||
         data.length % 2 || data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
+    if (mediaMode(routes(), 'stt') === 'online') throw Error('Локальная диктовка отключена.');
     recognizing = true;
-    let dir: string | undefined;
     try {
-      const fast = await recognizer.hear(data.subarray(40), release === true).catch(() => undefined);
-      if (fast !== undefined) return fast;
-      // Older installations and machines without Vulkan still have the HIP/CPU CLI.
-      dir = await mkdtemp(join(app.getPath('temp'), 'nekko-hear-'));
-      const wav = join(dir, 'sample.wav');
-      const output = join(dir, 'transcript');
-      await writeFile(wav, data);
-      const args = ['-m', model, '-l', 'auto', '-t', '8', '-nt', '-np', '-otxt', '-of', output, '-f', wav];
-      const options = { cwd: home, windowsHide: true, timeout: 90000 };
-      // On a 12 GiB card Whisper needs its own working space alongside an active chat.
-      const probe = join(bin, 'atomic/launch.py');
-      const probePython = join(bin, 'atomic/python/python.exe');
-      const used = existsSync(probe) && existsSync(probePython)
-        ? await run(probePython, ['-I', '-B', probe, '--used-vram'], { ...options, timeout: 2500 })
-          .then(result => Number(result.stdout.trim())).catch(() => 0)
-        : 0;
-      const cpuOnly = used >= 9728;
-      try {
-        await run(cli, cpuOnly ? [...args, '-ng'] : args, options);
-      } catch (error) {
-        if (cpuOnly) throw error;
-        // The graphics card may be occupied by a long video or a pinned model.
-        await run(cli, [...args, '-ng'], options);
-      }
-      return (await readFile(output + '.txt', 'utf8')).trim();
-    } catch {
-      throw new Error('Whisper не смог распознать речь.');
+      return await recognizer.hear(data.subarray(40));
     } finally {
       recognizing = false;
-      if (dir) await rm(dir, { recursive: true, force: true });
     }
   });
 
@@ -129,7 +97,6 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
         pending.resolve('data:audio/wav;base64,' + wav);
         pending = undefined;
         clearTimeout(idle);
-        idle = setTimeout(stop, 900_000);
       } catch { stop(); }
     });
     return proc;
@@ -138,7 +105,6 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     if (worker || mediaMode(routes(), 'tts') === 'online' || !existsSync(script) ||
         !existsSync(python) || !speechFiles.every(p => existsSync(p))) return;
     const proc = worker = start();
-    idle = setTimeout(stop, 900_000);
     // Keep the first voice responsive. Other acoustic models load between jobs.
     function prepare(voice: string, language: string) {
       if (worker !== proc || mediaMode(routes(), 'tts') === 'online') return;
@@ -152,15 +118,25 @@ export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent)
     setTimeout(() => prepare('masha', 'en'), 9000).unref();
     setTimeout(() => prepare('dima', 'ru'), 15000).unref();
   }
-  const preload = setTimeout(warmSpeech, 1500);
+  // Keep both CPU workers in RAM while local voice is enabled. Starting them
+  // does not request the microphone or send audio to a service.
+  function syncVoice() {
+    const mode = routes();
+    if (mediaMode(mode, 'stt') === 'online') recognizer.stop();
+    else recognizer.warm();
+    if (mediaMode(mode, 'tts') === 'online') stop();
+    else warmSpeech();
+  }
+  const preload = setTimeout(syncVoice, 1500);
   app.on('before-quit', () => clearTimeout(preload));
   ipcMain.handle('studio:warm', (event, scope?: string) => {
     allow(event);
     if (scope !== 'stt') warmSpeech();
-    if (scope === 'stt' && mediaMode(routes(), 'stt') !== 'online' && existsSync(model)) recognizer.warm();
+    if (scope === 'stt' && mediaMode(routes(), 'stt') !== 'online') recognizer.warm();
   });
   ipcMain.handle('studio:say', (event, text: string, voice: string = 'masha') => {
     allow(event);
+    if (mediaMode(routes(), 'tts') === 'online') throw Error('Локальная озвучка отключена.');
     if (!voices.includes(voice) || typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
     if (pending) stop();
     worker ??= start();

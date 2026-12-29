@@ -16,7 +16,7 @@ output.mkdir(parents=True, exist_ok=True)
 for name in ("sd-cli.exe", "sd-server.exe"):
     shutil.copy2(sd / "build-hip/bin" / name, output)
 shutil.copy2(sd / "thirdparty/opus/COPYING", output / "LICENSE.opus")
-for helper in ("moss.py", "speech.py", "listen.py", "studio.py"):
+for helper in ("moss.py", "speech.py", "studio.py"):
     shutil.copy2(root / "apps/desktop/diffusion" / helper, output)
 # Use the same isolated CPython 3.13 as Atomic. Never download code at inference time.
 url = ("https://files.pythonhosted.org/packages/60/53/"
@@ -55,4 +55,4 @@ for runtime in (atomic, output):
             shutil.copy2(license_file, dest)
     if not (notices / "rocblas").is_dir():
         raise RuntimeError("The SDK's ROCm notices are missing")
-(output / "version.txt").write_text("400a53052-gfx1031.13\n", encoding="ascii")
+(output / "version.txt").write_text("400a53052-gfx1031.14\n", encoding="ascii")

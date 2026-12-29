@@ -87,7 +87,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
       {(local || network) && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
-        <span className="basis-full text-sm">{network ? 'RU / EN · Медиа и голос' : 'Whisper Large v3 Turbo · RU / EN'}
+        <span className="basis-full text-sm">{network ? 'RU / EN · Медиа и голос' : 'TinyASR · CPU · RU / EN'}
           <span className="block text-xs text-ink-soft">Отвечает выбранная модель чата. {network ? '' : speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
         <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? 'Отключить диктовку' : 'Включить диктовку'}</button>
       </li>}
