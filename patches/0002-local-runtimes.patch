@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..f038102f551d0170313ff3b1ee6cca84e83bec63 100644
+index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..289f0bde96a64f4f93fba47ffa15119f9e93fcf7 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -14,11 +14,13 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..f038102f551d0170313ff3b1ee6cca84
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -77,13 +82,20 @@ Thank you to everyone who built and maintains these.
+@@ -77,13 +82,22 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
-+| Whisper.net Runtime Vulkan | Local speech recognition on Windows x64 | 1.9.6 | MIT | vendor/model-licenses/whisper-net-MIT.txt | [Whisper.net](https://github.com/sandrohanea/whisper.net) |
++| TinyASR | Windows voice and dictation | c2e03f2 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Runtime](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84) |
++| TinyASR en-ru-uk and TinyLID | External speech and language models | 0b8ad96 | Apache-2.0 | vendor/model-licenses/tinyasr-Apache-2.0.txt | [Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) |
++| Silero VAD | External speech detector for TinyASR | 0b8ad96 | MIT | vendor/model-licenses/silero-vad-MIT.txt | [Silero Team](https://github.com/snakers4/silero-vad) |
 +| whisper.cpp HIP | Speech recognition with the user's multilingual Large v3 Turbo weights, Windows x64 | v1.9.6 | MIT | - | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) |
 +| audio.cpp | ACE-Step music on Vulkan, model-free Windows runtime | v0.9.9 | Apache-2.0 | - | [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) |
 +| sa3.cpp | Local sound effects on Vulkan, model-free Windows runtime | v0.2.7 | MIT | - | [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp/releases/tag/v0.2.7) |
@@ -35,7 +37,7 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..f038102f551d0170313ff3b1ee6cca84
  | Basalt | Runs NVFP4 packs on NVIDIA Blackwell (RTX 50 series). Downloaded only if you add it; its own THIRD_PARTY_LICENSES (Strata, ninfer, Infernix, ingine-batch, ggml and others, all MIT or Apache-2.0) ship in the archive; v0.6.2 Windows x64 (94.9 MB, SHA-256 e45980cdf510930a87d23b555529834fd3aaebc4120b9d1661c141bb91742dc7) and Linux x64 (97.1 MB, SHA-256 38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6). | 0.6.2 | MIT | - | [jesdga95/basalt](https://github.com/jesdga95/basalt) |
  | NVIDIA CUDA 13 runtime (cudart, via llama.cpp's cudart companion) | Basalt's CUDA libraries, downloaded with Basalt into its own folder and checked against a pinned SHA-256; the same companion asset the llama.cpp CUDA install already uses. 426 MB on Windows, 444 MB on Linux. | b12751, CUDA 13.5 (Windows SHA-256 c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba, Linux SHA-256 fe797954bcfb5e9de3b18a14469dbdb11bacaebca82912682b5789328dea1353) | NVIDIA CUDA Toolkit EULA (redistributable runtime) | - | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b12751) |
  | AirLLM | Runs models bigger than the graphics card, one layer at a time. Downloaded only if you add it. | 4.0.1 | Apache-2.0 | - | [lyogavin/airllm](https://github.com/lyogavin/airllm) |
-@@ -97,6 +109,10 @@ Thank you to everyone who built and maintains these.
+@@ -97,6 +111,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -70,10 +72,10 @@ index 4b2760ce870343a18f257a64d69fdadc401b4627..0342fc7925583a6a5b4a2550839616b9
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..a8a7bf805469c267b65dfc200e8b113d327ad318 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..504f2b7b3c7d71683e199e841a63f91157649511 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,91 +1,120 @@
+@@ -1,91 +1,121 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -156,7 +158,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a8a7bf805469c267b65dfc200e8b113d
 +| Detail | YuNet selects up to two faces, GPEN restores them and SFace checks similarity. GaterV3 Restore runs at 1×. ClearReality enlarges new photos 4× unless you ask for “no upscale”. |
 +| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y LoRA, Wan VAE input, LightVAE Pro output and Cache-DiT. Generate from text or a photo, restore and enlarge 480p to 720p, interpolate to 24 fps with RIFE and export MP4. Segments support up to 60 seconds. |
 +| Sound | ACE-Step 1.5 Turbo Q8 creates songs and instrumentals up to five minutes. Russian vocals vary. SA3 makes effects up to 20 seconds. Add music, effects, speech and Wav2Lip sync to video. |
-+| Voice | Whisper transcribes English or Russian, the selected chat model answers, Kokoro reads aloud. Dictate, talk, preview voices and play individual replies. [Connect existing optional packs](scripts/connect-voice-packs.ps1). |
++| Voice | [TinyASR](docs/aio-gpt.md#kokoro--tinyasr--sa3) and Kokoro preload into RAM. TinyASR on CPU transcribes English or Russian, the selected chat model answers, Kokoro reads aloud. Dictate, talk, preview voices and play individual replies. [Connect existing optional packs](scripts/connect-voice-packs.ps1). |
 +| Library | View, save, hide or restore images from regular local chats. Move disk files to the Windows Recycle Bin separately. Private and remote chats stay out of the gallery. |
 +| Free alternatives | Switch providers for speech, audio, photos, edits, enhancement and video. [Alternatives outside ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, edits, background replacement and camera moves. |
  
@@ -198,7 +200,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a8a7bf805469c267b65dfc200e8b113d
 -npm install
 -npm run local        # build the desktop app and launch it
 -```
-+One recent result per model or shared pipeline from the [test log](docs/perf-history.md#sd-r13), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Four of six replies at the context limit returned the expected amount.
++One recent result per model or shared pipeline from the [test log](docs/perf-history.md#tinyasr), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Four of six replies at the context limit returned the expected amount.
  
 -Or run the Local Web UI at `http://localhost:1440`:
 +| Model or pipeline | Workload | Result |
@@ -207,7 +209,8 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a8a7bf805469c267b65dfc200e8b113d
 +| Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 +| Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 +| Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
-+| Whisper Large v3 Turbo Q8 | 3.425 s of Russian speech, warm Vulkan | **0.244 s** |
++| TinyASR INT4 | 30 Russian FLEURS clips, median CPU latency including language detection | **172.4 ms** |
++| Whisper Large v3 Turbo Q8 | Earlier voice baseline, 3.425 s Russian clip, warm Vulkan | **0.244 s** |
 +| Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 +| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
@@ -255,10 +258,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..a8a7bf805469c267b65dfc200e8b113d
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..d4487fb6e3cc4923aa6dc76860dc0ad03b83a650
+index 0000000000000000000000000000000000000000..375843302104daa49d5bcf64de96c9335ebba398
 --- /dev/null
 +++ b/README.ru.md
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,122 @@
 +<div align="center">
 +
 +<img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
@@ -311,7 +314,7 @@ index 0000000000000000000000000000000000000000..d4487fb6e3cc4923aa6dc76860dc0ad0
 +| Детали | YuNet находит лица, GPEN восстанавливает до двух, SFace проверяет сходство. Далее идут GaterV3 Restore 1× и ClearReality 4×. Для нового фото увеличение включено. Чтобы оставить 1×, напишите «без увеличения». |
 +| Видео | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, LoRA DR34ML4Y, полный Wan VAE на входе, LightVAE Pro на выходе и Cache-DiT. Создание по описанию или фото, обработка деталей, увеличение с 480p до 720p, RIFE до 24 кадров/с и экспорт MP4. Ролики длиной до минуты собираются из фрагментов. |
 +| Звук | ACE-Step 1.5 Turbo Q8 создаёт песни и инструментальную музыку до пяти минут. Качество русского вокала меняется от запуска к запуску. SA3 создаёт эффекты до 20 секунд. В видео можно добавить музыку, эффекты, речь и синхронизацию губ через Wav2Lip. |
-+| Голос | Whisper распознаёт русскую и английскую речь, отвечает выбранная модель чата, озвучивает Kokoro. Доступны диктовка, разговор, выбор и прослушивание голосов, чтение отдельных сообщений. [Подключение дополнительных пакетов](scripts/connect-voice-packs.ps1). |
++| Голос | [TinyASR](docs/aio-gpt.md#kokoro--tinyasr--sa3) и Kokoro загружаются в ОЗУ при запуске. TinyASR на ЦП распознаёт русскую и английскую речь, отвечает выбранная модель чата, озвучивает Kokoro. Доступны диктовка, разговор, выбор и прослушивание голосов, чтение отдельных сообщений. [Подключение дополнительных пакетов](scripts/connect-voice-packs.ps1). |
 +| Библиотека | Просматривайте и сохраняйте снимки из обычных локальных чатов, скрывайте и возвращайте записи. Файлы на диске можно переместить в корзину Windows. Приватные чаты и сеансы на других устройствах в галерею не попадают. |
 +| Бесплатные альтернативы | Для голоса, звука, фото, правки, улучшения и видео доступны внешние сервисы. [Варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) поддерживают инструментальную музыку, обработку фото, замену фона и движение камеры по снимку. |
 +
@@ -334,7 +337,7 @@ index 0000000000000000000000000000000000000000..d4487fb6e3cc4923aa6dc76860dc0ad0
 +
 +## Замеры
 +
-+По одному недавнему результату на модель или общий процесс из [журнала испытаний](docs/perf-history.md#sd-r13) за 26–29 декабря 2026 года. Xeon E5-1680 v3 и RX 6700 XT 12 ГБ. Замеры сделаны на нескольких версиях и профилях калибровки. Время Wan уже включает кодирование, LoRA, декодирование и интерполяцию кадров. Скорость Muse учитывает рассуждения. На границе контекста модель верно назвала сумму в четырёх ответах из шести.
++По одному недавнему результату на модель или общий процесс из [журнала испытаний](docs/perf-history.md#tinyasr) за 26–29 декабря 2026 года. Xeon E5-1680 v3 и RX 6700 XT 12 ГБ. Замеры сделаны на нескольких версиях и профилях калибровки. Время Wan уже включает кодирование, LoRA, декодирование и интерполяцию кадров. Скорость Muse учитывает рассуждения. На границе контекста модель верно назвала сумму в четырёх ответах из шести.
 +
 +| Модель или набор | Задача | Результат |
 +|---|---|---:|
@@ -342,7 +345,8 @@ index 0000000000000000000000000000000000000000..d4487fb6e3cc4923aa6dc76860dc0ad0
 +| Muse R3 + INT4 mmproj | Первый ответ о значке 512 × 512, зрение на ЦП | **15,829 с** |
 +| Multilingual E5 Small R1 | Один эмбеддинг через локальный сервер, ЦП | **6,14 мс** |
 +| Laya multilingual R1 | Выбор категории на русском через локальный HTTP, ЦП | **55,36 мс** |
-+| Whisper Large v3 Turbo Q8 | 3,425 с русской речи, Vulkan, после прогрева | **0,244 с** |
++| TinyASR INT4 | 30 русских записей FLEURS, медиана на ЦП, с автоопределением языка | **172,4 мс** |
++| Whisper Large v3 Turbo Q8 | Предыдущая версия, 3,425 с русской речи, Vulkan после прогрева | **0,244 с** |
 +| Kokoro RU v2 | Запись на 3,725 с после предзагрузки | **0,636 с** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 шагов, веса в ОЗУ, CLI | **27,744 с** |
 +| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Фото → 3 с MP4, калибровочный запуск | **79,062 с** |
@@ -1392,147 +1396,6 @@ index e3bb4bd5b83b3a10b1b8abaf4b53465c36afbafb..4077257b71928397934408d3cd838449
  !macro customUnInstall
    MessageBox MB_YESNO|MB_ICONQUESTION "Also delete your Nekko Agent chats, settings, sign-ins, saved keys and downloaded models?$\n$\nChoose No to keep them for a future reinstall." /SD IDNO IDYES NekkoDeleteData
      Goto NekkoKeepData
-diff --git a/apps/desktop/diffusion/listen.py b/apps/desktop/diffusion/listen.py
-new file mode 100644
-index 0000000000000000000000000000000000000000..7aa115c588d086d4ad90b652e282ebd8236627e7
---- /dev/null
-+++ b/apps/desktop/diffusion/listen.py
-@@ -0,0 +1,135 @@
-+"""Private stdin/stdout worker for the Windows x64 whisper.cpp 1.9.6 runtime."""
-+import array
-+import ctypes as c
-+import hashlib
-+import json
-+import struct
-+import sys
-+from pathlib import Path
-+
-+# by-value C structs from whisper.h at 96ec4d9823e9d0211944172da35f9f29134af990
-+I, F, B, P = c.c_int, c.c_float, c.c_bool, c.c_void_p
-+
-+
-+class Context(c.Structure):
-+    _fields_ = [
-+        ('use_gpu', B), ('flash_attn', B), ('gpu_device', I), ('dtw', B), ('preset', I),
-+        ('dtw_n_top', I), ('n_heads', c.c_size_t), ('heads', P), ('dtw_mem_size', c.c_size_t),
-+    ]
-+
-+
-+class Params(c.Structure):
-+    _fields_ = [
-+        ('strategy', I), ('n_threads', I), ('n_max_text_ctx', I), ('offset_ms', I), ('duration_ms', I),
-+        ('translate', B), ('no_context', B), ('no_timestamps', B), ('single_segment', B),
-+        ('print_special', B), ('print_progress', B), ('print_realtime', B), ('print_timestamps', B),
-+        ('token_timestamps', B), ('thold_pt', F), ('thold_ptsum', F), ('max_len', I),
-+        ('split_on_word', B), ('max_tokens', I), ('debug_mode', B), ('audio_ctx', I),
-+        ('tdrz_enable', B), ('suppress_regex', P), ('initial_prompt', P), ('carry_initial_prompt', B),
-+        ('prompt_tokens', P), ('prompt_n_tokens', I), ('language', c.c_char_p), ('detect_language', B),
-+        ('suppress_blank', B), ('suppress_nst', B), ('temperature', F), ('max_initial_ts', F),
-+        ('length_penalty', F), ('temperature_inc', F), ('entropy_thold', F), ('logprob_thold', F),
-+        ('no_speech_thold', F), ('best_of', I), ('beam_size', I), ('patience', F),
-+        ('callback_pairs', P * 10), ('grammar_rules', P), ('n_grammar_rules', c.c_size_t),
-+        ('i_start_rule', c.c_size_t), ('grammar_penalty', F), ('vad', B), ('vad_model_path', P),
-+        ('vad_params', I * 6),
-+    ]
-+
-+
-+HERE = Path(__file__).resolve().parent
-+DLLS = {
-+    'whisper.dll': '8292f1e4134e2983d341d3d4a5cc666807793bc8e1136eee0756ffd23ac54006',
-+    'ggml-base-whisper.dll': 'c93203d665cc1dff6d8a30887780f714dbad488dff35e77bb69d7580c6507bc3',
-+    'ggml-cpu-whisper.dll': '06fc010ea462f92024dc15e60d83566be7b9349033009d26e0b5764934df25b6',
-+    'ggml-vulkan-whisper.dll': 'c580e2310b6bd5b5e76b07830abf2347014cda6008f6d51ee74ca20119955239',
-+    'ggml-whisper.dll': '33ba7c112cc450dcc8a10678bc155f8acc8988938522c43986ef27f20fdad34e',
-+}
-+MODEL = Path('C:/AI/MODELS/audio/stt/ggml-large-v3-turbo-q8_0.bin')
-+
-+
-+def bind(folder):
-+    # Only load the pinned x64 ABI packaged with this worker.
-+    for name, digest in DLLS.items():
-+        with (folder / name).open('rb') as stream:
-+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
-+                raise ValueError('Whisper runtime mismatch')
-+    if c.sizeof(Context) != 48 or c.sizeof(Params) != 304:
-+        raise ValueError('Unexpected whisper.cpp ABI')
-+    lib = c.CDLL(str(folder / 'whisper.dll'))
-+
-+    def api(name, result, *args):
-+        fn = getattr(lib, 'whisper_' + name)
-+        fn.argtypes, fn.restype = args, result
-+        return fn
-+
-+    if api('version', c.c_char_p)() != b'1.9.6-dev':
-+        raise RuntimeError('Unexpected whisper.cpp version')
-+    api('context_default_params', Context)
-+    api('full_default_params', Params, I)
-+    api('init_from_file_with_params', P, c.c_char_p, Context)
-+    api('full', I, P, Params, c.POINTER(F), I)
-+    api('full_n_segments', I, P)
-+    api('full_get_segment_text', c.c_char_p, P, I)
-+    api('free', None, P)
-+    return lib
-+
-+
-+def recognize(lib, ctx, pcm, audio_ctx, threads=8, beam=5, language=b'auto'):
-+    data = array.array('h', pcm)
-+    floats = array.array('f', (x / 32768 for x in data))
-+    samples = (F * len(data)).from_buffer(floats)
-+    params = lib.whisper_full_default_params(1 if beam > 1 else 0)
-+    params.n_threads = threads
-+    params.language = language
-+    params.no_context = True
-+    params.print_progress = params.print_timestamps = params.print_realtime = False
-+    params.audio_ctx = audio_ctx
-+    if language != b'auto':  # synthetic warm-up only
-+        params.max_tokens = 1
-+        params.temperature_inc = 0
-+    params.beam_size = beam
-+    params.best_of = min(beam, 5)
-+    if lib.whisper_full(ctx, params, samples, len(data)):
-+        raise RuntimeError('Whisper inference failed')
-+    return ' '.join(lib.whisper_full_get_segment_text(ctx, i).decode('utf-8').strip()
-+                    for i in range(lib.whisper_full_n_segments(ctx))).strip()
-+
-+
-+def window(samples):
-+    # Whisper has 50 encoder frames/s. Leave at least 1.5 seconds of padding.
-+    required = (samples + 319) // 320 + 75
-+    return next((width for width in (320, 512, 768, 1024) if width >= required), 0)
-+
-+
-+def main():
-+    sys.path.insert(0, str(HERE.parent / 'atomic'))
-+    from launch import dedicated_mib
-+    used = dedicated_mib()
-+    lib = bind(HERE / 'whisper-vulkan')
-+    config = lib.whisper_context_default_params()
-+    config.use_gpu = '--cpu' not in sys.argv and (used is None or used < 9728)
-+    config.flash_attn = True
-+    ctx = lib.whisper_init_from_file_with_params(bytes(MODEL), config)
-+    if not ctx:
-+        raise RuntimeError('Cannot initialize Whisper')
-+    try:
-+        # Prime the encoder before the first utterance. No microphone access.
-+        minimum = 320 if config.use_gpu else 448
-+        recognize(lib, ctx, bytes(16000), minimum, beam=1, language=b'ru')
-+        print(json.dumps({'ready': True, 'gpu': config.use_gpu}), flush=True)
-+        while header := sys.stdin.buffer.read(4):
-+            size, = struct.unpack('<I', header)
-+            if size < 2 or size > 4_000_000 or size % 2:
-+                raise ValueError('Bad PCM frame')
-+            pcm = sys.stdin.buffer.read(size)
-+            if len(pcm) != size:
-+                return
-+            frames = window(size // 2)
-+            result = recognize(lib, ctx, pcm, max(minimum, frames) if frames else 0)
-+            print(json.dumps({'text': result}), flush=True)
-+    finally:
-+        lib.whisper_free(ctx)
-+
-+
-+if __name__ == '__main__':
-+    main()
 diff --git a/apps/desktop/diffusion/moss.py b/apps/desktop/diffusion/moss.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..a3c93845607ed825e43fc70f7307859e57b9362e
@@ -1925,10 +1788,10 @@ index 0000000000000000000000000000000000000000..a3c93845607ed825e43fc70f7307859e
 +        sys.exit(1)
 diff --git a/apps/desktop/diffusion/online_media.py b/apps/desktop/diffusion/online_media.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..e222c9157064f9131ecc68cf5a0a897809dbeeb8
+index 0000000000000000000000000000000000000000..880fd24b57e3225e9969f74389eb3a4cf4ec9e11
 --- /dev/null
 +++ b/apps/desktop/diffusion/online_media.py
-@@ -0,0 +1,398 @@
+@@ -0,0 +1,394 @@
 +"""Anonymous, bounded public APIs. No provider tokens, user paths or remote code."""
 +import base64
 +import io
@@ -1946,7 +1809,7 @@ index 0000000000000000000000000000000000000000..e222c9157064f9131ecc68cf5a0a8978
 +SPACES = {
 +    'tts': ('qwen-qwen3-tts', 'generate_custom_voice', 'Qwen3-TTS'),
 +    'silero': ('andreyboy-silero-tts-mcp-hf', 'generate', 'Silero'),
-+    'stt': ('gobeldan-insanely-fast-whisper-webui', 'transcribe_webui', 'Whisper Base'),
++    'stt': ('hf-audio-whisper-large-v3', 'transcribe', 'Whisper Large v3'),
 +    'music': ('stabilityai-stable-audio-3', 'infer', 'Stable Audio 3 · Music'),
 +    'sfx': ('stabilityai-stable-audio-3', 'infer', 'Stable Audio 3 · SFX'),
 +    'film': ('lightricks-ltx-video-distilled', 'text_to_video', 'LTX Video'),
@@ -2242,8 +2105,7 @@ index 0000000000000000000000000000000000000000..e222c9157064f9131ecc68cf5a0a8978
 +        wav = base64.b64decode(job['wav'], validate=True)
 +        if not (46 <= len(wav) <= 4000044 and wav[:4] == b'RIFF' and wav[8:12] == b'WAVE'):
 +            raise ServiceError('Нужна запись WAV.')
-+        args = ['openai/whisper-base', 'Automatic Detection', None, None, upload(base, wav, True),
-+                'transcribe', False, 30, 8]
++        args = [upload(base, wav, True), 'transcribe']
 +    elif kind in ('sfx', 'music'):
 +        match = re.search(r'(\d+)\s*(сек|мин|sec|min|s\b)', text.lower())
 +        duration = int(match[1]) * (60 if match[2].startswith(('мин','min')) else 1) if match else (5 if kind == 'sfx' else 24)
@@ -2297,10 +2159,7 @@ index 0000000000000000000000000000000000000000..e222c9157064f9131ecc68cf5a0a8978
 +                    512, 704, 'image-to-video' if files else 'text-to-video', 2, 9, seed, False, 1, True]
 +    result = call(base, method, args, index)
 +    if kind == 'stt':
-+        # Whisper returns a list of caption files. Only read the bounded SRT transcript.
-+        caption = next(f for f in result if f['path'].endswith('.srt'))
-+        srt = download(base, caption).decode('utf-8-sig').replace('\r', '')
-+        result = ' '.join(' '.join(chunk.splitlines()[2:]) for chunk in srt.strip().split('\n\n')).strip()
++        result = result.strip() if isinstance(result, str) else ''
 +        if not result or len(result) > 20000:
 +            raise ServiceError('Сервис не распознал речь.')
 +        return dict(provider=label, text=result.strip())
@@ -3109,6 +2968,72 @@ index 0000000000000000000000000000000000000000..3e0ced9714c925a142b0d16c08e3ad90
 +        emit(error=str(exc)[:240] if isinstance(exc, (ValueError, RuntimeError, FileNotFoundError, MemoryError))
 +             else 'Не удалось обработать медиа. Проверьте файлы моделей.')
 +        sys.exit(1)
+diff --git a/apps/desktop/diffusion/tinyasr.rs b/apps/desktop/diffusion/tinyasr.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e7fc9213719d0044cebd373d03d9aa9e4c0d74d
+--- /dev/null
++++ b/apps/desktop/diffusion/tinyasr.rs
+@@ -0,0 +1,60 @@
++//! Private pipe for the Windows desktop. No microphone, files from callers or network.
++use std::fs::{metadata, read};
++use std::io::{self, Read, Write};
++use tinyasr::{Files, Models, Transcription, DEFAULT_BEAM};
++
++fn weights(path: &str, size: u64) -> io::Result<Vec<u8>> {
++    if metadata(path)?.len() != size {
++        return Err(io::ErrorKind::InvalidData.into());
++    }
++    read(path)
++}
++
++fn run() -> Result<(), Box<dyn std::error::Error>> {
++    let vad = weights("silero_vad.onnx", 2_204_103)?;
++    let mut models = Models::load(Files { asr: &weights("en-ru-uk.tzf", 38_257_705)?, vad: &vad })?;
++    let mut lid = tinyasr::lid::Model::from_bytes(&weights("tinylid.bin", 4_443_098)?)?;
++    lid.set_vad(&vad)?;
++    let threads = std::thread::available_parallelism().map_or(4, usize::from).min(8);
++    models.set_threads(threads);
++    lid.set_threads(threads);
++
++    let mut input = io::stdin().lock();
++    let mut output = io::stdout().lock();
++    writeln!(output, "{{\"ready\":true,\"gpu\":false}}")?;
++    output.flush()?;
++    let mut header = [0; 4];
++    while input.read_exact(&mut header).is_ok() {
++        let n = u32::from_le_bytes(header) as usize;
++        if !(2..=4_000_000).contains(&n) || n % 2 != 0 {
++            return Err("invalid PCM frame".into());
++        }
++        let mut bytes = vec![0; n];
++        input.read_exact(&mut bytes)?;
++        let pcm: Vec<_> = bytes.chunks_exact(2)
++            .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0).collect();
++        let mut text = String::new();
++        if let Some((lang, _)) = lid.detect(&pcm, &["ru", "en"]) {
++            let mut tr = Transcription::new(&models, &lang, DEFAULT_BEAM)?;
++            tr.push(&pcm);
++            tr.finish();
++            for word in tr.flatten() {
++                if !word.join && !text.is_empty() {
++                    text.push(' ');
++                }
++                text.push_str(&word.text);
++            }
++        }
++        // The host consumes one JSON object per line. Audio and words stay off stderr.
++        let line = text.replace(char::is_control, " ").replace('\\', "\\\\").replace('"', "\\\"");
++        writeln!(output, "{{\"text\":\"{line}\"}}")?;
++        output.flush()?;
++    }
++    Ok(())
++}
++
++fn main() {
++    if run().is_err() {
++        std::process::exit(1);
++    }
++}
 diff --git a/apps/desktop/e2e/scenarios/skills-marketplace.tsx b/apps/desktop/e2e/scenarios/skills-marketplace.tsx
 index 80d085de1b68200d710895a4c06b6bd7aa87ffd1..c9ccac958edac1677ddd2aaaa8b8e2e4cdcf3a94 100644
 --- a/apps/desktop/e2e/scenarios/skills-marketplace.tsx
@@ -3888,37 +3813,32 @@ index 0000000000000000000000000000000000000000..b1a13e8b462bed1996277a63dc838a4a
 +}
 diff --git a/apps/desktop/src/main/localVoice.ts b/apps/desktop/src/main/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343d1f78a2f
+index 0000000000000000000000000000000000000000..4453922dc0ac85b0adb6c19de439625c38744e80
 --- /dev/null
 +++ b/apps/desktop/src/main/localVoice.ts
-@@ -0,0 +1,174 @@
+@@ -0,0 +1,150 @@
 +import { app, ipcMain } from 'electron';
-+import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
++import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 +import { existsSync, globSync } from 'node:fs';
-+import { mkdtemp, writeFile, readFile, rm, lstat } from 'node:fs/promises';
++import { readFile, lstat } from 'node:fs/promises';
 +import { dirname, join } from 'node:path';
 +import { createInterface } from 'node:readline';
-+import { promisify } from 'node:util';
 +
-+import { whisperWorker } from './whisperWorker.js';
++import { tinyAsrWorker } from './tinyAsrWorker.js';
 +import { setupMediaRoutes } from './mediaRoutes.js';
 +import { mediaMode } from '../mediaRoutes.js';
-+
-+const run = promisify(execFile);
 +
 +export function registerLocalVoice(trusted: (event: Electron.IpcMainInvokeEvent) => boolean, dataDir: string) {
 +  if (process.platform !== 'win32') return;
 +  const bin = !app.isPackaged && process.env.NEKKOD_PATH ? dirname(process.env.NEKKOD_PATH) : join(process.resourcesPath, 'bin');
 +  const home = join(bin, 'diffusion');
-+  const cli = join(home, 'whisper-cli.exe');
-+  const model = 'C:/AI/MODELS/audio/stt/ggml-large-v3-turbo-q8_0.bin';
 +  const speech = 'C:/AI/MODELS/audio/tts/kokoro-ru-v2';
 +  const python = join(speech, 'runtime/python.exe');
 +  const script = join(home, 'speech.py');
 +  const allow = (event: Electron.IpcMainInvokeEvent) => {
 +    if (!trusted(event) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame) throw new Error('untrusted');
 +  };
-+  const routes = setupMediaRoutes(dataDir, bin, allow);
++  const routes = setupMediaRoutes(dataDir, bin, allow, syncVoice);
 +  const voices = ['masha', 'sveta', 'dima'];
 +  const speechFiles = [
 +    'audio.json', 'gateway.py', 'english/config.json', 'english/voices/af_heart.bin', 'english/voices/am_michael.bin',
@@ -3927,7 +3847,7 @@ index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343
 +  ].map(file => join(speech, file));
 +  ipcMain.handle('studio:ready', (event, scope?: string) => {
 +    allow(event);
-+    const stt = existsSync(cli) && existsSync(model);
++    const stt = recognizer.available();
 +    const tts = existsSync(script) && existsSync(python) && speechFiles.every(p => existsSync(p));
 +    if (scope === 'voice') return { stt, tts };
 +    const wan = [join(bin, 'atomic/python/python.exe'), join(home, 'studio.py'), join(home, 'sd-cli.exe'),
@@ -3950,10 +3870,10 @@ index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343
 +    return readFile(path);
 +  });
 +
-+  const recognizer = whisperWorker(bin);
++  const recognizer = tinyAsrWorker(bin);
 +  app.on('before-quit', recognizer.stop);
 +  let recognizing = false;
-+  ipcMain.handle('studio:hear', async (event, input: Uint8Array, release = false) => {
++  ipcMain.handle('studio:hear', async (event, input: Uint8Array) => {
 +    allow(event);
 +    if (recognizing || !(input instanceof Uint8Array) || input.length < 46 || input.length > 4_000_044) throw new Error('Проверьте длину записи.');
 +    const data = Buffer.from(input);
@@ -3961,39 +3881,12 @@ index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343
 +        data.readUInt32LE(16) !== 16 || data.readUInt16LE(20) !== 1 || data.readUInt16LE(22) !== 1 ||
 +        data.readUInt32LE(24) !== 16000 || data.readUInt16LE(34) !== 16 || data.toString('ascii', 36, 40) !== 'data' ||
 +        data.length % 2 || data.readUInt32LE(40) !== data.length - 44) throw new Error('Нужна запись WAV 16 кГц.');
++    if (mediaMode(routes(), 'stt') === 'online') throw Error('Локальная диктовка отключена.');
 +    recognizing = true;
-+    let dir: string | undefined;
 +    try {
-+      const fast = await recognizer.hear(data.subarray(40), release === true).catch(() => undefined);
-+      if (fast !== undefined) return fast;
-+      // Older installations and machines without Vulkan still have the HIP/CPU CLI.
-+      dir = await mkdtemp(join(app.getPath('temp'), 'nekko-hear-'));
-+      const wav = join(dir, 'sample.wav');
-+      const output = join(dir, 'transcript');
-+      await writeFile(wav, data);
-+      const args = ['-m', model, '-l', 'auto', '-t', '8', '-nt', '-np', '-otxt', '-of', output, '-f', wav];
-+      const options = { cwd: home, windowsHide: true, timeout: 90000 };
-+      // On a 12 GiB card Whisper needs its own working space alongside an active chat.
-+      const probe = join(bin, 'atomic/launch.py');
-+      const probePython = join(bin, 'atomic/python/python.exe');
-+      const used = existsSync(probe) && existsSync(probePython)
-+        ? await run(probePython, ['-I', '-B', probe, '--used-vram'], { ...options, timeout: 2500 })
-+          .then(result => Number(result.stdout.trim())).catch(() => 0)
-+        : 0;
-+      const cpuOnly = used >= 9728;
-+      try {
-+        await run(cli, cpuOnly ? [...args, '-ng'] : args, options);
-+      } catch (error) {
-+        if (cpuOnly) throw error;
-+        // The graphics card may be occupied by a long video or a pinned model.
-+        await run(cli, [...args, '-ng'], options);
-+      }
-+      return (await readFile(output + '.txt', 'utf8')).trim();
-+    } catch {
-+      throw new Error('Whisper не смог распознать речь.');
++      return await recognizer.hear(data.subarray(40));
 +    } finally {
 +      recognizing = false;
-+      if (dir) await rm(dir, { recursive: true, force: true });
 +    }
 +  });
 +
@@ -4023,7 +3916,6 @@ index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343
 +        pending.resolve('data:audio/wav;base64,' + wav);
 +        pending = undefined;
 +        clearTimeout(idle);
-+        idle = setTimeout(stop, 900_000);
 +      } catch { stop(); }
 +    });
 +    return proc;
@@ -4032,7 +3924,6 @@ index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343
 +    if (worker || mediaMode(routes(), 'tts') === 'online' || !existsSync(script) ||
 +        !existsSync(python) || !speechFiles.every(p => existsSync(p))) return;
 +    const proc = worker = start();
-+    idle = setTimeout(stop, 900_000);
 +    // Keep the first voice responsive. Other acoustic models load between jobs.
 +    function prepare(voice: string, language: string) {
 +      if (worker !== proc || mediaMode(routes(), 'tts') === 'online') return;
@@ -4046,15 +3937,25 @@ index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343
 +    setTimeout(() => prepare('masha', 'en'), 9000).unref();
 +    setTimeout(() => prepare('dima', 'ru'), 15000).unref();
 +  }
-+  const preload = setTimeout(warmSpeech, 1500);
++  // Keep both CPU workers in RAM while local voice is enabled. Starting them
++  // does not request the microphone or send audio to a service.
++  function syncVoice() {
++    const mode = routes();
++    if (mediaMode(mode, 'stt') === 'online') recognizer.stop();
++    else recognizer.warm();
++    if (mediaMode(mode, 'tts') === 'online') stop();
++    else warmSpeech();
++  }
++  const preload = setTimeout(syncVoice, 1500);
 +  app.on('before-quit', () => clearTimeout(preload));
 +  ipcMain.handle('studio:warm', (event, scope?: string) => {
 +    allow(event);
 +    if (scope !== 'stt') warmSpeech();
-+    if (scope === 'stt' && mediaMode(routes(), 'stt') !== 'online' && existsSync(model)) recognizer.warm();
++    if (scope === 'stt' && mediaMode(routes(), 'stt') !== 'online') recognizer.warm();
 +  });
 +  ipcMain.handle('studio:say', (event, text: string, voice: string = 'masha') => {
 +    allow(event);
++    if (mediaMode(routes(), 'tts') === 'online') throw Error('Локальная озвучка отключена.');
 +    if (!voices.includes(voice) || typeof text !== 'string' || !text.trim() || text.length > 2000) throw new Error('Некорректная реплика.');
 +    if (pending) stop();
 +    worker ??= start();
@@ -4068,10 +3969,10 @@ index 0000000000000000000000000000000000000000..cf71a606d9eb3ab4525c09b8276da343
 +}
 diff --git a/apps/desktop/src/main/mediaRoutes.ts b/apps/desktop/src/main/mediaRoutes.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..422a5fbe3c77c5ae7044ef3899644f7a7e772907
+index 0000000000000000000000000000000000000000..c8a368eb87494de019a0b23bd2f25dc651a7e549
 --- /dev/null
 +++ b/apps/desktop/src/main/mediaRoutes.ts
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,55 @@
 +import { ipcMain } from 'electron';
 +import { spawn } from 'node:child_process';
 +import { join } from 'node:path';
@@ -4079,7 +3980,7 @@ index 0000000000000000000000000000000000000000..422a5fbe3c77c5ae7044ef3899644f7a
 +import { rename, writeFile } from 'node:fs/promises';
 +import { mediaMode, mediaSettings } from '../mediaRoutes.js';
 +
-+export function setupMediaRoutes(dataDir: string, bin: string, allow: (event: Electron.IpcMainInvokeEvent) => void) {
++export function setupMediaRoutes(dataDir: string, bin: string, allow: (event: Electron.IpcMainInvokeEvent) => void, onChange?: () => void) {
 +  const file = join(dataDir, 'media-routing.json');
 +  function current() {
 +    try { return mediaSettings(JSON.parse(readFileSync(file, 'utf8'))); }
@@ -4091,6 +3992,7 @@ index 0000000000000000000000000000000000000000..422a5fbe3c77c5ae7044ef3899644f7a
 +      const settings = mediaSettings(value);
 +      await writeFile(file + '.tmp', JSON.stringify(settings), { flag: 'w', mode: 0o600 });
 +      await rename(file + '.tmp', file);
++      onChange?.();
 +    }
 +    return current();
 +  });
@@ -4368,6 +4270,150 @@ index 0000000000000000000000000000000000000000..613d1074d7df256c574886d0e99d9324
 +  }
 +  return { enabled: () => !!read(), check };
 +}
+diff --git a/apps/desktop/src/main/tinyAsrWorker.test.ts b/apps/desktop/src/main/tinyAsrWorker.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ef32f8cdaffc93a1b7aab9e9505d1e71867c8566
+--- /dev/null
++++ b/apps/desktop/src/main/tinyAsrWorker.test.ts
+@@ -0,0 +1,69 @@
++import { EventEmitter } from 'node:events';
++import { PassThrough } from 'node:stream';
++import { afterEach, expect, it, vi } from 'vitest';
++import { tinyAsrWorker } from './tinyAsrWorker.js';
++
++const { spawn, files } = vi.hoisted(() => ({ spawn: vi.fn(), files: vi.fn(() => true) }));
++vi.mock('node:child_process', () => ({ spawn }));
++vi.mock('node:fs', () => ({ existsSync: files }));
++
++function child() {
++  const proc = Object.assign(new EventEmitter(), {
++    stdout: new PassThrough(), stderr: new PassThrough(), stdin: new PassThrough(), kill: vi.fn(),
++  });
++  spawn.mockReturnValueOnce(proc);
++  return proc;
++}
++afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
++
++it('reuses the private stream for dictation and keeps CPU weights across chat turns', async () => {
++  const worker = tinyAsrWorker('bin');
++  const proc = child();
++  worker.warm();
++  expect(proc.stdin.readableLength).toBe(0);
++  const frame = Buffer.from([2, 0, 0, 0, 1, 0]);
++  const heard = worker.hear(frame);
++  expect(proc.stdin.read()).toEqual(frame);
++  proc.stdout.write('{"ready":true,"gpu":false}\n{"text":" Привет "}\n');
++  await expect(heard).resolves.toBe('Привет');
++  expect(proc.kill).not.toHaveBeenCalled();
++  const turn = worker.hear(frame);
++  proc.stdout.write('{"text":"Good morning"}\n');
++  await turn;
++  expect(spawn).toHaveBeenCalledOnce();
++  expect(proc.kill).not.toHaveBeenCalled();
++  worker.stop();
++  expect(proc.kill).toHaveBeenCalledOnce();
++});
++
++it('retains CPU weights, times out a stuck reply and ignores the old process', async () => {
++  vi.useFakeTimers();
++  const worker = tinyAsrWorker('bin');
++  const first = child();
++  const ready = worker.hear(Buffer.alloc(6));
++  first.stdout.write('{"ready":true,"gpu":false}\n{"text":"OK"}\n');
++  await ready;
++  expect(first.kill).not.toHaveBeenCalled();
++  const stuck = worker.hear(Buffer.alloc(6));
++  vi.advanceTimersByTime(90000);
++  await expect(stuck).rejects.toThrow();
++  const next = child();
++  const pending = worker.hear(Buffer.alloc(6));
++  first.emit('exit', 0);
++  next.stdout.write('{"ready":true,"gpu":false}\n{"text":"New"}\n');
++  await expect(pending).resolves.toBe('New');
++  vi.advanceTimersByTime(300000);
++  expect(next.kill).not.toHaveBeenCalled();
++  worker.stop();
++});
++
++it('rejects a missing pack or broken startup without launching a second recognizer', async () => {
++  const worker = tinyAsrWorker('bin');
++  files.mockReturnValueOnce(false);
++  await expect(worker.hear(Buffer.alloc(6))).rejects.toThrow(/TinyASR/);
++  expect(spawn).not.toHaveBeenCalled();
++  const first = child();
++  const result = worker.hear(Buffer.alloc(6));
++  first.emit('error', Error('unavailable'));
++  await expect(result).rejects.toThrow();
++});
+diff --git a/apps/desktop/src/main/tinyAsrWorker.ts b/apps/desktop/src/main/tinyAsrWorker.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..775c1be321c1090f73865022c12c03399d15c500
+--- /dev/null
++++ b/apps/desktop/src/main/tinyAsrWorker.ts
+@@ -0,0 +1,63 @@
++import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
++import { existsSync } from 'node:fs';
++import { join } from 'node:path';
++import { createInterface } from 'node:readline';
++
++// One request at a time on a private pipe. No renderer paths or microphone access.
++export function tinyAsrWorker(bin: string) {
++  const exe = join(bin, 'nekko-tinyasr.exe');
++  const home = 'C:/AI/MODELS/audio/stt/tinyasr';
++  const files = [exe, ...['en-ru-uk.tzf', 'tinylid.bin', 'silero_vad.onnx'].map(name => join(home, name))];
++  const available = () => files.every(file => existsSync(file));
++  let child: ChildProcessWithoutNullStreams | undefined;
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  let pending: { resolve: (text: string) => void; reject: (err: Error) => void } | undefined;
++  let ready = false;
++
++  function stop() {
++    clearTimeout(timer);
++    child?.kill();
++    child = undefined;
++    ready = false;
++    pending?.reject(new Error('TinyASR не смог распознать речь.'));
++    pending = undefined;
++  }
++  function warm() {
++    if (child) return true;
++    if (!available()) return false;
++    const proc = child = spawn(exe, [], { cwd: home, windowsHide: true });
++    const closed = () => { if (child === proc) stop(); };
++    timer = setTimeout(closed, 30_000);
++    proc.once('error', closed);
++    proc.once('exit', closed);
++    proc.stdin.on('error', closed);
++    proc.stderr.resume();
++    createInterface({ input: proc.stdout }).on('line', line => {
++      if (child !== proc) return;
++      try {
++        const msg = JSON.parse(line);
++        if (!ready && msg.ready === true) {
++          ready = true;
++          if (!pending) clearTimeout(timer);
++          return;
++        }
++        if (!ready || !pending || typeof msg.text !== 'string') return stop();
++        clearTimeout(timer);
++        pending.resolve(msg.text.trim());
++        pending = undefined;
++      } catch { stop(); }
++    });
++    return true;
++  }
++  async function hear(frame: Buffer) {
++    if (pending) throw Error('TinyASR занят.');
++    if (!warm()) throw Error('Установите TinyASR для локальной диктовки.');
++    clearTimeout(timer);
++    timer = setTimeout(stop, 90_000);
++    return new Promise<string>((resolve, reject) => {
++      pending = { resolve, reject };
++      child!.stdin.write(frame);
++    });
++  }
++  return { available, warm, hear, stop };
++}
 diff --git a/apps/desktop/src/main/trayCompanion.test.ts b/apps/desktop/src/main/trayCompanion.test.ts
 index b120f16ddaba368eac95aa80b4376ce9e4ef4c8b..51a946a762805c9dba7cc468bab62f69e8c210a0 100644
 --- a/apps/desktop/src/main/trayCompanion.test.ts
@@ -4520,155 +4566,6 @@ index 0000000000000000000000000000000000000000..1efa20ffbc42c1632ba9a76cdd101b28
 +      if (win.isDestroyed()) return false;
 +    }
 +  } finally { if (!win.isDestroyed()) win.destroy(); }
-+}
-diff --git a/apps/desktop/src/main/whisperWorker.test.ts b/apps/desktop/src/main/whisperWorker.test.ts
-new file mode 100644
-index 0000000000000000000000000000000000000000..2aae785b8111405777d1917e56b613fb97e0831b
---- /dev/null
-+++ b/apps/desktop/src/main/whisperWorker.test.ts
-@@ -0,0 +1,66 @@
-+import { EventEmitter } from 'node:events';
-+import { PassThrough } from 'node:stream';
-+import { afterEach, expect, it, vi } from 'vitest';
-+import { whisperWorker } from './whisperWorker.js';
-+
-+const { spawn, files } = vi.hoisted(() => ({ spawn: vi.fn(), files: vi.fn(() => true) }));
-+vi.mock('node:child_process', () => ({ spawn }));
-+vi.mock('node:fs', () => ({ existsSync: files }));
-+
-+function child() {
-+  const proc = Object.assign(new EventEmitter(), {
-+    stdout: new PassThrough(), stderr: new PassThrough(), stdin: new PassThrough(), kill: vi.fn(),
-+  });
-+  spawn.mockReturnValueOnce(proc);
-+  return proc;
-+}
-+afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
-+
-+it('reuses the private stream for dictation and frees the GPU before a chat turn', async () => {
-+  const worker = whisperWorker('bin');
-+  const proc = child();
-+  worker.warm();
-+  expect(proc.stdin.readableLength).toBe(0);
-+  const frame = Buffer.from([2, 0, 0, 0, 1, 0]);
-+  const heard = worker.hear(frame, false);
-+  expect(proc.stdin.read()).toEqual(frame);
-+  proc.stdout.write('{"ready":true,"gpu":true}\n{"text":" Привет "}\n');
-+  await expect(heard).resolves.toBe('Привет');
-+  expect(proc.kill).not.toHaveBeenCalled();
-+  const turn = worker.hear(frame, true);
-+  proc.stdout.write('{"text":"Good morning"}\n');
-+  await turn;
-+  expect(spawn).toHaveBeenCalledOnce();
-+  expect(proc.kill).toHaveBeenCalledOnce();
-+});
-+
-+it('retains CPU weights, times out a stuck reply and ignores the old process', async () => {
-+  vi.useFakeTimers();
-+  const worker = whisperWorker('bin');
-+  const first = child();
-+  const ready = worker.hear(Buffer.alloc(6), true);
-+  first.stdout.write('{"ready":true,"gpu":false}\n{"text":"OK"}\n');
-+  await ready;
-+  expect(first.kill).not.toHaveBeenCalled();
-+  const stuck = worker.hear(Buffer.alloc(6), false);
-+  vi.advanceTimersByTime(90000);
-+  await expect(stuck).rejects.toThrow();
-+  const next = child();
-+  const pending = worker.hear(Buffer.alloc(6), false);
-+  first.emit('exit', 0);
-+  next.stdout.write('{"ready":true,"gpu":false}\n{"text":"New"}\n');
-+  await expect(pending).resolves.toBe('New');
-+  vi.advanceTimersByTime(300000);
-+  expect(next.kill).toHaveBeenCalledOnce();
-+});
-+
-+it('delegates to the CLI on older installs and rejects partial worker startup', async () => {
-+  const worker = whisperWorker('bin');
-+  files.mockReturnValueOnce(false);
-+  await expect(worker.hear(Buffer.alloc(6), false)).resolves.toBeUndefined();
-+  expect(spawn).not.toHaveBeenCalled();
-+  const first = child();
-+  const result = worker.hear(Buffer.alloc(6), false);
-+  first.emit('error', Error('unavailable'));
-+  await expect(result).rejects.toThrow();
-+});
-diff --git a/apps/desktop/src/main/whisperWorker.ts b/apps/desktop/src/main/whisperWorker.ts
-new file mode 100644
-index 0000000000000000000000000000000000000000..fe792ec2f907f75e94f9c6bf3521c96a95c08db7
---- /dev/null
-+++ b/apps/desktop/src/main/whisperWorker.ts
-@@ -0,0 +1,71 @@
-+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-+import { existsSync } from 'node:fs';
-+import { join } from 'node:path';
-+import { createInterface } from 'node:readline';
-+
-+// One private pipe. A frame contains the little-endian data length and PCM from
-+// a validated 16 kHz WAV. The worker never receives paths from the renderer.
-+export function whisperWorker(bin: string) {
-+  const python = join(bin, 'atomic/python/python.exe');
-+  const home = join(bin, 'diffusion');
-+  const script = join(home, 'listen.py');
-+  let child: ChildProcessWithoutNullStreams | undefined;
-+  let timer: ReturnType<typeof setTimeout> | undefined;
-+  let pending: { resolve: (text: string) => void; reject: (err: Error) => void; release: boolean } | undefined;
-+  let gpu = false;
-+  let ready = false;
-+  function stop() {
-+    clearTimeout(timer);
-+    child?.kill();
-+    child = undefined;
-+    ready = false;
-+    pending?.reject(new Error('Whisper недоступен.'));
-+    pending = undefined;
-+  }
-+  function expire(ms: number) {
-+    clearTimeout(timer);
-+    timer = setTimeout(stop, ms);
-+  }
-+  function warm() {
-+    if (child) {
-+      if (!pending) expire(150_000);
-+      return true;
-+    }
-+    if (![python, script, join(home, 'whisper-vulkan/whisper.dll')].every(p => existsSync(p))) return false;
-+    const proc = child = spawn(python, ['-I', '-B', '-X', 'utf8', '-u', script], { cwd: home, windowsHide: true });
-+    expire(150_000);
-+    const closed = () => { if (child === proc) stop(); };
-+    proc.once('error', closed);
-+    proc.once('exit', closed);
-+    proc.stdin.on('error', closed);
-+    proc.stderr.resume();
-+    createInterface({ input: proc.stdout }).on('line', line => {
-+      if (child !== proc || !line.startsWith('{')) return;
-+      try {
-+        const msg = JSON.parse(line);
-+        if (!ready && msg.ready === true) {
-+          ready = true;
-+          gpu = msg.gpu;
-+          return;
-+        }
-+        if (!ready || !pending || typeof msg.text !== 'string') return stop();
-+        const job = pending;
-+        pending = undefined;
-+        job.resolve(msg.text.trim());
-+        if (gpu && job.release) stop();
-+        else expire(gpu ? 15_000 : 300_000);
-+      } catch { stop(); }
-+    });
-+    return true;
-+  }
-+  async function hear(frame: Buffer, release: boolean) {
-+    if (pending) throw Error('Whisper занят.');
-+    if (!warm()) return;
-+    expire(90_000);
-+    return new Promise<string>((resolve, reject) => {
-+      pending = { resolve, reject, release };
-+      child!.stdin.write(frame);
-+    });
-+  }
-+  return { warm, hear, stop };
 +}
 diff --git a/apps/desktop/src/mediaRoutes.ts b/apps/desktop/src/mediaRoutes.ts
 new file mode 100644
@@ -4884,7 +4781,7 @@ index d197dbcf835c29b329e3835b9aaa0d48462ba505..e72e23e0e5700f2b68b85d3fc24ed562
        })}
 diff --git a/apps/desktop/src/renderer/components/AioModels.tsx b/apps/desktop/src/renderer/components/AioModels.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0b65b75998d2d9502ffa74aaa93e236aab81210
+index 0000000000000000000000000000000000000000..5074606c2eb70904bf69dd10459a431971d1c8ec
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AioModels.tsx
 @@ -0,0 +1,32 @@
@@ -4896,7 +4793,7 @@ index 0000000000000000000000000000000000000000..f0b65b75998d2d9502ffa74aaa93e236
 +  ['MOSS · LoRA · MODNet', 'moss'],
 +  ['Wan 2.2', 'wan-22'],
 +  ['ACE-Step 1.5 Turbo', 'ace-step-15-turbo'],
-+  ['Kokoro · Whisper · SA3', 'kokoro--whisper--sa3'],
++  ['Kokoro · TinyASR · SA3', 'kokoro--tinyasr--sa3'],
 +];
 +
 +function ModelLink({ title, url = guide }: { title: string; url?: string }) {
@@ -5548,7 +5445,7 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59
  }
 diff --git a/apps/desktop/src/renderer/components/MediaRoutes.tsx b/apps/desktop/src/renderer/components/MediaRoutes.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..202fa8dc624a80ddfad0cf5a376ccf5ebf2fe23d
+index 0000000000000000000000000000000000000000..45a57aa9e33bea947cfaabcb8b0f1601b0fa01aa
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/MediaRoutes.tsx
 @@ -0,0 +1,93 @@
@@ -5566,7 +5463,7 @@ index 0000000000000000000000000000000000000000..202fa8dc624a80ddfad0cf5a376ccf5e
 +
 +const labels: Record<MediaKind, [string, string, string, string]> = {
 +  tts: ['Озвучка ответов', 'Read aloud', 'Kokoro', 'Silero RU · Qwen3-TTS EN'],
-+  stt: ['Диктовка', 'Dictation', 'Whisper Turbo', 'Whisper Base'],
++  stt: ['Диктовка', 'Dictation', 'TinyASR', 'Whisper Large v3'],
 +  sfx: ['Звуковые эффекты', 'Sound effects', 'SA3', 'Stable Audio 3 SFX'],
 +  music: ['Музыка', 'Music', 'ACE-Step', 'Stable Audio 3 Music'],
 +  image: ['Создание фото', 'Create pictures', 'MOSS', 'Pollinations · Sana'],
@@ -6274,7 +6171,7 @@ index 57c36295729dc55ae1ec0ad8312242708ef76c55..84906426b1bbb6ba4f5ca03a71faeb0a
        {code && <SupportCode code={code} />}
        {on && <LinkAccount linked={settings.telemetry?.linkAccount === true} signedIn={signedIn} onChange={(linkAccount) => update({ telemetry: { ...settings.telemetry, linkAccount } })} />}
 diff --git a/apps/desktop/src/renderer/components/VoicePacks.tsx b/apps/desktop/src/renderer/components/VoicePacks.tsx
-index 79eae33fbf080c3c28fd7b9e69edbb909594f1f5..dc11661877fdc7e6def6a2dfaf50529756daa356 100644
+index 79eae33fbf080c3c28fd7b9e69edbb909594f1f5..1486fa57542d5791efff25f63add19879b5170b5 100644
 --- a/apps/desktop/src/renderer/components/VoicePacks.tsx
 +++ b/apps/desktop/src/renderer/components/VoicePacks.tsx
 @@ -1,3 +1,5 @@
@@ -6356,7 +6253,7 @@ index 79eae33fbf080c3c28fd7b9e69edbb909594f1f5..dc11661877fdc7e6def6a2dfaf505297
 +  const status = (found: boolean) => found ? (russian ? 'Доступен' : 'Available') : (russian ? 'Не найдены файлы' : 'Files missing');
 +  return <div className="flex flex-col gap-(--q-inline)" data-local-speech>
 +    {available && <>
-+      <p className="text-sm font-medium">Whisper Large v3 Turbo · {status(available.stt)}</p>
++      <p className="text-sm font-medium">TinyASR · CPU · {status(available.stt)}</p>
 +      <p className="text-sm font-medium">Kokoro RU v2 · {status(available.tts)}</p>
 +      {available.tts && <div className="flex flex-wrap items-center gap-2">
 +        <label className="text-xs text-ink-soft">{russian ? 'Разговор и чтение вслух' : 'Talk and read aloud'} · RU / EN
@@ -6388,7 +6285,7 @@ index 79eae33fbf080c3c28fd7b9e69edbb909594f1f5..dc11661877fdc7e6def6a2dfaf505297
 +      <FfmpegRow ffmpeg={ffmpeg} />
 +      <details className="mt-(--q-block)" open={!!packs?.some(pack => pack.installing)}>
 +      <summary className="cursor-pointer text-sm font-medium">{russian ? 'Дополнительные пакеты для работы с файлами' : 'Additional voice packs'}</summary>
-+      <p className="mt-(--q-tight) text-xs text-ink-faint">{russian ? 'Для диктовки и разговора используются Whisper и Kokoro. Эти пакеты добавляют голоса, расшифровку записей, преобразование файлов и смену тембра.' : tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
++      <p className="mt-(--q-tight) text-xs text-ink-faint">{russian ? 'Для диктовки и разговора используются TinyASR и Kokoro. Эти пакеты добавляют голоса, расшифровку записей, преобразование файлов и смену тембра.' : tx('What Voice chats run on. Each download is pinned and checked before it is used, and runs only on this computer.')}</p>
        <ul className="-mx-2 mt-(--q-inline)">
          {(packs ?? []).map((pack) => (
            <li key={pack.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row data-voice-pack={pack.id}>
@@ -6417,15 +6314,16 @@ index 79eae33fbf080c3c28fd7b9e69edbb909594f1f5..dc11661877fdc7e6def6a2dfaf505297
      </SettingsSection>
    );
 diff --git a/apps/desktop/src/renderer/components/VoiceSettings.tsx b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..b7bca82f108b8f66af667ba52263a1bff914fefd 100644
+index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..96848508794b821570b6e20e5e7dd3bba9e20f25 100644
 --- a/apps/desktop/src/renderer/components/VoiceSettings.tsx
 +++ b/apps/desktop/src/renderer/components/VoiceSettings.tsx
-@@ -1,3 +1,4 @@
+@@ -1,3 +1,5 @@
++import { mediaMode, type MediaMode } from '../../mediaRoutes.js';
 +import { russian } from '../russian.js';
  import { useVisibleInterval } from '../visibleInterval.js';
  import { lazy, Suspense, useEffect, useRef, useState } from 'react';
  import type { VoiceStatus, VoiceSettings as Preferences } from '@nekko-agent/shared';
-@@ -65,14 +66,31 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -65,14 +67,39 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        setError((e as Error).message);
      }
    };
@@ -6433,10 +6331,15 @@ index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..b7bca82f108b8f66af667ba52263a1bf
 +  const [studio, setStudio] = useState(false);
 +  const [speech, setSpeech] = useState(false);
 +  useEffect(() => { void window.nekkoStudio?.ready('voice').then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
-+  const [network, setNetwork] = useState(false);
++  const [recognition, setRecognition] = useState<MediaMode>('local');
++  const [playback, setPlayback] = useState<MediaMode>('local');
++  const network = recognition !== 'local' || playback !== 'local';
 +  useEffect(() => {
 +    if (!window.nekkoStudio?.routes) return;
-+    const refresh = () => { void window.nekkoStudio?.routes().then(s => setNetwork(s.enabled && (s.routes.tts !== 'local' || s.routes.stt !== 'local'))).catch(() => {}); };
++    const refresh = () => { void window.nekkoStudio?.routes().then(s => {
++      setRecognition(mediaMode(s, 'stt'));
++      setPlayback(mediaMode(s, 'tts'));
++    }).catch(() => {}); };
 +    refresh();
 +    window.addEventListener('nekko-media-routes', refresh);
 +    return () => window.removeEventListener('nekko-media-routes', refresh);
@@ -6447,19 +6350,22 @@ index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..b7bca82f108b8f66af667ba52263a1bf
    const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
    const body = <>
 -    <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
-+    <p className="mt-(--q-tight) text-xs text-ink-faint">{network ? (russian ? 'Разрешена онлайн-обработка голоса. Проверьте режимы диктовки и озвучки в разделе «Медиа и голос».' : 'Online voice processing is enabled. Check Media and voice for routing.') : local ? 'Голосовой режим работает и без диктовки. Звук обрабатывается на компьютере. В чат отправляется только текст.' : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
++    <p className="mt-(--q-tight) text-xs text-ink-faint">{network ? (russian ? 'Разрешена онлайн-обработка голоса. Режим можно изменить в разделе «Медиа и голос».' : 'Online voice processing is enabled. Check Media and voice for routing.') : local ? (russian ? 'Можно говорить и без диктовки. Аудио остаётся на ПК. В чат отправляется только текст.' : 'Talk works with dictation off. Audio stays on this PC. Only text goes to chat.') : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
      <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
      {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
      <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
 +      {(local || network) && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
-+        <span className="basis-full text-sm">{network ? 'RU / EN · Медиа и голос' : 'Whisper Large v3 Turbo · RU / EN'}
-+          <span className="block text-xs text-ink-soft">Отвечает выбранная модель чата. {network ? '' : speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
-+        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? 'Отключить диктовку' : 'Включить диктовку'}</button>
++        <span className="basis-full text-sm">{recognition === 'online' ? 'Whisper Large v3' : studio ? 'TinyASR · CPU' : 'TinyASR · ' + (russian ? 'нет файлов' : 'files missing')} · RU / EN
++          {recognition === 'auto' && (russian ? ' · резерв онлайн' : ' · online fallback')}
++          <span className="block text-xs text-ink-soft">{russian ? 'Отвечает выбранная модель чата.' : 'Your chat model answers.'} {playback === 'online'
++            ? (russian ? 'Озвучка онлайн.' : 'Online speech.')
++            : speech ? (russian ? 'Озвучка — Kokoro RU v2.' : 'Speech by Kokoro RU v2.') : (russian ? 'Kokoro не установлен.' : 'Kokoro is missing.')}</span></span>
++        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? (russian ? 'Отключить диктовку' : 'Disable dictation') : (russian ? 'Включить диктовку' : 'Enable dictation')}</button>
 +      </li>}
        {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
          <div className="min-w-0 flex-1">
            <p className={`text-sm font-medium ${row.active ? 'text-accent' : ''}`}>{row.name}{row.active && <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-normal text-ink-soft"><StatusDot tone="success" size={7} />{tx('In use')}</span>}</p>
-@@ -86,15 +104,15 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -86,15 +113,15 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
          {row.installing && row.id === 'apple' && <span className="text-xs text-ink-soft">{tx('Downloading…')}</span>}
          {row.action === 'remove' && !row.installing && <button className="btn btn-quiet-danger" onClick={() => { if (window.confirm(row.id === 'apple' ? 'Release the Apple speech language pack? macOS may keep it for other apps.' : 'Remove the downloaded Nekko Voice runtime and model? Custom files are not deleted.')) void act(async () => { if (row.active) await update({ enabled: false }); await window.nekko.voiceUninstall(row.id); }); }}>{row.id === 'apple' ? tx('Remove') : tx('Uninstall')}</button>}
        </li>)}
@@ -6478,7 +6384,7 @@ index fe572fe317bfd25cc92cf83b445e9550ddef5b3b..b7bca82f108b8f66af667ba52263a1bf
        <label className={row}>{tx('Microphone')}<select className={field} value={voice.deviceId ?? ''} onChange={e => void update({ deviceId: e.target.value || undefined })}><option value="">{tx('System default')}</option>{devices.map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || tx('Microphone')}</option>)}</select></label>
        <div className="mt-(--q-inline) flex flex-wrap gap-2"><button className="btn btn-ghost py-1 text-xs" onClick={() => void test()}>{level === null ? tx('Test microphone / grant access') : tx('Stop microphone test')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('settings'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Open microphone privacy settings')}</button><button className="btn btn-ghost py-1 text-xs" onClick={() => void act(async () => { const p = await window.nekko.voicePermission('status'); setPermission(`${p.platform}: ${p.status}`); })}>{tx('Check access')}</button></div>
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx(permission)}. {tx('OS blocks must be changed in system settings. On Linux, check your desktop sound/privacy settings.')}</p>
-@@ -103,7 +121,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
+@@ -103,7 +130,7 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
        <p className="mt-(--q-tight) text-xs text-ink-faint">{tx('Higher detects quieter speech but may pick up background noise. This does not change model accuracy.')}</p>
        <label className={row}>{tx('End utterance after silence (ms)')}<input className={`${field} max-w-[120px]`} type="number" min="300" max="5000" value={voice.silenceMs ?? 1200} onChange={e => void update({ silenceMs: Number(e.target.value) })} /></label>
        <div className={row}>{tx('Enable “Nekko…” commands')}<Toggle label={tx('Enable “Nekko…” commands')} value={voice.commandsEnabled !== false} onChange={v => void update({ commandsEnabled: v })} /></div>
@@ -8544,10 +8450,10 @@ index 0000000000000000000000000000000000000000..8f5d34acefbc47d6f2359cd1857327da
 +});
 diff --git a/apps/desktop/src/renderer/localVoice.ts b/apps/desktop/src/renderer/localVoice.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc24160acbbf53
+index 0000000000000000000000000000000000000000..f058037ecbf136ff31d89bf46d9248e48c8b8e39
 --- /dev/null
 +++ b/apps/desktop/src/renderer/localVoice.ts
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,122 @@
 +import { mediaMode, runMedia, type MediaSettings } from '../mediaRoutes.js';
 +import { useStore } from './store.js';
 +
@@ -8594,7 +8500,10 @@ index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc2416
 +  const voice = useStore.getState().settings?.voice;
 +  const mode = studio.routes ? mediaMode(await studio.routes(), 'stt') : 'local';
 +  if (mode !== 'online' && (voice?.modelPath || voice?.runtimePath)) return undefined;
-+  if (mode === 'local') return (await studio.ready('voice')).stt ? studio : undefined;
++  if (mode === 'local') {
++    if (!(await studio.ready('voice')).stt) throw Error('Для диктовки на ПК установите TinyASR.');
++    return studio;
++  }
 +  return { hear: (wav: number[], release?: boolean) => runMedia(mode, () => true, () => studio.hear(wav, release), async () => {
 +    if (!await onlineAllowed(sessionId)) throw Error('Настройки приватности запрещают отправлять аудио.');
 +    useStore.getState().pushToast('info', 'Распознавание речи онлайн · Whisper');
@@ -9223,6 +9132,64 @@ index 74c33f9956793797f93a1623571658c274ab48b0..8f8604381491ec392a4dc8ccd818f409
  @media (hover: hover) {
    .mode-tiles button:hover { color: var(--ink); }
  }
+diff --git a/apps/desktop/src/renderer/tinyAsrRouting.test.ts b/apps/desktop/src/renderer/tinyAsrRouting.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..33e35e66e697b50d251919ba338666bd982c6400
+--- /dev/null
++++ b/apps/desktop/src/renderer/tinyAsrRouting.test.ts
+@@ -0,0 +1,52 @@
++import { afterEach, expect, it, vi } from 'vitest';
++import { mediaSettings, setMediaMode, type MediaMode } from '../mediaRoutes.js';
++import { localRecognizer } from './localVoice.js';
++
++vi.mock('./store.js', () => ({
++  useStore: { getState: () => ({ settings: {}, pushToast: vi.fn() }) },
++}));
++afterEach(() => vi.unstubAllGlobals());
++
++function setup(mode: MediaMode, offline = false, installed = true) {
++  const hear = vi.fn(async (): Promise<string> => { throw Error('TinyASR failed'); });
++  const onlineVoice = vi.fn(async () => 'online transcript');
++  const voiceTranscribe = vi.fn();
++  vi.stubGlobal('window', {
++    nekko: { voiceTranscribe, getSession: async () => ({ offline }) },
++    nekkoStudio: { routes: async () => setMediaMode(mediaSettings(), mode),
++      hear, onlineVoice, ready: async () => ({ stt: installed }) },
++  });
++  return { hear, onlineVoice, voiceTranscribe };
++}
++
++it('uses only the permitted online fallback on local failure', async () => {
++  const { hear, onlineVoice, voiceTranscribe } = setup('auto');
++  const recognizer = await localRecognizer('chat');
++  await expect(recognizer!.hear([1])).resolves.toBe('online transcript');
++  expect(hear).toHaveBeenCalledOnce();
++  expect(onlineVoice).toHaveBeenCalledWith('stt', [1]);
++  expect(voiceTranscribe).not.toHaveBeenCalled();
++});
++
++it('keeps silence local and skips local inference in online-only mode', async () => {
++  const local = setup('auto');
++  local.hear.mockResolvedValueOnce('');
++  await expect((await localRecognizer('chat'))!.hear([1])).resolves.toBe('');
++  expect(local.onlineVoice).not.toHaveBeenCalled();
++  const network = setup('online');
++  await expect((await localRecognizer('chat'))!.hear([1])).resolves.toBe('online transcript');
++  expect(network.hear).not.toHaveBeenCalled();
++});
++
++it('never sends local-only or offline audio and never starts another local recognizer', async () => {
++  for (const mode of ['local', 'auto'] as const) {
++    const state = setup(mode, mode === 'auto');
++    await expect((await localRecognizer('chat'))!.hear([1])).rejects.toThrow();
++    expect(state.onlineVoice).not.toHaveBeenCalled();
++    expect(state.voiceTranscribe).not.toHaveBeenCalled();
++  }
++  const absent = setup('local', false, false);
++  await expect(localRecognizer('chat')).rejects.toThrow(/TinyASR/);
++  expect(absent.onlineVoice).not.toHaveBeenCalled();
++  expect(absent.voiceTranscribe).not.toHaveBeenCalled();
++});
 diff --git a/apps/desktop/src/renderer/views/ArtifactsView.tsx b/apps/desktop/src/renderer/views/ArtifactsView.tsx
 index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de284fcee544 100644
 --- a/apps/desktop/src/renderer/views/ArtifactsView.tsx
@@ -9731,7 +9698,7 @@ index 3c5a69279370336eb460445565ad40cec8a5bc11..5eaf5ca8198ba93e64a7d1992f341418
  /** Splits a transcript at sentence ends and parses each piece; adjacent dictation pieces rejoin. */
  export function splitVoiceSegments(text: string, commands: readonly VoiceCommand[] = []): VoiceIntent[] {
 diff --git a/apps/desktop/src/renderer/voiceTalk.test.ts b/apps/desktop/src/renderer/voiceTalk.test.ts
-index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..1b01beede40fd8388626d65bcdfd301032862baf 100644
+index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..d283999c713582450417f6b64932a4d2224b070e 100644
 --- a/apps/desktop/src/renderer/voiceTalk.test.ts
 +++ b/apps/desktop/src/renderer/voiceTalk.test.ts
 @@ -1,3 +1,4 @@
@@ -9764,7 +9731,7 @@ index dcdbaf2db47a75e08bdc8a415aa9ba472a428122..1b01beede40fd8388626d65bcdfd3010
    });
  
 -  it('asks for setup, and opens no microphone, when dictation is off or has no engine', async () => {
-+  it('talks with local Whisper even with dictation off, without enabling it', async () => {
++  it('talks with local TinyASR even with dictation off, without enabling it', async () => {
 +    h.state.settings.voice.enabled = false;
 +    const ready = vi.fn(async () => ({ stt: true, tts: true }));
 +    const hear = vi.fn(async () => 'Что нового?');
@@ -12640,10 +12607,10 @@ index 017c2d9c2c708d6edf883ace290a85f06c7c9028..f0cbba59118b511ae0f85636d6e4d3a8
        VALUE "FileVersion", SETUP_VERSION_STR
        VALUE "ProductVersion", SETUP_VERSION_STR
 diff --git a/crates/nekko-turn/src/catalog.json b/crates/nekko-turn/src/catalog.json
-index edb8bfc522b5511a207447c4dcf552b9a34bf973..8d3b22db141e7db6f86d4730fa49999bcee54db5 100644
+index 0cc44f2d082ac351dc1acdea07f7a518f5c1fa20..12e5fc53ea384f11df9e8d32f6462ba139c9803c 100644
 --- a/crates/nekko-turn/src/catalog.json
 +++ b/crates/nekko-turn/src/catalog.json
-@@ -885,7 +885,7 @@
+@@ -897,7 +897,7 @@
    "media": [
     {
      "name": "generate_image",
@@ -12652,7 +12619,7 @@ index edb8bfc522b5511a207447c4dcf552b9a34bf973..8d3b22db141e7db6f86d4730fa49999b
      "parameters": {
       "type": "object",
       "properties": {
-@@ -893,13 +893,17 @@
+@@ -905,13 +905,17 @@
         "type": "string",
         "description": "What the picture shows, in detail."
        },
@@ -12671,7 +12638,7 @@ index edb8bfc522b5511a207447c4dcf552b9a34bf973..8d3b22db141e7db6f86d4730fa49999b
        },
        "format": {
         "type": "string",
-@@ -950,7 +954,7 @@
+@@ -962,7 +966,7 @@
        },
        "size": {
         "type": "string",
@@ -12680,7 +12647,7 @@ index edb8bfc522b5511a207447c4dcf552b9a34bf973..8d3b22db141e7db6f86d4730fa49999b
        },
        "path": {
         "type": "string",
-@@ -967,6 +971,19 @@
+@@ -979,6 +983,19 @@
       ]
      }
     },
@@ -12700,7 +12667,7 @@ index edb8bfc522b5511a207447c4dcf552b9a34bf973..8d3b22db141e7db6f86d4730fa49999b
     {
      "name": "media_models",
      "description": "List the picture models this chat can use on this computer: id, name and what each can do (create, edit). Call it before choosing a model, or to tell the user what is available.",
-@@ -1081,6 +1098,7 @@
+@@ -1093,6 +1110,7 @@
    "simulator": "shell",
    "generate_image": "media",
    "edit_image": "media",
@@ -15182,30 +15149,211 @@ index 0000000000000000000000000000000000000000..75711467a3eb220f35f72afdb55a4734
 +
 +Broadcom Corporation:
 +https://datatracker.ietf.org/ipr/1526/
-diff --git a/vendor/model-licenses/whisper-net-MIT.txt b/vendor/model-licenses/whisper-net-MIT.txt
+diff --git a/vendor/model-licenses/tinyasr-Apache-2.0.txt b/vendor/model-licenses/tinyasr-Apache-2.0.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..e04c158810e2f9ba197799f417611a8f6a6943bf
+index 0000000000000000000000000000000000000000..d645695673349e3947e8e5ae42332d0ac3164cd7
 --- /dev/null
-+++ b/vendor/model-licenses/whisper-net-MIT.txt
-@@ -0,0 +1,21 @@
-+MIT License
++++ b/vendor/model-licenses/tinyasr-Apache-2.0.txt
+@@ -0,0 +1,202 @@
 +
-+Copyright (c) 2024 sandrohanea
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
 +
-+Permission is hereby granted, free of charge, to any person obtaining a copy
-+of this software and associated documentation files (the "Software"), to deal
-+in the Software without restriction, including without limitation the rights
-+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-+copies of the Software, and to permit persons to whom the Software is
-+furnished to do so, subject to the following conditions:
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 +
-+The above copyright notice and this permission notice shall be included in all
-+copies or substantial portions of the Software.
++   1. Definitions.
 +
-+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-+SOFTWARE.
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.

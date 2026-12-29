@@ -16282,7 +16282,7 @@ index d7492f7ba513a736226843504d2e1c7d21dc6888..0fc8f4edf5411b9a9a5e5c312a042f35
  
  /** One text in the language in use now. The page that shows it calls `useTexts`, so it follows a change. */
 diff --git a/apps/desktop/src/renderer/views/agentPanelView.ts b/apps/desktop/src/renderer/views/agentPanelView.ts
-index a7e87983209fda30b0cbfa5ffa8d8fc555b2169f..ab226d85d6fa73a0627f12397c1642177d369a0e 100644
+index d36f928ac4192f6ecce931423eb10fbed63fbb95..1d3d59f6e27b6b64e0599a1f34f21e53814a7fbb 100644
 --- a/apps/desktop/src/renderer/views/agentPanelView.ts
 +++ b/apps/desktop/src/renderer/views/agentPanelView.ts
 @@ -1,3 +1,4 @@

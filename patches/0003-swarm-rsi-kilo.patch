@@ -3024,7 +3024,7 @@ index 42ccc9165f3f9182cbbfc4f5bf2c299715151ee4..1f73a2f3ccba0e14fe29969113ac849d
                  (reply, json!({ "type": "done", "sessionId": session_id, "messageId": id }))
              }
 diff --git a/crates/nekkod/src/turns.rs b/crates/nekkod/src/turns.rs
-index 0907b4b52140cf2d3bd149cf1505be14fc3ddc47..6e6a5073ef5da3eb8694e0cb4f8c19e2d81db544 100644
+index 54a9878d8cb32fd03ec99a3c2ee0248ad4f64289..d3dfd3618ca7c67671ea054b7931e78eab41f247 100644
 --- a/crates/nekkod/src/turns.rs
 +++ b/crates/nekkod/src/turns.rs
 @@ -1960,6 +1960,7 @@ impl Turns {
@@ -3128,7 +3128,7 @@ index 0907b4b52140cf2d3bd149cf1505be14fc3ddc47..6e6a5073ef5da3eb8694e0cb4f8c19e2
          let client = if measure { client.metered(shared.stores.accounts.clone()) } else { client };
          let client = ShieldedClient::new(client, shield.clone());
          let assignment_offered = role_guard.is_some() && !worker;
-@@ -5335,7 +5379,9 @@ impl TurnTools {
+@@ -5344,7 +5388,9 @@ impl TurnTools {
                  .and_then(Value::as_str)
                  .map(str::to_string);
              // Paid cloud pictures: never in an offline or Local only chat.
