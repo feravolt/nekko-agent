@@ -4709,5 +4709,12 @@
   "macOS will ask about your local network": "macOS запросит доступ к локальной сети",
   "Lets CI runners ask your router for its public address, so jobs can be kept away from it.": "Разрешить исполнителям CI узнать у маршрутизатора его внешний адрес, чтобы исключить доступ к нему из заданий.",
   "Choose Allow to use this. Without it, everything else still works. You can change it later in System Settings › Privacy & Security › Local Network.": "Нажмите «Разрешить». Остальные функции работают и без разрешения. Позже его можно изменить в разделе «Системные настройки → Конфиденциальность и безопасность → Локальная сеть».",
-  "Off for now: macOS has to ask about your local network first.": "Пока отключено. Сначала macOS запросит доступ к локальной сети."
+  "Off for now: macOS has to ask about your local network first.": "Пока отключено. Сначала macOS запросит доступ к локальной сети.",
+  "Working now": "Сейчас в работе",
+  "Nothing is running.": "Нет активных задач.",
+  "CI job": "Задание CI",
+  "CI job, {repo}": "Задание CI · {repo}",
+  "1 CI job": "1 задание CI",
+  "{n} CI jobs": "Заданий CI — {n}",
+  "Starting a job": "Запуск задания"
 }
