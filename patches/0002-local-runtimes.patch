@@ -4042,6 +4042,80 @@ index 0000000000000000000000000000000000000000..a3c0f820553982e35e5e573194e1c325
 +  const body = (decision ? 'nkd1.' : 'nk1.') + Buffer.from(id).toString('base64url');
 +  return body + '.' + createHmac('sha256', secret).update(body).digest('base64url');
 +}
+diff --git a/apps/desktop/src/main/peerText.ts b/apps/desktop/src/main/peerText.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..37526a6cd70b9f40e9f02d81599497b4e698cb28
+--- /dev/null
++++ b/apps/desktop/src/main/peerText.ts
+@@ -0,0 +1,68 @@
++/** Return only the participant's answer. Kilo can stream reasoning separately,
++ * or a model can put <think> blocks across content chunks. Neither belongs in chat. */
++export async function peerText(response: Response, emit?: (text: string) => void) {
++  if (!response.ok || !response.body) {
++    await response.body?.cancel();
++    throw new Error('HTTP ' + response.status);
++  }
++  let result = '', pending = '', thinking = false, received = 0;
++  function append(text: string) {
++    if (!text) return;
++    result += text;
++    if (result.length > 24000) throw new Error('Слишком длинный ответ модели.');
++    emit?.(text);
++  }
++  function content(text: string) {
++    pending += text;
++    // Hold only the possible start of a split delimiter.
++    while (pending) {
++      const tag = thinking ? '</think>' : '<think>';
++      const at = pending.toLowerCase().indexOf(tag);
++      if (at < 0) {
++        let keep = Math.min(tag.length - 1, pending.length);
++        while (keep && !tag.startsWith(pending.slice(-keep).toLowerCase())) keep--;
++        if (!thinking) append(pending.slice(0, pending.length - keep));
++        pending = keep ? pending.slice(-keep) : '';
++        return;
++      }
++      if (!thinking) append(pending.slice(0, at));
++      thinking = !thinking;
++      pending = pending.slice(at + tag.length);
++    }
++  }
++  function accept(data: string) {
++    if (!data || data === '[DONE]') return;
++    const event = JSON.parse(data);
++    const choice = event.choices?.[0];
++    if (event.error || choice?.error || choice?.finish_reason === 'error') {
++      throw new Error('Сервис прервал ответ модели.');
++    }
++    const value = choice?.delta?.content ?? choice?.message?.content;
++    if (typeof value === 'string') content(value);
++    else if (Array.isArray(value)) {
++      for (const part of value) {
++        if (part?.type === 'text' && typeof part.text === 'string') content(part.text);
++      }
++    }
++  }
++  const json = response.headers.get('content-type')?.includes('application/json');
++  const decoder = new TextDecoder();
++  let buffer = '';
++  function line(s: string) {
++    if (s.startsWith('data:')) accept(s.slice(5).trim());
++  }
++  for await (const bytes of response.body as unknown as AsyncIterable<Uint8Array>) {
++    received += bytes.byteLength;
++    if (received > 8 * 1024 * 1024) throw new Error('Слишком длинный ответ модели.');
++    buffer += decoder.decode(bytes, { stream: true });
++    if (json) continue;
++    const lines = buffer.split('\n');
++    buffer = lines.pop()!;
++    for (const s of lines) line(s);
++  }
++  buffer += decoder.decode();
++  if (json) accept(buffer.trim());
++  else line(buffer);
++  if (!thinking) append(pending);
++  return result.trim();
++}
 diff --git a/apps/desktop/src/main/personal.ts b/apps/desktop/src/main/personal.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..059df8cd2df9db1a412b430e6bcc1930a410599c
@@ -5494,6 +5568,87 @@ index 926910996334ef2a119710f39d270f144beb58c5..5101cada0d73c7c1a9e81bacec96b05a
          </p>
        )}
      </div>
+diff --git a/apps/desktop/src/renderer/components/PlanSheet.test.tsx b/apps/desktop/src/renderer/components/PlanSheet.test.tsx
+index b81fa594bfbfcb917036e5781f3d7a36282c91c7..db461b8f6d4975bcf9e7d50a32d176fbcb4c812c 100644
+--- a/apps/desktop/src/renderer/components/PlanSheet.test.tsx
++++ b/apps/desktop/src/renderer/components/PlanSheet.test.tsx
+@@ -19,6 +19,23 @@ const render = (agentPlan: PlanStep[], prs: PrInfo[] = []) => renderToStaticMark
+ const chips = (html: string, kind: string) => html.match(new RegExp(`data-plan-chip="${kind}"`, 'g'))?.length ?? 0;
+ afterEach(() => { vi.restoreAllMocks(); linked.links = null; state.sessions = []; });
+ 
++describe('completed composer plan', () => {
++  const folded = (plan: PlanStep[]) => renderToStaticMarkup(<PlanSheet sessionId="s"
++    session={{ agentPlan: plan, messages: [] } as unknown as Session} streaming={false} prs={[]} />);
++  it('retains only the toggle for settled steps, including skipped ones', () => {
++    const plan: PlanStep[] = [step('first','passed'), { id:'last', title:'Optional', status:'skipped', createdAt:now, updatedAt:now }];
++    const html = folded(plan);
++    expect(html).toContain('aria-expanded="false"');
++    expect(html).toContain('2 of 2 done');
++    expect(html).not.toContain('plan-sheet-scroll');
++    expect(html).not.toContain('data-plan-current');
++    expect(render(plan)).toContain('Optional');
++  });
++  it('keeps the timeline when a check on a completed step is still running', () => {
++    expect(folded([step('verify','active')])).toContain('plan-sheet-scroll');
++  });
++});
++
+ describe('working and paused marks', () => {
+   const active = { id: 'work', title: 'Working step', status: 'active', createdAt: now, updatedAt: now } as PlanStep;
+   it('shows the green rocket for a step being built, a dotted ring for pending and a check for done', () => {
+diff --git a/apps/desktop/src/renderer/components/PlanSheet.tsx b/apps/desktop/src/renderer/components/PlanSheet.tsx
+index ea4bce4a10fade767c6c44466c16fe8e521dda95..f31fceb680bfd2146f421b66eb707b389014d918 100644
+--- a/apps/desktop/src/renderer/components/PlanSheet.tsx
++++ b/apps/desktop/src/renderer/components/PlanSheet.tsx
+@@ -273,7 +273,7 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
+     // Capture the visible geometry before releasing a height that is still in flight.
+     timeline.current?.capture();
+     stopFold.current?.();
+-    if (!next && scroll?.animate && !reducedMotionQuery().matches) {
++    if (!next && !complete && scroll?.animate && !reducedMotionQuery().matches) {
+       const from = scroll.getBoundingClientRect().height;
+       scroll.style.height = `${from}px`;
+       let animation: Animation | undefined;
+@@ -338,12 +338,19 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
+   const links = useMemo(() => planStepLinks(messages ?? [], plan, basePath, childSessions),
+     [messages, plan, basePath, childSessions]);
+   const visible = plan.length > 0 && mode !== 'hidden';
+-  useLayoutEffect(() => () => stopFold.current?.(), [mode, sessionId, visible]);
++  const progress = planProgress(plan);
++  const complete = visible && progress.done + progress.skipped === progress.total
++    && !plan.some(step => step.verification?.status === 'active');
++  // A click while working must not pin the whole plan after completion.
++  // Keep later clicks stable across streaming updates to the same phase.
++  useLayoutEffect(() => {
++    setOverride(undefined);
++    return () => stopFold.current?.();
++  }, [mode, sessionId, visible, complete]);
+   if (!visible) return null;
+   const running = new Set(runningSessionIds());
+   const childById = new Map(childSessions.map((c): [string, Child] => [c.id, { id: c.id, title: c.title || 'Sub-agent', running: running.has(c.id) || !!getLiveRun(c.id) || !!c.activeRun }]));
+   const openChild = onOpenChild ?? ((id: string) => useStore.getState().openChatPane(id));
+-  const progress = planProgress(plan);
+   // An active step is not tied to token streaming. Only an explicit
+   // interruption pauses it; a resumed live run takes precedence over history.
+   const paused = !streaming && !getLiveRun(sessionId) && !session?.activeRun && lastReplyInterrupted(messages ?? []);
+@@ -409,7 +416,7 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
+         </select>
+       </label>
+     </div>
+-    <div ref={scrollRef} className="plan-sheet-scroll">
++    {(!complete || full) && <div ref={scrollRef} className="plan-sheet-scroll">
+       <PlanTimeline ref={timeline} steps={plan} vertical={full} focusId={override?.at}
+         renderMark={step => <StepMark step={step} paused={paused} still />}
+         renderRow={renderRow}
+@@ -417,7 +424,7 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
+         onPick={id => setFull(true, id)} />
+       {/* Folded, the step being worked stays readable under the dots, with its PRs and links. */}
+       {!full && mode !== 'one' && current && <ol className="plan-sheet-steps plan-sheet-current" data-plan-current>{renderRow(current)}</ol>}
+-    </div>
++    </div>}
+     <SubagentCards children={childSessions} running={running} onOpen={openChild} />
+   </div></div>;
+ }
 diff --git a/apps/desktop/src/renderer/components/PrCard.tsx b/apps/desktop/src/renderer/components/PrCard.tsx
 index 6961f62012013f3b7dce156b627adbcf64706d82..f636784af97175c278d055d735a216867dd47f5b 100644
 --- a/apps/desktop/src/renderer/components/PrCard.tsx

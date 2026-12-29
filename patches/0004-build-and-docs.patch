@@ -273,10 +273,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b873f32c676407c3c6ea9ecbd04f18878cd4db69
+index 0000000000000000000000000000000000000000..8df4aa9d96b8ffc1bd53dbffc2b2712ac55e0119
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,292 @@
+@@ -0,0 +1,296 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -341,6 +341,10 @@ index 0000000000000000000000000000000000000000..b873f32c676407c3c6ea9ecbd04f1887
 +### Основная модель
 +
 +Для роя включите обработку на ПК или Kilo. При автовыборе Laya получает локально до 4096 символов текущего вопроса. Laya выбирает троих из отмеченных участников. Если отмечено меньше трёх, отвечают все отмеченные. Отключите автовыбор, чтобы задействовать всех отмеченных. Если Laya недоступна, сохраняется ручной состав. Laya не включает облако и не запускает инструменты.
++
++Если Kilo вернул пустой ответ, Неко один раз повторит запрос к той же модели с увеличенным лимитом. При сбое в режиме автовыбора Laya подберёт замену из оставшихся отмеченных участников. Готовые ответы сохранятся. Раскройте строку участника, чтобы увидеть, кого он заменил. Если заменить некем, счётчик покажет, сколько ответов получено.
++
++Когда все шаги выполнены или пропущены и активных проверок нет, от плана остаётся одна строка со счётчиком. Нажмите заголовок, чтобы раскрыть список или снова свернуть его. Настройки показа полного плана и его скрытия сохраняются.
 +
 +В «Настройки → Основные → Новые чаты» выберите Muse или одну из пяти моделей Kilo Free. Для текущего разговора нажмите название модели под полем ввода. Запускать участников роя не требуется. При выборе Kilo содержимое разговора и вложения может получить внешний провайдер. Он может использовать данные для обучения. В режиме «Только локально» облачные варианты скрыты.
 +
@@ -6345,10 +6349,10 @@ index 0000000000000000000000000000000000000000..9fd58a04e34a81b182130598052be29b
 +    unittest.main()
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..46dea3cf4498107427e8cdaff54767e6e30b4460
+index 0000000000000000000000000000000000000000..0b3ef5b505eb86819eeaefe6fae6b27ffc9dc1b7
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,84 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -6406,7 +6410,9 @@ index 0000000000000000000000000000000000000000..46dea3cf4498107427e8cdaff54767e6
 +
 +The Windows launcher accepts a separate `IQ2_S-RU-RDNA2-R3.gguf` suffix for the BF16-derived attention-output calibration. A fresh profile prefers R3 over GSQ and R2 when available. R3 shares the CPU vision projector, has its own ID in chat and in the swarm, and must not replace a saved selection. On a 12 GiB card R3 uses 512-token prompt chunks and keeps the 131072 context and Q8_0 cache. Other Muse profiles retain 1024-token chunks. For Q8_0 global attention, compare optimized and generic addressing bit for bit, including chunk tails and near-capacity positions. The 96 Russian tasks are a regression test, not an intelligence ranking. Six 130880-token prompts with 192 output tokens reached 29.04 tokens/s on the RX 6700 XT. The 35 tokens/s target remains open.
 +
-+The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to rank checked roles, with at most 4096 characters from the current question. Take the three highest ranked eligible participants or the whole checked set if smaller. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. If all chosen peers fail, try remaining checked roles sequentially until one succeeds. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
++The swarm starts off. Inside an enabled swarm automatic assignment uses the locally loaded Laya multilingual classifier to rank checked roles, with at most 4096 characters from the current question. Take the three highest ranked eligible participants or the whole checked set if smaller. Never expand the checked set or enable the cloud. Use all checked roles if Laya is unavailable or automatic assignment is disabled. When a participant fails, fill that slot from the remaining checked roles in Laya's order. Keep successful replies and identify any replacements inside their details. Keep the original slot count, report any unresolved errors in plain language and pass only actual answers to the main model.
++
++On Windows, Kilo peers request low reasoning effort and up to 2048 tokens. A successful response without visible text gets one retry with 4096 tokens under the original deadline. Recheck chat privacy and provider availability first. Keep hidden reasoning out of both the streamed preview and the result. Do not retry the same provider request on HTTP errors or explicit stream failures. Respect cancellation and the existing privacy restrictions. The classifier never runs tools. A cloud-only session must skip local routing. The opt-in integration test covers both RU and EN. Actual throughput depends on hardware and prompt length.
 +
 +## Windows model controls
 +
@@ -6879,6 +6885,21 @@ index 399515eb9f42c5006287ed28ba1b96813ad22796..c38a43fa8906f47b6e0b5490fe73af79
  `[Desktop reworked 2026-12-07 for onboarding v8 (#4775, under #4737): the three-slide modal is replaced by the first chat's own greeting, starters and coach line; the gate and starter picking are unit-tested; checked in a hidden, off-screen Electron fixture of the full App; not yet tried in the packaged app or with a real first launch through the rewritten setup]`
  
  Issue #1635 proposed never auto-playing the old modal; v8 settles it by teaching in the chat itself, with nothing opening over it. The design is `nekko-designs/onboarding-nekko-guide-design-v8.html` (frames "First chat" and "Sent"). The iPhone and Android sections below still describe their three-step sheets.
+diff --git a/spec/chat/plan-sheet-on-the-composer.md b/spec/chat/plan-sheet-on-the-composer.md
+index 5597d4a865641af2e0da89c8d663820fb0ba2b9a..c24fd2c6d482b2ecc9d3c7d149e00b07eae5f659 100644
+--- a/spec/chat/plan-sheet-on-the-composer.md
++++ b/spec/chat/plan-sheet-on-the-composer.md
+@@ -7,6 +7,10 @@ area: chat
+ 
+ Issue: [#1149](https://github.com/nekko-labs/nekko-agent/issues/1149).
+ 
++## Completed plans on Windows (FeraVolt)
++
++Keep the composer clear when the final step finishes. In the default and timeline modes, fold to the clickable header with its count when all steps are done or skipped and no reported check is active. Opening the plan during work does not pin it after completion. The user can reopen or close the finished list. Preserve explicit full and hidden display preferences and independent child cards. The fold is local view state and changes no saved steps. Checked on a synthetic Windows desktop plan in hidden Electron.
++
+ ## Intent
+ 
+ The agent's plan was split from the place the user works: it sat in the Agent Monitor column, while verification and PR state sat under the composer. The user wants the full plan of the session tied to the composer, with fewer lines and borders.
 diff --git a/spec/context/mode-panel-and-saved-modes.md b/spec/context/mode-panel-and-saved-modes.md
 index 0aab3c8db8502f5c3c33a6ea2a4f3ad72d4437ea..8ce3b3f035d61706ba04819183e41eb97979d375 100644
 --- a/spec/context/mode-panel-and-saved-modes.md

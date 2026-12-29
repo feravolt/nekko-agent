@@ -42,7 +42,7 @@ index 0000000000000000000000000000000000000000..183dfd9d182127e9220c067077cca818
 +}
 diff --git a/apps/desktop/src/atomic/dispatch.ts b/apps/desktop/src/atomic/dispatch.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..1e4a06b9fb0b1f8e3e81c24cab3099b281ed51dc
+index 0000000000000000000000000000000000000000..511043bfff9817e6859fc66ab266ecfa83c20079
 --- /dev/null
 +++ b/apps/desktop/src/atomic/dispatch.ts
 @@ -0,0 +1,63 @@
@@ -73,7 +73,7 @@ index 0000000000000000000000000000000000000000..1e4a06b9fb0b1f8e3e81c24cab3099b2
 +  };
 +}
 +
-+export function assignedRoles(choice: unknown, allowed: number[]) {
++export function assignedRoles(choice: unknown, allowed: number[], limit = 3) {
 +  // A single Laya pass returns a probability for each eligible role.
 +  let result: { choice?: string; probabilities?: Record<string, number> } = {};
 +  if (typeof choice !== 'string') return [];
@@ -88,7 +88,7 @@ index 0000000000000000000000000000000000000000..1e4a06b9fb0b1f8e3e81c24cab3099b2
 +    return typeof value === 'number' && Number.isFinite(value) ? value : -1;
 +  };
 +  const rest = eligible.filter(i => i !== lead).sort((a, b) => score(b) - score(a));
-+  return [lead, ...rest.slice(0, 2)];
++  return [lead, ...rest].slice(0, limit);
 +}
 +
 +export function localPack(model: string) {
@@ -566,10 +566,10 @@ index 0000000000000000000000000000000000000000..ec00c390cc548c8cc75019e72b2c485f
 +}
 diff --git a/apps/desktop/src/atomic/swarm.test.ts b/apps/desktop/src/atomic/swarm.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6709bca01c97a506f5ee3ac8b3d9c2de3c50031c
+index 0000000000000000000000000000000000000000..d73b8044cc074e9552aa978fabbf600fa755226b
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.test.ts
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,186 @@
 +import { assignedRoles, localModelName, localPeer, routingRequest } from './dispatch.js';
 +import { describe, expect, it, vi } from 'vitest';
 +import { cloudAdvice, mergeNotes, parseReview, relevantNotes, reviewInput, semanticNotes, type Note } from './rsi.js';
@@ -655,6 +655,52 @@ index 0000000000000000000000000000000000000000..6709bca01c97a506f5ee3ac8b3d9c2de
 +});
 +
 +describe('automatic assignment', () => {
++  const ranking = JSON.stringify({choice:'writing',probabilities:{testing:.3,review:.2,research:.1,analysis:.01}});
++  it('fills just the empty slot from the next ranked role and preserves both successes', async () => {
++    const seen: number[] = [];
++    const bridge: PeerBridge = { run: async job => {
++      if (job.kind === 'route') return ranking;
++      seen.push(job.role);
++      if (job.role === 1) throw Error("Error invoking remote method 'nekko:atomic-peer': Error: Модель не вернула текст.");
++      return 'answer-' + job.role;
++    }, cancel:vi.fn() };
++    const report = vi.fn();
++    const results = await swarm(bridge,'s',true,[0,1,2,3,4],question,[],new AbortController().signal,report,
++      undefined,{auto:true,onRoute:vi.fn()});
++    expect(seen).toEqual([1,4,2,3]);
++    expect(results.map(x=>x.answer)).toEqual(['answer-3','answer-4','answer-2']);
++    const final = report.mock.lastCall![0];
++    expect(final).toHaveLength(3);
++    expect(final[0]).toMatchObject({role:3,status:'done',replaced:[expect.stringMatching(/^№2 /)]});
++    expect(JSON.stringify(report.mock.calls)).not.toContain('nekko:atomic-peer');
++  });
++  it('uses each checked reserve once and reports an actual shortfall after exhaustion', async () => {
++    const seen: number[] = [];
++    const report = vi.fn();
++    const bridge: PeerBridge = { run: async job => {
++      if (job.kind === 'route') return ranking;
++      seen.push(job.role);
++      return job.role === 3 ? 'ok' : ' ';
++    }, cancel:vi.fn() };
++    const replies = await swarm(bridge,'s',true,[1,2,3,4],question,[],new AbortController().signal,report,
++      undefined,{auto:true,onRoute:vi.fn()});
++    expect(replies).toHaveLength(1);
++    expect(seen).toEqual([1,4,2,3]);
++    expect(report.mock.lastCall![0].map((w: {status:string})=>w.status)).toEqual(['done','failed','failed']);
++  });
++  it('does not start a reserve after cancellation', async () => {
++    const ctrl = new AbortController();
++    const seen: number[] = [];
++    const bridge: PeerBridge = {run: async job => {
++      if (job.kind === 'route') return ranking;
++      seen.push(job.role);
++      ctrl.abort();
++      throw Error('cancel');
++    }, cancel:vi.fn()};
++    await expect(swarm(bridge,'s',true,[0,1,2,3,4],question,[],ctrl.signal,vi.fn(),
++      undefined,{auto:true,onRoute:vi.fn()})).rejects.toThrow();
++    expect(seen).toEqual([1]);
++  });
 +  it('bounds the local choice to active roles and never sends instructions or notes to the classifier', async () => {
 +    const jobs: PeerJob[] = [];
 +    const bridge: PeerBridge = {run: async job => {
@@ -712,10 +758,10 @@ index 0000000000000000000000000000000000000000..6709bca01c97a506f5ee3ac8b3d9c2de
 +});
 diff --git a/apps/desktop/src/atomic/swarm.ts b/apps/desktop/src/atomic/swarm.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9212039685328e2388ae0ffe7033b1c78b458a0
+index 0000000000000000000000000000000000000000..74f9cb56b835aa8fa8a00a6165776aab030b0071
 --- /dev/null
 +++ b/apps/desktop/src/atomic/swarm.ts
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,111 @@
 +import type { PeerBridge, PeerJob } from './bridge.js';
 +import { localModelName, assignedRoles } from './dispatch.js';
 +import { kiloAgents } from './kilo.js';
@@ -726,8 +772,22 @@ index 0000000000000000000000000000000000000000..a9212039685328e2388ae0ffe7033b1c
 +  label: string;
 +  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 +  answer: string;
++  replaced?: string[];
 +};
 +export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Тестировщик'];
++
++function failureMessage(error: unknown) {
++  const detail = String(error);
++  if (/HTTP 429\b/.test(detail)) return 'Слишком много запросов. Попробуйте позже.';
++  if (/timeout|timed out/i.test(detail)) return 'Модель не успела ответить.';
++  if (/HTTP 5\d\d\b/.test(detail)) return 'Сервис временно недоступен.';
++  for (const message of [
++    'Модель не вернула текст.', 'Сервис прервал ответ модели.', 'Слишком длинный ответ модели.',
++    'Режим приватности чата не разрешает этот запрос.', 'Kilo Free отключён.',
++    'Подключите Muse Glimmer в библиотеке моделей.',
++  ]) if (detail.endsWith(message)) return message;
++  return 'Не удалось получить ответ модели.';
++}
 +
 +export async function swarm(
 +  bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
@@ -736,6 +796,7 @@ index 0000000000000000000000000000000000000000..a9212039685328e2388ae0ffe7033b1c
 +  options?: { auto: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
 +) {
 +  let assigned = selected;
++  let reserves: number[] = [];
 +  if (options?.auto && selected.length > 1) {
 +    signal.throwIfAborted();
 +    const id = crypto.randomUUID();
@@ -746,8 +807,11 @@ index 0000000000000000000000000000000000000000..a9212039685328e2388ae0ffe7033b1c
 +        id, sessionId, role: 0, kind: 'route', candidates: selected, input: question.slice(0, 4096),
 +      }, () => {});
 +      signal.throwIfAborted();
-+      const ranked = assignedRoles(answer, selected);
-+      if (ranked.length) assigned = ranked;
++      const ranked = assignedRoles(answer, selected, selected.length);
++      if (ranked.length) {
++        assigned = ranked.slice(0, 3);
++        reserves = ranked.slice(3);
++      }
 +    } catch {
 +      signal.throwIfAborted();
 +      // A missing decision model preserves the user's manual roster.
@@ -756,10 +820,11 @@ index 0000000000000000000000000000000000000000..a9212039685328e2388ae0ffe7033b1c
 +    }
 +    options.onRoute(assigned !== selected);
 +  }
-+  const workers: Worker[] = assigned.map(role => ({
++  const participant = (role: number): Worker => ({
 +    role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : localModelName(options?.localModel ?? '') ?? 'На ПК'),
 +    status: 'queued', answer: '',
-+  }));
++  });
++  const workers = assigned.map(participant);
 +  const publish = () => report(workers.map(row => ({ ...row })));
 +  publish();
 +  async function run(worker: Worker) {
@@ -780,27 +845,29 @@ index 0000000000000000000000000000000000000000..a9212039685328e2388ae0ffe7033b1c
 +        worker.answer += token;
 +        publish();
 +      });
++      if (!worker.answer.trim()) throw new Error('Модель не вернула текст.');
 +      worker.status = signal.aborted ? 'cancelled' : 'done';
 +    } catch (e) {
 +      worker.status = signal.aborted ? 'cancelled' : 'failed';
-+      worker.answer = signal.aborted ? '' : String(e);
++      worker.answer = signal.aborted ? '' : failureMessage(e);
 +    } finally {
 +      signal.removeEventListener('abort', cancel);
 +      publish();
 +    }
 +  }
-+  if (cloud) await Promise.all(workers.map(run));
-+  else for (const worker of workers) await run(worker);
-+  // If all assigned specialists failed, try remaining allowed roles until one succeeds.
-+  if (assigned !== selected && workers.every(w => w.status === 'failed')) {
-+    for (const role of selected.filter(i => !assigned.includes(i))) {
-+      signal.throwIfAborted();
-+      const worker: Worker = {role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'На ПК'), status: 'queued', answer: ''};
-+      workers.push(worker);
++  // Each failed slot can draw only from the remaining checked roles, in Laya's order.
++  async function fill(worker: Worker) {
++    await run(worker);
++    while (worker.status === 'failed' && !signal.aborted) {
++      const role = reserves.shift();
++      if (role === undefined) return;
++      const replaced = [...(worker.replaced ?? []), cloud ? kiloAgents[worker.role].name : roles[worker.role]];
++      Object.assign(worker, participant(role), { replaced });
 +      await run(worker);
-+      if (worker.status === 'done') break;
 +    }
 +  }
++  if (cloud) await Promise.all(workers.map(fill));
++  else for (const worker of workers) await fill(worker);
 +  signal.throwIfAborted();
 +  const answers = workers.filter(w => w.status === 'done').map(w => ({role:kiloAgents[w.role].role, answer:w.answer.slice(0,2600)}));
 +  if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');
@@ -924,23 +991,119 @@ index 0000000000000000000000000000000000000000..0c35acd8262a73d8239f351a5488d3db
 +    await rm(dir, {recursive:true,force:true,maxRetries:3});
 +  }
 +}, 300000);
+diff --git a/apps/desktop/src/main/atomicPeers.test.ts b/apps/desktop/src/main/atomicPeers.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d138075714cdd4c79ae1994ecf2e3dd367e53e19
+--- /dev/null
++++ b/apps/desktop/src/main/atomicPeers.test.ts
+@@ -0,0 +1,79 @@
++import { afterEach, expect, it, vi } from 'vitest';
++import { IpcChannels } from '@nekko-agent/shared';
++import { KILO, KILO_URL, kiloAgents } from '../atomic/kilo.js';
++import type { EngineProcess } from './engine-process.js';
++import { consult } from './atomicPeers.js';
++import { peerText } from './peerText.js';
++
++vi.mock('electron', () => ({ ipcMain: {} }));
++afterEach(() => vi.unstubAllGlobals());
++
++const job = { kind: 'cloud', id: 'test', sessionId: 'chat', role: 1, input: 'Дважды два?' } as const;
++const service = (offline = () => false) => ({
++  call: async (channel: string) => channel === IpcChannels.sessionGet ? { offline: offline() } :
++    { providers: [{ enabled: true, id: KILO, baseUrl: KILO_URL }] },
++}) as EngineProcess;
++const chunk = (content: string) => 'data: ' + JSON.stringify({choices: [{delta: {content}}]});
++const empty = () => new Response('data: {"choices":[{"delta":{"reasoning":"private"},"finish_reason":"length"}]}\n\ndata: [DONE]');
++
++it('retries an empty Beam stream once within the same job, preserving sampling', async () => {
++  const fetch = vi.fn().mockResolvedValueOnce(empty()).mockResolvedValueOnce(new Response(chunk('Четыре')));
++  vi.stubGlobal('fetch', fetch);
++  const emit = vi.fn();
++  const {signal} = new AbortController();
++  expect(await consult(service(), job, signal, emit)).toBe('Четыре');
++  expect(emit.mock.calls).toEqual([['Четыре']]);
++  expect(fetch).toHaveBeenCalledTimes(2);
++  for (const [i, [url, options]] of fetch.mock.calls.entries()) {
++    expect(url).toBe(KILO_URL + '/chat/completions');
++    expect(options.signal).toBe(signal);
++    expect(JSON.parse(options.body)).toMatchObject({
++      model: kiloAgents[1].id, temperature: 0.7, max_tokens: i ? 4096 : 2048, reasoning: {effort:'low'},
++    });
++  }
++});
++
++it('stops after two empty results and never retries a provider rejection', async () => {
++  const fetch = vi.fn(async () => empty());
++  vi.stubGlobal('fetch', fetch);
++  const send = () => consult(service(), job, new AbortController().signal, vi.fn());
++  await expect(send()).rejects.toThrow('Модель не вернула текст.');
++  expect(fetch).toHaveBeenCalledTimes(2);
++  fetch.mockResolvedValueOnce(new Response(null, {status:429}));
++  await expect(send()).rejects.toThrow('HTTP 429');
++  fetch.mockResolvedValueOnce(new Response('data: {"error":{"message":"private"}}'));
++  await expect(send()).rejects.toThrow('Сервис прервал ответ модели.');
++  expect(fetch).toHaveBeenCalledTimes(4);
++});
++
++it.each(['abort','offline'])('checks %s again before sending a retry', async mode => {
++  const ctrl = new AbortController();
++  let offline = false;
++  const fetch = vi.fn(async () => {
++    if (mode === 'abort') ctrl.abort();
++    else offline = true;
++    return empty();
++  });
++  vi.stubGlobal('fetch', fetch);
++  await expect(consult(service(() => offline), job, ctrl.signal, vi.fn())).rejects.toThrow();
++  expect(fetch).toHaveBeenCalledTimes(1);
++});
++
++it('never streams private blocks and accepts a final SSE event without a newline', async () => {
++  const emit = vi.fn();
++  const stream = ['<thi','nk>hidden','</thin','k>Да',' < 3','<think>secret'].map(chunk).join('\r\n\r\n');
++  const bytes = new TextEncoder().encode(stream);
++  const response = new Response(new ReadableStream({ start(c) {
++    for (const b of bytes) c.enqueue(Uint8Array.of(b));
++    c.close();
++  } }));
++  expect(await peerText(response,emit)).toBe('Да < 3');
++  expect(emit.mock.calls.flat().join('')).toBe('Да < 3');
++});
++
++it('reads text parts in a non-streamed reply without using reasoning as the answer', async () => {
++  const response = Response.json({choices:[{message:{content:[
++    {type:'reasoning',text:'hidden'}, {type:'text',text:'Ответ'},
++  ]}}]});
++  expect(await peerText(response)).toBe('Ответ');
++});
 diff --git a/apps/desktop/src/main/atomicPeers.ts b/apps/desktop/src/main/atomicPeers.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..e558b7a8dde6d5bab1ee73f6251a4716fae04b5b
+index 0000000000000000000000000000000000000000..d550f34a5279d15ce0728a70ebf85e21c4e1715c
 --- /dev/null
 +++ b/apps/desktop/src/main/atomicPeers.ts
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,105 @@
 +import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 +import type { AppSettings, Session } from '@nekko-agent/shared';
 +import { IpcChannels } from '@nekko-agent/shared';
 +import { ipcMain } from 'electron';
 +import type { EngineProcess } from './engine-process.js';
++import { peerText } from './peerText.js';
 +import { routingRequest, localPeer } from '../atomic/dispatch.js';
 +import { atomicChannel, type PeerJob } from '../atomic/bridge.js';
 +import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../atomic/kilo.js';
 +import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 +
 +export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
++  let answer = await attempt(service, job, signal, delta, false);
++  // A reasoning model may exhaust its budget before producing a visible answer.
++  // Retry only an empty success, rechecking permissions under the same timeout.
++  if (!answer && job.kind === 'cloud') answer = await attempt(service, job, signal, delta, true);
++  if (!answer) throw new Error('Модель не вернула текст.');
++  return answer;
++}
++
++async function attempt(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void, retry: boolean) {
++  signal.throwIfAborted();
 +  if (!['local','cloud','review','embed','route'].includes(job.kind) || !Number.isInteger(job.role) ||
 +      !kiloAgents[job.role] || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
 +    throw new Error('Invalid peer request');
@@ -994,30 +1157,11 @@ index 0000000000000000000000000000000000000000..e558b7a8dde6d5bab1ee73f6251a4716
 +  const res = await fetch(url + '/chat/completions', {
 +    method:'POST', headers, redirect:'error', signal,
 +    body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
-+      stream:true, max_tokens:job.kind === 'review' ? 768 : 1024,
-+      ...(cloud ? kiloSampling(model) : { temperature:1, top_p:0.95, top_k:64, reasoning_effort:'low' }) }),
++      stream:true, max_tokens: cloud ? (retry ? 4096 : 2048) : job.kind === 'review' ? 768 : 1024,
++      ...(cloud ? { ...kiloSampling(model), reasoning: { effort: 'low' } }
++        : { temperature:1, top_p:0.95, top_k:64, reasoning_effort:'low' }) }),
 +  });
-+  if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
-+  let pending = '', result = '';
-+  const decoder = new TextDecoder();
-+  for await (const bytes of res.body as unknown as AsyncIterable<Uint8Array>) {
-+    pending += decoder.decode(bytes, {stream:true});
-+    const lines = pending.split('\n');
-+    pending = lines.pop()!;
-+    for (const line of lines) {
-+      if (!line.startsWith('data:')) continue;
-+      const data = line.slice(5).trim();
-+      if (!data || data === '[DONE]') continue;
-+      const text = JSON.parse(data).choices?.[0]?.delta?.content;
-+      if (typeof text !== 'string' || !text) continue;
-+      result += text;
-+      if (result.length > 24000) throw new Error('Peer output too large');
-+      if (job.kind !== 'review') delta(text);
-+    }
-+  }
-+  result = result.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim();
-+  if (!result) throw new Error('Модель не вернула текст.');
-+  return result;
++  return peerText(res, job.kind === 'review' ? undefined : delta);
 +}
 +
 +export function registerPeers(getService: () => EngineProcess | null, trusted: (e: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent) => boolean) {
@@ -1374,10 +1518,10 @@ index 0000000000000000000000000000000000000000..f18d63f4944be42cd16243a11d76c651
 +});
 diff --git a/apps/desktop/src/renderer/components/AtomicPanel.tsx b/apps/desktop/src/renderer/components/AtomicPanel.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..370bf75254429becd7b2da2b830b4dc2621e581e
+index 0000000000000000000000000000000000000000..c69292b777a08da02eeb93eb2093633f766db200
 --- /dev/null
 +++ b/apps/desktop/src/renderer/components/AtomicPanel.tsx
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,262 @@
 +import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 +import { createPortal } from 'react-dom';
 +import type { Session } from '@nekko-agent/shared';
@@ -1634,6 +1778,7 @@ index 0000000000000000000000000000000000000000..370bf75254429becd7b2da2b830b4dc2
 +    {routed !== null && <p className="my-1">{routed ? 'Участников выбрала Laya на ПК.' : 'Laya недоступна. Выбраны все отмеченные участники.'}</p>}
 +    {workers.map(w => <details key={w.role} className="mt-1">
 +      <summary className="cursor-pointer break-words">{w.label} · {status[w.status]}</summary>
++      {w.replaced && <p className="text-ink-faint">Замена для {w.replaced.join(', ')}</p>}
 +      {w.answer && <p className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{w.answer}</p>}
 +    </details>)}
 +  </details>;
