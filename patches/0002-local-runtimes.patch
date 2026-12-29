@@ -3445,6 +3445,18 @@ index 0000000000000000000000000000000000000000..b964adb3576a5890fa33aff41599a5d9
 +    }
 +  }
 +}
+diff --git a/apps/desktop/scripts/vision-file-fixture.tsx b/apps/desktop/scripts/vision-file-fixture.tsx
+index f8a7e081ad77713170f9d8abc9a2d72cbccbf75e..1563940a3074d14b97f187e5c8407d9dd0a00e5f 100644
+--- a/apps/desktop/scripts/vision-file-fixture.tsx
++++ b/apps/desktop/scripts/vision-file-fixture.tsx
+@@ -12,6 +12,7 @@ const job = { id: `companions:${modelId}:mmproj-Qwen3.8-27B-BF16.gguf`, kind: 'm
+ const bridge: any = {
+   getSettings: async () => settings, updateSettings: async (patch: any) => Object.assign(settings, patch),
+   listProviders: async () => providers, listModels: async () => models,
++  listModelsStatus: async () => ({ models }),
+   getSession: async () => record, setSessionOptions: async (_: string, patch: any) => Object.assign(record, patch),
+   pathForFile: (file: File) => `C:/files/${file.name}`,
+   engineDownloads: async () => state === 'downloading' ? [job] : [],
 diff --git a/apps/desktop/src/bundleExternals.test.ts b/apps/desktop/src/bundleExternals.test.ts
 index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..9a1b45da4d1bc5ca1d5217183e722751389800f0 100644
 --- a/apps/desktop/src/bundleExternals.test.ts
