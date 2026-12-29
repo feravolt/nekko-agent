@@ -8570,7 +8570,7 @@ index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc2416
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 47f303fe7b0a9fdbdfc851b9503eaa0a70fbe57b..8052b8ce558d98ad889c530bbd67e14e1d8a22a4 100644
+index 2d167fff6c53a6ec05d2b4eb363cd48731a431ee..803d80aa26ffd24f00b8d9d89f85045d8cdb2b0f 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8595,7 +8595,7 @@ index 47f303fe7b0a9fdbdfc851b9503eaa0a70fbe57b..8052b8ce558d98ad889c530bbd67e14e
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -8603,7 +8603,7 @@ index 47f303fe7b0a9fdbdfc851b9503eaa0a70fbe57b..8052b8ce558d98ad889c530bbd67e14e
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -8613,7 +8613,7 @@ index 47f303fe7b0a9fdbdfc851b9503eaa0a70fbe57b..8052b8ce558d98ad889c530bbd67e14e
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index fbb11261a25a504a78246d6a5b1d5356b1d67c71..ea43988cbf94695e8018049bd56430effe01b534 100644
+index 1bc0a725a5b016569abd131129b5448dbd88e045..f6cad9531a62c5b14fec4a5fad2e458260523dcb 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8638,7 +8638,7 @@ index fbb11261a25a504a78246d6a5b1d5356b1d67c71..ea43988cbf94695e8018049bd56430ef
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -8646,7 +8646,7 @@ index fbb11261a25a504a78246d6a5b1d5356b1d67c71..ea43988cbf94695e8018049bd56430ef
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -8656,7 +8656,7 @@ index fbb11261a25a504a78246d6a5b1d5356b1d67c71..ea43988cbf94695e8018049bd56430ef
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 9128c9cce710e13c1c304910c760f3568d50b4e4..579a0ca730f050a8281a4dec6c68dd52df88e449 100644
+index ff59708ec5e8541af8b6651849c8d39de755eca0..eb6a3ea441e5eb133d9ca63db5bb009112ba6db3 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8681,7 +8681,7 @@ index 9128c9cce710e13c1c304910c760f3568d50b4e4..579a0ca730f050a8281a4dec6c68dd52
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -8689,7 +8689,7 @@ index 9128c9cce710e13c1c304910c760f3568d50b4e4..579a0ca730f050a8281a4dec6c68dd52
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -8699,7 +8699,7 @@ index 9128c9cce710e13c1c304910c760f3568d50b4e4..579a0ca730f050a8281a4dec6c68dd52
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index e9454693f50c9df9ae17c37325eecb9f86d745fe..48d62698b8c33a4e3afef8ba0726044d55ab6be3 100644
+index bf2ba29b0ec45e3875ae6ca68d49bf27c89e793f..166a1e75202962f1df71cb5b0283fe26b2bd5622 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8724,7 +8724,7 @@ index e9454693f50c9df9ae17c37325eecb9f86d745fe..48d62698b8c33a4e3afef8ba0726044d
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -8732,7 +8732,7 @@ index e9454693f50c9df9ae17c37325eecb9f86d745fe..48d62698b8c33a4e3afef8ba0726044d
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -8742,7 +8742,7 @@ index e9454693f50c9df9ae17c37325eecb9f86d745fe..48d62698b8c33a4e3afef8ba0726044d
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index f437578ded34ecdb5488f98b88420d64a8691624..6dc4e6c0a3542456bf196508ba133a7823ad455e 100644
+index 6f3704ead64b751877dca1c284339e4e6d13514c..1de9b1ef908ada1911e89a0a41dc8f58334e84dc 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8767,7 +8767,7 @@ index f437578ded34ecdb5488f98b88420d64a8691624..6dc4e6c0a3542456bf196508ba133a78
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -8775,7 +8775,7 @@ index f437578ded34ecdb5488f98b88420d64a8691624..6dc4e6c0a3542456bf196508ba133a78
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -8785,7 +8785,7 @@ index f437578ded34ecdb5488f98b88420d64a8691624..6dc4e6c0a3542456bf196508ba133a78
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index a0c0ce741220bbe978da75e34d436ba81c6360db..883461881f842e13236fb7ad809bba65856c714f 100644
+index ebdcfac110f9f930ced02589ffbf3e325fa2fe47..aaabbb304d12e0031a0a2321b98e92508cb54dbf 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -8810,7 +8810,7 @@ index a0c0ce741220bbe978da75e34d436ba81c6360db..883461881f842e13236fb7ad809bba65
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -892,6 +909,7 @@
+@@ -894,6 +911,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -8818,7 +8818,7 @@ index a0c0ce741220bbe978da75e34d436ba81c6360db..883461881f842e13236fb7ad809bba65
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3962,7 +3980,7 @@
+@@ -3969,7 +3987,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -10136,10 +10136,10 @@ index 2b3c208411102ea6523c2007148182dd1274fe02..dc7235733bcf9e5f11f802e903bc6a45
          vec![
              json!({ "id": "a", "title": "Fix the login bug", "createdAt": 0.5 * DAY, "updatedAt": 1.5 * DAY,
 diff --git a/crates/nekko-automation/src/tasks.rs b/crates/nekko-automation/src/tasks.rs
-index c77f72cf66ceeefa5aa7892b55551317ab142aad..1d9fa94a47c6557fc1ed51c93ad0045859f324e6 100644
+index 4dc79464cc8ead09f273d55b59cc3a5f63b52222..bca3ab19b11456c935502a0e08ec00df90312678 100644
 --- a/crates/nekko-automation/src/tasks.rs
 +++ b/crates/nekko-automation/src/tasks.rs
-@@ -443,7 +443,11 @@ impl Tasks {
+@@ -455,7 +455,11 @@ impl Tasks {
                  }
              }
          }
@@ -10152,7 +10152,7 @@ index c77f72cf66ceeefa5aa7892b55551317ab142aad..1d9fa94a47c6557fc1ed51c93ad00458
              Ok(Ok(answer)) => task_run_patch(&task, &answer, (self.clock)()),
              Ok(Err(failed)) => failed_run_patch(&task, &failed, (self.clock)()),
              Err(e) => vec![("status", Some(json!("error"))), ("lastResult", Some(json!(format!("Run failed: {e}"))))],
-@@ -468,9 +472,14 @@ impl Tasks {
+@@ -480,9 +484,14 @@ impl Tasks {
          provider: Value,
          model: Value,
          ran: RunAs,
@@ -10167,7 +10167,7 @@ index c77f72cf66ceeefa5aa7892b55551317ab142aad..1d9fa94a47c6557fc1ed51c93ad00458
          // Reuse the task's chat across fires so background agents keep context.
          // A digest starts a fresh chat each run instead: every summary stays
          // its own chat, and the chat does not grow by a period's activity a run.
-@@ -492,7 +501,12 @@ impl Tasks {
+@@ -504,7 +513,12 @@ impl Tasks {
              None => {
                  let title = match (digest_ms, task.get("title").and_then(Value::as_str)) {
                      (Some(_), Some(t)) => {
@@ -10181,7 +10181,7 @@ index c77f72cf66ceeefa5aa7892b55551317ab142aad..1d9fa94a47c6557fc1ed51c93ad00458
                      }
                      _ => task.get("title").cloned().unwrap_or(Value::Null),
                  };
-@@ -520,9 +534,18 @@ impl Tasks {
+@@ -532,9 +546,18 @@ impl Tasks {
                      .map(String::from)
                      .collect()
              };
