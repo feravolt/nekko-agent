@@ -25,7 +25,7 @@ export function routingRequest(input: string, selected: number[]) {
   };
 }
 
-export function assignedRoles(choice: unknown, allowed: number[]) {
+export function assignedRoles(choice: unknown, allowed: number[], limit = 3) {
   // A single Laya pass returns a probability for each eligible role.
   let result: { choice?: string; probabilities?: Record<string, number> } = {};
   if (typeof choice !== 'string') return [];
@@ -40,7 +40,7 @@ export function assignedRoles(choice: unknown, allowed: number[]) {
     return typeof value === 'number' && Number.isFinite(value) ? value : -1;
   };
   const rest = eligible.filter(i => i !== lead).sort((a, b) => score(b) - score(a));
-  return [lead, ...rest.slice(0, 2)];
+  return [lead, ...rest].slice(0, limit);
 }
 
 export function localPack(model: string) {

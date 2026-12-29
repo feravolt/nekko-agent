@@ -273,7 +273,7 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
     // Capture the visible geometry before releasing a height that is still in flight.
     timeline.current?.capture();
     stopFold.current?.();
-    if (!next && scroll?.animate && !reducedMotionQuery().matches) {
+    if (!next && !complete && scroll?.animate && !reducedMotionQuery().matches) {
       const from = scroll.getBoundingClientRect().height;
       scroll.style.height = `${from}px`;
       let animation: Animation | undefined;
@@ -338,12 +338,19 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
   const links = useMemo(() => planStepLinks(messages ?? [], plan, basePath, childSessions),
     [messages, plan, basePath, childSessions]);
   const visible = plan.length > 0 && mode !== 'hidden';
-  useLayoutEffect(() => () => stopFold.current?.(), [mode, sessionId, visible]);
+  const progress = planProgress(plan);
+  const complete = visible && progress.done + progress.skipped === progress.total
+    && !plan.some(step => step.verification?.status === 'active');
+  // A click while working must not pin the whole plan after completion.
+  // Keep later clicks stable across streaming updates to the same phase.
+  useLayoutEffect(() => {
+    setOverride(undefined);
+    return () => stopFold.current?.();
+  }, [mode, sessionId, visible, complete]);
   if (!visible) return null;
   const running = new Set(runningSessionIds());
   const childById = new Map(childSessions.map((c): [string, Child] => [c.id, { id: c.id, title: c.title || 'Sub-agent', running: running.has(c.id) || !!getLiveRun(c.id) || !!c.activeRun }]));
   const openChild = onOpenChild ?? ((id: string) => useStore.getState().openChatPane(id));
-  const progress = planProgress(plan);
   // An active step is not tied to token streaming. Only an explicit
   // interruption pauses it; a resumed live run takes precedence over history.
   const paused = !streaming && !getLiveRun(sessionId) && !session?.activeRun && lastReplyInterrupted(messages ?? []);
@@ -409,7 +416,7 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
         </select>
       </label>
     </div>
-    <div ref={scrollRef} className="plan-sheet-scroll">
+    {(!complete || full) && <div ref={scrollRef} className="plan-sheet-scroll">
       <PlanTimeline ref={timeline} steps={plan} vertical={full} focusId={override?.at}
         renderMark={step => <StepMark step={step} paused={paused} still />}
         renderRow={renderRow}
@@ -417,7 +424,7 @@ export function PlanSheet({ sessionId, session, streaming, prs, basePath, onOpen
         onPick={id => setFull(true, id)} />
       {/* Folded, the step being worked stays readable under the dots, with its PRs and links. */}
       {!full && mode !== 'one' && current && <ol className="plan-sheet-steps plan-sheet-current" data-plan-current>{renderRow(current)}</ol>}
-    </div>
+    </div>}
     <SubagentCards children={childSessions} running={running} onOpen={openChild} />
   </div></div>;
 }

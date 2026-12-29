@@ -8,8 +8,22 @@ export type Worker = {
   label: string;
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
   answer: string;
+  replaced?: string[];
 };
 export const roles = ['Аналитик', 'Исполнитель', 'Рецензент', 'Исследователь', 'Тестировщик'];
+
+function failureMessage(error: unknown) {
+  const detail = String(error);
+  if (/HTTP 429\b/.test(detail)) return 'Слишком много запросов. Попробуйте позже.';
+  if (/timeout|timed out/i.test(detail)) return 'Модель не успела ответить.';
+  if (/HTTP 5\d\d\b/.test(detail)) return 'Сервис временно недоступен.';
+  for (const message of [
+    'Модель не вернула текст.', 'Сервис прервал ответ модели.', 'Слишком длинный ответ модели.',
+    'Режим приватности чата не разрешает этот запрос.', 'Kilo Free отключён.',
+    'Подключите Muse Glimmer в библиотеке моделей.',
+  ]) if (detail.endsWith(message)) return message;
+  return 'Не удалось получить ответ модели.';
+}
 
 export async function swarm(
   bridge: PeerBridge, sessionId: string, cloud: boolean, selected: number[], question: string,
@@ -18,6 +32,7 @@ export async function swarm(
   options?: { auto: boolean; localModel?: string; onRoute: (automatic: boolean) => void },
 ) {
   let assigned = selected;
+  let reserves: number[] = [];
   if (options?.auto && selected.length > 1) {
     signal.throwIfAborted();
     const id = crypto.randomUUID();
@@ -28,8 +43,11 @@ export async function swarm(
         id, sessionId, role: 0, kind: 'route', candidates: selected, input: question.slice(0, 4096),
       }, () => {});
       signal.throwIfAborted();
-      const ranked = assignedRoles(answer, selected);
-      if (ranked.length) assigned = ranked;
+      const ranked = assignedRoles(answer, selected, selected.length);
+      if (ranked.length) {
+        assigned = ranked.slice(0, 3);
+        reserves = ranked.slice(3);
+      }
     } catch {
       signal.throwIfAborted();
       // A missing decision model preserves the user's manual roster.
@@ -38,10 +56,11 @@ export async function swarm(
     }
     options.onRoute(assigned !== selected);
   }
-  const workers: Worker[] = assigned.map(role => ({
+  const participant = (role: number): Worker => ({
     role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : localModelName(options?.localModel ?? '') ?? 'На ПК'),
     status: 'queued', answer: '',
-  }));
+  });
+  const workers = assigned.map(participant);
   const publish = () => report(workers.map(row => ({ ...row })));
   publish();
   async function run(worker: Worker) {
@@ -62,27 +81,29 @@ export async function swarm(
         worker.answer += token;
         publish();
       });
+      if (!worker.answer.trim()) throw new Error('Модель не вернула текст.');
       worker.status = signal.aborted ? 'cancelled' : 'done';
     } catch (e) {
       worker.status = signal.aborted ? 'cancelled' : 'failed';
-      worker.answer = signal.aborted ? '' : String(e);
+      worker.answer = signal.aborted ? '' : failureMessage(e);
     } finally {
       signal.removeEventListener('abort', cancel);
       publish();
     }
   }
-  if (cloud) await Promise.all(workers.map(run));
-  else for (const worker of workers) await run(worker);
-  // If all assigned specialists failed, try remaining allowed roles until one succeeds.
-  if (assigned !== selected && workers.every(w => w.status === 'failed')) {
-    for (const role of selected.filter(i => !assigned.includes(i))) {
-      signal.throwIfAborted();
-      const worker: Worker = {role, label: roles[role] + ' · ' + (cloud ? kiloAgents[role].name : 'На ПК'), status: 'queued', answer: ''};
-      workers.push(worker);
+  // Each failed slot can draw only from the remaining checked roles, in Laya's order.
+  async function fill(worker: Worker) {
+    await run(worker);
+    while (worker.status === 'failed' && !signal.aborted) {
+      const role = reserves.shift();
+      if (role === undefined) return;
+      const replaced = [...(worker.replaced ?? []), cloud ? kiloAgents[worker.role].name : roles[worker.role]];
+      Object.assign(worker, participant(role), { replaced });
       await run(worker);
-      if (worker.status === 'done') break;
     }
   }
+  if (cloud) await Promise.all(workers.map(fill));
+  else for (const worker of workers) await fill(worker);
   signal.throwIfAborted();
   const answers = workers.filter(w => w.status === 'done').map(w => ({role:kiloAgents[w.role].role, answer:w.answer.slice(0,2600)}));
   if (!answers.length) throw new Error('Никто из участников Роя не ответил. Запрос сохранён в поле ввода.');

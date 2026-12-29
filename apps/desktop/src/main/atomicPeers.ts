@@ -3,12 +3,23 @@ import type { AppSettings, Session } from '@nekko-agent/shared';
 import { IpcChannels } from '@nekko-agent/shared';
 import { ipcMain } from 'electron';
 import type { EngineProcess } from './engine-process.js';
+import { peerText } from './peerText.js';
 import { routingRequest, localPeer } from '../atomic/dispatch.js';
 import { atomicChannel, type PeerJob } from '../atomic/bridge.js';
 import { KILO, KILO_URL, kiloAgents, kiloSampling } from '../atomic/kilo.js';
 import { cloudAdvice, isRule, reviewInstructions } from '../atomic/rsi.js';
 
 export async function consult(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void) {
+  let answer = await attempt(service, job, signal, delta, false);
+  // A reasoning model may exhaust its budget before producing a visible answer.
+  // Retry only an empty success, rechecking permissions under the same timeout.
+  if (!answer && job.kind === 'cloud') answer = await attempt(service, job, signal, delta, true);
+  if (!answer) throw new Error('Модель не вернула текст.');
+  return answer;
+}
+
+async function attempt(service: EngineProcess, job: PeerJob, signal: AbortSignal, delta: (s: string) => void, retry: boolean) {
+  signal.throwIfAborted();
   if (!['local','cloud','review','embed','route'].includes(job.kind) || !Number.isInteger(job.role) ||
       !kiloAgents[job.role] || typeof job.input !== 'string' || !job.input || job.input.length > 32000) {
     throw new Error('Invalid peer request');
@@ -62,30 +73,11 @@ export async function consult(service: EngineProcess, job: PeerJob, signal: Abor
   const res = await fetch(url + '/chat/completions', {
     method:'POST', headers, redirect:'error', signal,
     body: JSON.stringify({ model, messages:[{role:'system',content:instruction},{role:'user',content:job.input}],
-      stream:true, max_tokens:job.kind === 'review' ? 768 : 1024,
-      ...(cloud ? kiloSampling(model) : { temperature:1, top_p:0.95, top_k:64, reasoning_effort:'low' }) }),
+      stream:true, max_tokens: cloud ? (retry ? 4096 : 2048) : job.kind === 'review' ? 768 : 1024,
+      ...(cloud ? { ...kiloSampling(model), reasoning: { effort: 'low' } }
+        : { temperature:1, top_p:0.95, top_k:64, reasoning_effort:'low' }) }),
   });
-  if (!res.ok || !res.body) { await res.body?.cancel(); throw new Error('HTTP ' + res.status); }
-  let pending = '', result = '';
-  const decoder = new TextDecoder();
-  for await (const bytes of res.body as unknown as AsyncIterable<Uint8Array>) {
-    pending += decoder.decode(bytes, {stream:true});
-    const lines = pending.split('\n');
-    pending = lines.pop()!;
-    for (const line of lines) {
-      if (!line.startsWith('data:')) continue;
-      const data = line.slice(5).trim();
-      if (!data || data === '[DONE]') continue;
-      const text = JSON.parse(data).choices?.[0]?.delta?.content;
-      if (typeof text !== 'string' || !text) continue;
-      result += text;
-      if (result.length > 24000) throw new Error('Peer output too large');
-      if (job.kind !== 'review') delta(text);
-    }
-  }
-  result = result.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim();
-  if (!result) throw new Error('Модель не вернула текст.');
-  return result;
+  return peerText(res, job.kind === 'review' ? undefined : delta);
 }
 
 export function registerPeers(getService: () => EngineProcess | null, trusted: (e: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent) => boolean) {

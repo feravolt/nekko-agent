@@ -7,6 +7,10 @@ area: chat
 
 Issue: [#1149](https://github.com/nekko-labs/nekko-agent/issues/1149).
 
+## Completed plans on Windows (FeraVolt)
+
+Keep the composer clear when the final step finishes. In the default and timeline modes, fold to the clickable header with its count when all steps are done or skipped and no reported check is active. Opening the plan during work does not pin it after completion. The user can reopen or close the finished list. Preserve explicit full and hidden display preferences and independent child cards. The fold is local view state and changes no saved steps. Checked on a synthetic Windows desktop plan in hidden Electron.
+
 ## Intent
 
 The agent's plan was split from the place the user works: it sat in the Agent Monitor column, while verification and PR state sat under the composer. The user wants the full plan of the session tied to the composer, with fewer lines and borders.

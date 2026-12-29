@@ -83,6 +83,52 @@ describe('swarm', () => {
 });
 
 describe('automatic assignment', () => {
+  const ranking = JSON.stringify({choice:'writing',probabilities:{testing:.3,review:.2,research:.1,analysis:.01}});
+  it('fills just the empty slot from the next ranked role and preserves both successes', async () => {
+    const seen: number[] = [];
+    const bridge: PeerBridge = { run: async job => {
+      if (job.kind === 'route') return ranking;
+      seen.push(job.role);
+      if (job.role === 1) throw Error("Error invoking remote method 'nekko:atomic-peer': Error: Модель не вернула текст.");
+      return 'answer-' + job.role;
+    }, cancel:vi.fn() };
+    const report = vi.fn();
+    const results = await swarm(bridge,'s',true,[0,1,2,3,4],question,[],new AbortController().signal,report,
+      undefined,{auto:true,onRoute:vi.fn()});
+    expect(seen).toEqual([1,4,2,3]);
+    expect(results.map(x=>x.answer)).toEqual(['answer-3','answer-4','answer-2']);
+    const final = report.mock.lastCall![0];
+    expect(final).toHaveLength(3);
+    expect(final[0]).toMatchObject({role:3,status:'done',replaced:[expect.stringMatching(/^№2 /)]});
+    expect(JSON.stringify(report.mock.calls)).not.toContain('nekko:atomic-peer');
+  });
+  it('uses each checked reserve once and reports an actual shortfall after exhaustion', async () => {
+    const seen: number[] = [];
+    const report = vi.fn();
+    const bridge: PeerBridge = { run: async job => {
+      if (job.kind === 'route') return ranking;
+      seen.push(job.role);
+      return job.role === 3 ? 'ok' : ' ';
+    }, cancel:vi.fn() };
+    const replies = await swarm(bridge,'s',true,[1,2,3,4],question,[],new AbortController().signal,report,
+      undefined,{auto:true,onRoute:vi.fn()});
+    expect(replies).toHaveLength(1);
+    expect(seen).toEqual([1,4,2,3]);
+    expect(report.mock.lastCall![0].map((w: {status:string})=>w.status)).toEqual(['done','failed','failed']);
+  });
+  it('does not start a reserve after cancellation', async () => {
+    const ctrl = new AbortController();
+    const seen: number[] = [];
+    const bridge: PeerBridge = {run: async job => {
+      if (job.kind === 'route') return ranking;
+      seen.push(job.role);
+      ctrl.abort();
+      throw Error('cancel');
+    }, cancel:vi.fn()};
+    await expect(swarm(bridge,'s',true,[0,1,2,3,4],question,[],ctrl.signal,vi.fn(),
+      undefined,{auto:true,onRoute:vi.fn()})).rejects.toThrow();
+    expect(seen).toEqual([1]);
+  });
   it('bounds the local choice to active roles and never sends instructions or notes to the classifier', async () => {
     const jobs: PeerJob[] = [];
     const bridge: PeerBridge = {run: async job => {

@@ -19,6 +19,23 @@ const render = (agentPlan: PlanStep[], prs: PrInfo[] = []) => renderToStaticMark
 const chips = (html: string, kind: string) => html.match(new RegExp(`data-plan-chip="${kind}"`, 'g'))?.length ?? 0;
 afterEach(() => { vi.restoreAllMocks(); linked.links = null; state.sessions = []; });
 
+describe('completed composer plan', () => {
+  const folded = (plan: PlanStep[]) => renderToStaticMarkup(<PlanSheet sessionId="s"
+    session={{ agentPlan: plan, messages: [] } as unknown as Session} streaming={false} prs={[]} />);
+  it('retains only the toggle for settled steps, including skipped ones', () => {
+    const plan: PlanStep[] = [step('first','passed'), { id:'last', title:'Optional', status:'skipped', createdAt:now, updatedAt:now }];
+    const html = folded(plan);
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('2 of 2 done');
+    expect(html).not.toContain('plan-sheet-scroll');
+    expect(html).not.toContain('data-plan-current');
+    expect(render(plan)).toContain('Optional');
+  });
+  it('keeps the timeline when a check on a completed step is still running', () => {
+    expect(folded([step('verify','active')])).toContain('plan-sheet-scroll');
+  });
+});
+
 describe('working and paused marks', () => {
   const active = { id: 'work', title: 'Working step', status: 'active', createdAt: now, updatedAt: now } as PlanStep;
   it('shows the green rocket for a step being built, a dotted ring for pending and a check for done', () => {

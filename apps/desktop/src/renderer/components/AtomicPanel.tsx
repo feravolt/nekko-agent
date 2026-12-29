@@ -254,6 +254,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     {routed !== null && <p className="my-1">{routed ? 'Участников выбрала Laya на ПК.' : 'Laya недоступна. Выбраны все отмеченные участники.'}</p>}
     {workers.map(w => <details key={w.role} className="mt-1">
       <summary className="cursor-pointer break-words">{w.label} · {status[w.status]}</summary>
+      {w.replaced && <p className="text-ink-faint">Замена для {w.replaced.join(', ')}</p>}
       {w.answer && <p className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{w.answer}</p>}
     </details>)}
   </details>;
