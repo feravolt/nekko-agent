@@ -101,7 +101,7 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..e7b346ebb44ceee1dccfd8fa605db740
 +/vendor/stable-diffusion.cpp/
 +/apps/desktop/release-private/
 diff --git a/AGENTS.md b/AGENTS.md
-index e142a5fd952faa928ded656c2f365fc0bd9d1ba6..0e091bc8317a45cf856481c8bd587e981e0c1810 100644
+index d1855ed52d7d9c3dd794734bf137fda5d66b4c8c..5b0718be54c7c33f66ae024f03bf65c9631b13e2 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -1,3 +1,12 @@
@@ -273,10 +273,10 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..897e6157f667cd12ad5a4dd0090c92a721726a64
+index 0000000000000000000000000000000000000000..fa1f32457615ff511464b90268d63c89258ceccc
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,298 @@
+@@ -0,0 +1,300 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -511,12 +511,14 @@ index 0000000000000000000000000000000000000000..897e6157f667cd12ad5a4dd0090c92a7
 +
 +## Сборка и проверка
 +
-+Для версии 0.12.1022-feravolt.5 взяты Nekko `fb1a57b01`, Atomic Engine `39ed679c9` с 16 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
++Новый выпуск собирайте без `-Pinned`. Перед сборкой и упаковкой скрипт сверяет основные ветки и ревизии пулл-реквестов. Коммит Неко должен входить в историю форка. Режим `-Pinned` предназначен только для повторной сборки из чистого дерева на теге выпущенной версии.
++
++Для версии 0.12.1023-feravolt.4 взяты Nekko `abf7ddb46`, Atomic Engine `fe80adb0c` с 16 патчами и stable-diffusion.cpp `400a53052` с патчами Cache-DiT для MOSS и обработки крупных вложений. В движке включён Opus для WebM. Видео из чата сохраняется в MP4. Для Rust используются уровень оптимизации 3, полная LTO и одна единица кодогенерации. Для кода C и C++ обоих движков на процессоре включены O3, Haswell и ThinLTO. Код HIP компилируется для gfx1031. Обновление GPU-драйвера и модели в пакет не входят.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В этой сборке использован Rust 1.101.0. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1022-feravolt.5 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.4 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -951,7 +953,7 @@ index 46656e82382916a3ded1a131c6ddf6b15be6287d..2538e1676483d25aadfaee941cf50017
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..57857347cac3452f27c0e3a881f591514dffabda
+index 0000000000000000000000000000000000000000..2a542dc441de73615e84d8c6b67fbba6fedbe946
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -969,7 +971,7 @@ index 0000000000000000000000000000000000000000..57857347cac3452f27c0e3a881f59151
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "fe80adb0c-r10", "stable-diffusion.cpp": "400a53052-r11"}
++names = {"atomic-engine": "fe80adb0c-r11", "stable-diffusion.cpp": "400a53052-r12"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1325,10 +1327,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..e8885fbeea4f8a12caaa04f9011901594ecc4fc2
+index 0000000000000000000000000000000000000000..e705a8af2ce25b3175eecae694f49cd437202306
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,177 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -1352,6 +1354,7 @@ index 0000000000000000000000000000000000000000..e8885fbeea4f8a12caaa04f901190159
 +}
 +function Get-UpstreamSnapshot {
 +    $base=(Get-Content -Raw patches/base-commit).Trim()
++    git merge-base --is-ancestor $base HEAD
 +    Get-ReviewedRefs $nekkoURL refs/heads/main $base
 +    Get-ReviewedRefs $atomicURL refs/heads/main $atomicPin
 +    Get-ReviewedRefs $sdURL refs/heads/master $sdPin
@@ -1365,7 +1368,12 @@ index 0000000000000000000000000000000000000000..e8885fbeea4f8a12caaa04f901190159
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='fe80adb0c645dff8d9ca3d66918e5f4872c0b1ea'
 +$sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
-+if (!$Pinned) {
++if ($Pinned) {
++    $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
++    if ($release -ne (git rev-parse HEAD) -or (git status --porcelain --untracked-files=no)) {
++        throw "Use -Pinned only from a clean checkout of v$Version"
++    }
++} else {
 +    python -B scripts/refresh-kilo.py
 +    $reviewed=Get-UpstreamSnapshot
 +    $main=(Get-Content -Raw patches/base-commit).Trim()
@@ -1502,10 +1510,10 @@ index 0000000000000000000000000000000000000000..e8885fbeea4f8a12caaa04f901190159
 +} finally {Pop-Location}
 diff --git a/scripts/build-media.py b/scripts/build-media.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ed78fa2a50cf1bfeb242454846840b4061ee96f
+index 0000000000000000000000000000000000000000..0027f1e9e77e7df15ad25f5b4c85d0ca3e6a5552
 --- /dev/null
 +++ b/scripts/build-media.py
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,84 @@
 +"""Build the local speech recognizer and stage only the model-free media tools."""
 +import hashlib
 +import os
@@ -1576,7 +1584,8 @@ index 0000000000000000000000000000000000000000..4ed78fa2a50cf1bfeb242454846840b4
 +                '-DBUILD_SHARED_LIBS=OFF', '-DGPU_TARGETS=gfx1031', '-DAMDGPU_TARGETS=gfx1031', '-DCMAKE_HIP_ARCHITECTURES=gfx1031',
 +                f'-DCMAKE_HIP_COMPILER_ROCM_ROOT={rocm}', f'-DCMAKE_PREFIX_PATH={rocm}',
 +                f'-DCMAKE_HIP_COMPILER={rocm}/lib/llvm/bin/clang++.exe'], check=True)
-+subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-j', '5'], check=True)
++subprocess.run(['cmake', '--build', lib / 'build', '--target', 'whisper-cli', '-j',
++                os.environ.get('CMAKE_BUILD_PARALLEL_LEVEL') or '5'], check=True)
 +shutil.copy2(lib / 'build/bin/whisper-cli.exe', bin_dir)
 +shutil.copy2(lib / 'LICENSE', bin_dir / 'LICENSE.whisper')
 +
@@ -4997,7 +5006,7 @@ index 0000000000000000000000000000000000000000..e44805ab919178238ec05b9ebefb7b11
 +    main()
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2967ae352149206595a887c67ddaebb151823f9f
+index 0000000000000000000000000000000000000000..416c0e69ca9fa7ed280598184efa14470dd110dd
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,53 @@
@@ -5053,10 +5062,10 @@ index 0000000000000000000000000000000000000000..2967ae352149206595a887c67ddaebb1
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("fe80adb0c-gfx1031.10\n", encoding="ascii")
++(dest / "version.txt").write_text("fe80adb0c-gfx1031.11\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..191bc1247681e16ae443df412d476cdb078f09b8
+index 0000000000000000000000000000000000000000..0cd8b058ade2258c3289114a407d58d96c38bce7
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,58 @@
@@ -5117,7 +5126,7 @@ index 0000000000000000000000000000000000000000..191bc1247681e16ae443df412d476cdb
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("400a53052-gfx1031.11\n", encoding="ascii")
++(output / "version.txt").write_text("400a53052-gfx1031.12\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..e73b067bdf2c5b2c87087cfe13c43c508f0e40ae

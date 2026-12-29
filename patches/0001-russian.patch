@@ -1062,10 +1062,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..c1984500a5206d312cb7eb2d90abd6444d33553c
+index 0000000000000000000000000000000000000000..913d7aeec2079ac57f16210556eaf078a457311e
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4720 @@
+@@ -0,0 +1,4740 @@
 +{
 +  "Cancel the waiting run: {name}": "Отменить запуск в очереди «{name}»",
 +  "Find a computer": "Найти компьютер",
@@ -1683,7 +1683,7 @@ index 0000000000000000000000000000000000000000..c1984500a5206d312cb7eb2d90abd644
 +  "Check what came back": "Проверить результат",
 +  "Check your email": "Проверьте почту",
 +  "Check your recovery key": "Проверьте ключ восстановления",
-+  "Checked hourly. Worktrees with local changes, untracked files or a running chat are kept.": "Проверка каждый час. Неко сохраняет рабочие деревья с местными изменениями, неотслеживаемыми файлами или активным чатом.",
++  "Checked hourly. Worktrees with local changes, untracked files or a running chat are kept.": "Проверка каждый час. Неко сохраняет рабочие деревья с локальными изменениями, неотслеживаемыми файлами или активным чатом.",
 +  "Checked this folder and the designs folders nearby.": "Проверил эту папку и папки дизайна поблизости.",
 +  "Checked {when}.": "Последняя проверка — {when}.",
 +  "Checking Nekko's catalog…": "Проверка каталога Неко…",
@@ -5784,7 +5784,27 @@ index 0000000000000000000000000000000000000000..c1984500a5206d312cb7eb2d90abd644
 +  "CI job, {repo}": "Задание CI · {repo}",
 +  "1 CI job": "1 задание CI",
 +  "{n} CI jobs": "Заданий CI — {n}",
-+  "Starting a job": "Запуск задания"
++  "Starting a job": "Запуск задания",
++  "The worktrees could not be checked.": "Не удалось проверить рабочие деревья.",
++  "Checking worktrees and their pull requests. With hundreds of them this takes a minute or two.": "Проверяю рабочие деревья и их пулл-реквесты. Если их сотни, это займёт пару минут.",
++  "Nothing to remove now.": "Сейчас удалять нечего.",
++  "The first cleanup will remove 1 worktree. Its branch is kept.": "При первой очистке удалится одно рабочее дерево. Ветка сохранится.",
++  "The first cleanup will remove {n} worktrees. Their branches are kept.": "Рабочих деревьев к удалению при первой очистке — {n}. Ветки сохранятся.",
++  "Worktrees to remove": "Рабочие деревья на удаление",
++  "Kept: {list}": "Останутся — {list}",
++  "{n} used in the last day": "использовались за последние сутки — {n}",
++  "Include worktrees agents made themselves": "Включить деревья, созданные самими агентами",
++  "Those made with git worktree add, a day after they were last used. You see the first list before anything is removed.": "Для деревьев, созданных командой git worktree add, очистка возможна через сутки после последнего использования. Перед первой очисткой Вы увидите список.",
++  "{n} linked to folders outside them": "связаны с внешними папками — {n}",
++  "{n} with no pull request merged at their current commit": "текущий коммит ещё не влит через пулл-реквест — {n}",
++  "Always install also covers what later files need. Change it in Models, under System models.": "«Всегда устанавливать» действует и для следующих вложений. Изменить выбор можно в разделе «Модели → Системные модели».",
++  "Always install": "Всегда устанавливать",
++  "The download failed.": "Не удалось скачать файл.",
++  "Download what {name} needs to see photos?": "Скачать модуль для работы {name} с фото?",
++  "It reads only text until it has one more file. {size} download. Send your message any time: the answer comes when the file is here.": "Пока модель понимает только текст. Для работы с фото нужен ещё один файл ({size}). Сообщение можно отправить сейчас. Модель ответит после загрузки.",
++  "Downloading what {name} needs to see photos… {percent}%. It answers when the file is here.": "Загружаю модуль для работы {name} с фото — {percent} %. Модель ответит после загрузки.",
++  "{name} needs one more file to see photos. {size} download.": "Для работы с фото модели {name} нужен ещё один файл ({size}).",
++  "Nekko found no file that lets {name} see photos. Pick a model that can.": "Не удалось найти модуль для работы {name} с фото. Выберите модель с поддержкой изображений."
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a5355809e1eef9 100644
