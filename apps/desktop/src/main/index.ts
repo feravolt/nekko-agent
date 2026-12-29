@@ -68,6 +68,7 @@ let quitting = false;
 let mainWindow: BrowserWindow | null = null;
 let launchReady: number | undefined;
 let trayCompanion: ReturnType<typeof createTrayCompanion> | undefined;
+let trayColors: TitleBarOverlayTheme['tray'];
 let memoryWatch: ReturnType<typeof createMemoryWatch> | undefined;
 let stopNotifications: (() => void) | undefined;
 let nativeNotifications: ReturnType<typeof createNativeNotificationPoster> | undefined;
@@ -672,6 +673,7 @@ function macSpaces(): SpacesApi {
  */
 function registerTitleBarOverlaySync(): void {
   ipcMain.on(TITLEBAR_OVERLAY_CHANNEL, (e, theme: TitleBarOverlayTheme) => {
+    if (e.sender === mainWindow?.webContents && e.senderFrame === e.sender.mainFrame) trayColors = theme.tray;
     // Kept for the next launch's window colours; validated as hex before it is written.
     void writeThemeMirror(app.getPath('userData'), theme);
     if (process.platform === 'darwin') return;
@@ -979,6 +981,7 @@ app.whenReady().then(async () => {
     const service = engine;
     trayCompanion = createTrayCompanion({
       tray: desktopTray.tray,
+      colors: () => trayColors,
       // A stopped service must not prevent hiding or shutting down the UI.
       settings: async () => service.running
         ? service.call<AppSettings>(IpcChannels.settingsGet)

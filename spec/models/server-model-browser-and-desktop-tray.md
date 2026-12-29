@@ -6,6 +6,8 @@ split-from: SPEC.md (2026-10-22)
 
 # Server, model browser and desktop tray
 
+In the FeraVolt desktop build, both the first close hint and the brief tray farewell take their surface, text, secondary text and accent from the main window at each close. Changing the theme or accent takes effect on the next close without restarting. Only opaque hexadecimal colours enter the sandboxed document. Missing values use system colours. Windows still paints its own native notifications.
+
 Requested 2026-10-01. The Model server and Agent server cards share a row above the model library on wide screens and stack on narrow screens. The model server uses the same power icon as existing runtime controls. Server settings save automatically after two seconds without edits or when a field loses focus; invalid values and failed saves remain visible without discarding the draft.
 
 Updated 2026-11-07 (the Agent server half superseded 2026-11-20, below: it moved to Settings > Server). The two servers are open sections, not cards, and their matching rows line up side by side: the header (name, power switch, launch switch), the description, and the status line (Running or Stopped, with the address to copy) each start at the same height, even when one description wraps to two lines. Each server's power control is a switch labeled with its state (Serving, Stopped, Working…, or why it cannot start, such as Not installed), the same kind of switch as "Start Server on Nekko Launch" beside it, because the old pill button read as a status badge. The image generation and MLX runtimes fold under a **Runtimes** disclosure below the model server's status, closed by default, like **Agent server settings**: most people never need to see which runtime build is installed.

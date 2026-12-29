@@ -61,6 +61,8 @@ export interface TitleBarOverlayTheme {
   symbolColor: string;
   /** The theme's `--paper`, for the next launch's window background (#5017). Not part of the overlay. */
   paper?: string;
+  /** Resolved colours for the separate, sandboxed close-to-tray window. */
+  tray?: { surface: string; ink: string; muted: string; accent: string };
 }
 
 /** What the preload bridge exposes as `window.nekkoChrome`. */

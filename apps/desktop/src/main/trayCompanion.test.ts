@@ -18,6 +18,32 @@ const setup = (settings: Partial<AppSettings> = {}) => {
 };
 afterEach(() => { mock.windows.length = 0; vi.useRealTimers(); });
 describe('tray companion', () => {
+  it('reads the current window palette on every close, including the first hint', async () => {
+    const { options, companion: unused, hide } = setup();
+    unused.dispose();
+    const colors = {surface:'#252a33', ink:'#eceff4', muted:'#9ca6b6', accent:'#88c0d0'};
+    const companion = createTrayCompanion({...options, colors: () => colors});
+    await companion.closeWindow(hide);
+    const html = (i: number) => decodeURIComponent(mock.windows[i].loadURL.mock.calls[0][0]);
+    expect(html(0)).toContain('--surface:#252a33');
+    expect(html(0)).toContain('--accent:#88c0d0');
+    options.settings.mockResolvedValue({trayCloseHintSeen:true});
+    Object.assign(colors, {surface:'#fff',ink:'#232323',accent:'#123456'});
+    await companion.closeWindow(hide);
+    expect(html(1)).toContain('--surface:#fff');
+    expect(html(1)).toContain('--ink:#232323');
+    expect(html(1)).toContain('--accent:#123456');
+    expect(html(1)).not.toContain('#88c0d0');
+    companion.dispose();
+  });
+  it('does not interpolate CSS or markup from a palette', () => {
+    const html = companionHtml(false, true, 'Test', {
+      surface:'</style><script>', ink:'url(https://invalid.test)', muted:'var(--custom)', accent:'#abc;position:fixed',
+    });
+    expect(html).toContain('--surface:Canvas;');
+    expect(html).toContain('--accent:Highlight;');
+    expect(html).not.toMatch(/<script>|invalid\.test|--custom|position:fixed/);
+  });
   it('persists the first-close hint, offers a shutdown shortcut and an X, and dismisses itself after 15 s', async () => {
     vi.useFakeTimers(); const { options, companion, hide } = setup();
     await companion.closeWindow(hide);
