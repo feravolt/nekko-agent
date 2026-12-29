@@ -5132,6 +5132,39 @@ index 330c5b28341db84216d6f7f769aea5d0d993423d..50efb5134df9b15d59e6d3401f366fd7
            <span className="mt-(--q-tight) block text-2xs text-ink-faint">
              {statusLine(st, now)}
              <button className="ml-2 underline underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tx('Hide log') : tx('Show log')}</button>
+diff --git a/apps/desktop/src/renderer/components/ConnectorAccountCompose.tsx b/apps/desktop/src/renderer/components/ConnectorAccountCompose.tsx
+index 1f686957206654564ddc561abc1e38c80f04629d..6061115b42410f3cbd3230009849350cace233f2 100644
+--- a/apps/desktop/src/renderer/components/ConnectorAccountCompose.tsx
++++ b/apps/desktop/src/renderer/components/ConnectorAccountCompose.tsx
+@@ -1,5 +1,6 @@
+ import React, { useEffect, useRef, useState } from 'react';
+ import type { ConnectorAccount } from '@nekko-agent/shared';
++import { engineText, russian } from '../russian.js';
+ import { Row, Toggle } from './primitives/index.js';
+ 
+ /** What the switch says it does, and what it does not. Shown once, under the row. */
+@@ -93,16 +94,16 @@ export function ComposeRow({ account, onUpdated, reload }: {
+     <div data-compose-row>
+       <Row
+         stacked
+-        title="Save drafts and send email"
+-        detail={detail}
++        title={engineText('Save drafts and send email')}
++        detail={engineText(detail)}
+         trailing={(
+           <span className="flex items-center gap-2 pr-2">
+-            {phase === 'waiting' && <button className="btn btn-ghost text-xs" onClick={cancel}>Cancel</button>}
+-            <Toggle value={on || phase === 'waiting'} disabled={phase === 'waiting'} onChange={(v) => void change(v)} label={`Save drafts and send email from ${account.account}`} />
++            {phase === 'waiting' && <button className="btn btn-ghost text-xs" onClick={cancel}>{engineText('Cancel')}</button>}
++            <Toggle value={on || phase === 'waiting'} disabled={phase === 'waiting'} onChange={(v) => void change(v)} label={russian ? `Сохранять черновики и отправлять письма с адреса ${account.account}` : `Save drafts and send email from ${account.account}`} />
+           </span>
+         )}
+       />
+-      {more && <p className="px-3 pb-2 text-xs text-ink-faint">{more}</p>}
++      {more && <p className="px-3 pb-2 text-xs text-ink-faint">{engineText(more)}</p>}
+     </div>
+   );
+ }
 diff --git a/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx b/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
 index 5a67e51365ac5cbbbf9d250e3ba5334df2392c86..3a6b4184b820a6168b0e4a2292721e72f9bfb195 100644
 --- a/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
@@ -5151,7 +5184,7 @@ index 5a67e51365ac5cbbbf9d250e3ba5334df2392c86..3a6b4184b820a6168b0e4a2292721e72
                      {n > 0 && <span className="shrink-0 text-xs text-ink-faint">{countWord(p.id, n)}</span>}
                      <span className="text-ink-faint" aria-hidden>›</span>
 diff --git a/apps/desktop/src/renderer/components/ConnectorAccounts.tsx b/apps/desktop/src/renderer/components/ConnectorAccounts.tsx
-index d3185606714f71d1fc8e2d6d266bae19127da247..b1c8d2828838bf63bb425d23bd156d0f16f72d82 100644
+index 01d7a2a6b465a6683d4bf448f004d021ed88bd4c..9c72354452a11a362efebc229bf204e5e5a394fe 100644
 --- a/apps/desktop/src/renderer/components/ConnectorAccounts.tsx
 +++ b/apps/desktop/src/renderer/components/ConnectorAccounts.tsx
 @@ -1,3 +1,4 @@
@@ -5159,7 +5192,7 @@ index d3185606714f71d1fc8e2d6d266bae19127da247..b1c8d2828838bf63bb425d23bd156d0f
  import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  import type { AccountProviderAvailability, ConnectorAccount, ConnectorKind } from '@nekko-agent/shared';
  import { AccountProviderIcon, ConnectorIcon } from '../connectorIcons.js';
-@@ -134,7 +135,7 @@ export function ConnectorAccountsSection({ state, setup }: { state: ConnectorAcc
+@@ -136,7 +137,7 @@ export function ConnectorAccountsSection({ state, setup }: { state: ConnectorAcc
                data-account-provider={p}
                leading={<AccountProviderIcon provider={p} size={20} />}
                title={providerMeta(p).label}
@@ -10577,6 +10610,26 @@ index 3a0b79cc489432034afe8b458885a11e5127d001..a7d4da044d807ccf6c37985caf895e05
      for d in [&b, &a, &b, &a] {
          call(d, "sync:now", json!([])).await.unwrap();
      }
+diff --git a/crates/nekko-connectors/src/gmail_compose.rs b/crates/nekko-connectors/src/gmail_compose.rs
+index 2fef34d0bceeae60437e7645cb8d436cd0e55d10..b8d851b1e712f26328ebea9d6cd806f7fe8defbc 100644
+--- a/crates/nekko-connectors/src/gmail_compose.rs
++++ b/crates/nekko-connectors/src/gmail_compose.rs
+@@ -72,7 +72,14 @@ pub fn read_attachments(root: Option<&Path>, spec: &str) -> Result<Vec<Attachmen
+                 shown(p)
+             ));
+         }
+-        let file = std::fs::File::open(&real).map_err(|_| format!("Attachment \"{}\" cannot be read.", shown(p)))?;
++        // Windows rejects a directory at open time. Keep the check on the opened file below.
++        let file = std::fs::File::open(&real).map_err(|_| {
++            if real.is_dir() {
++                format!("Attachment \"{}\" is not a file.", shown(p))
++            } else {
++                format!("Attachment \"{}\" cannot be read.", shown(p))
++            }
++        })?;
+         let meta = file.metadata().map_err(|_| format!("Attachment \"{}\" cannot be read.", shown(p)))?;
+         if !meta.is_file() {
+             return Err(format!("Attachment \"{}\" is not a file.", shown(p)));
 diff --git a/crates/nekko-context/src/lib.rs b/crates/nekko-context/src/lib.rs
 index e0dfb01e44ea77c5acf8563f9047931ab903386f..49fd1899fc7b05959523c8108d88f6f1fd6f5e78 100644
 --- a/crates/nekko-context/src/lib.rs
@@ -13449,7 +13502,7 @@ index 0000000000000000000000000000000000000000..1779898b1e2d864ac839bfc4d6b47ccc
 +Если доступны инструменты, назовите новый чат по теме в 2–4 словах через set_chat_title, сохранив номер задачи и название пользователя. Для сложной работы ведите update_plan. Вызывайте complete_session только по прямой просьбе после выполнения задачи. Уточняйте лишь то, что влияет на результат.
 \ No newline at end of file
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index 7879cc55ec7ab461fd81a014b5f85d8d3a8bebe4..f858af40c309f65ec23ceb85ee1e60a09893f9de 100644
+index 69cf5b736de3c3e31d2bd5de7d1affe68c3f247c..bd2d8f0e7a559b1b44d2bc20e6665505aabe4419 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
 @@ -97,11 +97,13 @@ mod messaging;
