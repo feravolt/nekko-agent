@@ -1062,10 +1062,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..e92eab2654327b7afc4f510819683111787adf86
+index 0000000000000000000000000000000000000000..bc93e847741c25c43cb16b563331cf6491c3f8b7
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4778 @@
+@@ -0,0 +1,4835 @@
 +{
 +  "Cancel the waiting run: {name}": "Отменить запуск в очереди «{name}»",
 +  "Find a computer": "Найти компьютер",
@@ -5842,7 +5842,64 @@ index 0000000000000000000000000000000000000000..e92eab2654327b7afc4f510819683111
 +  "Update to {version}": "Обновить до {version}",
 +  "Waiting for agents": "Ждём завершения работы агентов",
 +  "You're all caught up.": "У Вас последняя версия.",
-+  "Your chats and settings stay put.": "Чаты и настройки сохранятся."
++  "Your chats and settings stay put.": "Чаты и настройки сохранятся.",
++  "Every day at {time}": "Ежедневно в {time}",
++  "Monday to Friday at {time}": "По будням в {time}",
++  "{days} at {time}": "{days} в {time}",
++  "On day {day} of every month at {time}": "Каждый месяц, {day}-го числа в {time}",
++  "Once, {when}": "Один раз, {when}",
++  "Every minute": "Каждую минуту",
++  "Every hour": "Каждый час",
++  "Every {n} minutes": "Раз в {n} мин",
++  "Every {n} hours": "Раз в {n} ч",
++  "When a pull request opens in {repo}": "При открытии PR в {repo}",
++  "When a pull request changes in {repo}": "При изменении PR в {repo}",
++  "When checks fail in {repo}": "При сбое проверок в {repo}",
++  "Nothing but answer. It has no tools.": "Только отвечать, без доступа к инструментам.",
++  "Read files in its folder. It changes nothing.": "Читать файлы в своей папке без внесения изменений.",
++  "Read files, web pages, git and GitHub. It changes nothing.": "Читать файлы, веб-страницы и данные Git и GitHub без внесения изменений.",
++  "Read and change files, run commands and use your connected apps. Anything that would need your OK is refused.": "Читать и менять файлы, выполнять команды и пользоваться подключёнными приложениями. Действия, требующие Вашего согласия, блокируются.",
++  "Only the tools its steps list: {tools}": "Только инструменты из шагов — {tools}",
++  "After every run": "После каждого запуска",
++  "Only when a run fails": "Только при ошибке",
++  "If it fails, back to {step}": "При ошибке вернуться к шагу «{step}»",
++  "If it fails, go on anyway": "При ошибке продолжить",
++  "{name} does not run on its own: its plan is for a person using it.": "Тариф {name} допускает работу только с участием пользователя.",
++  "It was not saved. Try again.": "Не удалось сохранить. Попробуйте ещё раз.",
++  "This automation no longer exists.": "Этой автоматизации больше нет.",
++  "It was changed after this was proposed. Ask again to work from how it is now.": "Автоматизация изменилась. Повторите запрос, чтобы учесть изменения.",
++  "Before: {value}": "Было — {value}",
++  "not set": "не задано",
++  "That time has passed. Ask for a later one.": "Это время уже прошло. Укажите более позднее время.",
++  "{name} was not turned on.": "Вы не включили «{name}».",
++  "{name} stays as it was.": "«{name}» без изменений.",
++  "Show it again": "Показать снова",
++  "{why} Pick another model.": "{why} Выберите другую модель.",
++  "Pick the model it runs on.": "Выберите модель для запуска.",
++  "New automation": "Новая автоматизация",
++  "Change to an automation": "Изменение автоматизации",
++  "When": "Когда",
++  "What it does": "Задача",
++  "What it may do": "Разрешения",
++  "Tells you": "Уведомления",
++  "You turned this on.": "Автоматизация включена.",
++  "You kept this change.": "Изменения сохранены.",
++  "Open Automations": "Открыть автоматизации",
++  "A newer draft is below.": "Ниже есть более свежий вариант.",
++  "Open this chat on its own computer to answer.": "Чтобы ответить, откройте чат на том компьютере, где он создан.",
++  "New step": "Новый шаг",
++  "Changed step": "Шаг изменён",
++  "Removed step": "Шаг удалён",
++  "Its commands and actions run as they are written.": "Команды и действия выполняются в точности как указано.",
++  "If it fails, the run ends there without an error": "При сбое завершить запуск без ошибки",
++  "If it fails, stop": "При ошибке остановиться",
++  "After it: the next step": "Затем перейти к следующему шагу",
++  "After it: {step}": "Затем перейти к шагу «{step}»",
++  "After it: the run ends": "Затем завершить запуск",
++  "Tries again after a failure: {n}": "Повторных попыток при ошибке — {n}",
++  "May use: {tools}": "Доступные инструменты — {tools}",
++  "May use no tools of its own": "Без собственных инструментов",
++  "Order before: {steps}": "Прежний порядок — {steps}"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a5355809e1eef9 100644

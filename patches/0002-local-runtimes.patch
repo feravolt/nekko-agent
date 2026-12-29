@@ -49,10 +49,10 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..289f0bde96a64f4f93fba47ffa15119f
  
  The marketing homepage uses public GitHub profile avatars solely to credit the repository's contributors, with a link to each profile. Philip approved this use for the contributor section. These are user-owned profile images, not MIT-licensed project assets; no blanket reuse license is claimed. They are fetched at website build time, served first-party, regenerated on each deploy, and never committed. An unavailable image falls back to initials. Source: the [GitHub contributors API](https://docs.github.com/en/rest/repos/repos#list-repository-contributors) and each linked profile. Applicable [GitHub terms, sections D and H](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Removal or correction requests: hello@nekkoagent.com.
 diff --git a/Cargo.lock b/Cargo.lock
-index 4b2760ce870343a18f257a64d69fdadc401b4627..0342fc7925583a6a5b4a2550839616b9a03a5e80 100644
+index ae9ca09b091746eea5ee4fd40f24df7e1b3897ed..4e718589942bbd16ababa15642b4db19a7a23e83 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -2528,8 +2528,10 @@ name = "nekko-infer"
+@@ -2529,8 +2529,10 @@ name = "nekko-infer"
  version = "0.10.1004"
  dependencies = [
   "axum",
@@ -63,7 +63,7 @@ index 4b2760ce870343a18f257a64d69fdadc401b4627..0342fc7925583a6a5b4a2550839616b9
   "http-body",
   "http-body-util",
   "hyper",
-@@ -2538,6 +2540,7 @@ dependencies = [
+@@ -2539,6 +2541,7 @@ dependencies = [
   "reqwest",
   "serde",
   "serde_json",
@@ -6490,7 +6490,7 @@ index 6cf7b14abbb344d73671a5f85aa43897e726aa50..e9cd993c99a760838fbd03eb3e34c2bf
        </svg>
        <div className="member-plan" data-testid="account-plan">{m.plan}</div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
-index e5914fa5eb8497daaa6722676d61f4c938f439f3..086437c1a76c1c27df357a4239d8c4c46336ba08 100644
+index 48954df6ac8cece83ae7e5f76fffe4609a2b5c7c..89c6a02e24c4c82a15c28d013dbb514a287c2809 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 @@ -1,3 +1,4 @@
@@ -6498,7 +6498,7 @@ index e5914fa5eb8497daaa6722676d61f4c938f439f3..086437c1a76c1c27df357a4239d8c4c4
  import { memo, useEffect, useMemo, useRef, useState } from 'react';
  import { purposeHeadline, shortLiveStatus, summarizePurposes, summarizeThought, summarizeToolCall, toolPurpose, truncateWords, type LiveActivity, type PurposeCall } from '@nekko-agent/shared';
  import { ToolActivityIcon, toolIconKind, purposeIconKind } from './ToolActivityIcon.js';
-@@ -109,9 +110,9 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
+@@ -110,9 +111,9 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
    // The live state (thinking, writing, waiting) is the status line under the
    // conversation; the group only says what its steps did and are doing.
    const summary = paused
@@ -6510,7 +6510,7 @@ index e5914fa5eb8497daaa6722676d61f4c938f439f3..086437c1a76c1c27df357a4239d8c4c4
    const ordinary = agents.length === 0 && !watchOnly;
    // A deliberate expansion should reach the calls in one click. Keep the
    // automatic live preview compact and preserve groups that separate work.
-@@ -251,6 +252,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
+@@ -253,6 +254,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
  /** "0.4s", "12s", "2m 5s": sub-second calls keep a decimal, since most tools are. */
  export function fmtElapsed(ms: number): string {
    const s = Math.max(0, ms) / 1000;
@@ -6523,7 +6523,7 @@ index e5914fa5eb8497daaa6722676d61f4c938f439f3..086437c1a76c1c27df357a4239d8c4c4
    if (s < 10) return `${s.toFixed(1)}s`;
    if (s < 60) return `${Math.round(s)}s`;
    const m = Math.floor(s / 60);
-@@ -306,7 +313,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
+@@ -308,7 +315,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
      item.kind === 'tool' ? (item.call.name === 'spawn_agent' ? 'agent' : item.call.name === 'agent_watch' ? 'watch' : 'tool') : item.kind;
    const headline =
      item.kind === 'reasoning'
@@ -8361,7 +8361,7 @@ index 5ac8e46d01e4ea5086a4a291c486992b5d022358..e91bcf2c5bb4e9e1a1aae4ab26df5b4c
      <p className={`text-2xs text-ink-faint ${className}`} data-untested-note>
        {before}
 diff --git a/apps/desktop/src/renderer/components/toolPresentation.ts b/apps/desktop/src/renderer/components/toolPresentation.ts
-index dd64bff84b5553a6f7836ce8c5e9674c53dadaf0..23e7c1663e6fa4619d53702f12c3bf575cbb8790 100644
+index 043aac91089e6bba55b611be150bdd217bba888c..28996828b960d555998124f0e7f4c2c9c1a798b6 100644
 --- a/apps/desktop/src/renderer/components/toolPresentation.ts
 +++ b/apps/desktop/src/renderer/components/toolPresentation.ts
 @@ -15,6 +15,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
@@ -8577,7 +8577,7 @@ index 0000000000000000000000000000000000000000..f058037ecbf136ff31d89bf46d9248e4
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 6b5993a734c19863527047f4506d9d28f23d1182..bf18948ee4fb67b835cc290b11e689de88d15529 100644
+index 662a0cd99f519735e87e625e4b83b89bfe9c9b0d..0de05b1f2b42295d22247e4d1a7c8543b79c61f2 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8620,7 +8620,7 @@ index 6b5993a734c19863527047f4506d9d28f23d1182..bf18948ee4fb67b835cc290b11e689de
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index d5158aaca192b07e641db25e15e3827c4fff6ecc..43135dba01f5135f21032959f8bb67595e0ac700 100644
+index da8fbd32dcab1cd4685ff2afbb92b5ce1038e46e..bf6a2d99b13c5ff0ad6f319096db971bf7b1b857 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8663,7 +8663,7 @@ index d5158aaca192b07e641db25e15e3827c4fff6ecc..43135dba01f5135f21032959f8bb6759
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 96cb1775ad719b439967f33219bb665f1a8b3c74..38a19c7881c9e2a7d0bdb75a4d469dffd3eb12da 100644
+index 251b776cd6f7ca68e5f044122f4e44494f7b7399..28e0891668e2443466881e7cffd6b84d9a852eb0 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8706,7 +8706,7 @@ index 96cb1775ad719b439967f33219bb665f1a8b3c74..38a19c7881c9e2a7d0bdb75a4d469dff
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 13238b52d9a43129aeff98e7e157d2f7902feee2..1cff9626894fbc1297d13e2f802a18b7096fbfbf 100644
+index 67ec0ab9bb9501b73f368b804b8f1cc4581ca47f..4a0f42f9b886f9520c49ae91312d50d1be7d071f 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8749,7 +8749,7 @@ index 13238b52d9a43129aeff98e7e157d2f7902feee2..1cff9626894fbc1297d13e2f802a18b7
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index cefef599176a861c4f06a4fded4d3b59a3658fda..cdcd9421da02adefedf6e3fabf096a5f1ce37139 100644
+index e02377ee1dab1c9ddb43a3c37d17f504a50d4734..31b6e7a07e7d0d06e6eb9d93a26a20f0cfa78656 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8792,7 +8792,7 @@ index cefef599176a861c4f06a4fded4d3b59a3658fda..cdcd9421da02adefedf6e3fabf096a5f
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index cf1551ab3686299ff4b25ef15b2694ccee3b8ee8..ce2e27eddfcdd335a006a7370e9371c2419ead6d 100644
+index e4081b6b6a9bb438771584f7f8d08b2a7023e724..42fbac4c19a2102bfab09e28f33b2384fddf3bde 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9005,7 +9005,7 @@ index 0000000000000000000000000000000000000000..6e5fb27605589f93dea3ce7069f91f9a
 +export const productName = localArt ? 'Nekko Agent' : 'FeraVolt AIO';
 +export const mascotHead = localArt?.face ?? 'M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z';
 diff --git a/apps/desktop/src/renderer/settingsIndex.ts b/apps/desktop/src/renderer/settingsIndex.ts
-index b660b9540dca099d25d46c6821efa0e171c114b0..e0ad11116114003753f99bf1ac406cc6065af9c6 100644
+index dcec30053cb7dffb693af083bb3179a94ac160b2..6bd4490453d09ab8c2ac954feb955d01f7dc560b 100644
 --- a/apps/desktop/src/renderer/settingsIndex.ts
 +++ b/apps/desktop/src/renderer/settingsIndex.ts
 @@ -83,7 +83,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
@@ -9102,7 +9102,7 @@ index 9f921730687ad3f24faba4ca501ddd3bd7b9a2f9..b2653d633bbd83d96f281ce97bbb2c7c
  
  /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
 diff --git a/apps/desktop/src/renderer/styles.css b/apps/desktop/src/renderer/styles.css
-index 74c33f9956793797f93a1623571658c274ab48b0..8f8604381491ec392a4dc8ccd818f40911ba5d4f 100644
+index 518ccd9617bc8150e6e3dbf1ad70ebe420ae8182..5b97c5d580601cf5c3819cf3bd20ff2a92ddf64d 100644
 --- a/apps/desktop/src/renderer/styles.css
 +++ b/apps/desktop/src/renderer/styles.css
 @@ -5010,7 +5010,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
@@ -10201,10 +10201,10 @@ index 2b3c208411102ea6523c2007148182dd1274fe02..dc7235733bcf9e5f11f802e903bc6a45
          vec![
              json!({ "id": "a", "title": "Fix the login bug", "createdAt": 0.5 * DAY, "updatedAt": 1.5 * DAY,
 diff --git a/crates/nekko-automation/src/tasks.rs b/crates/nekko-automation/src/tasks.rs
-index 4dc79464cc8ead09f273d55b59cc3a5f63b52222..bca3ab19b11456c935502a0e08ec00df90312678 100644
+index 4a71f67b591a7c9cff9047519f4b43594d9039c1..d910f256f71d862a02e01c1ac9737005b1be5fb7 100644
 --- a/crates/nekko-automation/src/tasks.rs
 +++ b/crates/nekko-automation/src/tasks.rs
-@@ -455,7 +455,11 @@ impl Tasks {
+@@ -456,7 +456,11 @@ impl Tasks {
                  }
              }
          }
@@ -10217,7 +10217,7 @@ index 4dc79464cc8ead09f273d55b59cc3a5f63b52222..bca3ab19b11456c935502a0e08ec00df
              Ok(Ok(answer)) => task_run_patch(&task, &answer, (self.clock)()),
              Ok(Err(failed)) => failed_run_patch(&task, &failed, (self.clock)()),
              Err(e) => vec![("status", Some(json!("error"))), ("lastResult", Some(json!(format!("Run failed: {e}"))))],
-@@ -480,9 +484,14 @@ impl Tasks {
+@@ -481,9 +485,14 @@ impl Tasks {
          provider: Value,
          model: Value,
          ran: RunAs,
@@ -10232,7 +10232,7 @@ index 4dc79464cc8ead09f273d55b59cc3a5f63b52222..bca3ab19b11456c935502a0e08ec00df
          // Reuse the task's chat across fires so background agents keep context.
          // A digest starts a fresh chat each run instead: every summary stays
          // its own chat, and the chat does not grow by a period's activity a run.
-@@ -504,7 +513,12 @@ impl Tasks {
+@@ -505,7 +514,12 @@ impl Tasks {
              None => {
                  let title = match (digest_ms, task.get("title").and_then(Value::as_str)) {
                      (Some(_), Some(t)) => {
@@ -10246,7 +10246,7 @@ index 4dc79464cc8ead09f273d55b59cc3a5f63b52222..bca3ab19b11456c935502a0e08ec00df
                      }
                      _ => task.get("title").cloned().unwrap_or(Value::Null),
                  };
-@@ -532,9 +546,18 @@ impl Tasks {
+@@ -533,9 +547,18 @@ impl Tasks {
                      .map(String::from)
                      .collect()
              };
@@ -12607,10 +12607,10 @@ index 017c2d9c2c708d6edf883ace290a85f06c7c9028..f0cbba59118b511ae0f85636d6e4d3a8
        VALUE "FileVersion", SETUP_VERSION_STR
        VALUE "ProductVersion", SETUP_VERSION_STR
 diff --git a/crates/nekko-turn/src/catalog.json b/crates/nekko-turn/src/catalog.json
-index 0cc44f2d082ac351dc1acdea07f7a518f5c1fa20..12e5fc53ea384f11df9e8d32f6462ba139c9803c 100644
+index d2a82c77068f8338d4745158c402cdc59eaa6706..039f872c2e71aca47c5a4e386ce8609491ce8c55 100644
 --- a/crates/nekko-turn/src/catalog.json
 +++ b/crates/nekko-turn/src/catalog.json
-@@ -897,7 +897,7 @@
+@@ -903,7 +903,7 @@
    "media": [
     {
      "name": "generate_image",
@@ -12619,7 +12619,7 @@ index 0cc44f2d082ac351dc1acdea07f7a518f5c1fa20..12e5fc53ea384f11df9e8d32f6462ba1
      "parameters": {
       "type": "object",
       "properties": {
-@@ -905,13 +905,17 @@
+@@ -911,13 +911,17 @@
         "type": "string",
         "description": "What the picture shows, in detail."
        },
@@ -12638,7 +12638,7 @@ index 0cc44f2d082ac351dc1acdea07f7a518f5c1fa20..12e5fc53ea384f11df9e8d32f6462ba1
        },
        "format": {
         "type": "string",
-@@ -962,7 +966,7 @@
+@@ -968,7 +972,7 @@
        },
        "size": {
         "type": "string",
@@ -12647,7 +12647,7 @@ index 0cc44f2d082ac351dc1acdea07f7a518f5c1fa20..12e5fc53ea384f11df9e8d32f6462ba1
        },
        "path": {
         "type": "string",
-@@ -979,6 +983,19 @@
+@@ -985,6 +989,19 @@
       ]
      }
     },
@@ -12667,7 +12667,7 @@ index 0cc44f2d082ac351dc1acdea07f7a518f5c1fa20..12e5fc53ea384f11df9e8d32f6462ba1
     {
      "name": "media_models",
      "description": "List the picture models this chat can use on this computer: id, name and what each can do (create, edit). Call it before choosing a model, or to tell the user what is available.",
-@@ -1093,6 +1110,7 @@
+@@ -1099,6 +1116,7 @@
    "simulator": "shell",
    "generate_image": "media",
    "edit_image": "media",
@@ -12676,7 +12676,7 @@ index 0cc44f2d082ac351dc1acdea07f7a518f5c1fa20..12e5fc53ea384f11df9e8d32f6462ba1
    "generate_video": "media"
   },
 diff --git a/crates/nekko-turn/src/plan.rs b/crates/nekko-turn/src/plan.rs
-index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e764b0e137 100644
+index 946099b069b99e49964852a37048d3e51dc66dfd..aea5fac99b391264a87759197cea2c56118256fe 100644
 --- a/crates/nekko-turn/src/plan.rs
 +++ b/crates/nekko-turn/src/plan.rs
 @@ -3,7 +3,7 @@
@@ -12688,7 +12688,7 @@ index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e7
  use nekko_js as js;
  use serde_json::Value;
  use std::collections::HashSet;
-@@ -145,7 +145,7 @@ pub fn turn_tools(input: &Value) -> Vec<Value> {
+@@ -152,7 +152,7 @@ pub fn turn_tools(input: &Value) -> Vec<Value> {
      if can_ask && !disabled.contains(crate::secret::REQUEST_SECRET) {
          tools.push(crate::secret::request_secret_tool());
      }
@@ -12697,7 +12697,7 @@ index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e7
          tools.push(c.decide.clone());
      }
      // Local picture models: nothing leaves the computer, so offline keeps them.
-@@ -185,7 +185,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
+@@ -193,7 +193,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
  
  /// Tools that come and go with this computer's state (a decision model or a
  /// picture model loaded), the same for every chat at that moment.
@@ -12706,7 +12706,7 @@ index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e7
  
  /// How likely a tool is to differ between two chats' requests: 0 never (the
  /// built-in tools and the chat tools every chat gets), 1 with the MCP servers
-@@ -468,6 +468,14 @@ fn subagent_preference_text(orchestration: Option<&Value>) -> &'static str {
+@@ -476,6 +476,14 @@ fn subagent_preference_text(orchestration: Option<&Value>) -> &'static str {
  
  /// `routingPrompt(providers, orchestration)`: ids and labels only, secrets and URLs redacted.
  pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> String {
@@ -12721,7 +12721,7 @@ index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e7
      let secrets: Vec<&str> = providers
          .iter()
          .flat_map(|p| [p.get("apiKey"), p.get("baseUrl")])
-@@ -488,6 +496,19 @@ pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> Str
+@@ -496,6 +504,19 @@ pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> Str
          .map(|p| serde_json::json!({ "id": safe(&field(p, "id")), "label": safe(&field(p, "label")) }))
          .collect();
      let route = orchestration.and_then(|o| o.get("delegationRoute")).filter(|v| !v.is_null()).unwrap_or(&Value::Null);
@@ -12741,7 +12741,7 @@ index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e7
      [
          "Sub-agent routing: enabled configured providers (IDs and labels only):".to_string(),
          js::stringify(&Value::Array(enabled)),
-@@ -599,7 +620,8 @@ pub fn turn_system_prompt(input: &Value) -> String {
+@@ -610,7 +631,8 @@ pub fn turn_system_prompt(input: &Value) -> String {
      .filter(|s| !s.is_empty())
      .collect::<Vec<_>>()
      .join("\n\n");
@@ -12751,7 +12751,7 @@ index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e7
          c.default_turn_wrapper.as_str()
      } else {
          match settings.get("turnWrapper") {
-@@ -625,36 +647,43 @@ pub fn turn_system_prompt(input: &Value) -> String {
+@@ -636,36 +658,43 @@ pub fn turn_system_prompt(input: &Value) -> String {
              _ => &c.default_orchestration,
          };
          let providers = settings.get("providers").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -12820,7 +12820,7 @@ index be02fcbec4770baca2bbeeb0f69f65675aef2cf0..0e6300742039ff958ee9098c7d5ad5e7
  }
  
  /// The most bytes one picked skill template or saved prompt body adds to the system prompt.
-@@ -1049,6 +1078,17 @@ mod tests {
+@@ -1060,6 +1089,17 @@ mod tests {
          turn_tools(&input).iter().map(|t| name(t).to_string()).collect()
      }
  
@@ -14395,7 +14395,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 93a89677e3fb68d76e99607cce2eab729641472c..c720037d4928b4cc76c6c441216398d7b5bd095b 100644
+index 0396392cf307cac0071f33692243f68e97ddac15..3ec68493861f7e52b081bc8d17354f62fb4e4fb3 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
 @@ -583,6 +583,7 @@ pub const MACHINE: &[&str] = &[
@@ -14406,7 +14406,7 @@ index 93a89677e3fb68d76e99607cce2eab729641472c..c720037d4928b4cc76c6c441216398d7
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -782,6 +783,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -787,6 +788,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
