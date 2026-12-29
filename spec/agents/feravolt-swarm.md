@@ -11,7 +11,7 @@ The Windows composer has a single swarm button. Pick the main model separately. 
 
 Show a collapsed memory marker on the specific assistant reply only when the local review reports recalled, added or revised notes. Look up both chat and answer IDs in the active profile and scope. Move enable, delete and clear controls to Memory. Never include personal note text in the swarm's cloud rules. Keep private, remote, imported and child sessions excluded. Test profile isolation, reload and clearing. Earlier version notes below describe historical behavior.
 
-Preload the local Kokoro voices in stages without opening a microphone. Start Whisper when listening begins. Keep local audio in a private pipe, release the GPU before the assistant turn and retain the CLI as a fallback. Explicit online mode skips local warmup. Tested with synthetic Russian and English recordings, pending physical microphone verification.
+Preload TinyASR and Kokoro on CPU without opening a microphone. Use a private pipe. Only an allowed online service can retry a failed local dictation in Auto. Never invoke a second local recognizer. Explicit online mode skips local warmup. Tested with synthetic Russian and English recordings, pending physical microphone verification.
 
 ## Selection
 
@@ -23,13 +23,13 @@ The normal Windows build resolves one shared desktop and daemon roster from Kilo
 
 ## Windows fork 0.12.1022
 
-While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses local Whisper when selected, the chat model answers and optional Kokoro reads the response.
+While the team works, the question is visible and the composer accepts new typing. Work and memory summaries are folded by default. Expand a role to see its result without the internal role instruction. Built-in slash commands offer searchable Russian aliases and English names. Keep edited user prompts and plugin definitions intact. Dictation uses TinyASR by default on Windows, the chat model answers and optional Kokoro reads the response.
 
 ## Windows fork 0.12.1024
 
 The public Windows update honours an existing per-user artwork directory outside the installation. Keep private artwork out of public packages. In narrow Focus chats reserve the extra vertical space only when a companion is actually open. The Russian settings pages distinguish built-in local instructions from editable additions. Seed the bundled Ponytail skill once per profile and respect removal.
 
-When the packaged local speech stack is ready, Talk can start without enabling dictation. Show available Whisper, Kokoro voice choices, playback and FFmpeg separately from downloadable packs. Microphone consent and chat network restrictions still apply. The optional setup action opens Tailscale or starts installation through WinGet. Authentication and phone pairing require the owner. Live microphone and phone operation are unverified.
+When the packaged local speech stack is ready, Talk can start without enabling dictation. Show available TinyASR, Kokoro voice choices, playback and FFmpeg separately from downloadable packs. Microphone consent and chat network restrictions still apply. The optional setup action opens Tailscale or starts installation through WinGet. Authentication and phone pairing require the owner. Live microphone and phone operation are unverified.
 
 When enabled, the desktop launch password gates startup before the daemon and normal windows. Closing the prompt must exit. This does not encrypt stored data, lock an existing session or protect the API. Autostart of the Windows bundled loopback server populates a missing server key. A scoped key must work for its named model only, including the decision and embedding routes. A mismatching model or service is rejected. Replacing the server key invalidates derived keys. Keep secrets out of logs and releases.
 
@@ -75,7 +75,7 @@ The local swarm shows the current worker. Cloud participants have names, ranks a
 
 The single-row composer includes video mode and also applies to the detached composer and wall window. Keep the two-line minimum, menu access and active model visible at 720 × 560 through 1120 × 700. Keep the transcript, still image controls and voice layouts intact. In a new local profile prefer the R3 GGUF in the model guide. Preserve an existing selection. Keep third-party projectors separate.
 
-Before loading a model, sample local Windows GPU memory without creating a GPU context. At 1024 MiB occupied, halve R3 prompt chunks without changing the context limit or KV precision. At 9728 MiB occupied start Whisper on CPU. If no reading is available retain the normal defaults and CPU fallback. A failed Wan allocation retries the current segment in shorter parts, retaining the previous anchor, offset and total duration. Stop after a one-second allocation fails. These local decisions do not authorize a network request. Retry logic is tested with simulated errors. Full-length video under memory pressure remains unverified.
+Before loading a model, sample local Windows GPU memory without creating a GPU context. At 1024 MiB occupied, halve R3 prompt chunks without changing the context limit or KV precision. TinyASR always runs on CPU regardless of GPU load. A failed Wan allocation retries the current segment in shorter parts, retaining the previous anchor, offset and total duration. Stop after a one-second allocation fails. These local decisions do not authorize a network request. Retry logic is tested with simulated errors. Full-length video under memory pressure remains unverified.
 
 ### Windows RU/EN calibration R1
 

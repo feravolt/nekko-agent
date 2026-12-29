@@ -10,18 +10,20 @@ The fork keeps its own application and two independently replayable engine serie
 
 For the earlier 0.12.1024 tag, the correct patched diffusion tree for base `b8d5494a8` is `472b601d9ed8f99a358de761095513f777d82946`. Its build script retained the preceding tree check. Use that corrected tree ID when reproducing that archived version.
 
-## Reproduce 0.12.1023-feravolt.5
+For local voice, [install the TinyASR pack](../docs/aio-gpt.md#kokoro--tinyasr--sa3). The worker is built from pinned Rust sources and the three model files stay outside Git and the installer.
 
-Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1023-feravolt.5). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
+## Reproduce 0.12.1023-feravolt.6
+
+Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1023-feravolt.6). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
 
 See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.5 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.6 -Pinned
 python -B patches/export.py --check
 ```
 
-## Reviewed backports for 0.12.1023-feravolt.5
+## Reviewed backports for 0.12.1023-feravolt.6
 
 - [Nekko #4214](https://github.com/nekko-labs/nekko-agent/pull/4214) removes inline Grok search markers. The fork limits this to recognized citation cards in assistant messages.
 - [SD #2774](https://github.com/leejet/stable-diffusion.cpp/pull/2774) includes the correction for signed −128. This dispatch targets the CPU INT8 and packed W4 linear paths. Ordinary GGUF Q8_0 and Q3_K inference on HIP uses different kernels.

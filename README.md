@@ -50,7 +50,7 @@ For private work, select a local chat model, keep the swarm local, turn off sync
 | Detail | YuNet selects up to two faces, GPEN restores them and SFace checks similarity. GaterV3 Restore runs at 1×. ClearReality enlarges new photos 4× unless you ask for “no upscale”. |
 | Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y LoRA, Wan VAE input, LightVAE Pro output and Cache-DiT. Generate from text or a photo, restore and enlarge 480p to 720p, interpolate to 24 fps with RIFE and export MP4. Segments support up to 60 seconds. |
 | Sound | ACE-Step 1.5 Turbo Q8 creates songs and instrumentals up to five minutes. Russian vocals vary. SA3 makes effects up to 20 seconds. Add music, effects, speech and Wav2Lip sync to video. |
-| Voice | Whisper transcribes English or Russian, the selected chat model answers, Kokoro reads aloud. Dictate, talk, preview voices and play individual replies. [Connect existing optional packs](scripts/connect-voice-packs.ps1). |
+| Voice | [TinyASR](docs/aio-gpt.md#kokoro--tinyasr--sa3) and Kokoro preload into RAM. TinyASR on CPU transcribes English or Russian, the selected chat model answers, Kokoro reads aloud. Dictate, talk, preview voices and play individual replies. [Connect existing optional packs](scripts/connect-voice-packs.ps1). |
 | Library | View, save, hide or restore images from regular local chats. Move disk files to the Windows Recycle Bin separately. Private and remote chats stay out of the gallery. |
 | Free alternatives | Switch providers for speech, audio, photos, edits, enhancement and video. [Alternatives outside ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, edits, background replacement and camera moves. |
 
@@ -73,7 +73,7 @@ Synthetic examples. For a direct composite, ask “Keep the person from the firs
 
 ## Measurements
 
-One recent result per model or shared pipeline from the [test log](docs/perf-history.md#sd-r13), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Four of six replies at the context limit returned the expected amount.
+One recent result per model or shared pipeline from the [test log](docs/perf-history.md#tinyasr), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Four of six replies at the context limit returned the expected amount.
 
 | Model or pipeline | Workload | Result |
 |---|---|---:|
@@ -81,7 +81,8 @@ One recent result per model or shared pipeline from the [test log](docs/perf-his
 | Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
-| Whisper Large v3 Turbo Q8 | 3.425 s of Russian speech, warm Vulkan | **0.244 s** |
+| TinyASR INT4 | 30 Russian FLEURS clips, median CPU latency including language detection | **172.4 ms** |
+| Whisper Large v3 Turbo Q8 | Earlier voice baseline, 3.425 s Russian clip, warm Vulkan | **0.244 s** |
 | Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
 | MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 | Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |

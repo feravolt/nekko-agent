@@ -192,6 +192,22 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+<a id="tinyasr"></a>
+### FeraVolt Windows 0.12.1023-feravolt.6 · Voice on CPU (2026-12-29)
+
+Windows x64, Xeon E5-1680 v3, RX 6700 XT 12 GB. The installed Whisper Large v3 Turbo Q8 Vulkan worker (automatic language, beam 5) and [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models) INT4 (Rust c2e03f2, Haswell, O3, full LTO, eight CPU threads, beam 4) received the same mono 16 kHz PCM. Timings cover the request through receipt of text, including language detection and excluding model load and audio capture. TinyLID chose between English and Russian per recording. The CPU recognizer leaves the GPU available for chat.
+
+| Input | Whisper median | TinyASR median | Whisper word errors | TinyASR word errors |
+|---|---:|---:|---:|---:|
+| Russian, 30 recorded clips | 566.8 ms | 172.4 ms | 110/546 | 55/546 |
+| English, 30 recorded clips | 440.6 ms | 167.0 ms | 57/647 | 46/647 |
+| Russian, 12 synthetic commands | 208.0 ms | 60.0 ms | 4/42 | 2/42 |
+| English, 12 synthetic commands | 195.8 ms | 48.9 ms | 6/56 | 0/56 |
+
+The recorded sample used the first 30 distinct sentence IDs with 2–18 seconds of audio in each test archive from [Google FLEURS](https://huggingface.co/datasets/google/fleurs/tree/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data) (CC BY 4.0), 323.52 seconds in Russian and 283.56 in US English. Word edits use the normalized transcript field, lowercase Unicode letters and numbers, folded Russian ё and ignored apostrophes. Repetitions count as insertions. These are small samples. The command set used local Kokoro voices. Timings exclude waiting for silence, chat generation and playback.
+
+Startup to ready took 2926.95 ms for Whisper including its warmup and 388 ms for TinyASR during simultaneous Kokoro startup. With both CPU workers warm, one Russian command took 56.9 ms to transcribe and 430.6 ms to synthesize a fixed reply. An English command took 50.6 ms and 337.6 ms respectively. The microphone was not opened. The release worker returned the same text as the test harness for all 84 inputs. The four-, six- and eight-thread probes had the same error counts. Their Russian medians were 211.5, 187.8 and 184.3 ms respectively.
+
 <a id="sd-r13"></a>
 ### FeraVolt Windows 0.12.1023-feravolt.5 · SD CPU kernels (2026-12-29)
 

@@ -15,7 +15,7 @@ MB = 1024**2
 SPACES = {
     'tts': ('qwen-qwen3-tts', 'generate_custom_voice', 'Qwen3-TTS'),
     'silero': ('andreyboy-silero-tts-mcp-hf', 'generate', 'Silero'),
-    'stt': ('gobeldan-insanely-fast-whisper-webui', 'transcribe_webui', 'Whisper Base'),
+    'stt': ('hf-audio-whisper-large-v3', 'transcribe', 'Whisper Large v3'),
     'music': ('stabilityai-stable-audio-3', 'infer', 'Stable Audio 3 · Music'),
     'sfx': ('stabilityai-stable-audio-3', 'infer', 'Stable Audio 3 · SFX'),
     'film': ('lightricks-ltx-video-distilled', 'text_to_video', 'LTX Video'),
@@ -311,8 +311,7 @@ def execute(job):
         wav = base64.b64decode(job['wav'], validate=True)
         if not (46 <= len(wav) <= 4000044 and wav[:4] == b'RIFF' and wav[8:12] == b'WAVE'):
             raise ServiceError('Нужна запись WAV.')
-        args = ['openai/whisper-base', 'Automatic Detection', None, None, upload(base, wav, True),
-                'transcribe', False, 30, 8]
+        args = [upload(base, wav, True), 'transcribe']
     elif kind in ('sfx', 'music'):
         match = re.search(r'(\d+)\s*(сек|мин|sec|min|s\b)', text.lower())
         duration = int(match[1]) * (60 if match[2].startswith(('мин','min')) else 1) if match else (5 if kind == 'sfx' else 24)
@@ -366,10 +365,7 @@ def execute(job):
                     512, 704, 'image-to-video' if files else 'text-to-video', 2, 9, seed, False, 1, True]
     result = call(base, method, args, index)
     if kind == 'stt':
-        # Whisper returns a list of caption files. Only read the bounded SRT transcript.
-        caption = next(f for f in result if f['path'].endswith('.srt'))
-        srt = download(base, caption).decode('utf-8-sig').replace('\r', '')
-        result = ' '.join(' '.join(chunk.splitlines()[2:]) for chunk in srt.strip().split('\n\n')).strip()
+        result = result.strip() if isinstance(result, str) else ''
         if not result or len(result) > 20000:
             raise ServiceError('Сервис не распознал речь.')
         return dict(provider=label, text=result.strip())

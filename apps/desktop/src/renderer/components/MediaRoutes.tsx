@@ -12,7 +12,7 @@ const altLabels = {
 
 const labels: Record<MediaKind, [string, string, string, string]> = {
   tts: ['Озвучка ответов', 'Read aloud', 'Kokoro', 'Silero RU · Qwen3-TTS EN'],
-  stt: ['Диктовка', 'Dictation', 'TinyASR', 'Whisper Base'],
+  stt: ['Диктовка', 'Dictation', 'TinyASR', 'Whisper Large v3'],
   sfx: ['Звуковые эффекты', 'Sound effects', 'SA3', 'Stable Audio 3 SFX'],
   music: ['Музыка', 'Music', 'ACE-Step', 'Stable Audio 3 Music'],
   image: ['Создание фото', 'Create pictures', 'MOSS', 'Pollinations · Sana'],

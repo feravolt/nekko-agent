@@ -1,3 +1,4 @@
+import { mediaMode, type MediaMode } from '../../mediaRoutes.js';
 import { russian } from '../russian.js';
 import { useVisibleInterval } from '../visibleInterval.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -69,10 +70,15 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
   const [studio, setStudio] = useState(false);
   const [speech, setSpeech] = useState(false);
   useEffect(() => { void window.nekkoStudio?.ready('voice').then(({ stt, tts }) => { setStudio(stt); setSpeech(tts); }).catch(() => {}); }, []);
-  const [network, setNetwork] = useState(false);
+  const [recognition, setRecognition] = useState<MediaMode>('local');
+  const [playback, setPlayback] = useState<MediaMode>('local');
+  const network = recognition !== 'local' || playback !== 'local';
   useEffect(() => {
     if (!window.nekkoStudio?.routes) return;
-    const refresh = () => { void window.nekkoStudio?.routes().then(s => setNetwork(s.enabled && (s.routes.tts !== 'local' || s.routes.stt !== 'local'))).catch(() => {}); };
+    const refresh = () => { void window.nekkoStudio?.routes().then(s => {
+      setRecognition(mediaMode(s, 'stt'));
+      setPlayback(mediaMode(s, 'tts'));
+    }).catch(() => {}); };
     refresh();
     window.addEventListener('nekko-media-routes', refresh);
     return () => window.removeEventListener('nekko-media-routes', refresh);
@@ -82,14 +88,17 @@ export function VoiceSettings({ compact = false, showHeading = true }: { compact
   const row = 'flex min-h-(--q-row) items-center justify-between gap-4 py-(--q-inline) text-sm font-medium';
   const field = 'quiet-field max-w-[240px] py-1.5 font-normal';
   const body = <>
-    <p className="mt-(--q-tight) text-xs text-ink-faint">{network ? (russian ? 'Разрешена онлайн-обработка голоса. Проверьте режимы диктовки и озвучки в разделе «Медиа и голос».' : 'Online voice processing is enabled. Check Media and voice for routing.') : local ? 'Голосовой режим работает и без диктовки. Звук обрабатывается на компьютере. В чат отправляется только текст.' : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
+    <p className="mt-(--q-tight) text-xs text-ink-faint">{network ? (russian ? 'Разрешена онлайн-обработка голоса. Режим можно изменить в разделе «Медиа и голос».' : 'Online voice processing is enabled. Check Media and voice for routing.') : local ? (russian ? 'Можно говорить и без диктовки. Аудио остаётся на ПК. В чат отправляется только текст.' : 'Talk works with dictation off. Audio stays on this PC. Only text goes to chat.') : tx('Speech models run on this computer; audio is never sent anywhere. Pick the one dictation uses.')}</p>
     <button type="button" className="mt-(--q-tight) text-xs text-accent hover:underline" onClick={() => setIntro(true)}>{tx('Watch how voice works')}</button>
     {intro && <Suspense fallback={null}><VoiceIntro onClose={() => setIntro(false)} /></Suspense>}
     <ul className="-mx-2 mt-(--q-inline)" aria-label={tx('Speech engines')}>
       {(local || network) && <li className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
-        <span className="basis-full text-sm">{network ? 'RU / EN · Медиа и голос' : 'TinyASR · CPU · RU / EN'}
-          <span className="block text-xs text-ink-soft">Отвечает выбранная модель чата. {network ? '' : speech ? 'Озвучка — Kokoro RU v2.' : 'Kokoro не установлен.'}</span></span>
-        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? 'Отключить диктовку' : 'Включить диктовку'}</button>
+        <span className="basis-full text-sm">{recognition === 'online' ? 'Whisper Large v3' : studio ? 'TinyASR · CPU' : 'TinyASR · ' + (russian ? 'нет файлов' : 'files missing')} · RU / EN
+          {recognition === 'auto' && (russian ? ' · резерв онлайн' : ' · online fallback')}
+          <span className="block text-xs text-ink-soft">{russian ? 'Отвечает выбранная модель чата.' : 'Your chat model answers.'} {playback === 'online'
+            ? (russian ? 'Озвучка онлайн.' : 'Online speech.')
+            : speech ? (russian ? 'Озвучка — Kokoro RU v2.' : 'Speech by Kokoro RU v2.') : (russian ? 'Kokoro не установлен.' : 'Kokoro is missing.')}</span></span>
+        <button className="btn btn-ghost py-1 text-xs" onClick={() => void update({ enabled: !voice.enabled, engine: 'whisper', introSeen: true })}>{voice.enabled ? (russian ? 'Отключить диктовку' : 'Disable dictation') : (russian ? 'Включить диктовку' : 'Enable dictation')}</button>
       </li>}
       {rows.map(row => <li key={row.id} className="quiet-row min-h-(--q-row) flex-wrap gap-2 px-2!" data-quiet-row>
         <div className="min-w-0 flex-1">
