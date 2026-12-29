@@ -70,10 +70,10 @@ index 4b2760ce870343a18f257a64d69fdadc401b4627..0342fc7925583a6a5b4a2550839616b9
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..eefeb1072db523f1da46611e3fda20b9320f6044 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..bdaabfb17529d3205fed6a038a1c2ea3a526c57c 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,91 +1,149 @@
+@@ -1,91 +1,119 @@
 -# Nekko Agent
 +<div align="center">
  
@@ -84,20 +84,20 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..eefeb1072db523f1da46611e3fda20b9
 +# FeraVolt AIO
  
 -Run powerful AI models on your own computer, or bring in supported online providers when you want them. Chat, cowork and code in one app, or use the same engine from the Local Web UI, CLI or MCP.
-+**All-in-one GPT agent for Windows · Local uncensored models and optional free online services**
++**A local GPT-style agent for uncensored models, voice and media**<br>
++Windows x64 · 8–12 GB VRAM target · Radeon gfx1031 · English and Russian
  
 -Free and open source. MIT licensed. No account needed for local AI. Local work can run offline after setup.
-+Code, files, voice, images, video and music in one chat.<br>
-+Radeon RX 6700 XT · English and Russian · Based on [Nekko Agent](https://github.com/nekko-labs/nekko-agent)
++[**Download**](https://github.com/feravolt/nekko-agent/releases/latest) · [**Русский**](README.ru.md) · [Muse R3](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Model files](docs/aio-gpt.md) · [Measurements](#measurements) · [Build](patches/README.md)
  
 -[**Download**](https://github.com/nekko-labs/nekko-agent/releases/latest) · [npm](https://www.npmjs.com/package/nekko-agent) · [Website](https://nekkoagent.com) · [Documentation](https://nekkoagent.com/docs) · [Features and limitations](https://nekkoagent.com/docs/features)
-+[**Download Windows x64**](https://github.com/feravolt/nekko-agent/releases/latest) · [**Muse R3**](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [**All models**](docs/aio-gpt.md) · [**Что добавлено**](#что-добавлено-в-форке) · [**Руководство**](docs/feravolt.md) · [Checksums](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt)
- 
--[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
 +</div>
  
+-[![Nekko Agent MCP server](https://glama.ai/mcp/servers/nekko-labs/nekko-agent/badges/score.svg)](https://glama.ai/mcp/servers/nekko-labs/nekko-agent)
++Use one chat to work on a repository, ask a question by voice, edit a photo or turn it into a narrated clip. Run the models on your PC, choose a free cloud assistant, or allow a free online service to take over when a local media task fails.
+ 
 -## Highlights
-+**Неко объединяет чат, работу с кодом и файлами, голос и медиастудию.** Основной сценарий — локальные модели без цензуры. Для нового профиля рекомендуем **Muse Glimmer R3**. В том же чате можно выбрать одну из пяти бесплатных моделей Kilo или собрать рой. Для медиа доступны локальный режим, онлайн и автоматическое переключение при ошибке. Внешние сервисы получают запрос и необходимые вложения. У них бывают очереди и лимиты. Для работы без отправки данных выберите «Только локально».
++**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
  
 -- **Fast local models.** Search, download and run models from Hugging Face with the built-in Local Model Server, or connect Ollama, LM Studio or vLLM. Measurably faster than Ollama on the same weights ([benchmarks](docs/benchmarks.md)).
 -- **Local or online, per chat.** Use ChatGPT subscription sign-in, Anthropic or OpenAI API keys, OpenRouter or any compatible endpoint. Claude subscriptions run through your installed Claude Code.
@@ -108,58 +108,78 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..eefeb1072db523f1da46611e3fda20b9
 -- **Create more than code.** Produce reports, Mermaid diagrams and editable HTML prototypes from the workbench.
 -- **CLI and MCP.** Drive the same engine from Claude Code, Codex, Cursor or any MCP client. Install it from [npm](https://www.npmjs.com/package/nekko-agent); see [CLI and MCP](docs/CLI.md).
 -- **Continue from your phone (beta).** Pair a native iOS or Android app to follow chats, answer questions and approve commands on your computer.
-+**Режимы Muse R3.** В [настройках чата](docs/feravolt.md#параметры-чата) можно выбрать глубину рассуждений и распределение вычислений. На коротких запросах с окном 128K режим «Авто» дал 33,55 токена/с, только GPU — 33,62, гибрид с двумя группами FFN на ЦП — 11,50. Для этой конфигурации оставили «Авто» и кэш Q8_0. [Условия проверки](docs/perf-history.md#feravolt-windows-0121023-feravolt1--muse-r3-2026-12-29).
++## First run
  
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
-+**Анализ изображений на CPU.** В Atomic r9 проектор Muse обработал значок 512×512 за 9,76 с вместо 13,30 с, а фон 640×400 за 8,43 с вместо 11,64 с. Медианы трёх запусков на Xeon E5-1680 v3 без кэша. Выходные данные совпали побитово на обеих картинках. [Условия и результаты](docs/perf-history.md#muse-vision-r9)
++1. Download **NekkoAgent-Setup** from [Releases](https://github.com/feravolt/nekko-agent/releases/latest) and verify its [SHA-256](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt). The unsigned installer includes Atomic Engine and stable-diffusion.cpp.
++2. Use the wizard or [model guide](docs/aio-gpt.md) to put the weights you need under `C:\AI\MODELS`. Start with Muse R3 and its INT4 projector for chat with images. Models, LoRAs and FFmpeg are separate. Some conversions have source links and checksums only.
++3. Restart the app. A new profile prefers Muse R3 when present. Choose a different chat model under **Settings → General → New chats** or in the composer. Updates keep your selection.
++4. Under **General → Media and voice**, set one mode for all eight tasks. **Local** is the default. **Auto** tries the PC first and sends the request online after a failure. **Online** goes directly to the selected public service. Cancellation never requests a fallback.
  
 -## Install
-+## Muse on RX 6700 XT
++For private work, select a local chat model, keep the swarm local, turn off sync and use local media. External providers may receive instructions, conversation history, attachments or audio and may keep or train on submitted data. Free access, queues, quotas and supported tasks can change. [Services and limits](docs/feravolt.md#медиа-и-голос).
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+Text generation benchmark on Atomic Engine r8 · Xeon E5-1680 v3 · 12 GiB VRAM · 131,072-token context · Q8_0 KV · no speculative decoding
++## Beyond upstream Nekko
  
 -### Install from npm
-+| Muse Glimmer 1.5 30B | Short reply, tokens/s | ~130K input, tokens/s | First prefill, s | Russian checks |
-+|---|---:|---:|---:|---:|
-+| **FeraVolt R3** | **33.38** | **29.02** | 499.55 | **92/96** |
-+| FeraVolt R2 | 34.97 | 30.24 | 498.00 | 91/96 |
-+| GSQ IQ2_S | 32.57 | 28.24 | 491.58 | 92/96 |
++[Nekko Agent](https://github.com/nekko-labs/nekko-agent) provides the chat, workspace tools, approvals, skills, MCP and local server. The Windows fork adds the following.
  
 -For the terminal, or an MCP server inside Claude Code, Codex or Cursor, install [`nekko-agent`](https://www.npmjs.com/package/nekko-agent) from npm. The engine is included. It needs Node.js 22.12 or newer.
-+Six streamed replies per run, including reasoning. All three retrieved five of six totals in the long document. R3 keeps 52 attention output matrices in Q6_K. It matched GSQ on these checks and was faster at generation. R2 decoded faster than both. At 130,880 input tokens and 192 output tokens R3 reached 29.04 tokens/s in a separate run. [Measurements and conditions](docs/perf-history.md#feravolt-windows-0121022-feravolt3--matched-muse-runs-and-the-128k-boundary-2026-12-28) · [Reproduce the tests](scripts/muse/README.md)
++### Agent, swarm and memory
  
 -```bash
 -npm install --global nekko-agent
 -nekko-agent status
 -```
-+**Переход со старой нумерации.** Если у Вас версия без суффикса, например 0.12.1028, один раз запустите [установщик форка](https://github.com/feravolt/nekko-agent/releases/latest) поверх текущей версии. Дальше обновления приходят из этого репозитория. В `0.12.1022-feravolt.4` число `0.12.1022` соответствует тегу Неко, а `4` — номер сборки форка. [Подробнее](docs/feravolt.md#версии-и-обновления).
++| Feature | What you can do |
++|---|---|
++| Desktop | Start in Russian with Nord, switch to English, use one compact toolbar for attachments, access, mode, swarm, model, context and voice. Notifications follow your theme. Completed plans collapse. |
++| Instructions | Edit and reset [shared rules](crates/nekkod/src/local-assistant.txt), your preferences and the [request template](crates/nekkod/src/local-wrapper.txt). Preview three instruction sizes. Use Ponytail, bilingual skills and shortcuts such as `/plan` and `/план`. |
++| Chat | Choose reasoning depth on supported models. Keep Muse visible when switching to Kilo. View localized activity recaps with collapsed prompts, import Grok replies without inline search markers and keep your own examples intact. |
++| Kilo Free | Pick any of five free primary models with [individual sampling profiles](apps/desktop/src/atomic/kilo-sampling.json). [Build checks](scripts/refresh-kilo.py) probe availability and sort by Intelligence Index, then HLE for remaining places. |
++| Swarm | Ask up to five specialists to analyse, implement, review, research or test. Laya can pick three enabled peers. Local runs share one worker in sequence. Online peers run in parallel. Expand answers, see failures, or stop the run. |
++| RSI | Retrieve notes with E5 on CPU or keyword search. Inspect compact recall, save and update markers in the chat. Manage notes under Memory. Cloud peers receive only preset general rules from RSI. The chat request itself goes to the provider. |
++| Decisions | Run bilingual Laya on CPU for routing, the `decide` tool and `/v1/decisions`. Approval decisions stay with you. |
  
 -For the full app in your browser, run [`nekko-agent-local-web-ui`](https://www.npmjs.com/package/nekko-agent-local-web-ui):
-+## From a photo to a film
++### Media in the conversation
  
 -```bash
 -npx nekko-agent-local-web-ui
 -```
-+Start in a regular chat. Attach a portrait, ask for a red scarf, then combine the original portrait with a second photo of flowers. Ask the last result to move. Each output stays in the conversation.
++| Feature | Local workflow |
++|---|---|
++| Prompts | Attach references or continue from the last result. [Media skills](skills) refine descriptions of scenes, motion and audio. Requests and outputs stay in the conversation. |
++| Photos | MOSS Qizhen V4 Q8 ACTCAL, 736 × 1104, eight steps, Cache-DiT and two optional realism LoRAs. Generate, restyle, combine references, edit a region or enhance an existing image. |
++| Preservation | Muse suggests the edit region. Restore source pixels outside the feathered mask. MODNet puts a subject on a second background without redrawing the face. Full scene changes can affect likeness. |
++| Detail | YuNet selects up to two faces, GPEN restores them and SFace checks similarity. GaterV3 Restore runs at 1×. ClearReality enlarges new photos 4× unless you ask for “no upscale”. |
++| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y LoRA, Wan VAE input, LightVAE Pro output and Cache-DiT. Generate from text or a photo, restore and enlarge 480p to 720p, interpolate to 24 fps with RIFE and export MP4. Segments support up to 60 seconds. |
++| Sound | ACE-Step 1.5 Turbo Q8 creates songs and instrumentals up to five minutes. Russian vocals vary. SA3 makes effects up to 20 seconds. Add music, effects, speech and Wav2Lip sync to video. |
++| Voice | Whisper transcribes English or Russian, the selected chat model answers, Kokoro reads aloud. Dictate, talk, preview voices and play individual replies. [Connect existing optional packs](scripts/connect-voice-packs.ps1). |
++| Library | View, save, hide or restore images from regular local chats. Move disk files to the Windows Recycle Bin separately. Private and remote chats stay out of the gallery. |
++| Free alternatives | Switch providers for speech, audio, photos, edits, enhancement and video. [Alternatives outside ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, edits, background replacement and camera moves. |
  
 -More in [Install from npm](https://nekkoagent.com/docs/npm).
-+| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
-+|:--:|:--:|:--:|:--:|
-+| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
++### Engines and access
  
 -## Run from source
-+[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26)
++- **Atomic Engine** runs the [Muse R3 calibration](scripts/muse/README.md) with 128K context, Q8_0 KV, CPU vision, AVX2 and tuned RDNA2 kernels. Choose Auto, GPU or hybrid placement and optional global Q4_0. TurboQuant 4, HybridSpec and MTP are engine features for compatible Qwen4 configurations. Muse runs without speculative decoding.
++- **Media runtime** includes [SD patches](patches/README.md) for MOSS caching, large images, multilingual prompts, AVX2 INT8/W4, filtered resizing and temporal VAE tiles. Heavy GPU tasks take turns and release memory. CPU helpers and speech workers support preload.
++- **Access** includes an optional startup password, API keys scoped to individual local models and optional Tailscale installation via WinGet for phone access. The password protects app entry. Disk encryption is separate.
++- **Build and updates** use Haswell, O3, Rust full LTO, C/C++ ThinLTO and HIP/ROCm gfx1031. Both engines follow this fork. Each release includes source archives, binaries and checksums. The upstream tag is followed by `-feravolt.N`. Install over a legacy unsuffixed build once to move channels. [Build instructions](docs/feravolt.md#сборка-и-проверка) · [Verify weights](scripts/check-aio.py).
  
 -### Prerequisites
-+For small edits Muse estimates the area to redraw. The compositor restores the original pixels outside a feathered boundary. For a new scene the first image anchors the composition and up to three more inform the description. Large changes in pose, faces or lettering can still drift. [See a direct portrait composite](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png). The examples above use synthetic inputs. To keep a portrait and use the other image directly, ask “Человек с первого фото, фон со второго” or “Use the second photo as background”.
++## From a photo to a film
  
 -- [Node.js 22.12.0 or newer](https://nodejs.org/en/download) with npm
 -- [Rust through rustup](https://rustup.rs) (includes Cargo)
-+## Что добавлено в форке
++Synthetic examples. For a direct composite, ask “Keep the person from the first photo and use the second as the background.”
  
 -Close and reopen your terminal after installing either tool so PATH refreshes, then confirm:
-+В основе — [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с чатом, рабочими папками, инструментами, MCP, навыками и подтверждением действий. Ниже перечислены изменения FeraVolt для Windows. Для запуска нужны [веса моделей](docs/aio-gpt.md). Их можно устанавливать по мере необходимости.
++| Original | “Make the scarf red” | Second input | “Let her hold the vase” |
++|:--:|:--:|:--:|:--:|
++| ![Original](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![Edited image](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Sunflowers](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![New scene](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
  
 -```bash
 -node --version       # 22.12.0 or newer
@@ -167,19 +187,10 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..eefeb1072db523f1da46611e3fda20b9
 -rustc --version
 -cargo --version
 -```
-+### Чат, агенты и память
++[Watch the local MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Test conditions and limitations](docs/feravolt.md) · [Measurements](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26) · [Background example](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png)
  
 -### Build and launch
-+| Возможность | Что изменилось |
-+|---|---|
-+| Русский интерфейс | Русский по умолчанию, переключение на английский. Переведены меню, подсказки, статусы, настройки, сводки и шаблоны запросов. В «Итогах» доступны сводки за день, неделю, месяц и год с русскими датами и свёрнутым запросом. В меню навыков работают пары команд вроде `/план` и `/plan`. |
-+| Правила | В **Настройки → Агенты → Ваши инструкции** можно изменить и восстановить [основные правила](crates/nekkod/src/local-assistant.txt), добавить свои пожелания, настроить [шаблон запроса](crates/nekkod/src/local-wrapper.txt) и посмотреть три размера системной инструкции. Навык Ponytail помогает ограничить правки задачей и проверить результат. |
-+| Чат | Вложения, режим, доступ, рой, модель, контекст и голос собраны в одной строке. Меню открываются за пределами поля ввода. Тема нового профиля — Nord. |
-+| Основная модель | В **Настройки → Основные → Новые чаты** доступны Muse и пять бесплатных моделей Kilo. Модель можно сменить и в текущем чате. У Kilo есть [профили генерации](apps/desktop/src/atomic/kilo-sampling.json). При первом запуске с установленной Muse она становится основной. Неко сохраняет ручной выбор при обновлении. Генератор изображений MOSS остаётся в каталоге сервера. |
-+| Рейтинг Kilo | Перед новой сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность моделей. Сначала идут модели с оценкой Artificial Analysis Intelligence Index, затем с результатом HLE. Модели без подтверждённых оценок исключены. [Текущий состав](apps/desktop/src/atomic/kilo-models.json) закреплён в Git. |
-+| Рой | После включения роя локальная Laya выбирает до трёх отмеченных участников. Чтобы задействовать всех отмеченных, отключите автовыбор. На один запрос можно выбрать до пяти ролей — аналитика, исполнителя, рецензента, исследователя и тестировщика. Локальная модель выполняет их по очереди на ПК, Kilo — параллельно в облаке. Можно выбрать участников, видеть ход работы, раскрыть ответы и остановить опрос. Основная модель может работать самостоятельно. |
-+| Память RSI | У ответа появляется короткая отметка «Вспомнила», «Запомнила» или «Уточнила». Нажмите её для просмотра. Управление заметками находится в разделе «Память». Из памяти участникам Kilo доступны лишь общие правила из фиксированного списка. Текст запроса получает провайдер. |
-+| Решения | [Laya R1](docs/aio-gpt.md#e5--laya) на процессоре классифицирует запросы на русском и английском через инструмент `decide` и API `/v1/decisions`. Подтверждение действий остаётся за пользователем. |
++## Measurements
  
 -```bash
 -git clone https://github.com/nekko-labs/nekko-agent
@@ -187,101 +198,186 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..eefeb1072db523f1da46611e3fda20b9
 -npm install
 -npm run local        # build the desktop app and launch it
 -```
-+**Проверено на Xeon E5-1680 v3 и RX 6700 XT.** На короткой русской записи предварительно загруженный Whisper распознал фразу за 0,244 с. Kokoro подготовил первый звук целой тестовой реплики за 0,636 с после фоновой загрузки. [Условия, ограничения и замеры AVX2](docs/perf-history.md#local-voice-and-vision).
++One recent result per model or shared pipeline from the [test log](docs/perf-history.md#sd-r13), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it.
  
 -Or run the Local Web UI at `http://localhost:1440`:
-+### Медиа и голос прямо в чате
++| Model or pipeline | Workload | Result |
++|---|---|---:|
++| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, six short Russian prompts, 128K capacity, concurrent builds | **32.60 tokens/s** |
++| Muse INT4 · mmproj | 512 × 512 icon, CPU, no cache | **9.76 s** |
++| Multilingual E5 Small R1 | One embedding, CPU, 4 threads | **4.787 ms** |
++| Laya multilingual R1 | One decision, CPU, 8 threads | **33.502 ms** |
++| Whisper Large v3 Turbo Q8 | 3.425 s of Russian speech, warm Vulkan | **0.244 s** |
++| Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
++| MOSS Qizhen V4 Q8 | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
++| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |
++| ACE-Step 1.5 Turbo Q8 | 5 min instrumental, calibration run | **112.902 s** |
++| Stable Audio 3 Small SFX | 2 s sound effect | **2.30 s** |
  
 -```bash
 -npm run build:nekkod # build the engine on a fresh checkout
 -npm run web
 -```
-+| Возможность | Что изменилось |
-+|---|---|
-+| Работа с запросами | Запрос сразу попадает в историю, результат открывается в чате. [Навыки](skills) помогают уточнить описание кадра, движения и звука. Можно прикрепить исходник или продолжить работу с предыдущим результатом. |
-+| Фото | MOSS Qizhen V4 Q8, 8 шагов, 736 × 1104, Cache-DiT и пара LoRA для фотореализма. Поддерживаются генерация, правка по описанию, перенос деталей с нескольких фото и улучшение готового снимка. |
-+| Сохранение деталей | Для локальных правок Muse помогает выбрать область перерисовки. Вне границы маски возвращаются исходные пиксели. MODNet позволяет перенести человека на фон со второго снимка без перерисовки лица. При полной смене сцены сходство может снизиться. |
-+| Восстановление и увеличение | YuNet находит лица, GPEN обрабатывает до двух, SFace проверяет сходство. Затем идут GaterV3 Restore 1× и ClearReality 4×. Для новых фото в чате увеличение включено, его можно отменить словами «без увеличения». |
-+| Видео | Wan 2.2 TI2V 5B Turbo создаёт MP4 по тексту или фото. UMT5 XXL, LoRA DR34ML4Y, Cache-DiT, полный Wan VAE на входе, LightVAE Pro на выходе. Повышение разрешения с 480p до 720p, восстановление деталей и промежуточные кадры RIFE. До минуты по частям. |
-+| Звук | ACE-Step 1.5 Turbo Q8 создаёт музыку до пяти минут. Доступны инструментальные треки и песни, качество русского вокала меняется от запуска к запуску. SA3 Small SFX создаёт эффекты длительностью до 20 секунд. К видео можно добавить музыку, эффекты, речь и синхронизацию губ через Wav2Lip. |
-+| Голос | Whisper Large v3 Turbo Q8 распознаёт речь, выбранная модель отвечает, Kokoro RU v2 читает ответ. Есть диктовка, выбор голоса, прослушивание примера и чтение сообщений вслух. [Скрипт подключения](scripts/connect-voice-packs.ps1) переносит уже загруженные дополнительные пакеты Kokoro, Transcribe, FFmpeg и OpenVoice в папку моделей. |
-+| Библиотека | Сгенерированные снимки обычных локальных чатов видны в разделе «Изображения». Запись можно скрыть и вернуть. Для файлов на диске отдельно доступно перемещение в корзину Windows. |
-+| Один режим для всех медиа | В **Настройки → Основные → Медиа и голос** выберите «Только на ПК», «Авто» с отправкой в сеть при ошибке или «Только онлайн». По умолчанию обработка локальная. Режим охватывает диктовку, озвучку, эффекты, музыку, генерацию, правку и улучшение фото, а также видео. Для онлайн-обработки можно выбрать [публичные сервисы без регистрации](docs/feravolt.md#медиа-и-голос). Есть [варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) для инструментальной музыки, правки фото и движения камеры по снимку. Очереди и лимиты зависят от сервиса. |
++**DirectML components.** Median of five warm calls with synthetic tensors. Each row covers a single crop, tile or strip.
  
 -Or with Docker:
-+### Движки, установка и доступ
++| Model | Input | Time |
++|---|---|---:|
++| YuNet | 640 × 640 | 3.183 ms |
++| GPEN BFR 512 | 512 × 512 | 72.419 ms |
++| SFace | 112 × 112 | 2.398 ms |
++| GaterV3 Restore | 496 × 496 | 133.776 ms |
++| ClearReality V1 4× | 432 × 432 | 36.156 ms |
++| MODNet | 512 × 512 | 24.954 ms |
++| Wav2Lip | 96 × 96 + mel 80 × 16 | 4.374 ms |
++| LightVAE Pro · start | 1 × 48 × 1 × 30 × 24 | 246.588 ms |
  
 -```bash
 -docker compose up    # same, in a container
 -```
-+| Возможность | Что изменилось |
-+|---|---|
-+| Текст и зрение | Новый профиль выбирает [Muse Glimmer 1.5 30B](docs/aio-gpt.md#muse-glimmer). При наличии [калибровки R3](scripts/muse/README.md) приоритет у неё. [Atomic Engine](patches/atomic-engine) использует контекст 128К, кэш Q8_0 и зрение на ЦП, без MTP и DFlash. На RX 6700 XT при заполнении всех 131 072 позиций R3 выдала 29,04 токена/с. На 96 русских заданиях у R3 и GSQ по 92 верных ответа, у R2 — 91. [Сравнение на одном движке](docs/perf-history.md). |
-+| Видеопамять | Atomic и [stable-diffusion.cpp](patches/stable-diffusion.cpp) входят в установщик. Тяжёлые задачи по очереди используют видеокарту, освобождая память при переключении. E5 и Laya могут запускаться вместе с приложением на процессоре. |
-+| Доступ | Можно установить пароль на запуск приложения и выпустить ключ API для конкретной локальной модели. Пароль не шифрует данные на диске. В установщике доступна установка Tailscale через WinGet для подключения с телефона. |
-+| Установка и обновления | Ссылки на модели в мастере и настройках, [проверка файлов](scripts/check-aio.py), обновления из [релизов форка](https://github.com/feravolt/nekko-agent/releases) с исходниками движков, сборками и контрольными суммами SHA-256. [Личное оформление](docs/feravolt.md#личная-сборка-windows) сохраняется при обновлении на этом ПК. |
-+| Сборка | Windows x64, Haswell AVX2, Rust O3 и полная LTO, C/C++ с ThinLTO, ROCm/HIP gfx1031. [Патчи трёх проектов](patches/README.md) отделены от исходных ревизий. Доступны [инструкция по сборке](docs/feravolt.md#сборка-и-проверка) и [замеры](docs/perf-history.md). |
++**Free Kilo models.** [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) scores from the [build snapshot](apps/desktop/src/atomic/kilo-models.json). HLE is a separate test. Only compare scores within the same column.
  
 -See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development workflow, project layout and how to land a change.
-+**Конфиденциальность.** Облачная модель может получить историю чата, вложения и общие правила. Онлайн-сервисы медиа получают данные для выбранной задачи. Не добавляйте пароли и ключи в инструкции. Для работы без отправки данных выберите локальный чат и режим медиа «Только на ПК».
++| Model | Intelligence Index | HLE |
++|---|---:|---:|
++| Solar Mini 4.5 | 22.76 | — |
++| Beam 1.0 | 15.40 | — |
++| Nemotron 3.5 Super VL | 12.51 | — |
++| Nemotron 3.5 Lightning | — | 10.57% |
++| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4.82% |
 +
-+## What runs locally
++[DirectML conditions](docs/perf-history.md#media-onnx) · [Vision](docs/perf-history.md#muse-vision-r9) · [Voice](docs/perf-history.md#local-voice-and-vision) · [Calibration profiles](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
 +
-+Large GPU jobs share the Radeon. The model files live under `C:\AI\MODELS` and are installed separately. Use [the model catalogue](docs/aio-gpt.md) to set up each feature.
-+
-+| When | Model | Job |
-+|---|---|---|
-+| On startup, when configured | Multilingual E5 Small R1 · CPU | Creates embeddings for relevant RSI notes. Keyword search remains available. |
-+| On startup, called on demand | Laya multilingual R1 · CPU | Classifies Russian and English input for the `decide` tool and `/v1/decisions`. Approval choices stay with the user. |
-+| Chat and vision | Muse Glimmer 1.5 30B, preferring R3 if installed. On an RX 6700 XT, R3 reached 29.04 tokens/s at the 128K boundary with CPU vision and no draft model. | Answers, runs tools, reads images, plans media prompts and reviews local memory. The local swarm reuses the selected worker. Kilo uses online providers. |
-+| Dictation and voice chat | Whisper Large v3 Turbo Q8 · whisper.cpp HIP | Transcribes microphone input on the CPU when GPU memory is tight. The selected chat model writes the answer. |
-+| Voice chat, read aloud and narration | Kokoro RU v2 · ONNX | Speaks Russian and English text locally. |
-+| Image generation and editing | MOSS Qizhen V4 8-step Q8, Qwen text encoder, Flux2 VAE | Makes pictures, edits a source frame and uses Muse for multi-image prompts. |
-+| Photo finishing | YuNet, GPEN BFR 512, SFace, GaterV3, ClearReality V1 | Checks up to two eligible faces, restores details and enlarges new chat photos 4×. Say “no upscale” or “без увеличения” for 1×. |
-+| Portrait backgrounds | MODNet FP32 · ONNX | Separates hair, clothes and skin. Attach a portrait and a background, then say “Объедини фото. Человек с первого, фон со второго”. This path skips diffusion. |
-+| Video | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, DR34ML4Y, Wan VAE, LightVAE Pro | Animates the initial photo or starts from text. RIFE 4.6 interpolates frames, Wav2Lip animates speech when requested. |
-+| Music and sound | ACE-Step 1.5 Turbo Q8, Stable Audio 3 Small SFX | Creates songs, instrumentals and effects, separately or as a soundtrack. |
-+
-+Generated photos appear under **Library → Images** in the current profile. The gallery references the original chats, skips private and remote conversations and keeps generated entries out of file sync. Click to preview and save a copy. The slash menu accepts both `/план` and `/plan` in Russian.
-+
-+## Run it locally
-+
-+1. **Install** the [latest release](https://github.com/feravolt/nekko-agent/releases/latest). The unsigned Windows installer includes both engines. Check the SHA-256 before running it. The historical `NekkoAgent` filenames are kept for existing updates.
-+2. **Choose your weights** in the [model guide](docs/aio-gpt.md). Place them under `C:\AI\MODELS`. Start with Muse R3 and the optional INT4 vision projector. Models and adapters are separate downloads. Some exact local conversions have checksums and source links only.
-+3. **Restart** and choose **Только локально** for offline work. A fresh profile prefers Muse R3 when installed. Existing model choices are kept. E5 and Laya start on the CPU when installed and enabled. Large GPU models load on demand and take turns.
-+4. **Try a prompt** in Russian or English. “Замени фон на фото”, “Оживи фото на 3 секунды”, “Напиши песню на русском”, “Generate a sound effect of rain on glass”. Use the microphone for speech or read an answer aloud.
-+
-+Tested configuration is Windows x64, Haswell with AVX2, 64 GB RAM and Radeon RX 6700 XT 12 GB (gfx1031). Other GPUs and CPUs need their own builds and testing. The [upstream downloads](https://github.com/nekko-labs/nekko-agent/releases) cover other platforms.
-+
-+## What this fork adds
-+
-+Nekko provides the chat, workspace tools, approvals, skills, MCP, local server and optional cloud providers. These are the changes in the FeraVolt Windows profile.
-+
-+| Area | FeraVolt additions |
-+|---|---|
-+| Agent | Russian defaults, editable [shared rules](crates/nekkod/src/local-assistant.txt), [E5 memory retrieval and Laya decisions](docs/aio-gpt.md#e5--laya) on CPU |
-+| Text and vision | [Atomic Engine](patches/atomic-engine) with Muse Glimmer R3, CPU vision and 128K context. AVX2 on Haswell, INT4 projector in RAM. |
-+| Photo | [stable-diffusion.cpp](patches/stable-diffusion.cpp) with MOSS Qizhen, Cache-DiT, paired portrait LoRAs, YuNet, GPEN, SFace, GaterV3 and 4× ClearReality |
-+| Video | Wan 2.2 TI2V 5B Turbo with DR34ML4Y, full VAE input, LightVAE Pro output, RIFE, 480p to 720p, optional audio and lip sync. Longer clips use segments, up to 60 seconds. |
-+| Audio | ACE-Step Turbo Q8 music up to five minutes, SA3 effects, Whisper input and Kokoro speech. Russian singing can still vary. |
-+| Collaboration | Local RSI memory, optional Kilo swarm with up to three automatically selected participants from five free routes (AA index first, HLE separately, subject to provider quotas), and automatic local [prompt guidance](skills) for photo, motion and sound |
-+| Desktop | Optional launch password, per-model API keys, local RU/EN speech controls, built-in Russian agent instructions, Ponytail and an optional Tailscale setup link |
-+| Build | Rust O3 and full LTO, Haswell C/C++ with ThinLTO, ROCm/HIP gfx1031 for Atomic and SD. [Measurements](docs/perf-history.md) separate speed improvements from quality tradeoffs. |
-+
-+**Choose your chat model.** In Settings → General → New chats, pick Muse or any of five free Kilo models. The picker keeps the build-time order by Intelligence Index, then HLE. The swarm is optional. Chat and swarm share [model-specific sampling profiles](docs/feravolt.md#основная-модель). Settings → Agents → Your instructions lets you edit or reset the shared rules. Cloud providers can receive these rules and chat context and may use them for training.
-+
-+**Media routing.** In Settings → General → Media and voice, opt in to public services for eight media tasks. One selector sets all eight tasks to local only (default), local with automatic online fallback, or online only. [Providers, quotas and tested limits](docs/feravolt.md#медиа-и-голос). Online mode sends prompts, speech or attached pictures to third parties. It does not switch back to local inference. [Alternatives without ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) include instrumental composition, photo editing, background replacement and camera moves on a still photo. Public servers still have queues and limits.
-+
-+**Privacy and scope.** Full local operation is possible after setup. Cloud models, the online swarm and sync can transmit content when enabled. “Uncensored” refers to the selected local Muse fine-tune. Model behaviour varies. Approval prompts and sandbox restrictions remain in force. GPT describes the chat experience. No OpenAI weights are included. Check each model's licence before use or redistribution.
-+
-+## Follow upstream
-+
-+[Patch series and pinned bases](patches/README.md) · [Windows build](scripts/build-gfx1031.ps1) · [Engine sources and binaries](https://github.com/feravolt/nekko-agent/releases/latest) · [Verify your models](scripts/check-aio.py)
-+
-+The [original project's instructions](https://github.com/nekko-labs/nekko-agent/blob/main/README.md) cover its cross-platform builds. Use this fork’s Windows instructions to reproduce the Radeon package.
++“Uncensored” describes the selected local fine-tune. Model behaviour varies. Sandbox and tool approvals still apply. GPT describes the chat experience. No OpenAI weights are bundled. Check each model’s licence before use or redistribution.
  
  ## License
  
+diff --git a/README.ru.md b/README.ru.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..525767a4227703d40f751e8ce94ad6c3face14fb
+--- /dev/null
++++ b/README.ru.md
+@@ -0,0 +1,120 @@
++<div align="center">
++
++<img src="docs/brand/feravolt.svg" width="88" alt="FeraVolt">
++
++# FeraVolt AIO
++
++**Локальный GPT-агент для моделей без цензуры, голосового общения и генерации медиа**<br>
++Windows x64 · Ориентир 8–12 ГБ видеопамяти · Radeon gfx1031 · Русский и английский
++
++[**Скачать**](https://github.com/feravolt/nekko-agent/releases/latest) · [**English**](README.md) · [Muse R3](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Модели](docs/aio-gpt.md) · [Замеры](#замеры) · [Сборка](docs/feravolt.md#сборка-и-проверка)
++
++</div>
++
++В одном чате можно поручить агенту работу с кодом и файлами, задать вопрос голосом, отредактировать снимок или превратить его в ролик с озвучкой. Модели работают на Вашем ПК. При желании выберите бесплатную облачную модель для чата или разрешите автоматический переход к онлайн-сервису при ошибке локальной обработки медиа.
++
++**Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
++
++## Первый запуск
++
++1. Скачайте **NekkoAgent-Setup** из [последнего релиза](https://github.com/feravolt/nekko-agent/releases/latest) и сверьте [SHA-256](https://github.com/feravolt/nekko-agent/releases/latest/download/SHA256SUMS.txt). Установщик без цифровой подписи. Оба движка уже внутри.
++2. Откройте мастер настройки или [список моделей](docs/aio-gpt.md) и поместите нужные веса в `C:\AI\MODELS`. Для чата с изображениями начните с Muse R3 и проектора INT4. Модели, LoRA и FFmpeg устанавливаются отдельно. Для части сборок доступны только исходные файлы и контрольные суммы.
++3. Перезапустите приложение. Новый профиль выберет Muse R3, если она установлена. Сменить модель можно прямо в чате или в разделе **Настройки → Основные → Новые чаты**. При обновлении выбор сохранится.
++4. В разделе **Основные → Медиа и голос** задайте единый режим для восьми задач. По умолчанию выбран **Только на ПК**. В режиме **Авто** после ошибки запрос уходит в выбранный онлайн-сервис. **Только онлайн** сразу обращается к нему. При отмене задачи повторной отправки нет.
++
++Для частной работы оставьте чат, рой и медиа локальными и отключите синхронизацию. Внешние сервисы могут получить инструкции, переписку, снимки или голос, сохранить их или использовать для обучения. У бесплатных сервисов бывают очереди и квоты. [Возможности и ограничения](docs/feravolt.md#медиа-и-голос).
++
++## Что добавлено в форке
++
++От [Nekko Agent](https://github.com/nekko-labs/nekko-agent) унаследованы чат, рабочие папки, инструменты, подтверждения, навыки, MCP и локальный сервер. В таблицах перечислены доработки FeraVolt для Windows.
++
++### Агент, рой и память
++
++| Функция | Что можно делать |
++|---|---|
++| Интерфейс | Русский язык и тема Nord по умолчанию. Можно перейти на английский. Вложения, доступ, режим, рой, модель, контекст и голос собраны в одной строке. Уведомления используют выбранную тему. Завершённый план сворачивается. |
++| Инструкции | Меняйте и восстанавливайте [основные правила](crates/nekkod/src/local-assistant.txt), личные пожелания и [шаблон запроса](crates/nekkod/src/local-wrapper.txt). Сравните три размера инструкции. Доступны Ponytail, навыки и подсказки на двух языках, в том числе `/план` и `/plan`. |
++| Чат | Выберите глубину рассуждений для совместимой модели. При переходе на Kilo локальная Muse остаётся в списке. В «Итогах» доступны сводки с русскими датами и свёрнутым запросом. При импорте Grok служебные метки поиска удаляются из ответов, а Ваши примеры сохраняются. |
++| Kilo Free | Пять бесплатных моделей с [индивидуальными параметрами](apps/desktop/src/atomic/kilo-sampling.json) можно выбирать основными. Перед сборкой [скрипт](scripts/refresh-kilo.py) проверяет доступность и сортирует их по индексу интеллекта AA, затем по HLE на оставшиеся места. |
++| Рой | Выберите до пяти ролей — аналитик, исполнитель, рецензент, исследователь и тестировщик. Laya может подобрать троих из включённых участников. На ПК они отвечают по очереди, в облаке параллельно. Ответы и ошибки можно раскрыть, опрос можно остановить. |
++| Память RSI | E5 на ЦП подбирает заметки по смыслу, есть поиск по словам. В чате видны короткие отметки «Вспомнила», «Запомнила» и «Уточнила». Управление заметками в разделе «Память». Из RSI облачным участникам доступны только общие правила из готового списка. Сам запрос получает провайдер. |
++| Решения | Двуязычная Laya на ЦП классифицирует задачи, подбирает участников и работает через инструмент `decide` и API `/v1/decisions`. Подтверждаете действия Вы. |
++
++### Медиа прямо в чате
++
++| Функция | Как работает на ПК |
++|---|---|
++| Запросы | Прикрепите исходник или продолжите с последнего результата. [Навыки](skills) уточняют описание сцены, движения и звука. Запросы и результаты остаются в переписке. |
++| Фото | MOSS Qizhen V4 Q8 ACTCAL, 736 × 1104, восемь шагов, Cache-DiT и две дополнительные LoRA для реализма. Генерация, смена стиля, правка области, объединение нескольких фото и улучшение готового снимка. |
++| Сходство | Muse помогает выбрать область правки. За пределами маски с мягким краем возвращаются исходные пиксели. MODNet переносит человека на другой фон без перерисовки лица. При полной смене сцены сходство может снизиться. |
++| Детали | YuNet находит лица, GPEN восстанавливает до двух, SFace проверяет сходство. Далее идут GaterV3 Restore 1× и ClearReality 4×. Для нового фото увеличение включено. Чтобы оставить 1×, напишите «без увеличения». |
++| Видео | Wan 2.2 TI2V 5B Turbo, UMT5 XXL, LoRA DR34ML4Y, полный Wan VAE на входе, LightVAE Pro на выходе и Cache-DiT. Создание по описанию или фото, обработка деталей, увеличение с 480p до 720p, RIFE до 24 кадров/с и экспорт MP4. Ролики длиной до минуты собираются из фрагментов. |
++| Звук | ACE-Step 1.5 Turbo Q8 создаёт песни и инструментальную музыку до пяти минут. Качество русского вокала меняется от запуска к запуску. SA3 создаёт эффекты до 20 секунд. В видео можно добавить музыку, эффекты, речь и синхронизацию губ через Wav2Lip. |
++| Голос | Whisper распознаёт русскую и английскую речь, отвечает выбранная модель чата, озвучивает Kokoro. Доступны диктовка, разговор, выбор и прослушивание голосов, чтение отдельных сообщений. [Подключение дополнительных пакетов](scripts/connect-voice-packs.ps1). |
++| Библиотека | Просматривайте и сохраняйте снимки из обычных локальных чатов, скрывайте и возвращайте записи. Файлы на диске можно переместить в корзину Windows. Приватные чаты и сеансы на других устройствах в галерею не попадают. |
++| Бесплатные альтернативы | Для голоса, звука, фото, правки, улучшения и видео доступны внешние сервисы. [Варианты без ZeroGPU](docs/feravolt.md#сервисы-без-zerogpu) поддерживают инструментальную музыку, обработку фото, замену фона и движение камеры по снимку. |
++
++### Движки и доступ
++
++- **Atomic Engine** запускает [Muse R3](scripts/muse/README.md) с контекстом 128К, кэшем Q8_0, зрением на ЦП, AVX2 и оптимизациями для RDNA2. Есть автоматический, графический и гибридный режимы, для глобального внимания можно выбрать Q4_0. TurboQuant 4, HybridSpec и MTP относятся к совместимым конфигурациям Qwen4. Muse работает без модели-черновика.
++- **Медиадвижок** включает [патчи SD](patches/README.md) для кэширования MOSS, крупных изображений, двуязычных запросов, AVX2 INT8/W4, масштабирования и сборки фрагментов VAE. Тяжёлые задачи используют видеокарту по очереди и освобождают память при переключении. Вспомогательные и речевые модели можно загрузить заранее.
++- **Доступ** защищают пароль на запуск и отдельные ключи API для локальных моделей. Пароль не шифрует файлы на диске. Для доступа с телефона установщик предлагает Tailscale через WinGet.
++- **Сборка и обновления.** Haswell, O3, полная LTO для Rust, ThinLTO для C/C++ и HIP/ROCm gfx1031. Оба движка обновляются из этого форка. В релизах доступны исходники, сборки и контрольные суммы. К тегу Неко добавляется `-feravolt.N`. Для перехода со старого номера без суффикса один раз установите новую версию поверх прежней. [Проверка файлов](scripts/check-aio.py) · [Сборка](docs/feravolt.md#сборка-и-проверка).
++
++## От фото к ролику
++
++Пример с синтетическими изображениями. Для прямого переноса фона попросите «Человек с первого фото, фон со второго».
++
++| Исходник | “Сделай шарф красным” | Второе фото | “Пусть она держит вазу” |
++|:--:|:--:|:--:|:--:|
++| ![Исходник](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/portrait.png) | ![После правки](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/edit.png) | ![Подсолнухи](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/flowers.png) | ![Новая сцена](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/combine.png) |
++
++[Открыть ролик MP4](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/animate.mp4) · [Условия и ограничения](docs/feravolt.md) · [Результаты](docs/perf-history.md#feravolt-windows-0121022--portrait-and-4-pipeline-2026-12-26) · [Пример замены фона](https://github.com/feravolt/nekko-agent/releases/download/v0.12.1022/background.png)
++
++## Замеры
++
++По одному недавнему результату на модель или общий процесс из [журнала испытаний](docs/perf-history.md#sd-r13) за 26–29 декабря 2026 года. Xeon E5-1680 v3 и RX 6700 XT 12 ГБ. Замеры сделаны на нескольких версиях и профилях калибровки. Время Wan уже включает кодирование, LoRA, декодирование и интерполяцию кадров.
++
++| Модель или набор | Задача | Результат |
++|---|---|---:|
++| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, шесть коротких запросов на русском, окно 128К, параллельно шла сборка | **32,60 токена/с** |
++| Muse INT4 · mmproj | Значок 512 × 512, ЦП, без кэша | **9,76 с** |
++| Multilingual E5 Small R1 | Один эмбеддинг, ЦП, 4 потока | **4,787 мс** |
++| Laya multilingual R1 | Одно решение, ЦП, 8 потоков | **33,502 мс** |
++| Whisper Large v3 Turbo Q8 | 3,425 с русской речи, Vulkan, после прогрева | **0,244 с** |
++| Kokoro RU v2 | Запись на 3,725 с после предзагрузки | **0,636 с** |
++| MOSS Qizhen V4 Q8 | 736 × 1104, 8 шагов, веса в ОЗУ, CLI | **27,744 с** |
++| Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Фото → 3 с MP4, калибровочный запуск | **79,062 с** |
++| ACE-Step 1.5 Turbo Q8 | Инструментальная композиция на 5 мин, калибровочный запуск | **112,902 с** |
++| Stable Audio 3 Small SFX | Звуковой эффект на 2 с | **2,30 с** |
++
++**Модели DirectML.** Медиана пяти вызовов после прогрева на синтетических данных. В строке указан один фрагмент изображения или кадра.
++
++| Модель | Вход | Время |
++|---|---|---:|
++| YuNet | 640 × 640 | 3,183 мс |
++| GPEN BFR 512 | 512 × 512 | 72,419 мс |
++| SFace | 112 × 112 | 2,398 мс |
++| GaterV3 Restore | 496 × 496 | 133,776 мс |
++| ClearReality V1 4× | 432 × 432 | 36,156 мс |
++| MODNet | 512 × 512 | 24,954 мс |
++| Wav2Lip | 96 × 96 + mel 80 × 16 | 4,374 мс |
++| LightVAE Pro · start | 1 × 48 × 1 × 30 × 24 | 246,588 мс |
++
++**Бесплатные модели Kilo.** Оценки [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) на дату [проверки состава](apps/desktop/src/atomic/kilo-models.json). HLE — отдельный тест. Сравнивайте результаты в пределах одного столбца.
++
++| Модель | Intelligence Index | HLE |
++|---|---:|---:|
++| Solar Mini 4.5 | 22,76 | — |
++| Beam 1.0 | 15,40 | — |
++| Nemotron 3.5 Super VL | 12,51 | — |
++| Nemotron 3.5 Lightning | — | 10,57% |
++| Nemotron 3 Nano Omni 30B A3B Reasoning | — | 4,82% |
++
++[Условия DirectML](docs/perf-history.md#media-onnx) · [Зрение](docs/perf-history.md#muse-vision-r9) · [Голос](docs/perf-history.md#local-voice-and-vision) · [Профили калибровки](https://huggingface.co/FeraVolt/Nekko-RX6700XT-Calibration)
++
++«Без цензуры» относится к выбранной локальной версии модели. Её поведение зависит от запроса. Песочница и подтверждения действий сохраняются. GPT обозначает формат общения. Веса OpenAI в комплект не входят. Перед использованием и распространением проверьте лицензию каждой модели.
++
++## Лицензия
++
++Код распространяется по лицензии MIT © [Nekko Labs](https://nekkolabs.com). Названия Nekko Agent и Nekko Labs, кот, логотип и значок приложения принадлежат Nekko Labs. Публичному форку нужны собственные название и значок. [Правила использования](TRADEMARKS.md) · [Как участвовать в проекте](CONTRIBUTING.md).
 diff --git a/apps/cli/src/bridge.ts b/apps/cli/src/bridge.ts
 index 5bd679d512f0d5dcbdd90016c008de29be555fcc..2e4dc9a068bf0cb075ee27a6410691cfba4f00fb 100644
 --- a/apps/cli/src/bridge.ts
@@ -4699,7 +4795,7 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 51046652b6bbe1689610089c2f471a9682ee05f6..1ab2dbb4ae57d4f7133a576de19f785c245556da 100644
+index 5c7f436925e2099e2f8669cc80602d59f6def345..8429d1939640b62729e486b268b133a38b8c0aeb 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
 @@ -371,7 +371,6 @@
@@ -4726,7 +4822,7 @@ index 51046652b6bbe1689610089c2f471a9682ee05f6..1ab2dbb4ae57d4f7133a576de19f785c
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -710,5 +707,8 @@
+@@ -722,5 +719,8 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -6056,10 +6152,10 @@ index e1b39f6539bf31bea62a5d2c396411eea66427e4..2902d6fd10f2be50730169109acc033e
  
        <UpdateControl />
 diff --git a/apps/desktop/src/renderer/components/UpdateBanner.tsx b/apps/desktop/src/renderer/components/UpdateBanner.tsx
-index 8b032a3745d0c6f29af913ee6362cb035af4b498..992dfba65adbf8aca4a9cf649aa766c098fe2a8f 100644
+index e43933ecc1a12adb13b17c1b391e34011edc1301..741f676ae003399832589c9332c2d8fdabdfde81 100644
 --- a/apps/desktop/src/renderer/components/UpdateBanner.tsx
 +++ b/apps/desktop/src/renderer/components/UpdateBanner.tsx
-@@ -389,7 +389,7 @@ export function UpdateBanner() {
+@@ -443,7 +443,7 @@ export function UpdateBanner() {
    if (!info) return null;
  
    const isDesktop = info.edition === 'desktop';
@@ -8570,7 +8666,7 @@ index 0000000000000000000000000000000000000000..6296bb129c748cbfec58bf0ab8fc2416
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index c6239dd796274ddf76588d7927d94591d5dfcd94..05e7ba1b0bb35c6f3fab99ddc75c5bfb8b2a3909 100644
+index 6b5993a734c19863527047f4506d9d28f23d1182..bf18948ee4fb67b835cc290b11e689de88d15529 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8595,7 +8691,7 @@ index c6239dd796274ddf76588d7927d94591d5dfcd94..05e7ba1b0bb35c6f3fab99ddc75c5bfb
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -894,6 +911,7 @@
+@@ -897,6 +914,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -8603,7 +8699,7 @@ index c6239dd796274ddf76588d7927d94591d5dfcd94..05e7ba1b0bb35c6f3fab99ddc75c5bfb
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3969,7 +3987,7 @@
+@@ -3975,7 +3993,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -8613,7 +8709,7 @@ index c6239dd796274ddf76588d7927d94591d5dfcd94..05e7ba1b0bb35c6f3fab99ddc75c5bfb
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 08dfe26a43eb07586ca26ce11321a3b5eb57b456..ec621e4e05d209c4692cc82bc1eb0924c81a3184 100644
+index d5158aaca192b07e641db25e15e3827c4fff6ecc..43135dba01f5135f21032959f8bb67595e0ac700 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8638,7 +8734,7 @@ index 08dfe26a43eb07586ca26ce11321a3b5eb57b456..ec621e4e05d209c4692cc82bc1eb0924
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -894,6 +911,7 @@
+@@ -897,6 +914,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -8646,7 +8742,7 @@ index 08dfe26a43eb07586ca26ce11321a3b5eb57b456..ec621e4e05d209c4692cc82bc1eb0924
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3969,7 +3987,7 @@
+@@ -3975,7 +3993,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -8656,7 +8752,7 @@ index 08dfe26a43eb07586ca26ce11321a3b5eb57b456..ec621e4e05d209c4692cc82bc1eb0924
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 2448e144cb20c83df39ae53fdc71520d014192f7..feb5e92f1c4b87e413a25d78b421fe213686a8d0 100644
+index 96cb1775ad719b439967f33219bb665f1a8b3c74..38a19c7881c9e2a7d0bdb75a4d469dffd3eb12da 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8681,7 +8777,7 @@ index 2448e144cb20c83df39ae53fdc71520d014192f7..feb5e92f1c4b87e413a25d78b421fe21
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -894,6 +911,7 @@
+@@ -897,6 +914,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -8689,7 +8785,7 @@ index 2448e144cb20c83df39ae53fdc71520d014192f7..feb5e92f1c4b87e413a25d78b421fe21
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3969,7 +3987,7 @@
+@@ -3975,7 +3993,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -8699,7 +8795,7 @@ index 2448e144cb20c83df39ae53fdc71520d014192f7..feb5e92f1c4b87e413a25d78b421fe21
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 9b94215379b021e3b7a59f5fa90e1a504bd10fc3..72d7dfd5a292e865c95e131587c7ef9d6571034c 100644
+index 13238b52d9a43129aeff98e7e157d2f7902feee2..1cff9626894fbc1297d13e2f802a18b7096fbfbf 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8724,7 +8820,7 @@ index 9b94215379b021e3b7a59f5fa90e1a504bd10fc3..72d7dfd5a292e865c95e131587c7ef9d
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -894,6 +911,7 @@
+@@ -897,6 +914,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -8732,7 +8828,7 @@ index 9b94215379b021e3b7a59f5fa90e1a504bd10fc3..72d7dfd5a292e865c95e131587c7ef9d
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3969,7 +3987,7 @@
+@@ -3975,7 +3993,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -8742,7 +8838,7 @@ index 9b94215379b021e3b7a59f5fa90e1a504bd10fc3..72d7dfd5a292e865c95e131587c7ef9d
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 77968e569a7a982296f9575a11e6c809fb609247..75f67f04d9f9d6227c6b0b57e164ed6115e7c88a 100644
+index cefef599176a861c4f06a4fded4d3b59a3658fda..cdcd9421da02adefedf6e3fabf096a5f1ce37139 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8767,7 +8863,7 @@ index 77968e569a7a982296f9575a11e6c809fb609247..75f67f04d9f9d6227c6b0b57e164ed61
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -894,6 +911,7 @@
+@@ -897,6 +914,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -8775,7 +8871,7 @@ index 77968e569a7a982296f9575a11e6c809fb609247..75f67f04d9f9d6227c6b0b57e164ed61
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3969,7 +3987,7 @@
+@@ -3975,7 +3993,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -8785,7 +8881,7 @@ index 77968e569a7a982296f9575a11e6c809fb609247..75f67f04d9f9d6227c6b0b57e164ed61
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 5e2bfb79266c2b0d9e5f3ebedd156472613f65eb..d76f78fed45d2fce5e64b229edce11e17f6057c7 100644
+index cf1551ab3686299ff4b25ef15b2694ccee3b8ee8..ce2e27eddfcdd335a006a7370e9371c2419ead6d 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -8810,7 +8906,7 @@ index 5e2bfb79266c2b0d9e5f3ebedd156472613f65eb..d76f78fed45d2fce5e64b229edce11e1
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -894,6 +911,7 @@
+@@ -897,6 +914,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -8818,7 +8914,7 @@ index 5e2bfb79266c2b0d9e5f3ebedd156472613f65eb..d76f78fed45d2fce5e64b229edce11e1
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3969,7 +3987,7 @@
+@@ -3975,7 +3993,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9095,10 +9191,10 @@ index 9f921730687ad3f24faba4ca501ddd3bd7b9a2f9..b2653d633bbd83d96f281ce97bbb2c7c
  
  /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
 diff --git a/apps/desktop/src/renderer/styles.css b/apps/desktop/src/renderer/styles.css
-index 214b10fa664022d0a3424ec0d2d04ac7443e0c08..2c4fd14df24d226a5eaad0390356259e3412d46e 100644
+index 74c33f9956793797f93a1623571658c274ab48b0..8f8604381491ec392a4dc8ccd818f40911ba5d4f 100644
 --- a/apps/desktop/src/renderer/styles.css
 +++ b/apps/desktop/src/renderer/styles.css
-@@ -5039,7 +5039,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5010,7 +5010,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-glyph { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); }
  .mode-rail-item[aria-checked="true"] .mode-glyph { background: var(--accent); border-color: transparent; color: #fff; }
  .mode-glyph svg { width: 14px; height: 14px; }
@@ -9107,7 +9203,7 @@ index 214b10fa664022d0a3424ec0d2d04ac7443e0c08..2c4fd14df24d226a5eaad0390356259e
  .mode-rail-d { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-faint); }
  .mode-remove, .mode-star { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; color: var(--ink-faint); opacity: 0; }
  .mode-rail-item[aria-checked="true"] .mode-star, .mode-star.is-on, .mode-star:focus-visible { opacity: 1; }
-@@ -5097,7 +5097,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5068,7 +5068,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-panel:not(.is-simple) > .mode-rail { padding-top: 60px; }
  .mode-view::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 999px; background: var(--accent); box-shadow: var(--shadow-sm); transition: transform var(--dur-med) var(--ease-out); }
  .mode-view[data-mode-view="detailed"]::before { transform: translateX(100%); }
@@ -9116,7 +9212,7 @@ index 214b10fa664022d0a3424ec0d2d04ac7443e0c08..2c4fd14df24d226a5eaad0390356259e
  .mode-view button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
  .mode-view button[aria-checked="true"] { color: var(--on-accent); }
  .mode-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-@@ -5186,7 +5186,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5157,7 +5157,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  
  .mode-tiles { display: flex; flex-basis: 100%; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-2); }
  .mode-tiles button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px 4px; border-radius: 7px; font-size: var(--text-2xs); color: var(--ink-soft); }
@@ -9421,7 +9517,7 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index b793cda7674880fca6d4c717167111074a58f6b8..e93d8334992f0302d8f761c28028b87127239928 100644
+index 0f5ae9f767b19a8920ca1c0913cc70aef165f9c4..c9abeb52b4748753313bd7bd6e928a12425f3254 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
 @@ -1,5 +1,11 @@
@@ -9914,7 +10010,7 @@ index cd4fb70faf81487a6aa1d22646fb7eadc4df633f..3d4975ce4f384f0815ac2e2a89e8f729
 -export default defineConfig({ test: localWorkers });
 +export default defineConfig({ test: { ...localWorkers, setupFiles: ['./scripts/test-locale.mjs'] } });
 diff --git a/apps/website/index.html b/apps/website/index.html
-index 93a71ecb6ffd30c69d6bcce0e27dd3eee691bd8a..2337cd6e860fc460b0050fc749966733b1afa4d7 100644
+index 70039f18ab9a34caa9248cdb4b977c1fed686a57..c8bddae4595788b20317ea8c5f6f78af29e02bec 100644
 --- a/apps/website/index.html
 +++ b/apps/website/index.html
 @@ -206,7 +206,7 @@
@@ -11309,6 +11405,204 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28b
  #[test]
  fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
      let photo = "data:image/jpeg;base64,/9j/4AAQ";
+diff --git a/crates/nekko-import/src/grok.rs b/crates/nekko-import/src/grok.rs
+index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754fb16f7f6 100644
+--- a/crates/nekko-import/src/grok.rs
++++ b/crates/nekko-import/src/grok.rs
+@@ -158,8 +158,10 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
+         };
+         let attachments = r.get("file_attachments").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+         missing_attachments += attachments.iter().filter(|a| !a.as_str().is_some_and(held)).count();
+-        let text = r.get("message").and_then(Value::as_str).unwrap_or_default();
+-        // A reply with no words of its own (a tool step) is left out and counted.
++        let raw = r.get("message").and_then(Value::as_str).unwrap_or_default();
++        let text = if role == "assistant" { strip_citations(raw) } else { raw.to_owned() };
++
++        // A reply with no words of its own (a tool step, or only citations) is left out and counted.
+         if text.trim().is_empty() {
+             no_text += 1;
+             continue;
+@@ -189,6 +191,57 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
+     }))
+ }
+ 
++const RENDER_OPEN: &str = "<grok:render";
++const RENDER_CLOSE: &str = "</grok:render>";
++
++/// Remove Grok's inline `<grok:render …>…</grok:render>` blocks (search citations that hold only an id), keeping
++/// the words around them. From a block that never closes, or opens another before closing, the text is left as it is.
++fn strip_citations(text: &str) -> String {
++    let mut out = String::with_capacity(text.len());
++    let mut rest = text;
++
++    while let Some(start) = rest.find(RENDER_OPEN) {
++        let after = start + RENDER_OPEN.len();
++
++        // `<grok:renderer` or the like is someone's words, not the markup.
++        if !rest[after..].starts_with(|c: char| c == '>' || c.is_whitespace()) {
++            out.push_str(&rest[..after]);
++            rest = &rest[after..];
++            continue;
++        }
++
++        let Some(len) = rest[after..].find(RENDER_CLOSE) else { break };
++        if rest[after..after + len].contains(RENDER_OPEN) {
++            break;
++        }
++
++        // Grok also uses render blocks for other content. Preserve those verbatim.
++        let block = &rest[after..after + len];
++        let Some((attrs, _)) = block.split_once('>') else { break };
++        if !attrs.split_whitespace().any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'")) {
++            let end = after + len + RENDER_CLOSE.len();
++            out.push_str(&rest[..end]);
++            rest = &rest[end..];
++            continue;
++        }
++
++        out.push_str(&rest[..start]);
++        rest = &rest[after + len + RENDER_CLOSE.len()..];
++
++        // A block written after a space would leave two, or a space before punctuation: keep none.
++        if rest
++            .chars()
++            .next()
++            .is_none_or(|c| c.is_whitespace() || matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']'))
++        {
++            out.truncate(out.trim_end_matches([' ', '\t']).len());
++        }
++    }
++
++    out.push_str(rest);
++    out
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -528,4 +581,122 @@ mod tests {
+         assert_eq!(out.chats.iter().map(|c| c.external_id.as_str()).collect::<Vec<_>>(), ["conv-ok"]);
+         assert_eq!(out.counts.unreadable, 2);
+     }
++
++    fn card(n: u32) -> String {
++        format!(
++            "<grok:render card_id=\"c{n}\" card_type=\"citation_card\" type=\"render_inline_citation\">\n<argument name=\"citation_id\">{n}</argument>\n</grok:render>"
++        )
++    }
++
++    fn bare(n: u32) -> String {
++        format!(
++            "<grok:render type=\"render_inline_citation\"><argument name=\"citation_id\">{n}</argument></grok:render>"
++        )
++    }
++
++    #[test]
++    fn citation_markup_in_a_reply_is_removed_and_the_words_stay() {
++        let one = format!("Rye needs more water.{}\nSo add 5 percent.", card(1));
++        let several = format!(
++            "Salt slows yeast.{}{} Sugar feeds it.{}\n- Fat {} softens it.",
++            card(2),
++            bare(3),
++            card(4),
++            bare(5)
++        );
++        let mut a = export(
++            vec![conversation(
++                "conv-c",
++                "Search",
++                vec![
++                    response("u1", "human", "Rye?", None, 0),
++                    response("r1", "assistant", &one, Some("u1"), 1),
++                    response("u2", "human", "Salt?", Some("r1"), 2),
++                    response("r2", "assistant", &several, Some("u2"), 3),
++                ],
++            )],
++            &[],
++        );
++
++        let out = read(&mut a).unwrap();
++
++        let kept: Vec<String> = roles_and_text(&out.chats[0]).into_iter().map(|(_, text)| text).collect();
++        assert_eq!(
++            kept,
++            [
++                "Rye?",
++                "Rye needs more water.\nSo add 5 percent.",
++                "Salt?",
++                "Salt slows yeast. Sugar feeds it.\n- Fat softens it."
++            ]
++        );
++        assert_eq!(out.counts, Counts::default());
++    }
++
++    #[test]
++    fn a_reply_that_is_only_citation_markup_counts_as_no_text() {
++        let only = format!("{} {}\n", card(1), bare(2));
++        let mut a = export(
++            vec![conversation(
++                "conv-o",
++                "Only",
++                vec![
++                    response("u1", "human", "Sources?", None, 0),
++                    response("r1", "assistant", &only, Some("u1"), 1),
++                    response("r2", "assistant", "Two sources.", Some("r1"), 2),
++                ],
++            )],
++            &[],
++        );
++
++        let out = read(&mut a).unwrap();
++
++        let kept: Vec<String> = roles_and_text(&out.chats[0]).into_iter().map(|(_, text)| text).collect();
++        assert_eq!(kept, ["Sources?", "Two sources."]);
++        assert_eq!((out.chats[0].no_text, out.counts.no_text), (1, 1));
++    }
++
++    #[test]
++    fn unclosed_or_cut_off_markup_leaves_the_rest_of_the_reply_as_it_is() {
++        let closed_then_open = format!("Proof slowly.{} Then bake.<grok:render type=\"x\">and the rest", card(1));
++
++        assert_eq!(strip_citations(&closed_then_open), "Proof slowly. Then bake.<grok:render type=\"x\">and the rest");
++        assert_eq!(
++            strip_citations("Bake hot.<grok:render type=\"x\" and more"),
++            "Bake hot.<grok:render type=\"x\" and more"
++        );
++        let open_then_closed = format!("Cool it.<grok:render type=\"x\"> then wait.{}", card(2));
++        assert_eq!(strip_citations(&open_then_closed), open_then_closed);
++        assert_eq!(strip_citations("A <grok:renderer> tag.</grok:render>"), "A <grok:renderer> tag.</grok:render>");
++        assert_eq!(strip_citations("No markup here."), "No markup here.");
++        assert_eq!(strip_citations("Keep <b>this</b> and a < sign."), "Keep <b>this</b> and a < sign.");
++    }
++
++    #[test]
++    fn keep_user_examples_and_non_citation_cards() {
++        let example = bare(4);
++        let answer = "<grok:render type=\"math\">x + y</grok:render>";
++        let mut a = export(
++            vec![conversation(
++                "conv-code",
++                "Разметка",
++                vec![
++                    response("u1", "human", &example, None, 0),
++                    response("r1", "assistant", &format!("{answer}{}", card(2)), Some("u1"), 1),
++                ],
++            )],
++            &[],
++        );
++        let out = read(&mut a).unwrap();
++        let kept: Vec<_> = roles_and_text(&out.chats[0]).into_iter().map(|(_, text)| text).collect();
++        assert_eq!(kept, [example, answer.to_owned()]);
++    }
++
++    #[test]
++    fn a_citation_after_a_space_leaves_no_space_before_punctuation() {
++        assert_eq!(
++            strip_citations(&format!("Fold it {}, then {}(twice).", bare(1), bare(2))),
++            "Fold it, then (twice)."
++        );
++    }
+ }
 diff --git a/crates/nekko-infer/Cargo.toml b/crates/nekko-infer/Cargo.toml
 index 88e8eefb0e9bf069a699a20c615e03b678d6d49d..678b701207b01005e18630218443ef328ac4272c 100644
 --- a/crates/nekko-infer/Cargo.toml
@@ -11473,7 +11767,7 @@ index 26d08488917a75c8ccbfd97d3e8c9f7524509a41..e2196e1b8bdeb9679e8e93d3f037b059
          Ok(v) => axum::Json(v).into_response(),
          Err((status, message)) => {
 diff --git a/crates/nekko-native/src/update.rs b/crates/nekko-native/src/update.rs
-index 1b67ec652dec4c41a324d587930e403dc5c706af..a8733d6e89d53f8af14b6865d114d4e516fd1be5 100644
+index 7caa9ed4e11bd1f3fb17dcc0f6d540f2908e9e00..e1021ccd3b99157afffd3d33cc49eac90caf7a20 100644
 --- a/crates/nekko-native/src/update.rs
 +++ b/crates/nekko-native/src/update.rs
 @@ -266,12 +266,21 @@ pub fn pick_stable_tag(releases: &Value) -> Option<String> {
@@ -11515,7 +11809,7 @@ index 1b67ec652dec4c41a324d587930e403dc5c706af..a8733d6e89d53f8af14b6865d114d4e5
          .map(|(_, t)| t.to_string())
  }
  
-@@ -957,6 +970,25 @@ mod tests {
+@@ -1025,6 +1038,25 @@ mod tests {
          assert!(!is_version_tag("v1.2"));
      }
  
@@ -13771,7 +14065,7 @@ index 0000000000000000000000000000000000000000..0cb29b7fba52f67cd5e9084069af379c
 +    }
 +}
 diff --git a/crates/nekkod/src/native.rs b/crates/nekkod/src/native.rs
-index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..196531b327c8c6a91b2d76b2684c8bb5831e91a3 100644
+index fab841591e4eda047b60b6958165d8daed28ce31..8b4f987bb053ab442ae9c1e9c3c019fbc241e9b5 100644
 --- a/crates/nekkod/src/native.rs
 +++ b/crates/nekkod/src/native.rs
 @@ -37,7 +37,7 @@ pub const CHANNELS: &[&str] = &[
@@ -13782,8 +14076,8 @@ index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..196531b327c8c6a91b2d76b2684c8bb5
 +const NOTES_URL: &str = "https://github.com/feravolt/nekko-agent/releases/latest";
  /// Wait before the first automatic check, as main waited.
  const AUTO_CHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(4);
- 
-@@ -287,7 +287,11 @@ impl Native {
+ /// Between automatic checks while the app stays open.
+@@ -300,7 +300,11 @@ impl Native {
              let (info, file, feed_url) = self.latest(ctx).await?;
              self.fetch_claude_policy(ctx, &feed_url).await;
              self.fetch_model_feed(ctx, &feed_url).await;
@@ -13793,9 +14087,9 @@ index 70b8381285a5d2fb0c6ed7225a44d6114cc11d58..196531b327c8c6a91b2d76b2684c8bb5
 +            let available = semver::is_update_available(&current, &info.version)?
 +                && (!self.version.contains("-feravolt.")
 +                    || (info.version.contains("-feravolt.") && update::is_version_tag(&format!("v{}", info.version))));
-             Ok::<_, String>((info, file, available))
+             let highlights = if available { self.fetch_highlights(&feed_url, &info.version).await } else { None };
+             Ok::<_, String>((info, file, available, highlights))
          }
-         .await;
 diff --git a/crates/nekkod/src/online_media.rs b/crates/nekkod/src/online_media.rs
 new file mode 100644
 index 0000000000000000000000000000000000000000..d7fd386cbca1375e53fc87623be0dbba5a4f0a6e
@@ -14186,18 +14480,18 @@ index a24cc9066d3bf755fb6ba33230cc9fefebbbb328..f6f778d66b14a5aefdeacd700743ec48
              Ok(Value::Array(skills::list_installed(dir)))
          }
 diff --git a/crates/nekkod/tests/daemon/native.rs b/crates/nekkod/tests/daemon/native.rs
-index b5302fe0175fd165306e9a58cda189c4719c193b..6879eda5ec8eabd0e7b401c10c620ea36e10149d 100644
+index f990f1421da1a806cc6fb479f48e3f2785ed55dc..ba79cd9686d36671053ba52d18bb51e5efa83b81 100644
 --- a/crates/nekkod/tests/daemon/native.rs
 +++ b/crates/nekkod/tests/daemon/native.rs
-@@ -246,7 +246,7 @@ async fn updates_from_a_release_feed_with_checksums_and_events() {
+@@ -254,7 +254,7 @@ async fn updates_from_a_release_feed_with_checksums_and_events() {
      let (_, state) = post(d.port, "update:download", json!([]), Some(TOKEN)).await;
      assert_eq!(
          state,
--        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/nekko-labs/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
-+        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/feravolt/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100 })
+-        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/nekko-labs/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100, "releaseDate": "2026-10-17T00:00:00.000Z", "highlights": highlights })
++        json!({ "state": "downloaded", "currentVersion": "0.8.1", "notesUrl": "https://github.com/feravolt/nekko-agent/releases/latest", "edition": "desktop", "version": "0.9.0", "percent": 100, "releaseDate": "2026-10-17T00:00:00.000Z", "highlights": highlights })
      );
-     let kept = cache.join("pending").join(&name);
-     assert_eq!(nekko_native::update::sha512_file(&kept).unwrap(), sha, "the download is kept, verified");
+     // A check nobody asked for leaves the finished download alone.
+     let (_, quiet) = post(d.port, "update:check", json!([{ "quiet": true }]), Some(TOKEN)).await;
 diff --git a/packages/shared/schemas/nekko-package-2.json b/packages/shared/schemas/nekko-package-2.json
 index a88308d11e5499a36f58fde9036a9ea230707f5b..0e7e18e3e0d098a8fff305768a72d69e2984e8ce 100644
 --- a/packages/shared/schemas/nekko-package-2.json
@@ -14273,11 +14567,11 @@ index c532a4e7b303f09b681a4deac8b6b9792df82725..010320e2502a1cbf0ad93bea14f5f584
    generate_video: 'media',
  };
 diff --git a/packages/shared/src/update.ts b/packages/shared/src/update.ts
-index 39661e3ed090098c69696f0100bb8169e35a703a..da1add36aa3dca7a80079d4a2a301efa4a3bf7e9 100644
+index 36faad86195a0d0ee97fdaceaf42cdaf75b9cf5d..a082e927a22bdafb572bb60ccd94d4487606f162 100644
 --- a/packages/shared/src/update.ts
 +++ b/packages/shared/src/update.ts
-@@ -37,4 +37,4 @@ export interface UpdateInfo {
-   edition: 'desktop' | 'web';
+@@ -45,4 +45,4 @@ export interface UpdateInfo {
+   highlights?: unknown;
  }
  
 -export const RELEASE_NOTES_URL = 'https://github.com/nekko-labs/nekko-agent/releases/latest';

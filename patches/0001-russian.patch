@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/electron.vite.config.ts b/apps/desktop/electron.vite.config.ts
-index b84ae2380513ec0b2e47ac60ad1f3bfebcd26662..92f0ef655c795d281fdcdb7df7b5fbd4a9a91070 100644
+index 812f90cb67151f40cb5379ca8e86e7f805a64e53..09746850576b918d0a04fecc4082e04b2b4229dd 100644
 --- a/apps/desktop/electron.vite.config.ts
 +++ b/apps/desktop/electron.vite.config.ts
 @@ -3,6 +3,7 @@ import { resolve } from 'path';
@@ -19,7 +19,7 @@ index b84ae2380513ec0b2e47ac60ad1f3bfebcd26662..92f0ef655c795d281fdcdb7df7b5fbd4
      build: {
        // Keep ws bundled as before; native optional helpers remain external below.
        externalizeDeps: { exclude: [...workspacePackages, 'ws'] },
-@@ -87,7 +88,7 @@ export default defineConfig({
+@@ -89,7 +90,7 @@ export default defineConfig({
          input: { index: resolve(__dirname, 'src/renderer/index.html') },
        },
      },
@@ -1062,10 +1062,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572d6488aa5
+index 0000000000000000000000000000000000000000..e92eab2654327b7afc4f510819683111787adf86
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,4769 @@
+@@ -0,0 +1,4778 @@
 +{
 +  "Cancel the waiting run: {name}": "Отменить запуск в очереди «{name}»",
 +  "Find a computer": "Найти компьютер",
@@ -2978,7 +2978,6 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Looking for picture models…": "Поиск моделей картин…",
 +  "Looking for {name}…": "Искать {name}…",
 +  "Looking through chats…": "Смотреть через чат…",
-+  "Looks for a new version at startup when App updates is on, and downloads it.": "При запуске проверяет наличие обновлений и скачивает новую версию, если обновления включены.",
 +  "Looks good": "Выглядит хорошо",
 +  "Lookup table on disk": "Поиск на диске",
 +  "Lookup table: {size} on SSD.": "Таблица поиска занимает {size} на SSD. ",
@@ -3786,8 +3785,6 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Ready to create and edit photos": "Готовы создавать и редактировать фотографии",
 +  "Ready to create pictures": "Готовы к созданию фотографий",
 +  "Ready to edit photos": "Готовы к редактированию фотографий",
-+  "Ready to install": "Готовы к установке",
-+  "Ready to install v{version}": "Версия {version} готова к установке.",
 +  "Ready to install v{version}.": "Версия {version} готова к установке.",
 +  "Ready to make short clips (experimental)": "Готовы сделать короткие клипы (экспериментальные)",
 +  "Ready to use": "Готовы к использованию",
@@ -4859,8 +4856,6 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Up to {tokens} fits in {place}": "Помещается до {tokens} в {place}",
 +  "Update": "Обновить",
 +  "Update OpenClaw": "Обновить OpenClaw",
-+  "Update available": "Обновленная информация имеется",
-+  "Update available v{version}": "Доступно обновление v{version}",
 +  "Update available: v{version}": "Доступна версия {version}",
 +  "Update card": "Обновить карточку",
 +  "Update channel": "Канал обновлений",
@@ -5833,7 +5828,21 @@ index 0000000000000000000000000000000000000000..98340d16b3579dd84e4706ca1189d572
 +  "Deleted an automation": "Автоматизация удалена",
 +  "Stopped an automation’s run": "Выполнение автоматизации остановлено",
 +  "From your Nekko Cloud account": "Из Вашей учётной записи Nekko Cloud",
-+  "Phone automations": "Управление автоматизациями с телефона"
++  "Phone automations": "Управление автоматизациями с телефона",
++  "{n} weeks old": "Недель с выпуска — {n}",
++  "Bringing you {version}": "Загружаю версию {version}",
++  "Check": "Проверить",
++  "Current version {version}": "Текущая версия {version}",
++  "Keep working": "Продолжить работу",
++  "Looks for a new version, and what it brings, at startup and every 6 hours when App updates is on.": "При включённых обновлениях Неко проверяет наличие новой версии и список изменений при запуске и каждые 6 часов.",
++  "Restart": "Перезапустить",
++  "Restart to update": "Перезапустить и обновить",
++  "Restarting when your agents finish.": "Неко перезапустится, когда агенты закончат работу.",
++  "See every change": "Все изменения",
++  "Update to {version}": "Обновить до {version}",
++  "Waiting for agents": "Ждём завершения работы агентов",
++  "You're all caught up.": "У Вас последняя версия.",
++  "Your chats and settings stay put.": "Чаты и настройки сохранятся."
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a5355809e1eef9 100644

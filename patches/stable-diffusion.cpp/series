@@ -1,2 +1,11 @@
 0001-MOSS-cache-middle-transformer-blocks-between-the-req.patch
 0002-SD-read-large-init-image-without-regex.patch
+0003-perf-add-AVX2-and-AVX-VNNI-kernels-for-INT8-and-W4-l.patch
+0004-fix-keep-the-AVX2-INT8-product-exact-for-activations.patch
+0005-perf-resize-images-in-two-passes.patch
+0006-perf-combine-rows-before-filtering-along-x.patch
+0007-fix-preserve-word-boundaries-when-parsing-BREAK-in-p.patch
+0008-fix-assemble-temporal-VAE-tiles-once-instead-of-conc.patch
+0009-vae-use-slice_assign-for-temporal-tile-assembly-and-.patch
+0010-refactor-simplify-rank-checks-in-temporal-VAE-tile-a.patch
+0011-Keep-BREAK-inside-Unicode-words-literal-in-multiling.patch

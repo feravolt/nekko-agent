@@ -1351,7 +1351,7 @@ index 3309fb9c7574bb931e6f2b978591ebf4d2d9f646..99e027743ddaba6bf697e4899ece0798
    // the app is still running with no window open, and a CLI or MCP client
    // pointed at it should not lose its connection because someone closed the
 diff --git a/apps/desktop/src/preload/index.ts b/apps/desktop/src/preload/index.ts
-index 877f459fb8142f35e94588f9be009db5905a53e6..92d51bc3947affa27467a1ddf932b0e9cb7b384e 100644
+index 424e743afa51aecd67aeae5f2f651a42efe721df..6810aa60895cdb8043d9789e2ff7883b9a07af12 100644
 --- a/apps/desktop/src/preload/index.ts
 +++ b/apps/desktop/src/preload/index.ts
 @@ -465,12 +465,23 @@ if (process.env.NEKKO_PRESENTER === '1') {
