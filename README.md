@@ -73,11 +73,11 @@ Synthetic examples. For a direct composite, ask “Keep the person from the firs
 
 ## Measurements
 
-One recent result per model or shared pipeline from the [test log](docs/perf-history.md#tinyasr), 26–29 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Four of six replies at the context limit returned the expected amount.
+One recent result per model or shared pipeline from the [test log](docs/perf-history.md#tinyasr), 26–30 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Muse used short prompts. See [earlier tests at the context limit](docs/perf-history.md#muse-r12).
 
 | Model or pipeline | Workload | Result |
 |---|---|---:|
-| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r12) | Atomic r12, six Russian replies ending at 131,072 tokens, concurrent builds | **28.76 tokens/s** |
+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r13) | Atomic r13, 92 uncached input tokens, median of 7 runs. Six Russian replies with a 128K window | **304.1 ms** down from 384.6 ms · **33.24 tokens/s** |
 | Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
