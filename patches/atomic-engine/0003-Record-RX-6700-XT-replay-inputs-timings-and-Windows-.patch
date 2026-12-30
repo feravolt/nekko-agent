@@ -1,7 +1,7 @@
-From 40f840e5865062432016a9246c340d4703ce34cf Mon Sep 17 00:00:00 2001
+From 105e2365dc65accb82e1e8d057eef39dad41f923 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:57:34 +0600
-Subject: [PATCH 03/16] Record RX 6700 XT replay inputs, timings and Windows
+Subject: [PATCH 03/17] Record RX 6700 XT replay inputs, timings and Windows
  build steps
 
 ---
@@ -18,7 +18,7 @@ Subject: [PATCH 03/16] Record RX 6700 XT replay inputs, timings and Windows
  create mode 100644 docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv
 
 diff --git a/README.md b/README.md
-index 8b1a4963f..215c416af 100644
+index 73edb8161..58ad30dae 100644
 --- a/README.md
 +++ b/README.md
 @@ -307,7 +307,7 @@ The [native Qwen4 guide](docs/QWEN4_NATIVE.md) covers [CUDA](docs/QWEN4_NATIVE.m
@@ -181,15 +181,15 @@ index 000000000..89fe71a32
 +fixed256,llama.cpp,8,languages,50,256,256,limit,1071.163,12420.188,12.42044,20.5307
 +fixed256,llama.cpp,8,novel,62,256,256,limit,1126.505,12403.396,12.40345,20.5588
 diff --git a/docs/bench-results/README.md b/docs/bench-results/README.md
-index 1257c1c28..85f9702f8 100644
+index cfc79ae01..affddb29d 100644
 --- a/docs/bench-results/README.md
 +++ b/docs/bench-results/README.md
 @@ -4,7 +4,7 @@ Raw results and short reports from measurement runs, one folder per run, named b
  the PolyStrata version, hardware and method of its own day, and none is a statement about a later release. Current numbers are in the
  [docs](../README.md) and the [README](../../README.md); how to measure is in [BENCHMARK_PROTOCOL.md](../BENCHMARK_PROTOCOL.md).
  
--This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 209 folders and 3 loose files, 3556 files in all.
-+This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 210 folders and 3 loose files, 3559 files in all.
+-This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 227 folders and 3 loose files, 3842 files in all.
++This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 228 folders and 3 loose files, 3845 files in all.
  
  
  ## 2026-09
@@ -200,7 +200,7 @@ index 1257c1c28..85f9702f8 100644
 +| [2026-12-20-rx6700xt-qwen4](2026-12-20-rx6700xt-qwen4/) | Qwen4 on a Windows RX 6700 XT with HIP | 3 |
  | [2026-12-28-muse-glimmer](2026-12-28-muse-glimmer/) | Muse Glimmer 1.5 30B on eight devices, 28 December 2026 | 23 |
  | [2026-12-28-nemochonk-vast](2026-12-28-nemochonk-vast/) | NemoChonk Nano 95B A7B Preview on Vast.ai (28 December 2026) | 155 |
- 
+ | [2026-12-29-desktop-memory](2026-12-29-desktop-memory/) | Desktop RAM and VRAM across two architectures on RTX 4070 Laptop | 7 |
 diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
 index e4b2156b4..473e38f58 100644
 --- a/docs/models/qwen4.md

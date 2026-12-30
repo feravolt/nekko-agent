@@ -99,6 +99,10 @@ def candidates(catalog, ranked):
     return sorted(matched, key=lambda m: (m['score'] is None, -(m['score'] if m['score'] is not None else m['hle']), m['id']))
 
 
+class DailyQuota(Exception):
+    pass
+
+
 def probe(model):
     try:
         sampling = {k: v for k, v in PROFILES.get(model['id'], {}).items() if k != 'visionTemperature'}
@@ -107,6 +111,8 @@ def probe(model):
     except (subprocess.CalledProcessError, ValueError):
         print(f"Skipping {model['id']} (unreachable)", flush=True)
         return False
+    if status == 422 and 'key limit exceeded (daily limit)' in body.lower():
+        raise DailyQuota
     if status == 200:
         for line in body.splitlines():
             if not line.startswith('data:') or line.endswith('[DONE]'):
@@ -120,15 +126,32 @@ def probe(model):
     return False
 
 
-def select(ordered, responds):
-    result, seen = [], set()
+def select(ordered, responds, previous=()):
+    # Prefer a live, scored replacement. Keep a previously verified model only
+    # for a confirmed daily cap, never for an unknown failure or a removed model.
+    prior = {(m['id'], m['slug']) for m in previous}
+    result, seen, capped = [], set(), []
     for item in ordered:
-        if item['slug'] in seen or not responds(item):
+        if item['slug'] in seen:
+            continue
+        try:
+            active = responds(item)
+        except DailyQuota:
+            print(f"Daily provider quota exhausted for {item['id']}", flush=True)
+            if (item['id'], item['slug']) in prior:
+                capped.append(item)
+            continue
+        if not active:
             continue
         seen.add(item['slug'])
         result.append(item)
         if len(result) == COUNT:
             return result
+    if len(result) == COUNT - 1:
+        for item in capped:
+            if item['slug'] not in seen:
+                print(f"Retaining {item['id']} from the verified roster until reset. No live reply.", flush=True)
+                return sorted([*result, item], key=ordered.index)
     raise RuntimeError(f'Only {len(result)} verified free peers. Snapshot unchanged. Retry after checking Kilo and AA.')
 
 
@@ -138,7 +161,8 @@ def main():
     if sum(m['score'] is not None for m in ranked) < 5:
         raise RuntimeError('Incomplete Intelligence Index. Snapshot unchanged.')
     ordered = candidates(catalog, ranked)
-    selected = select(ordered, probe)
+    previous = json.loads(DEST.read_text(encoding='utf8')) if DEST.exists() else []
+    selected = select(ordered, probe, previous)
     payload = json.dumps(selected, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
     if not DEST.exists() or DEST.read_text(encoding='utf8') != payload:
         stage = DEST.with_suffix('.tmp')

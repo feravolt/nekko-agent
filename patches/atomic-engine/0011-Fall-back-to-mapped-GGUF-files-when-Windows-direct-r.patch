@@ -1,8 +1,8 @@
-From 2c995c087d4fa219abe289550a205468ad35cc1c Mon Sep 17 00:00:00 2001
+From a53019ebcca34cf2e238f2e11e256fda71667061 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 22:37:04 +0600
-Subject: [PATCH 11/16] Fall back to mapped GGUF files when Windows direct reads
- are unavailable
+Subject: [PATCH 11/17] Fall back to mapped GGUF files when Windows direct
+ reads are unavailable
 
 ---
  engine/src/glimmer/glimmer_gguf.hpp | 16 +++++++++++-----

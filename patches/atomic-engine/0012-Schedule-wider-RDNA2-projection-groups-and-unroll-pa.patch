@@ -1,8 +1,8 @@
-From 40968fba3b059d18384d85dc42139c7174e9250a Mon Sep 17 00:00:00 2001
+From bae4577932ba28a53c8860383810950f2a6cfa09 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 23:09:15 +0600
-Subject: [PATCH 12/16] Schedule wider RDNA2 projection groups and unroll paired
- Q2_K blocks
+Subject: [PATCH 12/17] Schedule wider RDNA2 projection groups and unroll
+ paired Q2_K blocks
 
 ---
  engine/src/glimmer/hip/glimmer_hip_quant.cu | 18 +++++++++++++++++-

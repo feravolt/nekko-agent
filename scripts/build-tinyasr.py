@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-REV = "c2e03f26442ab2e4b9e14c3919a85eede2f86d84"
+PATCHES = ROOT / 'patches/tinyasr'
+REV = (PATCHES / 'base-commit').read_text(encoding='ascii').strip()
 URL = "https://github.com/dkaraush/tinyasr.git"
 
 
@@ -28,6 +29,8 @@ def build():
         git('checkout', '-q', '--detach', REV)
         if (repo / 'LICENSE').read_text('utf8') != (ROOT / 'vendor/model-licenses/tinyasr-Apache-2.0.txt').read_text('utf8'):
             raise ValueError('Review the TinyASR license before building')
+        for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
+            git('apply', '--index', str(PATCHES / patch))
         (repo / 'src/bin').mkdir(exist_ok=True)
         shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
         env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='fat',

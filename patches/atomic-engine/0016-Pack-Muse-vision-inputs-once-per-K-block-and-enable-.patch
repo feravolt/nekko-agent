@@ -1,7 +1,7 @@
-From 8963be59f084f3d7229101de3f2c126b4b7bd5b8 Mon Sep 17 00:00:00 2001
+From 357132239d9981de99b7cf5c3e2009b2389ec4a0 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 20:09:34 +0600
-Subject: [PATCH 16/16] Pack Muse vision inputs once per K block and enable
+Subject: [PATCH 16/17] Pack Muse vision inputs once per K block and enable
  Haswell preprocessing
 
 ---

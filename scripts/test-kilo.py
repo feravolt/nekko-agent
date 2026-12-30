@@ -29,6 +29,20 @@ class Roster(unittest.TestCase):
         scored = dict(name='INTELLECT-4', slug='intellect-4', score=25, hle=None)
         self.assertEqual(module['candidates']([model, provider(1)], [hle, scored])[0]['score'], 25)
 
+    def test_daily_cap_prefers_live_models_and_never_admits_an_unverified_model(self):
+        ranked = [dict(id=str(i), slug=str(i)) for i in range(6)]
+        def available(m):
+            if m['id'] == '1':
+                raise module['DailyQuota']
+            return True
+        select = module['select']
+        self.assertEqual(select(ranked, available, ranked[:5]), [ranked[0], *ranked[2:]])
+        self.assertEqual(select(ranked[:5], available, ranked[:5]), ranked[:5])
+        with self.assertRaises(RuntimeError):
+            select(ranked[:5], available, [])
+        with self.assertRaises(RuntimeError):
+            select(ranked[:5], lambda m: m['id'] != '1', ranked[:5])
+
     def test_availability_and_order(self):
         catalog = [provider(i) for i in range(8)]
         ranked = [dict(slug=f'm{i}', name=f'M{i}', score=i if i < 4 else None, hle=i/10) for i in range(8)]

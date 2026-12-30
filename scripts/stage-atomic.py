@@ -50,4 +50,4 @@ shutil.copy2(src / "LICENSE.Strata", dest / "muse")
 shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 if not (dest / "bin/strata-glimmer.exe").is_file():
     sys.exit("Missing Atomic Muse worker")
-(dest / "version.txt").write_text("b563bd21f-gfx1031.12\n", encoding="ascii")
+(dest / "version.txt").write_text("06df01ef3-gfx1031.13\n", encoding="ascii")

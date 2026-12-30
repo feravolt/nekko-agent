@@ -5,23 +5,31 @@ The fork keeps its own application and two independently replayable engine serie
 | Project | Upstream base | Ordered changes | Scope |
 |---|---|---|---|
 | Nekko | [revision](base-commit) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
-| Atomic Engine | [revision](atomic-engine/base-commit) | [sixteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO, streaming and shared AVX2 vision input panels |
-| stable-diffusion.cpp | [revision](stable-diffusion.cpp/base-commit) | [eleven patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576), AVX2 INT8/W4, image resize, temporal VAE assembly and multilingual prompts |
+| Atomic Engine | [revision](atomic-engine/base-commit) | [seventeen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO, streaming shared AVX2 vision input panels and variable HIP tiles for Muse R3 |
+| stable-diffusion.cpp | [revision](stable-diffusion.cpp/base-commit) | [twelve patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576), AVX2 INT8/W4, image resize, temporal VAE assembly multilingual prompts and LoRA links within the model directory |
+| TinyASR | [revision](tinyasr/base-commit) | [one patch](tinyasr/series) | Reuse the filter bank and VAD buffers on CPU |
 
 For the earlier 0.12.1024 tag, the correct patched diffusion tree for base `b8d5494a8` is `472b601d9ed8f99a358de761095513f777d82946`. Its build script retained the preceding tree check. Use that corrected tree ID when reproducing that archived version.
 
 For local voice, [install the TinyASR pack](../docs/aio-gpt.md#kokoro--tinyasr--sa3). The worker is built from pinned Rust sources and the three model files stay outside Git and the installer.
 
-## Reproduce 0.12.1023-feravolt.6
+## Reproduce 0.12.1025-feravolt.1
 
-Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1023-feravolt.6). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
+Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1025-feravolt.1). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
 
 See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1023-feravolt.6 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1025-feravolt.1 -Pinned
 python -B patches/export.py --check
 ```
+
+## Reviewed changes for 0.12.1025-feravolt.1
+
+- [Atomic 06df01ef3](https://github.com/AtomicBot-ai/atomic-engine/commit/06df01ef3) updates DeepSeek context sizing. The Windows fork keeps its HybridSpec path alongside upstream Qwen4 round selection. Patch 0017 handles partial prompt blocks on RDNA2. [Measurements](../docs/perf-history.md#muse-r13).
+- [SD #2787](https://github.com/leejet/stable-diffusion.cpp/pull/2787) permits LoRA symlinks to files inside the model directory. A link outside that directory still fails the path check.
+- [TinyASR #123](https://github.com/dkaraush/tinyasr/pull/123) informed the CPU buffer changes. The fork retains the original search and language detection. Build the Windows worker with `python -B scripts/build-tinyasr.py`.
+- [Nekko #6161](https://github.com/nekko-labs/nekko-agent/pull/6161) moves the context popover outside the chat scroll area. The Russian labels fit narrow windows.
 
 ## Reviewed backports for 0.12.1023-feravolt.6
 

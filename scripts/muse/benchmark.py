@@ -143,6 +143,37 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                     text, _, _ = gen(f"case{i}", q + " Ответь только целым числом.", 768)
                     hits += text == str(expected)
                 emit(exact=hits, total=len(QUESTIONS))
+            elif suite == "tiles":
+                # Change the very first token so every run pays for the entire prompt.
+                # Use only IDs from real Russian text. This is a prefill timing test.
+                from statistics import median
+                raw = tok.encode(" ".join(PROMPTS) * 5, False)
+                first = list(dict.fromkeys(raw))
+                lengths = (92, 144, 220, 512)
+                samples = {n: [] for n in lengths}
+                for i in range(8):
+                    for j, n in enumerate(lengths):
+                        ids = [first[i*len(lengths)+j], *raw[:n-1]]
+                        assert len(ids) == n
+                        print("GEN", 2, "temperature=0 top_k=1 seed=42",
+                              ",".join(map(str, ids)), file=worker.stdin, flush=True)
+                        output = []
+                        for line in worker.stdout:
+                            fields = line.split()
+                            if fields[0] == "T":
+                                output.append(int(fields[1]))
+                            if fields[0] == "DONE":
+                                break
+                            if fields[0] == "ERR":
+                                raise RuntimeError(line)
+                        else:
+                            raise RuntimeError("Worker stopped in prefill test")
+                        if not output or int(fields[8]) != 0:
+                            raise RuntimeError("Expected an uncached prompt and at least one token")
+                        if i:
+                            samples[n].append(float(fields[3]))
+                        emit(size=n, repeat=i, tokens=output, ms=float(fields[3]))
+                emit(prefill_ms={n: median(v) for n, v in samples.items()})
             elif suite == "decode":
                 total = seconds = 0
                 for i, q in enumerate(PROMPTS):
@@ -213,7 +244,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("suite", choices=["score", "checks", "decode", "tail", "full", "edge"])
+    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "tail", "full", "edge"])
     parser.add_argument('--mmproj', type=Path)
     parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
     options = parser.parse_args()

@@ -7,6 +7,10 @@ area: agents
 
 The Windows composer has a single swarm button. Pick the main model separately. Cloud rows display a model name and either the index or an explicitly labelled HLE percentage. Local rows show the five roles. The worker list remains collapsed until opened. Stop is available while routing and waiting for participants.
 
+## Free roster during a daily provider limit
+
+During a Windows release refresh, prefer five free candidates with AA results and verified text replies. When only four respond, retain a fifth entry only if its ID and AA model still match the previous roster, it still qualifies in the live catalogue and the probe explicitly reports the daily cap. Preserve AA ranking and log the missing live reply. Never accept empty output or a generic service error as a successful check. Do not send chat data to probe a candidate.
+
 ## Per-reply memory and local voice
 
 Show a collapsed memory marker on the specific assistant reply only when the local review reports recalled, added or revised notes. Look up both chat and answer IDs in the active profile and scope. Move enable, delete and clear controls to Memory. Never include personal note text in the swarm's cloud rules. Keep private, remote, imported and child sessions excluded. Test profile isolation, reload and clearing. Earlier version notes below describe historical behavior.

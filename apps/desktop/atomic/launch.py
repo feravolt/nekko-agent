@@ -84,6 +84,8 @@ def muse_config(model, name, context, work, pressure=False, kv="q8_0", cpu_ffn="
             and os.environ.get("NEKKO_VISION_AFFINITY") != "0"):
         env["NCXV_THREADS"] = os.environ.get("NCXV_THREADS", "8")
         env["STRATA_VISION_SIMD"] = os.environ.get("STRATA_VISION_SIMD", "avx2")
+    if model.name.lower().endswith("-ru-rdna2-r3.gguf"):
+        env["GLIMMER_ADAPTIVE_TILES"] = os.environ.get("GLIMMER_ADAPTIVE_TILES", "1")
     if "_xs-r1" in model.name.lower():
         env["GLIMMER_IQ_REPACK"] = "0"
     return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),

@@ -1,7 +1,7 @@
-From 31361cc1abb2529ece16170facb24924c2f3f686 Mon Sep 17 00:00:00 2001
+From 86c411cc7923b981c838d870a402beabab408573 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:14:39 +0600
-Subject: [PATCH 05/16] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
+Subject: [PATCH 05/17] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
  packed restore
 
 ---
@@ -18,10 +18,10 @@ Subject: [PATCH 05/16] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
  create mode 100644 engine/src/poly/hip_turbo_kv.cuh
 
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index 45f07c3be..cc8b96fb7 100644
+index e295dcb79..a1ea1633a 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
-@@ -4798,13 +4798,13 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+@@ -5114,13 +5114,13 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
      // Clover is a qwen35moe model trained to also guess a block of tokens at once (Qwen35)
      const bool qwen35 = name == "qwen35moe" || name == "clover_moe";
      const bool qwen4 = name == "qwen4exp";
@@ -38,7 +38,7 @@ index 45f07c3be..cc8b96fb7 100644
  #endif
      }
      if (!o.ple_gguf.empty() && !qwen4)
-@@ -9557,7 +9557,7 @@ void Engine::load(const Options& o) {
+@@ -10245,7 +10245,7 @@ void Engine::load(const Options& o) {
                      // The bundled profile counts a single pass. Like the Titus loop branch,
                      // rank each repeated layer by expected visits per generated token.
                      // Never reweight a user's recorded profile or the live usage counters.
@@ -48,10 +48,10 @@ index 45f07c3be..cc8b96fb7 100644
                          const int passes = opt_.loop_passes > 0 ? opt_.loop_passes : cfg.num_passes;
                          const char* factor = std::getenv("STRATA_Q4_LOOP_EXPERT_WEIGHT");
 diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
-index 9a70bf5b8..63c8c4e58 100644
+index a9e2b2fc8..7e132c0ec 100644
 --- a/engine/src/poly/engine.hpp
 +++ b/engine/src/poly/engine.hpp
-@@ -86,7 +86,8 @@ struct KvFull : std::runtime_error {
+@@ -89,7 +89,8 @@ struct KvFull : std::runtime_error {
  /// geometry before allocation on Metal; other backends default to fp16.  q4_0 is 4-bit block_q4_0.  fp8 is Inkling
  /// 2's: E4M3 codes and a float scale a head and row.  nvfp4 is Qwen4's native unrotated NVFP4-G16 (E2M1 4-bit values
  /// + per-16 UE4M3 scales, 576 B/cell, SM80+ CUDA).
@@ -61,7 +61,7 @@ index 9a70bf5b8..63c8c4e58 100644
  
  /// Recurrent rollback snapshot precision (opt-in via --snap-dtype).
  enum class SnapDtype : uint8_t { kF32 = 0, kFP16 = 1, kBF16 = 2 };
-@@ -99,6 +100,7 @@ inline const char* kv_fmt_name(KvFmt fmt) noexcept {
+@@ -102,6 +103,7 @@ inline const char* kv_fmt_name(KvFmt fmt) noexcept {
          case KvFmt::kQ8_0: return "q8_0";
          case KvFmt::kQ4_0: return "q4_0";
          case KvFmt::kIq4Nl: return "iq4_nl";
@@ -213,10 +213,10 @@ index 000000000..a1e91acef
 +}
 +} // namespace strata::poly
 diff --git a/engine/src/poly/kernels.cu b/engine/src/poly/kernels.cu
-index 388213f0f..ed174f122 100644
+index 8cc2660bc..1099a04e0 100644
 --- a/engine/src/poly/kernels.cu
 +++ b/engine/src/poly/kernels.cu
-@@ -22,6 +22,7 @@
+@@ -23,6 +23,7 @@
  #include "hip_split_attend.cuh"
  #include "hip_value_split.cuh"
  #include "hip_iq4_nl_kv.cuh"
@@ -225,10 +225,10 @@ index 388213f0f..ed174f122 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 4d99c91b1..7b2670186 100644
+index e487fe370..f84b976d1 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
-@@ -7248,6 +7248,7 @@ void usage() {
+@@ -7989,6 +7989,7 @@ void usage() {
                   "                         (default 0 = off)\n"
                   "  --no-draft             do not run the block that guesses ahead\n"
  #if defined(STRATA_USE_HIP)
@@ -236,7 +236,7 @@ index 4d99c91b1..7b2670186 100644
                   "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, MTP, DFlash2 or --no-draft\n"
  #endif
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
-@@ -8954,6 +8955,7 @@ int main(int argc, char** argv) {
+@@ -9909,6 +9910,7 @@ int main(int argc, char** argv) {
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
              else if (fmt == "iq4_nl") o.kv_format = KvFmt::kIq4Nl;
@@ -244,7 +244,7 @@ index 4d99c91b1..7b2670186 100644
              else if (fmt == "int8") o.kv_format = KvFmt::kInt8;
              else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
-@@ -8961,7 +8963,7 @@ int main(int argc, char** argv) {
+@@ -9916,7 +9918,7 @@ int main(int argc, char** argv) {
              else {
                  std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, "
  #ifdef STRATA_USE_HIP
@@ -254,10 +254,10 @@ index 4d99c91b1..7b2670186 100644
                                       "nvfp4, int8, int8k or fp8)\n",
                               fmt.c_str());
 diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
-index 91c237277..635266e39 100644
+index 0c6951646..678cacdef 100644
 --- a/engine/src/poly/qwen4.cpp
 +++ b/engine/src/poly/qwen4.cpp
-@@ -3793,7 +3793,7 @@ void Qwen4::on_loaded() {
+@@ -3869,7 +3869,7 @@ void Qwen4::on_loaded() {
      q4_qsa_v3_warmup(device_);
  #endif
      // The segmented batch kernel has no IQ4_NL encoder. Use the resident single-sequence path.
@@ -266,7 +266,7 @@ index 91c237277..635266e39 100644
          n_attn_slots_ > 0 && sequences() > 0 && sequences() <= 255) {
          const int n_seq = sequences();
          std::vector<QsaSegSlot> h_slots((size_t) n_attn_slots_ * (size_t) n_seq);
-@@ -4689,9 +4689,9 @@ void Qwen4::attn_store(Block& B, CacheSlot& S, int64_t pos, int n, bool kv_proj_
+@@ -4771,9 +4771,9 @@ void Qwen4::attn_store(Block& B, CacheSlot& S, int64_t pos, int n, bool kv_proj_
      }
      const int kv_stride = n_kv_ * head_dim_;
  #ifdef STRATA_USE_HIP
@@ -279,7 +279,7 @@ index 91c237277..635266e39 100644
          return;
      }
  #endif
-@@ -6752,9 +6752,9 @@ void Qwen4::attn_rows(Block& B, CacheSlot& S, int, int n, bool store_only) {
+@@ -6834,9 +6834,9 @@ void Qwen4::attn_rows(Block& B, CacheSlot& S, int, int n, bool store_only) {
              block_q4_0* vb = (block_q4_0*) seq_buf(r.seq, S.v_q4);
  #ifdef STRATA_USE_HIP
              // A verified MTP span can have non-contiguous destination rows.
@@ -292,7 +292,7 @@ index 91c237277..635266e39 100644
              } else
  #endif
              {
-@@ -10567,8 +10567,8 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
+@@ -10658,8 +10658,8 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
          const size_t sk = (size_t) (first - from) * q4_row, all = (size_t) count * q4_row;
          const auto unpack = [&](block_q4_0* packed, int8_t* codes, uint16_t* scales) {
  #ifdef STRATA_USE_HIP
@@ -304,10 +304,10 @@ index 91c237277..635266e39 100644
              }
  #endif
 diff --git a/engine/src/poly/qwen4.hpp b/engine/src/poly/qwen4.hpp
-index 38d201186..aa89d7fa7 100644
+index 020812506..d5886d4ea 100644
 --- a/engine/src/poly/qwen4.hpp
 +++ b/engine/src/poly/qwen4.hpp
-@@ -474,7 +474,7 @@ private:
+@@ -478,7 +478,7 @@ private:
          const int r = kv_ring();
          return r > 0 ? (r < kKvStageRows ? r : kKvStageRows) : 0;
      }

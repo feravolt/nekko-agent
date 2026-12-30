@@ -238,7 +238,9 @@ export const IpcChannels = {
   monitorSummary: 'monitor:summary',
   // #5832: a phone's own reads, answered by its gate (phone-automations.ts). The desktop reads `workflows:list`.
   automationsAccess: 'automations:access',
+  automationsFile: 'automations:file',
   automationsFlow: 'automations:flow',
+  automationsWaiting: 'automations:waiting',
 
   sessionsList: 'sessions:list',
   sessionNextWatch: 'session:nextWatch',
@@ -577,6 +579,8 @@ export const IpcChannels = {
   workflowCancel: 'workflow:cancel',
   workflowRuns: 'workflow:runs',
   workflowCheckSetup: 'workflow:checkSetup',
+  workflowAnswer: 'workflow:answer',
+  workflowLook: 'workflow:look',
   workflowSkillDefs: 'workflow:skillDefs',
   /**
    * Feed an external event to the listeners. One door for every transport: the
@@ -1000,6 +1004,12 @@ export type NotebookOp =
   | { op: 'remove'; kind: 'todo' | 'note'; id: string };
 /** The longest to-do and note the engine keeps, in UTF-8 bytes (`nekko_cloud::reusable`). */
 export const NOTEBOOK_LIMITS = { todo: 2_000, note: 20_000 } as const;
+
+/** What `computerModels` may call on a computer of this account (`COMPUTER_ACCESS.ownerRead`, `ownerChange`, `ownerSettings`). */
+export type ComputerModelsChannel =
+  | 'engine:models' | 'engine:catalog' | 'engine:catalogDetail' | 'engine:downloads'
+  | 'engine:downloadModel' | 'engine:cancelDownload' | 'engine:dismissDownload' | 'engine:deleteModel'
+  | 'settings:get' | 'settings:update';
 
 export interface NekkoApi {
   /** Nekko Cloud sign-in and end-to-end encrypted sync (crates/nekko-cloud). */
@@ -2027,6 +2037,10 @@ export interface NekkoApi {
   listWorkflowRuns(workflowId?: string): Promise<WorkflowRun[]>;
   /** Look at what an automation still needs, now; kept on it as `needs`. */
   checkWorkflowSetup(id: string): Promise<import('./workflows.js').WorkflowNeed[]>;
+  /** The chat that looks into why a run stopped. `output`: it is new, and this is what the run said, to send with the question. */
+  lookIntoRun(runId: string): Promise<{ sessionId: string; output?: string }>;
+  /** Answer what a waiting run asks. The first answer wins. */
+  answerWorkflowRun(answer: { runId: string; hash: string; yes: boolean; text?: string }): Promise<import('./workflows.js').WorkflowAnswer>;
   /** Every skill a workflow's skill step can run, built-in first, then installs, other tools' and Claude Code plugins'. */
   listWorkflowSkillDefs(): Promise<import('./skills.js').SkillDef[]>;
   /** Offer an event to every listening workflow; returns the runs it started. */
@@ -2158,9 +2172,14 @@ export interface NekkoApi {
   /** Its Model Server, as the phone view reports it. Null with Read off over there. */
   computerEngineStatus(id: string): Promise<{ running: boolean; installed?: boolean; resident: unknown[] } | null>;
   /** What a connected computer's monitors read, through the computer's own gate (its phone views). */
-  computerRead(id: string, channel: 'activity:state' | 'tasks:list' | 'workflows:list' | 'providers:list' | 'limits:get' | 'usage:summary' | 'models:list' | 'workspace:addByPath', args?: unknown[]): Promise<unknown>;
+  computerRead(id: string, channel: 'activity:state' | 'tasks:list' | 'workflows:list' | 'providers:list' | 'limits:get' | 'usage:summary' | 'models:list' | 'workspace:addByPath' | 'repos:list' | 'repos:clone', args?: unknown[]): Promise<unknown>;
   /** How a connected computer's Model Server loads and keeps models; its gate refuses these while it keeps its own settings. */
   computerModelServer(id: string, channel: 'model:load' | 'model:unload' | 'engine:unloadAll' | 'engine:settings', args?: unknown[]): Promise<unknown>;
+  /**
+   * The models of a computer on this same account: what is there, downloads, deleting, and the
+   * favorites and default its settings hold. Its gate refuses every other computer (`COMPUTER_ACCESS.ownerRead`).
+   */
+  computerModels(id: string, channel: ComputerModelsChannel, args?: unknown[]): Promise<unknown>;
   /** A new chat on that computer, in one of its folders. */
   createSessionOn(computerId: string, workspaceId?: string): Promise<Session>;
   /**

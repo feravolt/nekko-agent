@@ -9,7 +9,7 @@ import { ContextWarning } from './ContextWarning.js';
 
 const refreshSessions = vi.fn(async () => {});
 vi.mock('../store.js', () => {
-  const state = { settings: {}, refreshSessions: () => refreshSessions(), pushToast: vi.fn() };
+  const state = { settings: {}, computers: [], refreshSessions: () => refreshSessions(), pushToast: vi.fn() };
   return {useStore:Object.assign((select: (s: typeof state) => unknown) => select(state), { getState: () => state })};
 });
 vi.mock('../useLimits.js', () => ({ useProviderLimitsPortfolio: () => ({byToken:{}, answered:new Set()}) }));

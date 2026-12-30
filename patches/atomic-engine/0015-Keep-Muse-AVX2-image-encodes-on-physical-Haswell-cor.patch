@@ -1,7 +1,7 @@
-From a4fe3b20234af81fed33bb77dd60f87e2622a9f8 Mon Sep 17 00:00:00 2001
+From af9b680eafb7f647ef3d45adeafdab9616b36c18 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Mon, 28 Dec 2026 18:32:11 +0600
-Subject: [PATCH 15/16] Keep Muse AVX2 image encodes on physical Haswell cores
+Subject: [PATCH 15/17] Keep Muse AVX2 image encodes on physical Haswell cores
  until prefill
 
 ---

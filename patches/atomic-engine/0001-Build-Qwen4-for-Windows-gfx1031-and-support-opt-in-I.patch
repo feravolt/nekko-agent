@@ -1,8 +1,8 @@
-From e25ec148e5d3a4b0265676903a24e35ed2f8f807 Mon Sep 17 00:00:00 2001
+From 5ccd1f6a71267924fab333812363472ac7e21dca Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:53:38 +0600
-Subject: [PATCH 01/16] Build Qwen4 for Windows gfx1031 and support opt-in IQ4_NL
- KV on HIP
+Subject: [PATCH 01/17] Build Qwen4 for Windows gfx1031 and support opt-in
+ IQ4_NL KV on HIP
 
 ---
  engine/cmake/strata_poly.cmake        |   7 ++
@@ -23,10 +23,10 @@ Subject: [PATCH 01/16] Build Qwen4 for Windows gfx1031 and support opt-in IQ4_NL
  create mode 100644 terminal/tools/hip/gfx1031.py
 
 diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
-index 38f7c751a..52d4b1812 100644
+index 87f503516..7b4295f2a 100644
 --- a/engine/cmake/strata_poly.cmake
 +++ b/engine/cmake/strata_poly.cmake
-@@ -585,6 +585,13 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+@@ -595,6 +595,13 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
                                                            ${_strata_gpu_include_directories})
    target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
    add_executable(poly_hip_value_split_test src/poly/hip_value_split_test.cu src/poly/kernels.cu)
@@ -41,10 +41,10 @@ index 38f7c751a..52d4b1812 100644
                              ${_strata_gpu_include_directories})
    target_link_libraries(poly_hip_value_split_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index b45f6ddeb..99999ccf6 100644
+index 4c084fda4..a1417c39b 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
-@@ -4793,6 +4793,15 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
+@@ -5109,6 +5109,15 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
      // Clover is a qwen35moe model trained to also guess a block of tokens at once (Qwen35)
      const bool qwen35 = name == "qwen35moe" || name == "clover_moe";
      const bool qwen4 = name == "qwen4exp";
@@ -61,10 +61,10 @@ index b45f6ddeb..99999ccf6 100644
          throw std::runtime_error("--ple-gguf is supported only for qwen4exp; this is a '" + name + "' model");
      if (o.kv_format == KvFmt::kQ8_0 && !qwen35 && !qwen4 && name != "kolibri1" && name != "flint" && name != "lfm2moe" &&
 diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
-index a2371337d..5554ef6ab 100644
+index a49529ca5..0789e5f6e 100644
 --- a/engine/src/poly/engine.hpp
 +++ b/engine/src/poly/engine.hpp
-@@ -86,7 +86,7 @@ struct KvFull : std::runtime_error {
+@@ -89,7 +89,7 @@ struct KvFull : std::runtime_error {
  /// geometry before allocation on Metal; other backends default to fp16.  q4_0 is 4-bit block_q4_0.  fp8 is Inkling
  /// 2's: E4M3 codes and a float scale a head and row.  nvfp4 is Qwen4's native unrotated NVFP4-G16 (E2M1 4-bit values
  /// + per-16 UE4M3 scales, 576 B/cell, SM80+ CUDA).
@@ -73,7 +73,7 @@ index a2371337d..5554ef6ab 100644
  
  /// Recurrent rollback snapshot precision (opt-in via --snap-dtype).
  enum class SnapDtype : uint8_t { kF32 = 0, kFP16 = 1, kBF16 = 2 };
-@@ -98,6 +98,7 @@ inline const char* kv_fmt_name(KvFmt fmt) noexcept {
+@@ -101,6 +101,7 @@ inline const char* kv_fmt_name(KvFmt fmt) noexcept {
          case KvFmt::kFp16: return "fp16";
          case KvFmt::kQ8_0: return "q8_0";
          case KvFmt::kQ4_0: return "q4_0";
@@ -271,10 +271,10 @@ index 000000000..a01f9f20e
 +    std::printf("IQ4_NL KV: %d values, host and device offsets and packed restore OK\n", n);
 +}
 diff --git a/engine/src/poly/kernels.cu b/engine/src/poly/kernels.cu
-index 3f600a9d9..388213f0f 100644
+index 015b7b8f3..8cc2660bc 100644
 --- a/engine/src/poly/kernels.cu
 +++ b/engine/src/poly/kernels.cu
-@@ -21,6 +21,7 @@
+@@ -22,6 +22,7 @@
  #include "hip_prefill_gemm.cuh"
  #include "hip_split_attend.cuh"
  #include "hip_value_split.cuh"
@@ -283,10 +283,10 @@ index 3f600a9d9..388213f0f 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index bb5475e3a..56872a8f7 100644
+index 1bdf6d1e4..fc0396dcb 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
-@@ -7208,6 +7208,9 @@ void usage() {
+@@ -7949,6 +7949,9 @@ void usage() {
                   "                         the recurrent state (Qwen4 35B: +126 MiB, +63 with --snap-dtype fp16)\n"
                   "                         (default 0 = off)\n"
                   "  --no-draft             do not run the block that guesses ahead\n"
@@ -296,7 +296,7 @@ index bb5475e3a..56872a8f7 100644
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
                   "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
                   "  --dflash2 PATH         alias for --draft-model PATH (Qwen4 DFlash2 speculative drafter)\n"
-@@ -8910,6 +8913,7 @@ int main(int argc, char** argv) {
+@@ -9865,6 +9868,7 @@ int main(int argc, char** argv) {
              if (o.auto_kv || fmt == "fp16") o.kv_format = KvFmt::kFp16;
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
@@ -305,7 +305,7 @@ index bb5475e3a..56872a8f7 100644
              else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
 diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
-index 6527aa97d..1b790c4dc 100644
+index 3bd4ac225..9d390e1e0 100644
 --- a/engine/src/poly/qwen4.cpp
 +++ b/engine/src/poly/qwen4.cpp
 @@ -1,6 +1,9 @@
@@ -318,7 +318,7 @@ index 6527aa97d..1b790c4dc 100644
  #include "strata/platform/memory.hpp"
  #include "basinkv_paged.hpp"
  
-@@ -394,7 +397,7 @@ void Qwen4::load_geometry() {
+@@ -397,7 +400,7 @@ void Qwen4::load_geometry() {
      n_kv_ = shape_i("attention.head_count_kv");
      head_dim_ = shape_i("attention.key_length");
      if (codes_read() && (n_kv_ * head_dim_) % 32 != 0)
@@ -327,7 +327,7 @@ index 6527aa97d..1b790c4dc 100644
                                   " needs n_kv*head_dim to be a multiple of 32; got " + std::to_string(n_kv_ * head_dim_));
      if (nvfp4_kv()) {
  #if defined(STRATA_GPU_METAL)
-@@ -1871,9 +1874,10 @@ void Qwen4::alloc_caches() {
+@@ -1883,9 +1886,10 @@ void Qwen4::alloc_caches() {
          const size_t row_bytes = (size_t) n_kv_ * head_dim_ + (size_t) n_kv_ * (head_dim_ / 32) * sizeof(uint16_t);
          std::fprintf(stderr, "strata-poly: Qwen4 q8_0 KV cache: %zu bytes a row\n", row_bytes);
      }
@@ -340,7 +340,7 @@ index 6527aa97d..1b790c4dc 100644
                       q4_row_bytes, q4_row_bytes);
      }
      if (nvfp4_kv() && !axes_) {
-@@ -1977,7 +1981,7 @@ void Qwen4::alloc_caches() {
+@@ -1989,7 +1993,7 @@ void Qwen4::alloc_caches() {
                      S.h_k_nvfp4 = (uint8_t*) hmalloc(full * nvfp4_row, "pinned RAM attention k_nvfp4", hk_live);
                      S.h_v_nvfp4 = (uint8_t*) hmalloc(full * nvfp4_row, "pinned RAM attention v_nvfp4", hk_live);
                  }
@@ -349,7 +349,7 @@ index 6527aa97d..1b790c4dc 100644
                  if (ring == 0 || kv_staged_) {   // (--kv-block-stage-above reads prompts with the cache whole: the plain path's Q4_0 rows)
                      S.k_q4 = (block_q4_0*) kv_alloc(q4_row, 1);
                      S.v_q4 = (block_q4_0*) kv_alloc(q4_row, 1);
-@@ -3788,7 +3792,9 @@ void Qwen4::on_loaded() {
+@@ -3864,7 +3868,9 @@ void Qwen4::on_loaded() {
  #if !defined(STRATA_USE_HIP)
      q4_qsa_v3_warmup(device_);
  #endif
@@ -360,7 +360,7 @@ index 6527aa97d..1b790c4dc 100644
          const int n_seq = sequences();
          std::vector<QsaSegSlot> h_slots((size_t) n_attn_slots_ * (size_t) n_seq);
          for (const CacheSlot& S : slots_) {
-@@ -4682,6 +4688,13 @@ void Qwen4::attn_store(Block& B, CacheSlot& S, int64_t pos, int n, bool kv_proj_
+@@ -4764,6 +4770,13 @@ void Qwen4::attn_store(Block& B, CacheSlot& S, int64_t pos, int n, bool kv_proj_
          return;
      }
      const int kv_stride = n_kv_ * head_dim_;
@@ -374,7 +374,7 @@ index 6527aa97d..1b790c4dc 100644
      if (nvfp4_kv()) {
  #if !defined(STRATA_GPU_METAL)
          if (at)
-@@ -10365,7 +10378,7 @@ size_t Qwen4::card_row_bytes() const {
+@@ -10456,7 +10469,7 @@ size_t Qwen4::card_row_bytes() const {
      size_t kv_b = 0;
      if (nvfp4_kv())
          kv_b = (size_t) n_attn_slots_ * 2 * nvfp4_row_bytes();
@@ -383,7 +383,7 @@ index 6527aa97d..1b790c4dc 100644
          kv_b = (size_t) n_attn_slots_ * 2 * (size_t) n_kv_ * (head_dim_ / 32) * sizeof(block_q4_0);
      else if (opt_.kv_format == KvFmt::kQ8_0)
          kv_b = (size_t) n_attn_slots_ * 2 * ((size_t) n_kv_ * head_dim_ + (size_t) n_kv_ * (head_dim_ / 32) * sizeof(uint16_t));
-@@ -10411,7 +10424,7 @@ void Qwen4::save_card_rows(int64_t first, int64_t n, uint8_t* dst) {
+@@ -10502,7 +10515,7 @@ void Qwen4::save_card_rows(int64_t first, int64_t n, uint8_t* dst) {
                  ck(cudaMemcpy(dst, B.v_nvfp4 + at, bytes, cudaMemcpyDeviceToHost), "save rows v_nvfp4"); dst += bytes;
              }
          }
@@ -392,7 +392,7 @@ index 6527aa97d..1b790c4dc 100644
          const size_t q4_row = (size_t) n_kv_ * (head_dim_ / 32) * sizeof(block_q4_0);
          const size_t at = (size_t) first * q4_row, bytes = (size_t) n * q4_row;
          for (const CacheSlot& B : slots_) {
-@@ -10537,12 +10550,22 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
+@@ -10628,12 +10641,22 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
                  ck(cudaMemcpy(B.v_nvfp4 + at, src + sk, bytes, cudaMemcpyHostToDevice), "load rows v_nvfp4"); src += all;
              }
          }
@@ -416,7 +416,7 @@ index 6527aa97d..1b790c4dc 100644
          for (const CacheSlot& B : slots_) {
              if (!B.k_q4 && !B.h_k_q4) continue;
              if (ring > 0) {
-@@ -10550,12 +10573,10 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
+@@ -10641,12 +10664,10 @@ void Qwen4::load_card_rows(const uint8_t* src, int64_t from, int64_t count, int6
                  std::memcpy((uint8_t*) B.h_v_q4 + at, src + sk, bytes); src += all;
              } else {
                  ck(cudaMemcpy((uint8_t*) B.k_q4 + at, src + sk, bytes, cudaMemcpyHostToDevice), "load rows k_q4");
@@ -432,10 +432,10 @@ index 6527aa97d..1b790c4dc 100644
              }
          }
 diff --git a/engine/src/poly/qwen4.hpp b/engine/src/poly/qwen4.hpp
-index 7a1c7dc47..38d201186 100644
+index 660220c1e..020812506 100644
 --- a/engine/src/poly/qwen4.hpp
 +++ b/engine/src/poly/qwen4.hpp
-@@ -474,7 +474,8 @@ private:
+@@ -478,7 +478,8 @@ private:
          const int r = kv_ring();
          return r > 0 ? (r < kKvStageRows ? r : kKvStageRows) : 0;
      }

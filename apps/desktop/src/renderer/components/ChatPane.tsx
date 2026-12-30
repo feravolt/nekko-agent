@@ -14,7 +14,8 @@ import { useClaudePlan } from '../providerAccounts.js';
 import { FollowUpChoices, followUpOptions } from './FollowUpChoices.js';
 import { ActiveWatchChips } from './ActiveWatchChips.js';
 import { computerBlock, useComputerOf } from './ComputerChip.js';
-import { canMoveChat } from './RunOnPicker.js';
+import { rememberSetup } from '../lastSetup.js';
+import { canMoveChat, RunOnPicker } from './RunOnPicker.js';
 import { FleetPlaced, FleetRefused, sendThroughFleet } from './FleetSend.js';
 import { useFleet } from '../fleet.js';
 import { earlierNote, savedCopyNote } from '../savedCopy.js';
@@ -63,7 +64,7 @@ import { localMedia, wanTurn } from './agent-console/localMedia.js';
 import { localPicture } from './agent-console/localPicture.js';
 import { mediaMode, type MediaSettings } from '../../mediaRoutes.js';
 import { isMoss, MOSS_DEFAULTS, MOSS_ID } from './agent-console/mossProfile.js';
-import { CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
+import { computerIdOf, CHAT_MODE_LABEL, chatCodeModeSavings, privacyMode, CLAUDE_CODE_PROVIDER_KIND, canOfferSubagent, subagentModelChoice, reportedClaudeCodeContext, DEFAULT_IMAGE_CHAT_PARAMS, pickAutoModel, AUTO_MODEL_ID, modelMediaSupport, mediaSupportNotice, mediaKindOf, estimateTokens, estimateTranscriptTokens, getSessionWorkspaceIds, extractPrUrls, collectSessionPrUrls, detectSessionWorkspace, decodeRate, accumulateDecodeMs, hasResumableProgress, isLocalProvider, cloudProviderAllowed, resolveModelAvailability, claudePlanUsageNotice, estimateCostUSD, getModelPrice, isCodingRequest, pickAcrossProviders, limitsKeyFor, queueItemPayload, queueItemText, planProgress, usageLimitResetAt } from '@nekko-agent/shared';
 import { PHONE_UPLOAD, parseWebTaskAsk } from '@nekko-agent/shared';
 import type { AutoProviderPick, BootedSimulator, ProviderPool, ToolResult } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
@@ -184,7 +185,6 @@ import { ChatMascot, type ChatMascotHandle } from './ChatMascot.js';
 import { PixelWaveBackground, pixelWaveFor, showEmptyAgentWave } from './PixelWaveBackground.js';
 import { WorktreeChip } from './WorktreeChip.js';
 import { ManagedDependencies, managedDependencyCheckouts } from './ManagedDependencies.js';
-import { openRepoBrowser } from './FolderPicker.js';
 import { environmentActions } from '../environmentActions.js';
 import { summarizeChanges } from '../changeSummary.js';
 import { AgentCompanionButtons } from './AgentCompanionButtons.js';
@@ -200,7 +200,7 @@ import { AutomationsColorIcon } from '../automationsIcon.js';
 import { SimulatorStatus, useSimulatorAutoOpen } from './Simulators.js';
 import { ProjectChatContext, useWasDetailed } from '../simpleMode.js';
 import { NekkoUnderPage } from './agent-console/NekkoUnderPage.js';
-import { OPEN_MODEL_EVENT, openFolderPicker } from '../chatOpeners.js';
+import { OPEN_MODEL_EVENT, openFolderPicker, openRepoBrowser } from '../chatOpeners.js';
 import { stableSelector } from '../selectStable.js';
 import { refreshSessionsSoon } from '../sessionListRead.js';
 import { tx, useTexts } from '../texts.js';
@@ -2594,6 +2594,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       admitted?.();
       try {
         await window.nekko.sendChat(opts);
+        if (session) rememberSetup(session);
       } finally {
         // The turn is over (or was refused): its prompt is saved or was never taken.
         setSentPrompt((p) => (p === sent ? null : p));
@@ -2636,6 +2637,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       const fresh = await loadSession(sessionId).catch(() => null);
       if (accepted || !fresh?.clientMessageIds?.includes(clientMessageId)) return;
       accepted = true;
+      rememberSetup(fresh);
       if (origin?.confirmFirstSend([clientMessageId])) {
         if (useStore.getState().activeSkillsBySession[sessionId] === skills) clearActiveSkills();
       }
@@ -3959,7 +3961,6 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
       contextWindow={contextWindow || undefined}
       windowReported={!!contextWindow}
       reported={reportedCtx}
-      alignRight
     />
   ) : null;
   // Privacy Shield is what the strip above the box is for; hidden, the strip goes. The Mode button sits under the box.
@@ -4161,6 +4162,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   {localWan && <button type="button" className="ctl-menu lifted-chip max-w-full" data-wan-ready title={wanLabel} aria-label={wanLabel} aria-expanded={configurationsOpen} onClick={() => setConfigurationsOpen(!configurationsOpen)}><span className="truncate">{videoEngine}<span data-wan-detail>{videoDetail}</span><span data-wan-mode> · {videoModeLabel}</span></span></button>}
                   {panelMode && !localWan && session && <ConfigurationsChip session={session} open={configurationsOpen} onToggle={() => setConfigurationsOpen(!configurationsOpen)} busy={streaming} />}
                   {modelInRow ? modelControls : agentRow && atomic.control}
+                  {modelInRow && canMoveChat(session) && <RunOnPicker chip session={session} disabled={streaming || !!firstDraftSending} />}
                   <div className="ml-auto flex min-w-0 items-center gap-2 empty:hidden">
                     {promptSuggestions}
                     {session?.interpret && <button type="button" className="ctl-toggle whitespace-nowrap" aria-pressed="true" data-interpret-chip title={tx('Every message is translated into the other language. Click to stop.')} aria-label={tx('Translating {languages}. Stop', { languages: interpretLabel(session.interpret) })}
@@ -4407,6 +4409,10 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                   const hasPrompt = !subagent && !!session?.messages.some((m) => m.role === 'user');
                   const resetAt = hasPrompt && !readOnly && !session?.incognito ? usageLimitResetAt(errorNotice, providerLimits, now) : null;
                   const armedAt = session?.turnFailure?.continueAt ?? null;
+                  const recoverHere = settings?.recoveryChatIds?.includes(sessionId);
+                  const recoveryChoice = hasPrompt && !readOnly && !otherProfile && !session?.incognito && !session?.archivedAt
+                    && !approval && !secretAsk && !armedAt && (!interruption.paused || errorNotice === PERSISTED_INTERRUPTION) && !interruption.signInExpired
+                    && (errorNotice === PERSISTED_INTERRUPTION || /\b(429|502|503|504|529|overloaded|rate limit|timed out|temporarily unavailable|connection lost|internet connection|terminated)\b/i.test(errorNotice));
                   const scheduleContinue = (at: number | null) => {
                     const turnFailure = { message: errorNotice, afterMessageId: lastMsgId, ...(at ? { continueAt: at } : {}) };
                     window.nekko.setSessionOptions(sessionId, { turnFailure })
@@ -4472,6 +4478,24 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                         {!interruption.continues ? tx('Retry') : changedSinceTurn.length ? tx('Continue with changes') : tx('Continue')}
                       </button>
                     )}
+                    {recoveryChoice && !settings?.automaticRecovery && (['chat', 'app'] as const).map(scope => {
+                      const here = scope === 'chat';
+                      if (here && recoverHere) return null;
+                      return <button key={scope} type="button" className="btn btn-outline shrink-0 px-3 py-0.5 text-2xs"
+                        title={tx('Continue now and retry future interruptions automatically. Provider charges may apply.')}
+                        onClick={async (event) => {
+                          const button = event.currentTarget;
+                          button.disabled = true;
+                          try {
+                            const next = await window.nekko.updateSettings(here
+                              ? { recoveryChatIds: [...(settings?.recoveryChatIds ?? []), sessionId] }
+                              : { automaticRecovery: true });
+                            const current = button.isConnected;
+                            useStore.setState({ settings: next });
+                            if (current) await resumeRun();
+                          } catch (error) { button.disabled = false; toastError(error); }
+                        }}>{here ? tx('Auto-recover this agent') : tx('Auto-recover all agents')}</button>;
+                    })}
                     {editable && (
                       <button className="btn btn-outline shrink-0 px-3 py-0.5 text-2xs" data-notice-edit
                         title={tx('Edit your message and send it again; this reply is replaced')}
@@ -5016,6 +5040,8 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
                           className="flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-xs hover:bg-surface-2"
                           onClick={() => {
                             closeAttachMenu();
+                            // The native picker browses this computer; a chat on another one adds that computer's folders.
+                            if (computerIdOf(sessionId)) { openFolderPicker(sessionId); return; }
                             const chat = useStore.getState().sessions.find((x) => x.id === sessionId) ?? session;
                             addFolderToChat(sessionId, chat, 'include')
                               .then((s) => { if (s) setSession(s); })

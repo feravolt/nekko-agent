@@ -6,9 +6,11 @@
 //! workflows, shell commands and actions; prompt and skill steps share one
 //! chat for the whole run and report their outcome with a PASS/FAIL token.
 //! Definitions live in `workflows.json`, run history in `workflow-runs.json`
-//! (capped per workflow), connector-poll cursors in `workflow-cursors.json`;
-//! this process is their only writer.
+//! (capped per workflow), connector-poll cursors in `workflow-cursors.json`,
+//! the events of unfinished runs in `workflow-events.json`; this process is
+//! their only writer.
 
+use crate::approval;
 use crate::json::{self, num};
 use crate::needs;
 use crate::one_list;
@@ -23,7 +25,9 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 pub type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -31,16 +35,23 @@ pub type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 const TICK: Duration = Duration::from_secs(15);
 const RUNS_KEPT: usize = 20;
 /// Events one workflow keeps waiting for the run in progress. One more is
-/// refused, in the run history.
+/// refused, in the run history. A poll's events all wait: they come a page at
+/// a time, and the next poll comes after their runs.
 const MAX_QUEUED: usize = 50;
 const OUTPUT_KEPT: usize = 4_000;
 const DEFAULT_SHELL_TIMEOUT_SEC: f64 = 600.0;
 /// How often a due automation that needs setup looks again by itself.
 const SETUP_RECHECK_MS: f64 = 300_000.0;
 const SETUP_CHECK_TIMEOUT_MS: f64 = 15_000.0;
+/// Failed runs in a row, that nobody started by hand, after which an automation pauses itself.
+const FAILURES_BEFORE_PAUSE: u64 = 3;
+/// Fields only the engine writes; a client's change to one is dropped.
+const ENGINE_FIELDS: &[&str] = &["failStreak", "autoPaused"];
 /// Waits before a step's next try when the network was not there.
 const NETWORK_WAITS_MS: &[f64] = &[60_000.0, 300_000.0, 900_000.0];
 const LISTENER_TICK: Duration = Duration::from_secs(5);
+/// How long until a write that runs wait for is tried again.
+const SAVE_RETRY: Duration = Duration::from_secs(5);
 const DEFAULT_POLL_MS: f64 = 60_000.0;
 const MAX_SEEN: usize = 200;
 
@@ -55,6 +66,8 @@ pub const CHANNELS: &[&str] = &[
     "workflow:cancel",
     "workflow:runs",
     "workflow:checkSetup",
+    "workflow:answer",
+    "workflow:look",
     "workflow:event",
     // Internal: a webhook the host's listener authenticated by route.
     "workflow:webhook",
@@ -152,11 +165,27 @@ type Listener = (bool, Vec<String>, f64);
 type Lane = Arc<tokio::sync::Semaphore>;
 type Turn = tokio::sync::OwnedSemaphorePermit;
 
-/// An event's place: its turn, or why it gets none (the run that says so).
+/// A turn still to come. Its place in line is already taken.
+type Line = Pin<Box<dyn Future<Output = Option<Turn>> + Send>>;
+
+/// A run waiting in the history, and its turn.
+struct Queued {
+    run_id: String,
+    line: Line,
+}
+
+/// An event's place: stored and in line, its turn when it could not be stored,
+/// or none (the run that says why).
 enum Place {
-    /// The turn, and the queued run it waited as, if it waited.
-    Turn(Turn, Option<String>),
+    Turn(Turn),
+    Queued(Queued),
     Over(Option<Value>),
+}
+
+/// How a run starts: afresh, or as one already waiting in the history.
+enum Start {
+    New,
+    Queued(Queued),
 }
 
 pub type Clock = Arc<dyn Fn() -> f64 + Send + Sync>;
@@ -170,6 +199,8 @@ pub struct Workflows {
     lanes: Mutex<HashMap<String, Lane>>,
     cancelled: Mutex<HashSet<String>>,
     io: Mutex<()>,
+    /// Nekko Agent is quitting ([`Workflows::stop`]). Set while holding `io`.
+    stopping: AtomicBool,
     /// Connector triggers: polling flag, ids seen, last poll.
     listeners: Mutex<HashMap<String, Listener>>,
     /// The scheduler looks again at once: something may now be due.
@@ -210,6 +241,23 @@ pub fn step_applies(step: &Value, tctx: &Value) -> bool {
         let value = value.trim();
         c.get("in").and_then(Value::as_array).is_some_and(|list| list.iter().any(|v| v.as_str() == Some(value)))
     })
+}
+
+/// Whether an event may start this workflow at all: it has steps, and
+/// "Pause all automations" is off.
+fn may_start(wf: &Value, kind: &str, settings: &Value) -> bool {
+    wf.get("steps").and_then(Value::as_array).is_some_and(|s| !s.is_empty())
+        && !rules::paused_blocks(kind, settings.get("automationsPaused"))
+}
+
+/// The record that lets a waiting run resume, without the webhook secret that
+/// matched it.
+fn stored_event(run_id: &str, event: &Value) -> Value {
+    let mut event = event.clone();
+    if let Value::Object(e) = &mut event {
+        e.shift_remove("secret");
+    }
+    json!({ "runId": run_id, "event": event })
 }
 
 /// `s.slice(-n)` in UTF-16 units, cut at a character boundary.
@@ -254,10 +302,60 @@ impl Outcome {
     }
 }
 
-/// The saved, connected entry for a connector kind.
+/// The saved, connected entry for a connector kind: the one with a key, else
+/// for Slack a signed-in account, whose token the host adds (#6123).
 fn connected(settings: &Value, kind: &str) -> Option<Value> {
-    let all = settings.get("connectors").and_then(Value::as_array)?;
-    all.iter().find(|c| str_field(c, "kind") == Some(kind) && nekko_js::truthy(c.get("connected"))).cloned()
+    let list = |key: &str| settings.get(key).and_then(Value::as_array).into_iter().flatten();
+    let keyed = list("connectors").find(|c| str_field(c, "kind") == Some(kind) && nekko_js::truthy(c.get("connected")));
+    keyed.cloned().or_else(|| {
+        let on = kind == "slack" && list("connectorAccounts").any(|a| a["products"]["slack"]["on"] == true);
+        on.then(|| json!({ "kind": kind, "connected": true, "via": "accounts" }))
+    })
+}
+
+/// How far a run has come. Saved while it waits for a yes, so it carries on
+/// from there after a restart.
+struct Progress {
+    visits: HashMap<String, u32>,
+    outputs: Vec<(String, String)>,
+    cursor: usize,
+    /// No step has run yet: the first one is told what started the run.
+    first: bool,
+    /// What the person said yes to. It is spent by the first step that sends.
+    approved: Option<Value>,
+    /// The step right after the yes has not run yet.
+    fresh: bool,
+}
+
+impl Progress {
+    fn start() -> Self {
+        Self { visits: HashMap::new(), outputs: Vec::new(), cursor: 0, first: true, approved: None, fresh: false }
+    }
+
+    fn save(&self) -> Value {
+        json!({ "visits": self.visits, "outputs": self.outputs, "cursor": self.cursor, "first": self.first })
+    }
+
+    fn load(v: &Value) -> Self {
+        let visits = v["visits"].as_object().into_iter().flatten();
+        let outputs = v["outputs"].as_array().into_iter().flatten();
+        let text = |v: &Value| v.as_str().unwrap_or("").to_string();
+        Self {
+            visits: visits.map(|(k, n)| (k.clone(), n.as_u64().unwrap_or(0) as u32)).collect(),
+            outputs: outputs.map(|o| (text(&o[0]), text(&o[1]))).collect(),
+            cursor: v["cursor"].as_u64().unwrap_or(0) as usize,
+            first: v["first"].as_bool().unwrap_or(false),
+            approved: None,
+            fresh: false,
+        }
+    }
+
+    fn keep(&mut self, step_id: &str, output: String) {
+        match self.outputs.iter_mut().find(|(k, _)| k == step_id) {
+            Some(slot) => slot.1 = output,
+            None => self.outputs.push((step_id.to_string(), output)),
+        }
+    }
 }
 
 /// A step attempt's outcome.
@@ -291,6 +389,7 @@ impl Workflows {
             lanes: Mutex::default(),
             cancelled: Mutex::default(),
             io: Mutex::new(()),
+            stopping: AtomicBool::new(false),
             listeners: Mutex::default(),
             wake: tokio::sync::Notify::new(),
             setup_checked: Mutex::default(),
@@ -374,14 +473,65 @@ impl Workflows {
         self.read_list("workflow-runs.json")
     }
 
+    /// Where each run that waits for a yes carries on from, by run id.
+    fn load_paused(&self) -> Map<String, Value> {
+        match json::read_json(&self.dir.join("workflow-paused.json")) {
+            Some(Value::Object(m)) => m,
+            _ => Map::new(),
+        }
+    }
+
+    fn write_paused(&self, paused: Map<String, Value>) -> bool {
+        json::write_json(&self.dir.join("workflow-paused.json"), &Value::Object(paused)).is_ok()
+    }
+
     fn write_workflows(&self, list: &[Value]) {
         let _ = json::write_json(&self.dir.join("workflows.json"), &Value::Array(list.to_vec()));
         self.announce();
     }
 
-    fn write_runs(&self, runs: &[Value]) {
-        let _ = json::write_json(&self.dir.join("workflow-runs.json"), &Value::Array(runs.to_vec()));
+    fn write_runs(&self, runs: &[Value]) -> std::io::Result<()> {
+        let wrote = json::write_json(&self.dir.join("workflow-runs.json"), &Value::Array(runs.to_vec()));
+        self.prune_events(runs);
         self.announce();
+        wrote
+    }
+
+    /// The events of unfinished runs: `{ runId, event }`. Kept apart from the
+    /// runs, which are sent to windows and phones. With a poll's events comes
+    /// `{ triggerId, position, runIds }`, the position that poll moves its
+    /// trigger to, until `workflow-cursors.json` has it.
+    fn load_events(&self) -> Vec<Value> {
+        self.read_list("workflow-events.json")
+    }
+
+    fn save_events(&self, events: &[Value]) -> std::io::Result<()> {
+        let path = self.dir.join("workflow-events.json");
+        if events.is_empty() {
+            std::fs::remove_file(path)
+        } else {
+            json::write_json_private(&path, &Value::Array(events.to_vec()))
+        }
+    }
+
+    /// An event goes when its run ends or is deleted.
+    fn prune_events(&self, runs: &[Value]) {
+        let mut events = self.load_events();
+        let stored = events.len();
+
+        let live: HashSet<&str> = runs
+            .iter()
+            .filter(|r| matches!(str_field(r, "status"), Some("queued" | "running")))
+            .filter_map(id_of)
+            .collect();
+        events.retain(|e| match str_field(e, "runId") {
+            Some(id) => live.contains(id),
+            None => e.get("position").is_some(),
+        });
+
+        if events.len() != stored {
+            let _ = self.save_events(&events);
+        }
     }
 
     fn announce(&self) {
@@ -517,9 +667,13 @@ impl Workflows {
         let mut list = self.load_workflows();
         let i = list.iter().position(|w| id_of(w) == Some(id))?;
         let now = self.now();
+        let mut patch = patch.clone();
+        if let Value::Object(p) = &mut patch {
+            p.retain(|k, _| !ENGINE_FIELDS.contains(&k.as_str()));
+        }
         if let Value::Object(wf) = &mut list[i] {
             let (keep_id, keep_created) = (wf.get("id").cloned(), wf.get("createdAt").cloned());
-            json::assign_value(wf, patch);
+            json::assign_value(wf, &patch);
             if let Some(v) = keep_id {
                 wf.insert("id".into(), v);
             }
@@ -535,6 +689,13 @@ impl Workflows {
             // Other steps may need other things; it is looked at again.
             if patch.get("steps").is_some() {
                 wf.shift_remove("needs");
+            }
+            // Changed or turned on by a person: it starts counting again.
+            if patch.get("steps").is_some() || nekko_js::truthy(patch.get("enabled")) {
+                wf.shift_remove("failStreak");
+            }
+            if nekko_js::truthy(wf.get("enabled")) {
+                wf.shift_remove("autoPaused");
             }
             // One that ended is on again, or is only cleared.
             if nekko_js::truthy(wf.get("enabled")) || wf.get("ended").is_some_and(Value::is_null) {
@@ -565,12 +726,7 @@ impl Workflows {
         {
             self.host.delete_session(&sid).await;
         }
-        let mut keep = Vec::new();
-        for run in runs {
-            if str_field(&run, "workflowId") != Some(id) {
-                keep.push(run);
-                continue;
-            }
+        for run in runs.iter().filter(|r| str_field(r, "workflowId") == Some(id)) {
             let mut seen = Vec::new();
             for sid in
                 run.get("steps").and_then(Value::as_array).into_iter().flatten().filter_map(|s| s.get("sessionId"))
@@ -588,8 +744,12 @@ impl Workflows {
                 }
             }
         }
+        // Read again: other workflows' events may have arrived meanwhile.
         let _io = lock(&self.io);
-        self.write_runs(&keep);
+        let keep: Vec<Value> =
+            self.load_runs().into_iter().filter(|r| str_field(r, "workflowId") != Some(id)).collect();
+        let _ = self.write_runs(&keep);
+        self.drop_paused(&keep);
     }
 
     /// `duplicateWorkflow(id)`: a disabled copy with fresh trigger ids.
@@ -633,33 +793,55 @@ impl Workflows {
 
     /* ------------------------------ runs ------------------------------ */
 
-    fn persist_run(&self, run_id: &str, mutate: impl FnOnce(&mut Map<String, Value>)) {
+    /// Change a run; whether the change was saved.
+    fn persist_run(&self, run_id: &str, mutate: impl FnOnce(&mut Map<String, Value>)) -> bool {
         let _io = lock(&self.io);
         let mut runs = self.load_runs();
-        let Some(Value::Object(run)) = runs.iter_mut().find(|r| id_of(r) == Some(run_id)) else { return };
+        let Some(Value::Object(run)) = runs.iter_mut().find(|r| id_of(r) == Some(run_id)) else { return false };
         mutate(run);
-        self.write_runs(&runs);
+        self.write_runs(&runs).is_ok()
     }
 
     fn append_run(&self, run: &Value) {
+        let _ = self.append_runs(std::slice::from_ref(run), &[]);
+    }
+
+    /// Add runs to the history, and the events they wait with. The events go
+    /// first: a run found without its event could not resume.
+    fn append_runs(&self, new: &[Value], new_events: &[Value]) -> std::io::Result<()> {
         let _io = lock(&self.io);
+        self.append_runs_locked(new, new_events)
+    }
+
+    /// [`Workflows::append_runs`], for a caller that holds `io`.
+    fn append_runs_locked(&self, new: &[Value], new_events: &[Value]) -> std::io::Result<()> {
+        if !new_events.is_empty() {
+            let mut events = self.load_events();
+            events.extend_from_slice(new_events);
+            self.save_events(&events)?;
+        }
+
         let mut runs = self.load_runs();
-        runs.push(run.clone());
-        let wid = run.get("workflowId");
-        // A waiting run is not history yet: it neither counts nor goes.
-        let mut mine: Vec<&Value> =
-            runs.iter().filter(|r| r.get("workflowId") == wid && str_field(r, "status") != Some("queued")).collect();
-        mine.sort_by(|a, b| {
-            json::cmp_numbers(nekko_js::to_number(b.get("startedAt")), nekko_js::to_number(a.get("startedAt")))
-        });
-        let drop: HashSet<String> = mine
-            .iter()
-            .skip(RUNS_KEPT)
-            .filter(|r| str_field(r, "status") != Some("running"))
-            .filter_map(|r| id_of(r).map(str::to_string))
-            .collect();
+        runs.extend_from_slice(new);
+        let mut drop: HashSet<String> = HashSet::new();
+        for wid in new.iter().map(|r| r.get("workflowId")) {
+            // A waiting run is not history yet: it neither counts nor goes.
+            let mut mine: Vec<&Value> = runs
+                .iter()
+                .filter(|r| r.get("workflowId") == wid && str_field(r, "status") != Some("queued"))
+                .collect();
+            mine.sort_by(|a, b| {
+                json::cmp_numbers(nekko_js::to_number(b.get("startedAt")), nekko_js::to_number(a.get("startedAt")))
+            });
+            drop.extend(
+                mine.iter()
+                    .skip(RUNS_KEPT)
+                    .filter(|r| !matches!(str_field(r, "status"), Some("running" | "waiting")))
+                    .filter_map(|r| id_of(r).map(str::to_string)),
+            );
+        }
         let kept: Vec<Value> = runs.into_iter().filter(|r| !id_of(r).is_some_and(|i| drop.contains(i))).collect();
-        self.write_runs(&kept);
+        self.write_runs(&kept)
     }
 
     fn roll_up(&self, workflow_id: &str, run: &Value) {
@@ -683,7 +865,45 @@ impl Workflows {
             wf.insert("enabled".into(), json!(false));
             wf.insert("ended".into(), json!(if failed { "error" } else { "done" }));
         }
+        // A run that passed ends the count, whoever started it. One that a
+        // person can fix by connecting or waiting leaves it as it was.
+        let streak = run.get("failStreak").and_then(Value::as_u64);
+        if str_field(run, "status") == Some("success") {
+            wf.shift_remove("failStreak");
+        } else if let Some(n) = streak {
+            let since = nullish(wf.get("failStreak")).map(|s| s["since"].clone());
+            let since = since.unwrap_or_else(|| run["startedAt"].clone());
+            if nekko_js::truthy(run.get("pausedIt")) && nekko_js::truthy(wf.get("enabled")) {
+                wf.insert("enabled".into(), json!(false));
+                wf.shift_remove("failStreak");
+                wf.insert(
+                    "autoPaused".into(),
+                    json!({ "at": num(self.now()), "failures": n, "since": since, "runId": run["id"] }),
+                );
+            } else {
+                wf.insert("failStreak".into(), json!({ "count": n, "since": since }));
+            }
+        }
         self.write_workflows(&list);
+    }
+
+    /// Which failure in a row this run is, and whether it is the one that
+    /// pauses the automation. `None`: it does not count. Setup, a sign-in and
+    /// the network are not the automation's fault, a person who pressed Run is
+    /// there to see it, and a once automation has nothing left to pause.
+    fn tally(&self, workflow_id: &str, run: &Value, outcome: &Outcome) -> Option<(u64, bool)> {
+        let known = outcome.reason.as_ref().is_some_and(|r| r["kind"] != "circles");
+        let by_itself = rules::PAUSABLE_TRIGGER_KINDS.contains(&str_field(run, "triggerKind").unwrap_or(""));
+        if outcome.status != "failure" || known || !by_itself {
+            return None;
+        }
+        let _io = lock(&self.io);
+        let wf = self.load_workflows().into_iter().find(|w| id_of(w) == Some(workflow_id))?;
+        let n = wf.pointer("/failStreak/count").and_then(Value::as_u64).unwrap_or(0) + 1;
+        let mut after = wf.clone();
+        after["lastRunAt"] = run["startedAt"].clone();
+        let on = nekko_js::truthy(wf.get("enabled")) && !one_list::is_spent(&after);
+        Some((n, on && n >= FAILURES_BEFORE_PAUSE))
     }
 
     /// `cancelWorkflowRun(runId)`. A queued run ends here; its turn finds it so.
@@ -695,6 +915,10 @@ impl Workflows {
         let Some(run) = run else { return };
         if str_field(&run, "status") == Some("queued") {
             self.end_queued(run_id, "Cancelled.");
+            return;
+        }
+        if str_field(&run, "status") == Some("waiting") {
+            self.end_waiting(run_id, "Cancelled.");
             return;
         }
         if str_field(&run, "status") != Some("running") {
@@ -743,6 +967,291 @@ impl Workflows {
         });
     }
 
+    /* ------------------------ waiting for a yes ------------------------ */
+
+    /// Forget where runs carry on from, once they no longer wait. Under `io`.
+    fn drop_paused(&self, runs: &[Value]) {
+        let mut paused = self.load_paused();
+        let had = paused.len();
+        paused.retain(|id, _| {
+            runs.iter().any(|r| id_of(r) == Some(id.as_str()) && str_field(r, "status") == Some("waiting"))
+        });
+        if paused.len() != had {
+            self.write_paused(paused);
+        }
+    }
+
+    /// Change a run that still waits for this very question. False: it was
+    /// answered, ended or asks something else now. The first answer wins here.
+    fn claim_waiting(&self, run_id: &str, hash: Option<&str>, change: impl FnOnce(&mut Map<String, Value>)) -> bool {
+        let _io = lock(&self.io);
+        let mut runs = self.load_runs();
+        let Some(Value::Object(run)) = runs.iter_mut().find(|r| id_of(r) == Some(run_id)) else { return false };
+        let asked = run.get("approval").and_then(|a| a["hash"].as_str());
+        if str_field_of(run, "status") != Some("waiting") || hash.is_some_and(|h| asked != Some(h)) {
+            return false;
+        }
+        change(run);
+        let _ = self.write_runs(&runs);
+        true
+    }
+
+    /// The waiting step's own record ends with the wait.
+    fn close_ask(run: &mut Map<String, Value>, status: &str, now: f64) {
+        if let Some(Value::Object(last)) = run.get_mut("steps").and_then(Value::as_array_mut).and_then(|s| s.last_mut())
+        {
+            last.insert("status".into(), json!(status));
+            last.insert("endedAt".into(), num(now));
+        }
+    }
+
+    /// A run ends where it waited; nothing after the question runs.
+    fn end_waiting(&self, run_id: &str, why: &str) {
+        let now = self.now();
+        let ended = self.claim_waiting(run_id, None, |r| {
+            Self::close_ask(r, "skipped", now);
+            r.insert("status".into(), json!("cancelled"));
+            r.insert("endedAt".into(), num(now));
+            r.insert("message".into(), json!(why));
+        });
+        if ended && let Some(run) = self.run_of(run_id) {
+            {
+                let _io = lock(&self.io);
+                self.drop_paused(&self.load_runs());
+            }
+            self.roll_up(str_field(&run, "workflowId").unwrap_or(""), &run);
+        }
+    }
+
+    /// No answer is never a yes: past its time, the run ends.
+    pub fn expire_waiting(&self, now: f64) {
+        let late: Vec<Value> = {
+            let _io = lock(&self.io);
+            self.load_runs()
+        }
+        .into_iter()
+        .filter(|r| str_field(r, "status") == Some("waiting") && approval::expired(&r["approval"], now))
+        .collect();
+        for run in late {
+            self.end_waiting(id_of(&run).unwrap_or(""), "Nobody answered in time, so it did not go on.");
+        }
+    }
+
+    /// The run of this workflow that waits for a yes.
+    fn waiting_run(&self, workflow_id: &str) -> Option<Value> {
+        self.runs(Some(workflow_id)).into_iter().find(|r| str_field(r, "status") == Some("waiting"))
+    }
+
+    /// Stop at a step that asks: save where the run is and what it shows. The
+    /// run then holds nothing: no task, no turn, no model.
+    fn wait_for_yes(&self, run_id: &str, shown: &Value, resume: Value) -> Result<(), String> {
+        let now = self.now();
+        {
+            // First, so a run that says it waits can always carry on.
+            let _io = lock(&self.io);
+            let mut paused = self.load_paused();
+            paused.insert(run_id.to_string(), resume);
+            if !self.write_paused(paused) {
+                return Err("Where this run stopped could not be saved, so it did not ask.".into());
+            }
+        }
+        self.persist_run(run_id, |r| {
+            if str_field_of(r, "status") != Some("running") {
+                return;
+            }
+            r.insert("status".into(), json!("waiting"));
+            r.insert("approval".into(), shown.clone());
+            if let Some(Value::Array(steps)) = r.get_mut("steps") {
+                steps.push(
+                    json!({ "stepId": shown["stepId"], "status": "pending", "attempt": 1, "startedAt": num(now) }),
+                );
+            }
+        });
+        Ok(())
+    }
+
+    /// `workflow:answer({ runId, hash, yes, text? })`. `ok: false` says why:
+    /// `answered` (someone was first, or it ended), `expired`, or `changed`
+    /// (what it asks about is different now, and it asks again).
+    pub fn answer(self: &Arc<Self>, input: &Value) -> Value {
+        let run_id = str_field(input, "runId").unwrap_or("").to_string();
+        let said = |ok: bool, why: &str| {
+            let mut out = json!({ "ok": ok, "run": self.run_of(&run_id) });
+            if !ok {
+                out["why"] = json!(why);
+            }
+            out
+        };
+        let Some(run) = self.run_of(&run_id).filter(|r| str_field(r, "status") == Some("waiting")) else {
+            return said(false, "answered");
+        };
+        let now = self.now();
+        let shown = &run["approval"];
+        let hash = shown["hash"].as_str().unwrap_or("");
+        if approval::expired(shown, now) {
+            self.expire_waiting(now);
+            return said(false, "expired");
+        }
+        // An answer to an older question is an answer to nothing.
+        if str_field(input, "hash") != Some(hash) {
+            return said(false, "changed");
+        }
+        let yes = input.get("yes") == Some(&Value::Bool(true));
+        let edited = str_field(input, "text").map(nekko_js::trim).filter(|t| Some(*t) != shown["text"].as_str());
+        if yes && edited.is_some_and(|t| t.is_empty() || shown["editable"] != json!(true)) {
+            return said(false, "changed");
+        }
+        let resume = {
+            let _io = lock(&self.io);
+            self.load_paused().get(&run_id).cloned()
+        };
+        let Some(resume) = resume else {
+            self.end_waiting(&run_id, "Where this run stopped is gone, so it could not go on.");
+            return said(false, "answered");
+        };
+        if yes && !approval::unchanged(shown) {
+            self.ask_again(&run_id, hash, &resume);
+            return said(false, "changed");
+        }
+        let claimed = self.claim_waiting(&run_id, Some(hash), |r| {
+            r.insert("status".into(), json!("running"));
+            Self::close_ask(r, if yes { "success" } else { "skipped" }, now);
+            if let Some(Value::Object(a)) = r.get_mut("approval") {
+                a.insert("answer".into(), json!(if yes { "yes" } else { "no" }));
+                a.insert("answeredAt".into(), num(now));
+                if let Some(t) = edited.filter(|_| yes) {
+                    a.insert("text".into(), json!(t));
+                }
+            }
+        });
+        if !claimed {
+            return said(false, "answered");
+        }
+        {
+            let _io = lock(&self.io);
+            self.drop_paused(&self.load_runs());
+        }
+        let me = self.clone();
+        let id = run_id.clone();
+        tokio::spawn(async move { me.carry_on(&id, resume, yes).await });
+        said(true, "")
+    }
+
+    /// A file it showed is different now: the same question, about what is there.
+    fn ask_again(&self, run_id: &str, hash: &str, resume: &Value) {
+        let Some(run) = self.run_of(run_id) else { return };
+        let old = &run["approval"];
+        let steps = resume["steps"].as_array().cloned().unwrap_or_default();
+        let step = steps.iter().find(|s| s["id"] == old["stepId"]).cloned().unwrap_or_default();
+        let files: Vec<String> = old["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|f| f["path"].as_str().map(str::to_string))
+            .collect();
+        let root = resume["root"].as_str().unwrap_or("");
+        match approval::ask(&step, old["text"].as_str().unwrap_or(""), &files, root, self.now()) {
+            Ok(mut next) => {
+                next["changed"] = json!(true);
+                self.claim_waiting(run_id, Some(hash), |r| {
+                    r.insert("approval".into(), next);
+                });
+            }
+            Err(why) => self.end_waiting(run_id, &why),
+        }
+    }
+
+    /// The rest of a run after its answer, in its workflow's turn.
+    async fn carry_on(self: &Arc<Self>, run_id: &str, resume: Value, yes: bool) {
+        let workflow_id = resume["workflowId"].as_str().unwrap_or("").to_string();
+        // Lanes are never closed.
+        let Ok(_turn) = self.lane(&workflow_id).acquire_owned().await else { return };
+        let Some(run) = self.run_of(run_id).filter(|r| str_field(r, "status") == Some("running")) else { return };
+        let steps = resume["steps"].as_array().cloned().unwrap_or_default();
+        let mut at = Progress::load(&resume["progress"]);
+        let shown = run["approval"].clone();
+        let step = steps.get(at.cursor).cloned().unwrap_or_default();
+        let named = |t: &Value| steps.iter().position(|s| s.get("id") == t.get("stepId"));
+        let go = nullish(step.get(if yes { "onSuccess" } else { "onFailure" })).cloned().unwrap_or_default();
+        let next = match str_field(&go, "goto") {
+            Some("step") => named(&go),
+            Some("end" | "fail") => None,
+            _ => yes.then_some(at.cursor + 1),
+        };
+        let session = resume["sessionId"].as_str().unwrap_or("").to_string();
+        let outcome = match next {
+            Some(i) => {
+                at.keep(step["id"].as_str().unwrap_or(""), shown["text"].as_str().unwrap_or("").to_string());
+                at.cursor = i;
+                at.approved = yes.then_some(shown);
+                at.fresh = yes;
+                let event = resume.get("event").filter(|e| !e.is_null());
+                self.walk(&resume["wf"], &steps, run_id, &session, event, 0, &resume["runInfo"], None, at).await
+            }
+            None if yes => Outcome::new("success", None),
+            None => Outcome::new("cancelled", Some("You said not now, so it did not go on.".into())),
+        };
+        self.finish(&resume["wf"], &workflow_id, run_id, Some(&session), outcome).await;
+    }
+
+    /* ------------------------ looking into a stop ----------------------- */
+
+    /// `workflow:look(runId)`: the chat where Nekko looks into a run that
+    /// stopped, made at a person's press. `{ sessionId, output? }`: `output` is
+    /// what the run said, for the first message; without it the chat was there
+    /// already. The chat carries `automationFix`, which holds its tools to
+    /// reading and its proposals to this one automation.
+    pub async fn look(&self, run_id: &str) -> Result<Value, String> {
+        let run = self.run_of(run_id).filter(|r| str_field(r, "status") == Some("failure"));
+        let run = run.ok_or("That run did not stop on a problem, or is no longer in the history.")?;
+        if let Some(sid) = str_field(&run, "lookedIn").filter(|sid| self.host.get_session(sid).is_some()) {
+            return Ok(json!({ "sessionId": sid }));
+        }
+        let id = str_field(&run, "workflowId").unwrap_or("").to_string();
+        let wf = {
+            let _io = lock(&self.io);
+            self.load_workflows().into_iter().find(|w| id_of(w) == Some(&id))
+        };
+        let wf = wf.ok_or("This automation no longer exists.")?;
+        let name = nekko_js::display(wf.get("name").unwrap_or(&Value::Null));
+        let mut fields: Vec<(&'static str, Value)> = vec![
+            ("title", json!(format!("{name} \u{b7} fix"))),
+            ("automationFix", json!({ "workflowId": id, "runId": run_id })),
+            // An agent app has tools of its own: every one that acts asks first.
+            ("mode", json!("ask")),
+        ];
+        if let Some(p) = wf.get("profileId").filter(|p| p.is_string()) {
+            fields.push(("profileId", p.clone()));
+        }
+        let failed = run["steps"].as_array().into_iter().flatten().rev().find(|s| s["status"] == "failure");
+        // What a local-only automation read stays on this computer here too.
+        if nekko_js::truthy(wf.get("localModelOnly")) {
+            let settings = self.host.settings().await;
+            let steps = wf["steps"].as_array().cloned().unwrap_or_default();
+            let step = failed.and_then(|f| steps.iter().find(|s| s["id"] == f["stepId"]));
+            let (provider, model) = [step, Some(&wf)]
+                .into_iter()
+                .flatten()
+                .map(|v| (v.get("providerId").cloned(), v.get("modelId").cloned()))
+                .chain([(settings.get("defaultProviderId").cloned(), settings.get("defaultModelId").cloned())])
+                .find(|(p, m)| {
+                    let row =
+                        settings["providers"].as_array().into_iter().flatten().find(|r| r.get("id") == p.as_ref());
+                    nekko_js::truthy(m.as_ref()) && row.is_some_and(nekko_turn::providers::offline_provider_allowed)
+                })
+                .ok_or("This automation uses local models only, and there is no local model to look into it with.")?;
+            fields.push(("offline", json!(true)));
+            fields.extend(provider.map(|p| ("providerId", p)));
+            fields.extend(model.map(|m| ("modelId", m)));
+        }
+        let output = failed_text(&run, failed);
+        let sid = self.host.create_session(wf.get("workspaceId").cloned(), fields).await?;
+        self.persist_run(run_id, |r| {
+            r.insert("lookedIn".into(), json!(sid));
+        });
+        Ok(json!({ "sessionId": sid, "output": output }))
+    }
+
     fn run_of(&self, run_id: &str) -> Option<Value> {
         let _io = lock(&self.io);
         self.load_runs().into_iter().find(|r| id_of(r) == Some(run_id))
@@ -752,6 +1261,26 @@ impl Workflows {
         lock(&self.cancelled).contains(run_id)
     }
 
+    /// Nekko Agent is quitting: no run starts, goes on or ends from here. The
+    /// quit ends what a step is running, which must not read as the step
+    /// failing and hand its turn to the next event. An event that still arrives
+    /// is stored. The restart sorts out what is left ([`Workflows::start`]).
+    pub fn stop(&self) {
+        let _io = lock(&self.io);
+        self.stopping.store(true, Ordering::SeqCst);
+    }
+
+    fn is_stopping(&self) -> bool {
+        self.stopping.load(Ordering::SeqCst)
+    }
+
+    /// Goes no further once Nekko Agent is quitting. The run keeps its turn.
+    async fn halt_if_stopping(&self) {
+        if self.is_stopping() {
+            std::future::pending::<()>().await;
+        }
+    }
+
     fn lane(&self, workflow_id: &str) -> Lane {
         lock(&self.lanes)
             .entry(workflow_id.to_string())
@@ -759,57 +1288,119 @@ impl Workflows {
             .clone()
     }
 
-    /// An event's turn at its workflow: at once when no run is in progress,
-    /// else after the runs before it, in the order they came. It waits in the
-    /// history as a `queued` run, so an event is never dropped without a trace.
-    async fn place(&self, wf: &Value, workflow_id: &str, trigger_kind: &Value, event: Option<&Value>) -> Place {
-        let lane = self.lane(workflow_id);
-        if let Ok(turn) = lane.clone().try_acquire_owned() {
-            return Place::Turn(turn, None);
-        }
-        // What would not start on a free workflow does not wait for one either.
-        let paused = self.host.settings().await.get("automationsPaused").cloned();
-        let no_steps = wf.get("steps").and_then(Value::as_array).is_none_or(Vec::is_empty);
-        if no_steps || rules::paused_blocks(trigger_kind.as_str().unwrap_or(""), paused.as_ref()) {
-            return Place::Over(None);
-        }
-        // Joining the line and showing it happen together, before any await.
-        let mut waiting = Box::pin(lane.acquire_owned());
-        let polled = std::future::poll_fn(|cx| std::task::Poll::Ready(waiting.as_mut().poll(cx))).await;
-        if let std::task::Poll::Ready(turn) = polled {
-            return turn.map_or(Place::Over(None), |t| Place::Turn(t, None));
-        }
-        let run_id = (self.ids)();
-        let ahead = self.runs(Some(workflow_id)).iter().filter(|r| str_field(r, "status") == Some("queued")).count();
-        let mut run = json!({ "id": run_id, "workflowId": workflow_id, "status": "queued",
+    /// Join a workflow's line now; the turn comes later.
+    fn join_line(&self, workflow_id: &str) -> Line {
+        // Unconstrained: tokio's task budget must not put off taking the place.
+        let mut turn = Box::pin(tokio::task::unconstrained(self.lane(workflow_id).acquire_owned()));
+        let first = turn.as_mut().poll(&mut Context::from_waker(Waker::noop()));
+
+        Box::pin(async move {
+            match first {
+                Poll::Ready(turn) => turn.ok(),
+                Poll::Pending => turn.await.ok(),
+            }
+        })
+    }
+
+    /// A `queued` run for an event.
+    fn queued_run(&self, workflow_id: &str, trigger_kind: &Value, event: Option<&Value>) -> Value {
+        let mut run = json!({ "id": (self.ids)(), "workflowId": workflow_id, "status": "queued",
             "triggerKind": trigger_kind, "startedAt": num(self.now()), "steps": [] });
         if let Some(e) = event {
             run["triggerLabel"] = json!(describe_event(e));
         }
-        if ahead >= MAX_QUEUED {
+        run
+    }
+
+    /// An event's place at its workflow: first when no run is in progress, else
+    /// after the runs before it, in the order they came. It is stored as a
+    /// `queued` run once the settings are read, before its setup is checked, so
+    /// a quit from then on leaves it for the next start.
+    async fn place(&self, wf: &Value, workflow_id: &str, trigger_kind: &Value, event: Option<&Value>) -> Place {
+        // What would not start on a free workflow does not wait for one either.
+        let settings = self.host.settings().await;
+        if !may_start(wf, trigger_kind.as_str().unwrap_or(""), &settings) {
+            return Place::Over(None);
+        }
+
+        // Joining the line and showing it happen together, with no await between.
+        let free = self.lane(workflow_id).available_permits() > 0;
+        let line = self.join_line(workflow_id);
+        let mut run = self.queued_run(workflow_id, trigger_kind, event);
+        let ahead = self.runs(Some(workflow_id)).iter().filter(|r| str_field(r, "status") == Some("queued")).count();
+        if !free && ahead >= MAX_QUEUED {
             run["status"] = json!("failure");
             run["endedAt"] = num(self.now());
             run["message"] = json!(format!("Not started: {MAX_QUEUED} events were already waiting for this one."));
+            run["reason"] = json!({ "kind": "busy" });
             self.append_run(&run);
             return Place::Over(Some(run));
         }
-        self.append_run(&run);
-        // Lanes are never closed.
-        let Ok(turn) = waiting.await else { return Place::Over(None) };
-        match self.run_of(&run_id) {
-            Some(r) if str_field(&r, "status") == Some("queued") => Place::Turn(turn, Some(run_id)),
-            // Cancelled, or deleted with its workflow, while it waited.
-            other => Place::Over(other),
+
+        let run_id = id_of(&run).unwrap_or("").to_string();
+        let stored = event.map(|e| stored_event(&run_id, e));
+        if self.append_runs(&[run], stored.as_slice()).is_err() {
+            // It cannot be kept, so it runs from memory. Lanes are never closed.
+            return line.await.map_or(Place::Over(None), Place::Turn);
         }
+        Place::Queued(Queued { run_id, line })
+    }
+
+    /// Store a queued run for each workflow these polled events start, in
+    /// order, with the trigger's new `position`; each event with its runs.
+    /// Nothing runs yet: the caller saves that position first. If they cannot
+    /// be stored, none is accepted and the next poll brings them back.
+    fn accept_polled(
+        &self,
+        trigger_id: &str,
+        position: &Value,
+        events: &[Value],
+        settings: &Value,
+    ) -> Result<Vec<(Value, Vec<Value>)>, String> {
+        // Held throughout, so a workflow deleted meanwhile gets no run.
+        let _io = lock(&self.io);
+        let list = self.load_workflows();
+        let mut accepted = Vec::new();
+        let mut stored = Vec::new();
+        for event in events {
+            let runs: Vec<Value> = match_workflows(&list, event)
+                .into_iter()
+                .filter(|wf| may_start(wf, "connector", settings))
+                .map(|wf| self.queued_run(id_of(wf).unwrap_or(""), &json!("connector"), Some(event)))
+                .collect();
+            stored.extend(runs.iter().map(|r| stored_event(id_of(r).unwrap_or(""), event)));
+            accepted.push((event.clone(), runs));
+        }
+
+        if !stored.is_empty() {
+            let runs: Vec<Value> = accepted.iter().flat_map(|(_, runs)| runs).cloned().collect();
+            let run_ids: Vec<&str> = runs.iter().filter_map(id_of).collect();
+            stored.push(json!({ "triggerId": trigger_id, "position": position, "runIds": run_ids }));
+            self.append_runs_locked(&runs, &stored).map_err(|e| e.to_string())?;
+        }
+        Ok(accepted)
+    }
+
+    /// Put a stored queued run in line, on a task of its own; it starts when
+    /// its turn comes.
+    fn start_queued(self: &Arc<Self>, run: &Value, event: Value) -> tokio::task::JoinHandle<Option<Value>> {
+        let field = |k: &str| str_field(run, k).unwrap_or("").to_string();
+        let (run_id, workflow_id) = (field("id"), field("workflowId"));
+        let kind = run.get("triggerKind").cloned().unwrap_or(Value::Null);
+        let queued = Queued { run_id, line: self.join_line(&workflow_id) };
+
+        let me = self.clone();
+        tokio::spawn(async move { me.execute(&workflow_id, kind, Some(event), 0, Start::Queued(queued)).await })
     }
 
     /// [`Workflows::execute`] on a task of its own, so a caller that goes away
     /// (a webhook sender's timeout, a closed window) does not stop the run.
     async fn execute_detached(self: Arc<Self>, id: String, kind: Value, event: Option<Value>) -> Option<Value> {
-        tokio::spawn(async move { self.execute(&id, kind, event, 0).await }).await.ok().flatten()
+        tokio::spawn(async move { self.execute(&id, kind, event, 0, Start::New).await }).await.ok().flatten()
     }
 
-    /// `dispatchWorkflowEvent(event)`: start every matching workflow.
+    /// `dispatchWorkflowEvent(event)`: start every matching workflow, and wait
+    /// for the runs to end.
     pub async fn dispatch_event(self: &Arc<Self>, event: &Value) -> Vec<Value> {
         let list = {
             let _io = lock(&self.io);
@@ -830,13 +1421,15 @@ impl Workflows {
         self.clone().execute_detached(id.to_string(), json!("manual"), None).await
     }
 
-    /// `execute(workflowId, triggerKind, event, depth)`.
+    /// `execute(workflowId, triggerKind, event, depth)`; `start` says whether
+    /// its run already waits in the history.
     fn execute<'a>(
         self: &'a Arc<Self>,
         workflow_id: &'a str,
         trigger_kind: Value,
         event: Option<Value>,
         depth: u32,
+        start: Start,
     ) -> BoxFut<'a, Option<Value>> {
         Box::pin(async move {
             let load = || {
@@ -848,11 +1441,29 @@ impl Workflows {
             let kind = trigger_kind.as_str().unwrap_or("");
             let (mut turn, mut queued) = (None, None);
             if depth == 0 && rules::is_event_kind(kind) {
-                match self.place(&wf, workflow_id, &trigger_kind, event.as_ref()).await {
+                let place = match start {
+                    Start::Queued(q) => Place::Queued(q),
+                    Start::New => self.place(&wf, workflow_id, &trigger_kind, event.as_ref()).await,
+                };
+                match place {
                     Place::Over(run) => return run,
-                    Place::Turn(t, None) => turn = Some(t),
-                    Place::Turn(t, Some(run_id)) => {
+                    Place::Turn(t) => {
                         turn = Some(t);
+                        // It may have waited, and the workflow been edited or turned off.
+                        wf = load()?;
+                        if !nekko_js::truthy(wf.get("enabled")) {
+                            return None;
+                        }
+                    }
+                    Place::Queued(Queued { run_id, line }) => {
+                        // Lanes are never closed.
+                        turn = Some(line.await?);
+                        self.halt_if_stopping().await;
+                        let run = self.run_of(&run_id);
+                        // Cancelled, or deleted with its workflow, while it waited.
+                        if run.as_ref().and_then(|r| str_field(r, "status")) != Some("queued") {
+                            return run;
+                        }
                         // The workflow may have been edited or turned off meanwhile.
                         wf = load()?;
                         if !nekko_js::truthy(wf.get("enabled")) {
@@ -862,6 +1473,13 @@ impl Workflows {
                         queued = Some(run_id);
                     }
                 }
+            }
+            // One question at a time: the run that waits is the one to answer.
+            if depth == 0
+                && !rules::is_event_kind(kind)
+                && let Some(waiting) = self.waiting_run(workflow_id)
+            {
+                return (kind != "schedule").then_some(waiting);
             }
             // "Pause all automations" and the run policy hold back what
             // nobody asked for just now.
@@ -948,19 +1566,40 @@ impl Workflows {
             run.insert("steps".into(), json!([]));
             let trigger_label = run.get("triggerLabel").cloned();
             if queued.is_some() {
-                let mut started = false;
-                self.persist_run(&run_id, |r| {
-                    started = str_field_of(r, "status") == Some("queued");
-                    if started {
-                        *r = run;
+                // Its steps wait until it is saved as started: a restart would
+                // run them again if the history still said queued.
+                loop {
+                    let mut started = false;
+                    let mut stopping = false;
+                    let saved = self.persist_run(&run_id, |r| {
+                        // Under the lock `stop` takes: after it, the run stays queued.
+                        stopping = self.is_stopping();
+                        started = !stopping && str_field_of(r, "status") == Some("queued");
+                        if started {
+                            *r = run.clone();
+                        }
+                    });
+                    if stopping {
+                        self.halt_if_stopping().await;
                     }
-                });
-                // Cancelled between its turn and its start.
-                if !started {
-                    return self.run_of(&run_id);
+                    // Cancelled between its turn and its start.
+                    if !started {
+                        return self.run_of(&run_id);
+                    }
+                    if saved {
+                        break;
+                    }
+                    tokio::time::sleep(SAVE_RETRY).await;
                 }
             } else {
-                self.append_run(&Value::Object(run));
+                {
+                    // Under the lock `stop` takes: a run starts before the quit or not at all.
+                    let _io = lock(&self.io);
+                    if !self.is_stopping() {
+                        let _ = self.append_runs_locked(&[Value::Object(run)], &[]);
+                    }
+                }
+                self.halt_if_stopping().await;
             }
 
             // One chat for the whole run, so a verify step sees what build did.
@@ -1086,8 +1725,24 @@ impl Workflows {
             let run_info = Value::Object(run_info);
 
             let outcome = match &session {
-                Ok(sid) => self.walk(&wf, &steps, &run_id, sid, event.as_ref(), depth, &run_info, pr.as_ref()).await,
-                Err(e) => Outcome::new("failure", Some(format!("Run failed: {e}"))),
+                Ok(sid) => {
+                    self.walk(
+                        &wf,
+                        &steps,
+                        &run_id,
+                        sid,
+                        event.as_ref(),
+                        depth,
+                        &run_info,
+                        pr.as_ref(),
+                        Progress::start(),
+                    )
+                    .await
+                }
+                Err(e) => {
+                    self.halt_if_stopping().await;
+                    Outcome::new("failure", Some(format!("Run failed: {e}"))).because(needs::network_reason(e))
+                }
             };
             // The checkout goes however the run ended; the chat stays, without it.
             if let Some(c) = &checkout {
@@ -1096,40 +1751,63 @@ impl Workflows {
                     let _ = self.host.update_session(sid, vec![("gitWorktrees", json!({}))]).await;
                 }
             }
-            lock(&self.cancelled).remove(&run_id);
-            // A run whose steps were all shell commands never wrote to its chat.
-            if !chat
-                && let Ok(sid) = &session
-                && let Some(fresh) = self.host.get_session(sid)
-                && fresh.get("messages").and_then(Value::as_array).is_some_and(Vec::is_empty)
-            {
-                self.host.delete_session(sid).await;
-            }
-            let Outcome { status, message, reason } = outcome;
-            let now = self.now();
-            self.persist_run(&run_id, |r| {
-                // Cancelling already wrote the terminal state.
-                if str_field(&Value::Object(r.clone()), "status") != Some("running") {
-                    return;
-                }
-                r.insert("status".into(), json!(status));
-                r.insert("endedAt".into(), num(now));
-                match &message {
-                    Some(m) => {
-                        r.insert("message".into(), json!(m));
-                    }
-                    None => {
-                        r.shift_remove("message");
-                    }
-                }
-                put_opt(r, "reason", reason.clone());
-            });
-            let saved = self.run_of(&run_id);
-            if let Some(saved) = &saved {
-                self.roll_up(workflow_id, saved);
-            }
-            saved
+            self.finish(&wf, workflow_id, &run_id, session.as_deref().ok(), outcome).await
         })
+    }
+
+    /// Write how a run ended. One that waits for a yes has not ended.
+    async fn finish(
+        &self,
+        wf: &Value,
+        workflow_id: &str,
+        run_id: &str,
+        session: Option<&str>,
+        outcome: Outcome,
+    ) -> Option<Value> {
+        lock(&self.cancelled).remove(run_id);
+        if outcome.status == "waiting" {
+            return self.run_of(run_id);
+        }
+        let tally = self.run_of(run_id).and_then(|run| self.tally(workflow_id, &run, &outcome));
+        let Outcome { status, message, reason } = outcome;
+        // A run whose steps were all shell commands never wrote to its chat.
+        if !one_list::is_chat(wf)
+            && let Some(sid) = session
+            && let Some(fresh) = self.host.get_session(sid)
+            && fresh.get("messages").and_then(Value::as_array).is_some_and(Vec::is_empty)
+        {
+            self.host.delete_session(sid).await;
+        }
+        let now = self.now();
+        self.persist_run(run_id, |r| {
+            // Cancelling already wrote the terminal state.
+            if str_field_of(r, "status") != Some("running") {
+                return;
+            }
+            r.insert("status".into(), json!(status));
+            r.insert("endedAt".into(), num(now));
+            match &message {
+                Some(m) => {
+                    r.insert("message".into(), json!(m));
+                }
+                None => {
+                    r.shift_remove("message");
+                }
+            }
+            put_opt(r, "reason", reason.clone());
+            // On the run as well, so one notice can say it paused.
+            if let Some((n, pauses)) = tally {
+                r.insert("failStreak".into(), json!(n));
+                if pauses {
+                    r.insert("pausedIt".into(), json!(true));
+                }
+            }
+        });
+        let saved = self.run_of(run_id);
+        if let Some(saved) = &saved {
+            self.roll_up(workflow_id, saved);
+        }
+        saved
     }
 
     /// The run policy for a run `kind` started. A schedule is due since its
@@ -1187,6 +1865,9 @@ impl Workflows {
                         && connected(&settings, kind).is_none()
                     {
                         found.push((id, needs::connector(kind)));
+                    } else if nekko_js::trim(run).starts_with("gmail.") {
+                        let account = step.pointer("/params/account").and_then(Value::as_str);
+                        found.extend(needs::gmail_compose(&settings, account).map(|n| (id, n)));
                     }
                 }
                 Some("prompt" | "skill") => {
@@ -1266,21 +1947,18 @@ impl Workflows {
         depth: u32,
         run_info: &Value,
         pr: Option<&PrRun>,
+        mut at: Progress,
     ) -> Outcome {
-        let mut visits: HashMap<String, u32> = HashMap::new();
-        let mut outputs: Vec<(String, String)> = Vec::new();
-        let mut cursor: usize = 0;
-        let mut first = true;
         let cancelled = || Outcome::new("cancelled", Some("Cancelled.".to_string()));
-        while cursor < steps.len() {
+        while at.cursor < steps.len() {
             if self.is_cancelled(run_id) {
                 return cancelled();
             }
-            let step = &steps[cursor];
+            let step = &steps[at.cursor];
             let step_id = str_field(step, "id").unwrap_or("").to_string();
             let step_name = nekko_js::display(step.get("name").unwrap_or(&Value::Null));
-            let seen = visits.get(&step_id).copied().unwrap_or(0) + 1;
-            visits.insert(step_id.clone(), seen);
+            let seen = at.visits.get(&step_id).copied().unwrap_or(0) + 1;
+            at.visits.insert(step_id.clone(), seen);
             if seen > MAX_STEP_LOOPS {
                 return Outcome::new(
                     "failure",
@@ -1291,43 +1969,81 @@ impl Workflows {
                 .because(Some(json!({ "kind": "circles" })));
             }
             // A step whose `when` does not hold is skipped and the run goes on in order.
-            if !step_applies(step, &crate::templates::template_context(event, &outputs, Some(run_info))) {
+            if !step_applies(step, &crate::templates::template_context(event, &at.outputs, Some(run_info))) {
                 let entry = json!({ "stepId": step.get("id"), "status": "skipped", "attempt": 1, "startedAt": num(self.now()), "endedAt": num(self.now()) });
                 self.persist_run(run_id, |r| {
                     if let Some(Value::Array(s)) = r.get_mut("steps") {
                         s.push(entry.clone());
                     }
                 });
-                cursor += 1;
+                at.cursor += 1;
                 continue;
+            }
+            if str_field(step, "kind") == Some("approve") {
+                match self.ask_step(wf, steps, run_id, session_id, event, depth, run_info, pr, &at).await {
+                    Ok(()) => return Outcome::new("waiting", None),
+                    Err(why) => return Outcome::new("failure", Some(format!("\"{step_name}\" could not ask. {why}"))),
+                }
+            }
+            // A yes was for what was shown. Right after it, and again before
+            // anything is sent, that must still be what is there.
+            let sends = str_field(step, "kind") == Some("action")
+                && crate::templates::action_sends(nekko_js::trim(str_field(step, "run").unwrap_or("")));
+            if let Some(shown) = at.approved.as_ref().filter(|_| at.fresh || sends)
+                && !approval::unchanged(shown)
+                && let Some(i) = steps.iter().position(|s| s.get("id") == shown.get("stepId"))
+            {
+                at.approved = None;
+                at.cursor = i;
+                continue;
+            }
+            at.fresh = false;
+            // One yes, one sending: the next needs its own.
+            let approved = at.approved.is_some();
+            if sends {
+                at.approved = None;
             }
             let retries = match step.get("retries") {
                 Some(v) if !v.is_null() => nekko_js::to_number(Some(v)),
                 _ => 0.0,
             };
-            let attempts = retries.max(0.0) as u64 + 1;
+            // Never by itself twice: the first try may have been sent.
+            let attempts = if sends { 1 } else { retries.max(0.0) as u64 + 1 };
             let mut result = StepResult::fail("Step did not run.");
             for attempt in 1..=attempts {
                 if self.is_cancelled(run_id) {
                     return cancelled();
                 }
+                self.halt_if_stopping().await;
                 let entry = json!({ "stepId": step.get("id"), "status": "running", "attempt": attempt, "startedAt": num(self.now()) });
                 self.persist_run(run_id, |r| {
                     if let Some(Value::Array(s)) = r.get_mut("steps") {
                         s.push(entry.clone());
                     }
                 });
-                let tctx = crate::templates::template_context(event, &outputs, Some(run_info));
-                result = self
-                    .run_step(wf, step, session_id, if first { event } else { None }, event, depth, run_info, &tctx, pr)
-                    .await;
-                first = false;
+                let tctx = crate::templates::template_context(event, &at.outputs, Some(run_info));
+                result = if sends && !approved {
+                    // Decision 0202: nothing goes out to other people without a yes in this run.
+                    StepResult::fail("It sends something and needs a step that asks you first. Add one before it.")
+                } else {
+                    self.run_step(
+                        wf,
+                        step,
+                        session_id,
+                        if at.first { event } else { None },
+                        event,
+                        depth,
+                        run_info,
+                        &tctx,
+                        pr,
+                    )
+                    .await
+                };
+                self.halt_if_stopping().await;
+                at.first = false;
                 let out = result.output.clone().or_else(|| result.error.clone()).unwrap_or_default();
                 let out = without_outcome_tokens(&out);
-                match outputs.iter_mut().find(|(k, _)| *k == step_id) {
-                    Some(slot) => slot.1 = out,
-                    None => outputs.push((step_id.clone(), out)),
-                }
+                at.keep(&step_id, out);
                 let now = self.now();
                 self.persist_run(run_id, |r| {
                     let Some(Value::Array(s)) = r.get_mut("steps") else { return };
@@ -1369,7 +2085,7 @@ impl Workflows {
                     let target = routed.get("stepId");
                     match steps.iter().position(|s| s.get("id") == target) {
                         Some(i) => {
-                            cursor = i;
+                            at.cursor = i;
                             continue;
                         }
                         None => {
@@ -1380,10 +2096,55 @@ impl Workflows {
                         }
                     }
                 }
-                _ => cursor += 1,
+                _ => at.cursor += 1,
             }
         }
         Outcome::new("success", None)
+    }
+
+    /// Show what a step asks about, and save the run there.
+    #[allow(clippy::too_many_arguments)]
+    async fn ask_step(
+        &self,
+        wf: &Value,
+        steps: &[Value],
+        run_id: &str,
+        session_id: &str,
+        event: Option<&Value>,
+        depth: u32,
+        run_info: &Value,
+        pr: Option<&PrRun>,
+        at: &Progress,
+    ) -> Result<(), String> {
+        if depth > 0 {
+            return Err("It runs inside another automation, which cannot wait for it.".into());
+        }
+        // Its checkout is gone once the run stops.
+        if pr.is_some() {
+            return Err("A run in a pull request's checkout cannot wait.".into());
+        }
+        let step = &steps[at.cursor];
+        let tctx = crate::templates::template_context(event, &at.outputs, Some(run_info));
+        let text = crate::templates::render_template(str_field(step, "run").unwrap_or(""), &tctx);
+        let files: Vec<String> = step["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|f| nekko_js::trim(&crate::templates::render_template(f, &tctx)).to_string())
+            .filter(|f| !f.is_empty())
+            .collect();
+        let settings = self.host.settings().await;
+        let (root, _) = self.shell_place(wf, &json!({}), &settings);
+        let shown = approval::ask(step, &text, &files, &root, self.now())?;
+        // A webhook's secret is not needed again, so it is not written down.
+        let mut event = event.cloned().unwrap_or_default();
+        if let Value::Object(e) = &mut event {
+            e.shift_remove("secret");
+        }
+        let resume = json!({ "workflowId": id_of(wf), "wf": wf, "steps": steps, "sessionId": session_id,
+            "event": event, "runInfo": run_info, "root": root, "progress": at.save() });
+        self.wait_for_yes(run_id, &shown, resume)
     }
 
     /// Wait before a step's next try, saying when it is. False: cancelled meanwhile.
@@ -1452,12 +2213,6 @@ impl Workflows {
                 nekko_js::display(step.get("run").unwrap_or(&Value::Null))
             ));
         };
-        // Until a step that asks the person first can approve it, nothing that sends runs (decision 0201).
-        if crate::templates::action_sends(&op) {
-            return StepResult::fail(format!(
-                "{op} sends email and needs a step that asks you first. Add one before it."
-            ));
-        }
         let mut config = None;
         if let Some(kind) = connector {
             let settings = self.host.settings().await;
@@ -1518,7 +2273,10 @@ impl Workflows {
         let settings = self.host.settings().await;
         let (cwd, secs) = self.shell_place(wf, step, &settings);
         let timeout = json::js_max(1.0, secs) * 1000.0;
-        let r = self.host.run_shell(cmd, &cwd, timeout).await;
+        let mut r = self.host.run_shell(cmd, &cwd, timeout).await;
+        // Hypergate says which command it runs. That is not the step's answer, which later steps read word for word.
+        r.stderr =
+            r.stderr.lines().filter(|l| !l.starts_with("hypergate run: injecting ")).collect::<Vec<_>>().join("\n");
         let output = nekko_js::trim(
             &[r.stdout.as_str(), r.stderr.as_str()]
                 .iter()
@@ -1552,7 +2310,7 @@ impl Workflows {
         let Some(target) = target else { return StepResult::fail("The workflow this step triggers no longer exists.") };
         let name = nekko_js::display(target.get("name").unwrap_or(&Value::Null));
         let tid = id_of(&target).unwrap_or("").to_string();
-        let Some(run) = self.execute(&tid, json!("manual"), None, depth + 1).await else {
+        let Some(run) = self.execute(&tid, json!("manual"), None, depth + 1, Start::New).await else {
             return StepResult::fail(format!("\"{name}\" could not start (already running, or it has no steps)."));
         };
         let status = nekko_js::display(run.get("status").unwrap_or(&Value::Null));
@@ -1768,7 +2526,8 @@ impl Workflows {
             let _io = lock(&self.io);
             self.load_workflows()
         };
-        list.iter()
+        let due: Vec<String> = list
+            .iter()
             .filter(|wf| nekko_js::truthy(wf.get("enabled")))
             .filter(|wf| id_of(wf).is_none_or(|i| self.lane(i).available_permits() > 0))
             .filter(|wf| {
@@ -1784,7 +2543,9 @@ impl Workflows {
                 self.host.next_run(wf, from).is_some_and(|d| d <= now)
             })
             .filter_map(|wf| id_of(wf).map(str::to_string))
-            .collect()
+            .collect();
+        // One that waits for a yes starts no other run beside it.
+        due.into_iter().filter(|id| self.waiting_run(id).is_none()).collect()
     }
 
     /// How long until an automation with an exact time is due, at most
@@ -1812,21 +2573,32 @@ impl Workflows {
 
     /// Start a workflow because its schedule came due.
     pub async fn dispatch_scheduled(self: &Arc<Self>, id: &str) -> Option<Value> {
-        self.execute(id, json!("schedule"), Some(json!({ "kind": "schedule" })), 0).await
+        self.execute(id, json!("schedule"), Some(json!({ "kind": "schedule" })), 0, Start::New).await
     }
 
     /// One scheduler tick: start every due workflow.
     pub fn tick(self: &Arc<Self>) {
+        self.expire_waiting(self.now());
         for id in self.due(self.now()) {
             let me = self.clone();
             tokio::spawn(async move { me.dispatch_scheduled(&id).await });
         }
     }
 
-    /// `reconcileWorkflowRuns()`: a run left waiting or mid-flight by a quit is written off.
+    /// `reconcileWorkflowRuns()`: a run left mid-flight by a quit is written
+    /// off, since its steps may already have posted. One left queued stays in
+    /// line for [`Workflows::resume`], unless its event or workflow is gone.
+    /// One that waits for a yes still waits.
     pub fn reconcile(&self) {
         let _io = lock(&self.io);
         let mut runs = self.load_runs();
+        let events = self.load_events();
+
+        let workflows = self.load_workflows();
+        let resumes = |r: &Map<String, Value>| {
+            events.iter().any(|e| e.get("runId") == r.get("id"))
+                && workflows.iter().any(|w| w.get("id") == r.get("workflowId"))
+        };
         let mut changed = false;
         let now = self.now();
         for run in runs.iter_mut() {
@@ -1835,12 +2607,16 @@ impl Workflows {
             if !waiting && str_field_of(r, "status") != Some("running") {
                 continue;
             }
+            if waiting && resumes(r) {
+                continue;
+            }
             r.insert("status".into(), json!("failure"));
             if nullish(r.get("endedAt")).is_none() {
                 r.insert("endedAt".into(), num(now));
             }
             let when = if waiting { "before this run could start" } else { "while this run was in progress" };
             r.insert("message".into(), json!(format!("Interrupted: Nekko Agent stopped {when}.")));
+            r.insert("reason".into(), json!({ "kind": "interrupted" }));
             if let Some(Value::Array(steps)) = r.get_mut("steps") {
                 for s in steps {
                     if let Value::Object(s) = s
@@ -1854,15 +2630,97 @@ impl Workflows {
             changed = true;
         }
         if changed {
-            self.write_runs(&runs);
+            let _ = self.write_runs(&runs);
+        } else {
+            self.prune_events(&runs);
+        }
+        self.drop_paused(&runs);
+    }
+
+    /// A quit between storing polled events and saving their trigger's position
+    /// leaves the old one on disk, which would bring them back. The position
+    /// stored with them replaces it. One whose runs were never stored goes:
+    /// the next poll brings those events back.
+    fn restore_positions(&self) -> std::io::Result<()> {
+        let _io = lock(&self.io);
+        let runs = self.load_runs();
+        let (positions, mut events): (Vec<Value>, Vec<Value>) =
+            self.load_events().into_iter().partition(|e| e.get("position").is_some());
+        if positions.is_empty() {
+            return Ok(());
+        }
+
+        let mut cursors = self.load_cursors();
+        let cursor_of = |position: Option<&Value>| nekko_js::to_number(position.and_then(|p| p.get("lastCursor")));
+        let mut changed = false;
+        for p in &positions {
+            let ids = p.get("runIds").and_then(Value::as_array).cloned().unwrap_or_default();
+            let stored = runs.iter().any(|r| r.get("id").is_some_and(|id| ids.contains(id)));
+            let (true, Some(trigger_id), Some(position)) = (stored, str_field(p, "triggerId"), p.get("position"))
+            else {
+                continue;
+            };
+            // Only ever forward: accepting an event always moves the cursor on.
+            let saved = cursors.get(trigger_id);
+            if saved.is_none() || cursor_of(Some(position)) > cursor_of(saved) {
+                cursors.insert(trigger_id.to_string(), position.clone());
+                changed = true;
+            }
+        }
+        if changed {
+            self.save_cursors(&cursors)?;
+        }
+
+        events.retain(|e| e.get("runId").is_some());
+        self.save_events(&events)
+    }
+
+    /// Forget a trigger's stored position, once `workflow-cursors.json` has it.
+    /// One left behind is harmless: a restore only moves forward.
+    fn forget_position(&self, trigger_id: &str) {
+        let _io = lock(&self.io);
+        let mut events = self.load_events();
+        let stored = events.len();
+        events.retain(|e| e.get("position").is_none() || str_field(e, "triggerId") != Some(trigger_id));
+        if events.len() != stored {
+            let _ = self.save_events(&events);
         }
     }
 
-    /// Reconcile, then run the schedule and the connector listeners.
+    /// Put the runs a quit left waiting back in line, in the order they came.
+    pub fn resume(self: &Arc<Self>) {
+        let (runs, events) = {
+            let _io = lock(&self.io);
+            (self.load_runs(), self.load_events())
+        };
+        for run in runs.iter().filter(|r| str_field(r, "status") == Some("queued")) {
+            if let Some(e) = events.iter().find(|e| e.get("runId") == run.get("id")) {
+                drop(self.start_queued(run, e.get("event").cloned().unwrap_or(Value::Null)));
+            }
+        }
+    }
+
+    /// Reconcile and resume, then run the schedule and the connector listeners.
     pub fn start(self: &Arc<Self>) {
+        let mut restored = self.restore_positions();
         self.reconcile();
+
         let me = self.clone();
         tokio::spawn(async move {
+            // From an old position a poll would repeat events: nothing starts before.
+            while restored.is_err() {
+                tokio::time::sleep(SAVE_RETRY).await;
+                restored = me.restore_positions();
+            }
+            me.resume();
+
+            let listeners = me.clone();
+            tokio::spawn(async move {
+                loop {
+                    listeners.tick_listeners().await;
+                    tokio::time::sleep(LISTENER_TICK).await;
+                }
+            });
             loop {
                 me.tick();
                 let wait = me.sleep_for(me.now()).max(Duration::from_millis(50));
@@ -1870,13 +2728,6 @@ impl Workflows {
                     _ = tokio::time::sleep(wait) => {}
                     _ = me.wake.notified() => {}
                 }
-            }
-        });
-        let me = self.clone();
-        tokio::spawn(async move {
-            loop {
-                me.tick_listeners().await;
-                tokio::time::sleep(LISTENER_TICK).await;
             }
         });
     }
@@ -1892,11 +2743,11 @@ impl Workflows {
         }
     }
 
-    fn save_cursors(&self, cursors: &Map<String, Value>) {
-        let _ = crate::json::write_json_private(
+    fn save_cursors(&self, cursors: &Map<String, Value>) -> std::io::Result<()> {
+        crate::json::write_json_private(
             &self.dir.join("workflow-cursors.json"),
             &json!({ "version": 1, "cursors": cursors }),
-        );
+        )
     }
 
     /// `tickListeners()`: poll every due, armed connector trigger.
@@ -1952,19 +2803,13 @@ impl Workflows {
         }
     }
 
+    /// Poll one trigger. What is new is stored as queued runs, then the
+    /// trigger's position is saved, and only then do the runs start: a quit
+    /// at any point neither repeats an event nor loses one.
     async fn poll_trigger(self: &Arc<Self>, t: &Value, tid: &str) -> Result<(), String> {
         let kind = nekko_js::display(&t["connector"]);
         let settings = self.host.settings().await;
-        let Some(config) = settings
-            .get("connectors")
-            .and_then(Value::as_array)
-            .and_then(|cs| {
-                cs.iter().find(|c| str_field(c, "kind") == Some(&kind) && nekko_js::truthy(c.get("connected")))
-            })
-            .cloned()
-        else {
-            return Ok(());
-        };
+        let Some(config) = connected(&settings, &kind) else { return Ok(()) };
         let mut conn_settings = config.get("settings").and_then(Value::as_object).cloned().unwrap_or_default();
         for k in ["channel", "repo", "event", "filter", "includeDrafts"] {
             if let Some(v) = t.get(k).filter(|v| nekko_js::truthy(Some(v))) {
@@ -1979,7 +2824,7 @@ impl Workflows {
             // "now" each time, or anything between two polls is missed.
             if !cursors.contains_key(tid) {
                 cursors.insert(tid.to_string(), json!({ "lastCursor": num(now), "seenIds": [], "lastPollAt": 0 }));
-                self.save_cursors(&cursors);
+                let _ = self.save_cursors(&cursors);
             }
             let rec = &cursors[tid];
             (nekko_js::to_number(rec.get("lastCursor")), rec.get("pollState").cloned())
@@ -2001,13 +2846,18 @@ impl Workflows {
             .unwrap_or_else(|| json!({ "lastCursor": num(now), "seenIds": [], "lastPollAt": 0 }));
         let mut advanced = false;
         let mut seen: Vec<String> = lock(&self.listeners).get(tid).map(|e| e.1.clone()).unwrap_or_default();
-        for ev in result.get("events").and_then(Value::as_array).cloned().unwrap_or_default() {
+        // Oldest first; some connectors return the newest first.
+        let mut polled = result.get("events").and_then(Value::as_array).cloned().unwrap_or_default();
+        polled.sort_by(|a, b| nekko_js::to_number(a.get("cursor")).total_cmp(&nekko_js::to_number(b.get("cursor"))));
+        let mut fresh: Vec<Value> = Vec::new();
+        for ev in polled {
             let c = nekko_js::to_number(ev.get("cursor"));
             let eid = nekko_js::display(ev.get("id").unwrap_or(&Value::Null));
             if c <= record_cursor || seen.contains(&eid) {
                 continue;
             }
             seen.push(eid);
+            advanced = true;
             let mut event = Map::new();
             event.insert("kind".into(), json!("connector"));
             event.insert("connector".into(), json!(kind));
@@ -2035,10 +2885,9 @@ impl Workflows {
                     }
                 }
             }
-            self.dispatch_event(&Value::Object(event)).await;
+            fresh.push(Value::Object(event));
             if c > nekko_js::to_number(rec.get("lastCursor")) {
                 rec["lastCursor"] = num(c);
-                advanced = true;
             }
         }
         let next = nekko_js::to_number(result.get("nextCursor"));
@@ -2057,12 +2906,29 @@ impl Workflows {
         rec["lastPollAt"] = num(self.now());
         let keep: Vec<String> = seen.iter().skip(seen.len().saturating_sub(MAX_SEEN)).cloned().collect();
         rec["seenIds"] = json!(keep);
+
+        let accepted = self.accept_polled(tid, &rec, &fresh, &settings)?;
         if let Some(e) = lock(&self.listeners).get_mut(tid) {
             e.1 = seen;
         }
         if advanced {
             cursors.insert(tid.to_string(), rec);
-            self.save_cursors(&cursors);
+            // Nothing starts before this is saved. The events are safe meanwhile.
+            while self.save_cursors(&cursors).is_err() {
+                tokio::time::sleep(SAVE_RETRY).await;
+            }
+            if accepted.iter().any(|(_, runs)| !runs.is_empty()) {
+                self.forget_position(tid);
+            }
+        }
+
+        // One event at a time, and the next poll after the last, which keeps
+        // polled runs from piling up on this computer.
+        for (event, runs) in accepted {
+            let started: Vec<_> = runs.iter().map(|run| self.start_queued(run, event.clone())).collect();
+            for run in started {
+                let _ = run.await;
+            }
         }
         Ok(())
     }
@@ -2100,6 +2966,8 @@ impl Workflows {
                 }
                 Ok(Value::Array(left))
             }
+            "workflow:answer" => Ok(self.answer(arg(0))),
+            "workflow:look" => self.look(&id()).await,
             "workflow:runs" => Ok(Value::Array(self.runs(arg(0).as_str()))),
             "workflow:event" => Ok(Value::Array(self.dispatch_event(arg(0)).await)),
             "workflow:webhook" => {
@@ -2140,6 +3008,23 @@ fn step_allowlist(wf: &Value, step: &Value, skill: Option<&Value>, pr: Option<&P
         "workspace" if untrusted => Some(narrow(&own.filter(|o| !o.is_empty()).unwrap_or_else(untrusted_default))),
         _ => None,
     }
+}
+
+/// What a run said when it stopped, for the agent that looks into it: its end,
+/// without the lines that look like they hold a key.
+fn failed_text(run: &Value, failed: Option<&Value>) -> String {
+    let step = |k: &str| failed.and_then(|f| str_field(f, k)).unwrap_or("");
+    let mut parts: Vec<&str> = Vec::new();
+    for text in [step("output"), step("error"), str_field(run, "message").unwrap_or("")] {
+        if !text.is_empty() && !parts.iter().any(|p| p.contains(text)) {
+            parts.push(text);
+        }
+    }
+    let all = parts.join("\n");
+    let lines = tail16(&all, OUTPUT_KEPT)
+        .lines()
+        .map(|l| if nekko_privacy::secretish(l) { "[hidden: it looks like it holds a key]" } else { l });
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 /// What a finished run says on a chat's automation: its answer, or why it failed.

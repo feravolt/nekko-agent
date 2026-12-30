@@ -193,7 +193,7 @@ static void compare_global_attention() {
 int main(int argc, char** argv) {
     if (compare_joins()) return 1;
     compare_global_attention();
-    for (const int n : {17, 31, 32, 33, 47, 63, 64, 65, 127, 128, 129, 159, 160, 161, 176, 192, 193, 549}) {
+    for (const int n : {1, 7, 15, 16, 17, 31, 32, 33, 47, 63, 64, 65, 80, 95, 96, 97, 127, 128, 129, 143, 144, 145, 159, 160, 161, 176, 192, 193, 224, 225, 549}) {
         int failed = compare(argc, argv, n);
         if (failed) return failed;
     }

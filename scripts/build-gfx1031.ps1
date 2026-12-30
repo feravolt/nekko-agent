@@ -25,6 +25,7 @@ function Get-UpstreamSnapshot {
     Get-ReviewedRefs $nekkoURL refs/heads/main $base
     Get-ReviewedRefs $atomicURL refs/heads/main $atomicPin
     Get-ReviewedRefs $sdURL refs/heads/master $sdPin
+    Get-ReviewedRefs 'https://github.com/dkaraush/tinyasr.git' refs/heads/main (Get-Content -Raw patches/tinyasr/base-commit).Trim()
     $versions=git ls-remote --refs --tags $nekkoURL 'v*' | ForEach-Object {
         if ($_ -match 'refs/tags/v(\d+\.\d+\.\d+)$') { [version]$Matches[1] }
     }
@@ -33,7 +34,7 @@ function Get-UpstreamSnapshot {
 }
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
-$atomicPin='b563bd21fbc8c1541e64163bb1429558175708d7'
+$atomicPin='06df01ef3c6bdfedb77011958adbf7dbda9e1d6c'
 $sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
 if ($Pinned) {
     $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
@@ -69,8 +70,8 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '584621dab92c55df6fb8a36b9cba2cdd9e244550'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '77304a2263889e4d70c31910d6ac8f4032c34557'){throw 'Check the diffusion checkout'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '6111bee64a326a0b2655d14ce5426c4673f82873'){throw 'Check the Atomic patch series'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '3eb547cccfc8fc95c1c0fde4169951b6d3521204'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"
@@ -86,7 +87,7 @@ $env:CARGO_PROFILE_RELEASE_OPT_LEVEL='3'
 $env:CARGO_PROFILE_RELEASE_LTO='fat'
 $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='1'
 $env:CARGO_PROFILE_RELEASE_INCREMENTAL='false'
-$env:CARGO_BUILD_JOBS='8'
+$env:CARGO_BUILD_JOBS=[Environment]::ProcessorCount
 $env:RUSTFLAGS='-C target-cpu=haswell'
 $env:CFLAGS_x86_64_pc_windows_msvc='/O2 /Ob3 /arch:AVX2'
 $env:CXXFLAGS_x86_64_pc_windows_msvc=$env:CFLAGS_x86_64_pc_windows_msvc

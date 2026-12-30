@@ -1,7 +1,7 @@
-From 8f33556c8245a3cdf75f2995163fc57d263bc606 Mon Sep 17 00:00:00 2001
+From 96c4fa1fcc9a553110867fee0bb888afa2ef9491 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 22:26:39 +0600
-Subject: [PATCH 10/16] Run the remaining Glimmer prompt formats on RDNA2 and
+Subject: [PATCH 10/17] Run the remaining Glimmer prompt formats on RDNA2 and
  tune decode groups
 
 ---

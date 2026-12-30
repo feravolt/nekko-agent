@@ -24,15 +24,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     writeln!(output, "{{\"ready\":true,\"gpu\":false}}")?;
     output.flush()?;
     let mut header = [0; 4];
+    let mut bytes = Vec::new();
+    let mut pcm = Vec::new();
     while input.read_exact(&mut header).is_ok() {
         let n = u32::from_le_bytes(header) as usize;
         if !(2..=4_000_000).contains(&n) || n % 2 != 0 {
             return Err("invalid PCM frame".into());
         }
-        let mut bytes = vec![0; n];
+        bytes.resize(n, 0);
         input.read_exact(&mut bytes)?;
-        let pcm: Vec<_> = bytes.chunks_exact(2)
-            .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0).collect();
+        pcm.clear();
+        pcm.extend(bytes.chunks_exact(2)
+            .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0));
         let mut text = String::new();
         if let Some((lang, _)) = lid.detect(&pcm, &["ru", "en"]) {
             let mut tr = Transcription::new(&models, &lang, DEFAULT_BEAM)?;
