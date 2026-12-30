@@ -468,7 +468,7 @@ index 0000000000000000000000000000000000000000..f71180ec22613b6f8ae2cf443b1caaa1
 +}
 +export const russian = initial();
 diff --git a/apps/desktop/src/renderer/components/ChatMetrics.test.tsx b/apps/desktop/src/renderer/components/ChatMetrics.test.tsx
-index 7c146cde0937991db7b3d669d0999ad28d06a36b..8bda9c25fd338c78027b6abc80fc373699a43d17 100644
+index 45334de5f6628056e21efe910409ce887fbd4dda..01fb2ca8ffdac1e1130bcdb4e1119824605a9eb9 100644
 --- a/apps/desktop/src/renderer/components/ChatMetrics.test.tsx
 +++ b/apps/desktop/src/renderer/components/ChatMetrics.test.tsx
 @@ -1,7 +1,7 @@
@@ -490,7 +490,7 @@ index 7c146cde0937991db7b3d669d0999ad28d06a36b..8bda9c25fd338c78027b6abc80fc3736
    it('shows what Claude Code reported for a Claude Agent chat instead of the bundle estimate', () => {
      const bundle = { items: [{ id: 'c', source: 'conversation', label: 'Conversation', tokens: 3000, included: true }], contextWindow: 1000000 } as unknown as ContextBundle;
 diff --git a/apps/desktop/src/renderer/components/ChatMetrics.tsx b/apps/desktop/src/renderer/components/ChatMetrics.tsx
-index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c88707e149e1e 100644
+index e6db587f39ce2914e4b3321a86b699cd95de20ff..f2f41a4186d621a0ba764389cb096c00c3235f4d 100644
 --- a/apps/desktop/src/renderer/components/ChatMetrics.tsx
 +++ b/apps/desktop/src/renderer/components/ChatMetrics.tsx
 @@ -1,4 +1,5 @@
@@ -499,7 +499,7 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
  import { createPortal } from 'react-dom';
  import type { ContextBundle, ContextItem, EffortLevel, ModelInfo, Session } from '@nekko-agent/shared';
  import { chatEffort, effectiveEffort, modelEffortLevels } from '@nekko-agent/shared';
-@@ -100,7 +101,9 @@ export function ContextGauge({
+@@ -113,7 +114,9 @@ export function ContextGauge({
        <span
          className="context-bar flex h-6 cursor-default flex-col items-stretch justify-center gap-1 rounded-md px-2 tabular-nums outline-hidden focus-visible:ring-2 focus-visible:ring-(--ring)"
          tabIndex={0}
@@ -507,10 +507,36 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
 +        aria-label={russian
 +          ? `Контекст. Использовано токенов — ${num(used)}${windowTokens ? ` из ${num(windowTokens)}` : ''}`
 +          : `Context window: ${num(used)}${windowTokens ? ` of ${num(windowTokens)}` : ''} tokens in use`}
+         aria-describedby={open ? tooltipId : undefined}
          data-context-meter
        >
-         <span className="leading-none text-ink-soft" style={pct >= 60 ? { color: fillTone(pct) } : undefined}>
-@@ -161,7 +164,14 @@ export function ContextGauge({
+@@ -157,7 +160,7 @@ export function ContextGauge({
+             <div key={r.src} className="flex items-center gap-2 py-0.5">
+               <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.meta.color }} />
+               <span className="min-w-0 flex-1 truncate text-ink-soft">{r.meta.label}</span>
+-              <span className="shrink-0 tabular-nums text-ink-faint">{num(r.n)} tok</span>
++              <span className="shrink-0 tabular-nums text-ink-faint">{num(r.n)} {russian ? 'ток.' : 'tok'}</span>
+               {windowTokens > 0 && <span className="w-9 shrink-0 text-right tabular-nums text-ink-faint">{r.pctWin < 0.1 ? '<0.1' : r.pctWin.toFixed(1)}%</span>}
+             </div>
+           ))}
+@@ -165,13 +168,13 @@ export function ContextGauge({
+             <div className="flex items-center gap-2 py-0.5">
+               <span className="h-2 w-2 shrink-0 rounded-full border border-line" style={{ background: FREE_COLOR }} />
+               <span className="min-w-0 flex-1 truncate text-ink-soft">Free space</span>
+-              <span className="shrink-0 tabular-nums text-ink-faint">{num(free)} tok</span>
++              <span className="shrink-0 tabular-nums text-ink-faint">{num(free)} {russian ? 'ток.' : 'tok'}</span>
+               <span className="w-9 shrink-0 text-right tabular-nums text-ink-faint">{freePct.toFixed(1)}%</span>
+             </div>
+           )}
+           <div className="mt-1 flex justify-between border-t border-line pt-1 font-medium text-ink">
+-            <span>Total in use</span>
+-            <span className="tabular-nums">{num(used)} tok</span>
++            <span>{russian ? 'Занято' : 'Total in use'}</span>
++            <span className="tabular-nums">{num(used)} {russian ? 'ток.' : 'tok'}</span>
+           </div>
+         </div>,
+         document.body,
+@@ -180,7 +183,14 @@ export function ContextGauge({
    );
  }
  
@@ -526,7 +552,7 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
    low: 'Low',
    medium: 'Medium',
    normal: 'Normal',
-@@ -177,7 +187,9 @@ export function effortRungs(saved: EffortLevel, modelId: string | undefined, met
+@@ -196,7 +206,9 @@ export function effortRungs(saved: EffortLevel, modelId: string | undefined, met
    const options = modelEffortLevels(modelId, metadata);
    const effective = effectiveEffort(saved, modelId, metadata);
    const index = options.indexOf(effective);
@@ -537,7 +563,7 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
  }
  
  type EffortProps = {
-@@ -317,7 +329,7 @@ export function EffortSection(props: EffortProps) {
+@@ -336,7 +348,7 @@ export function EffortSection(props: EffortProps) {
        <div className="col-start-2 flex min-w-0 items-center gap-2 pb-1">
          <span title={detail} data-effort-level className={`min-w-0 truncate text-xs font-semibold ${index < 0 ? 'text-ink-soft' : 'text-ink'}`} style={index >= 0 ? { color: `color-mix(in srgb, ${color} 75%, var(--ink))` } : undefined}>{shown}</span>
          {options.length > 0 && index < 0 && (
@@ -546,7 +572,7 @@ index e389e49bf552e546547f855829f6ca8ec36de136..7ce4defdced545195efe86ea115c8870
          )}
        </div>
      </div>
-@@ -386,7 +398,7 @@ export function EffortSlider(props: EffortProps) {
+@@ -405,7 +417,7 @@ export function EffortSlider(props: EffortProps) {
              <div className="flex w-full justify-between gap-1 text-2xs text-ink-faint" aria-hidden="true">
                {options.map((o) => <span key={o} className="min-w-0 break-words text-center" title={metadata?.levels.find((level) => level.effort === o)?.description}>{effortLabel(o)}</span>)}
              </div>
@@ -643,7 +669,7 @@ index 4bf89c1ab6708cf2ef0c512c31b7c442e5f94103..5da9be22b176f054d8eeded56ccdda1e
      try { await saveSettings(languagePatch(code)); }
      finally { saving.current = false; }
 diff --git a/apps/desktop/src/renderer/components/ModePanel.tsx b/apps/desktop/src/renderer/components/ModePanel.tsx
-index 279d457d613371479fff8aca60de55a198f60495..257f9544700ff7f4f17cc358303db4e28a5fcc77 100644
+index 3b6f11f887a5a454a393b1724ffe9da7b3e78352..ae2d23867e5be98d83235a480f1695f66b7531c9 100644
 --- a/apps/desktop/src/renderer/components/ModePanel.tsx
 +++ b/apps/desktop/src/renderer/components/ModePanel.tsx
 @@ -1,13 +1,14 @@
@@ -6116,7 +6142,7 @@ index 1dbc30cb1910a063850d59fcd1d6d81bc66c9f48..88ab6f9093d5e9597f0e5f3260a53558
  export type OnboardingKey = keyof typeof onboardingMessages;
 diff --git a/apps/desktop/src/renderer/ru.json b/apps/desktop/src/renderer/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf421292d52253
+index 0000000000000000000000000000000000000000..e9d3dd66d91223d83de5f184f88329d2bb3df0e1
 --- /dev/null
 +++ b/apps/desktop/src/renderer/ru.json
 @@ -0,0 +1,9943 @@
@@ -6272,7 +6298,7 @@ index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf4212
 +  " Use in chat": " Использовать в чатах",
 +  " View on the web": " Вид в Интернете",
 +  " What you've written and added will be lost.": " Введённый текст и вложения будут потеряны.",
-+  " Window estimated from model family.": " Окно, рассчитанное по модели семейства.",
++  " Window estimated from model family.": " Лимит оценён по семейству модели.",
 +  " With your support code, so we can find your error reports.": " Код поддержки поможет нам найти Ваши отчёты об ошибках.",
 +  " Your feedback is still here.": " Ваш отзыв сохранён.",
 +  " a year.": " год.",
@@ -8123,9 +8149,9 @@ index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf4212
 +  "Context used": "Занято контекста",
 +  "Context used, {0}. Open the context panel": "Применяемый контекст, {0} Откройте контекстную панель",
 +  "Context window": "Окно контекста",
-+  "Context window is getting full": "Контекстное окно становится полным",
-+  "Context window: about {0} of {1} tokens ({2}%)": "Контекстовое окно: около {0} из {1} символов {2}%",
-+  "Context window: {0}{1} tokens in use": "Окно контекста: {0} {1} используемых символов",
++  "Context window is getting full": "Контекст почти заполнен",
++  "Context window: about {0} of {1} tokens ({2}%)": "Контекст: около {0} из {1} токенов ({2}%)",
++  "Context window: {0}{1} tokens in use": "Контекст: использовано {0}{1} токенов",
 +  "Continue": "Продолжить",
 +  "Continue as stacked PR": "Продолжить в виде штабелированного PR",
 +  "Continue at ": "Продолжайте ",
@@ -9179,7 +9205,7 @@ index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf4212
 +  "Free for {0}. ": "Бесплатно для {0}. ",
 +  "Free for {0}. On {1} your account moves to the Free plan unless you add a payment method.": "{0} На {1} счёте вы переходите к свободному плану, если только вы не добавляете платежного метода.",
 +  "Free plan": "Бесплатный план",
-+  "Free space": "Свободное пространство",
++  "Free space": "Свободно",
 +  "Free trial": "Бесплатный пробный период",
 +  "Free until {0}.": "Бесплатно до {0}.",
 +  "Free {0}": "Бесплатно {0}",
@@ -10943,7 +10969,7 @@ index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf4212
 +  "Nothing here yet.": "Пока ничего.",
 +  "Nothing here yet. Reports, pages, designs and diagrams your agents write or link to in a chat show up here, grouped by kind.": "Здесь пока пусто. Отчёты, страницы, макеты и диаграммы из чатов появятся здесь автоматически.",
 +  "Nothing here yet. Search above for one, open ": "Ничего пока ",
-+  "Nothing in context yet.": "Пока ничего в контексте.",
++  "Nothing in context yet.": "Контекст пока пуст.",
 +  "Nothing in {0} yet.": "Ничего {0} пока.",
 +  "Nothing is committed or pushed.": "Ничего не совершается и не толкается.",
 +  "Nothing is ready yet.": "Пока ничего не готово.",
@@ -12018,7 +12044,7 @@ index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf4212
 +  "Report failure on the commit": "Сообщение о невыполнении обязательства",
 +  "Report ready. Open the run.": "Откройте пробежку.",
 +  "Report success on the commit": "Сообщите об успешном выполнении обязательства",
-+  "Reported by Claude Code after its last model call.{0}": "Сведения предоставлены Claude Code после последнего обращения к модели.{0}",
++  "Reported by Claude Code after its last model call.{0}": "По данным последнего запроса Claude Code.{0}",
 +  "Reports, pages, designs and diagrams from every chat, grouped by kind. Pick one to preview it, or open the chat it came from in Single agent view.": "Отчёты, страницы, дизайны и диаграммы из каждого чата, сгруппированные по виду. Выбери один для предварительного просмотра, или открой чат, из которого он был получен в виде одного агента.",
 +  "Repos": "Репозитории",
 +  "Repos in the org": "Репозиция в роге",
@@ -14310,8 +14336,8 @@ index 0000000000000000000000000000000000000000..7925ab7c737f9f48312782de3edf4212
 +  "Will not load: it needs {0}, which is more memory than this machine has free.": "Не будет загружать: ему нужно {0}, что больше памяти, чем эта машина свободна.",
 +  "Window": "Окно",
 +  "Window count": "Количество окон",
-+  "Window estimated from model family; the provider has not reported its exact limit.": "Окно, рассчитанное на основе модели семейства; провайдер не сообщил о точном пределе.",
-+  "Window reported by the model catalog. Usage is estimated.": "Окно, о котором сообщается в каталоге модели.",
++  "Window estimated from model family; the provider has not reported its exact limit.": "Провайдер не указал лимит. Он оценён по семейству модели.",
++  "Window reported by the model catalog. Usage is estimated.": "Лимит взят из каталога моделей. Расход токенов указан приблизительно.",
 +  "Window types": "Типы окон",
 +  "Window {0}": "Окно {0}",
 +  "Windows PowerShell installer URL (npm is shown instead)": "Установка URL Windows PowerShell (показан вместо npm)",
