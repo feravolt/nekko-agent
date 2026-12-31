@@ -86,6 +86,7 @@ def muse_config(model, name, context, work, pressure=False, kv="q8_0", cpu_ffn="
         env["STRATA_VISION_SIMD"] = os.environ.get("STRATA_VISION_SIMD", "avx2")
     if model.name.lower().endswith("-ru-rdna2-r3.gguf"):
         env["GLIMMER_ADAPTIVE_TILES"] = os.environ.get("GLIMMER_ADAPTIVE_TILES", "1")
+        env["GLIMMER_R3_TILES"] = os.environ.get("GLIMMER_R3_TILES", "31")
     if "_xs-r1" in model.name.lower():
         env["GLIMMER_IQ_REPACK"] = "0"
     return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),

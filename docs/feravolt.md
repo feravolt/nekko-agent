@@ -239,14 +239,14 @@ Fusion выбирает модель для запроса. Режим «Тол�
 
 Новый выпуск собирайте без `-Pinned`. Перед сборкой и упаковкой скрипт сверяет основные ветки и ревизии пулл-реквестов. Коммит Неко должен входить в историю форка. Режим `-Pinned` предназначен только для повторной сборки из чистого дерева на теге выпущенной версии.
 
-В версии 0.12.1025-feravolt.1 использованы Неко `69d1dfe1d`, Atomic Engine `06df01ef3` с 17 патчами, stable-diffusion.cpp `400a53052` с 12 патчами и TinyASR `c2e03f264` с одним патчем. [Список изменений](../patches/README.md) и [замеры Muse](perf-history.md#muse-r13). В R3 движок выбирает размер блока по числу оставшихся токенов запроса. Для сравнения с прежним алгоритмом задайте `GLIMMER_ADAPTIVE_TILES=0` до запуска приложения. Квантование весов и кэша не менялось. Сборка использует O3, AVX2 и ThinLTO для кода C и C++ на Haswell, полную LTO для Rust и HIP для gfx1031. Драйвер и веса моделей устанавливаются отдельно.
+В версии 0.12.1028-feravolt.1 использованы Неко `7a7d9f60f`, Atomic Engine `398793e4e` с 18 патчами, stable-diffusion.cpp `400a53052` с 13 патчами и TinyASR `c2e03f264` с двумя патчами. [Список изменений](../patches/README.md) и [замеры Muse](perf-history.md#muse-r14). В R3 движок выбирает размер блока по числу оставшихся токенов запроса. Для сравнения с r13 задайте `GLIMMER_R3_TILES=0` до запуска приложения. Квантование весов и кэша не менялось. Сборка использует O3, AVX2 и ThinLTO для кода C и C++ на Haswell, полную LTO для Rust и HIP для gfx1031. Драйвер и веса моделей устанавливаются отдельно.
 
 Если при проверке Kilo один участник достиг суточного лимита, скрипт сначала ищет доступную бесплатную замену с оценкой AA. Если ответили только четыре модели, пятую можно сохранить из прошлого списка при подтверждённом суточном лимите и наличии модели в текущем каталоге. Остальные ошибки не дают такого исключения.
 
 Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В этой сборке использован Rust 1.101.0. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1025-feravolt.1 -Pinned
+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1028-feravolt.1 -Pinned
 git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 python -B patches/export.py --check
 node --test apps/desktop/scripts/russian-copy.node-test.mjs

@@ -1,11 +1,9 @@
 {
   "A chat": "Чат",
-  "A step failed.": "Не удалось выполнить шаг.",
   "About {app}": "О приложении {app}",
   "Add a payment method to keep Pro, or move to the Free plan. Your data is kept.": "Чтобы сохранить Pro, добавьте способ оплаты или перейдите на бесплатный тариф. Ваши данные сохранятся.",
   "Approval needed": "Нужно разрешение",
   "Asked from your phone": "Запрос с Вашего телефона",
-  "At \"{step}\": {why}": "На шаге «{step}» возникла ошибка — {why}",
   "Bye!": "До свидания!",
   "Catch you later!": "До встречи!",
   "CI runners: 1 VM running": "CI · работает одна виртуальная машина",
@@ -71,12 +69,16 @@
   "Your trial ends tomorrow": "Пробный период закончится завтра",
   "{chat}: continuing where it stopped.": "В чате «{chat}» работа продолжается с места остановки.",
   "{chat}: open it and press Retry to carry on.": "Откройте чат «{chat}» и нажмите «Повторить», чтобы продолжить.",
-  "{name} failed": "Сбой при выполнении «{name}»",
   "{name} finished": "Завершено — {name}",
   "Let {name} change automations?": "Разрешить устройству «{name}» менять автоматизации?",
   "your phone": "Ваш телефон",
   "It can’t until you say yes on this computer": "Подтвердите разрешение на этом компьютере.",
   "{name} needs setup": "«{name}» — нужна настройка",
   "{name} needs you": "«{name}» — требуется Ваше участие",
-  "{name} stopped": "«{name}» — выполнение остановлено"
+  "{name} stopped": "«{name}» — выполнение остановлено",
+  "It stopped at \"{step}\".": "Остановлено на шаге «{step}».",
+  "{name} needs your yes": "«{name}» ждёт подтверждения",
+  "It stopped before it was done.": "Работа прервана до завершения.",
+  "It failed {n} times in a row.": "Ошибок подряд — {n}.",
+  "{name} paused itself": "«{name}» приостановлено автоматически"
 }

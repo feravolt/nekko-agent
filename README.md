@@ -73,15 +73,15 @@ Synthetic examples. For a direct composite, ask “Keep the person from the firs
 
 ## Measurements
 
-One recent result per model or shared pipeline from the [test log](docs/perf-history.md#tinyasr), 26–30 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Muse used short prompts. See [earlier tests at the context limit](docs/perf-history.md#muse-r12).
+One recent result per model or shared pipeline from the [test log](docs/perf-history.md#muse-r14), 26–31 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Muse used short prompts. See [earlier tests at the context limit](docs/perf-history.md#muse-r12).
 
 | Model or pipeline | Workload | Result |
 |---|---|---:|
-| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r13) | Atomic r13, 92 uncached input tokens, median of 7 runs. Six Russian replies with a 128K window | **304.1 ms** down from 384.6 ms · **33.24 tokens/s** |
+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 uncached tokens, median of 7 runs. Six Russian replies with a 128K window | **120.5 ms** down from 197.5 ms · **33.23 tokens/s** |
 | Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
-| TinyASR INT4 | 30 Russian FLEURS clips, median CPU latency including language detection | **172.4 ms** |
+| TinyASR INT4 | One synthetic Russian command, median of 9 warm CPU runs including language detection | **56.2 ms** |
 | Whisper Large v3 Turbo Q8 | Earlier voice baseline, 3.425 s Russian clip, warm Vulkan | **0.244 s** |
 | Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
 | MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |

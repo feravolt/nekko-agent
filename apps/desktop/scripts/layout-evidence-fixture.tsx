@@ -42,7 +42,7 @@ const bridge: any = {
   listComputers: async () => [], engineModels: async () => [], listRunnerImages: async () => [], telemetryStatus: async () => ({ configured: false }), importBatches: async () => [], getRemoteStatus: async () => ({ enabled: false, devices: [] }),
   getStorageUsage: async () => ({ measuring: true, measuredAt: null, disk: null, categories: [] }),
   listTerminals: async () => [], listRunners: async () => [],
-  listSkillSources: async () => [], skillTargets: async () => [],
+  listDir: async () => [], listSkillSources: async () => [], skillTargets: async () => [],
   listConnectors: async () => [], getMessagingStatus: async () => ({}),
   // A sandbox can seed agent states (localStorage 'fixture.pending' / 'fixture.running') before a reload.
   hasOldMergedWorktrees: async () => localStorage.getItem('fixture.merged') === 'true',

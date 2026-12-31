@@ -149,7 +149,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                 from statistics import median
                 raw = tok.encode(" ".join(PROMPTS) * 5, False)
                 first = list(dict.fromkeys(raw))
-                lengths = (92, 144, 220, 512) if suite == "tiles" else (7, 22, 43, 73, 107, 128, 171, 235)
+                lengths = (92, 144, 220, 512) if suite == "tiles" else (7, 22, 43, 73, 107, 128, 135, 171, 201, 235)
                 samples = {n: [] for n in lengths}
                 for i in range(8):
                     for j, n in enumerate(lengths):

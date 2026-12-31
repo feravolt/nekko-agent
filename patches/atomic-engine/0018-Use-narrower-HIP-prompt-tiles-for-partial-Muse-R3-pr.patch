@@ -1,15 +1,15 @@
-From 12774a3314f199010171c56b6236a8c37c23e66d Mon Sep 17 00:00:00 2001
+From 89f514f0dd974417ad7d0edcfb891b7734f3e771 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Thu, 31 Dec 2026 18:31:18 +0600
 Subject: [PATCH 18/18] Use narrower HIP prompt tiles for partial Muse R3
  projections
 
 ---
- engine/src/glimmer/hip/glimmer_rdna2_i8.cuh | 32 +++++++++++++++------
- 1 file changed, 24 insertions(+), 8 deletions(-)
+ engine/src/glimmer/hip/glimmer_rdna2_i8.cuh | 52 ++++++++++++++-------
+ 1 file changed, 35 insertions(+), 17 deletions(-)
 
 diff --git a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
-index 8d014a2e9..585f8d90d 100644
+index 8d014a2e9..8b270b157 100644
 --- a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
 +++ b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
 @@ -166,7 +166,7 @@ template <int Q> __device__ __forceinline__ void expand(const uint8_t* b, int i,
@@ -21,36 +21,52 @@ index 8d014a2e9..585f8d90d 100644
      constexpr int BS = []() {
          if constexpr (Q == 8) return 272;
          else if constexpr (Q == 42) return 72;
-@@ -302,10 +302,16 @@ inline void launch_tiles(int q, const void* w, const void* x, float* y, int K, i
+@@ -302,22 +302,26 @@ inline void launch_tiles(int q, const void* w, const void* x, float* y, int K, i
          break
      switch (q) {
          DISPATCH_IQ(8);
-+        DISPATCH_IQ(14);
-+        DISPATCH_IQ(18);
-+        DISPATCH_IQ(21);
-+        DISPATCH_IQ(22);
-+    }
+-        DISPATCH_IQ(10);
+-        DISPATCH_IQ(19);
+-        DISPATCH_IQ(29);
+         DISPATCH_IQ(14);
+-        DISPATCH_IQ(42);
+-        DISPATCH_IQ(11);
+-        DISPATCH_IQ(23);
+-        DISPATCH_IQ(51);
+-        DISPATCH_IQ(52);
+-        DISPATCH_IQ(53);
+-        DISPATCH_IQ(16);
+-        DISPATCH_IQ(17);
+         DISPATCH_IQ(18);
+         DISPATCH_IQ(21);
+         DISPATCH_IQ(22);
+     }
 +    if constexpr (Tile == 16 || Tile == 32 || Tile == 64 || Tile == 96 || Tile == 128) {
 +        switch (q) {
-         DISPATCH_IQ(10);
-         DISPATCH_IQ(19);
-         DISPATCH_IQ(29);
--        DISPATCH_IQ(14);
-         DISPATCH_IQ(42);
-         DISPATCH_IQ(11);
-         DISPATCH_IQ(23);
-@@ -314,9 +320,7 @@ inline void launch_tiles(int q, const void* w, const void* x, float* y, int K, i
-         DISPATCH_IQ(53);
-         DISPATCH_IQ(16);
-         DISPATCH_IQ(17);
--        DISPATCH_IQ(18);
--        DISPATCH_IQ(21);
--        DISPATCH_IQ(22);
++            DISPATCH_IQ(10);
++            DISPATCH_IQ(19);
++            DISPATCH_IQ(29);
++            DISPATCH_IQ(42);
++            DISPATCH_IQ(11);
++            DISPATCH_IQ(23);
++            DISPATCH_IQ(51);
++            DISPATCH_IQ(52);
++            DISPATCH_IQ(53);
++            DISPATCH_IQ(16);
++            DISPATCH_IQ(17);
 +        }
-     }
++    }
  #undef DISPATCH_IQ
  }
-@@ -331,15 +335,27 @@ inline void launch(int q, const void* w, const void* x, float* y, int K, int N,
+ 
+@@ -325,21 +329,35 @@ inline void launch(int q, const void* w, const void* x, float* y, int K, int N,
+     // Keep complete groups on the existing kernel. X is token-major in
+     // units of Q8_1 blocks, while each token in Y contains N floats.
+     const int tail = T % 128;
+-    // The last partial group can take 2 or 6 accumulator rows per lane instead
+-    // of 4 or 8. Keep the weight order, dot products and reductions unchanged.
++    // Keep the weight order, dot products and reductions unchanged.
+     static const bool adaptive = [] {
          const char* s = std::getenv("GLIMMER_ADAPTIVE_TILES");
          return s && s[0] == '1' && !s[1];
      }();
@@ -62,7 +78,10 @@ index 8d014a2e9..585f8d90d 100644
 +        return s ? static_cast<unsigned>(std::strtoul(s, nullptr, 10)) : 0u;
 +    }();
 +    const bool r3 = adaptive && mask && (q == 8 || q == 14 || q == 18 || q == 21 || q == 22);
-+    if (tail && tail <= (r3 && (mask & 16) ? 112 : adaptive ? 96 : 64) && compact_tail()) {
++    // For 97..112 tokens the narrow kernel wins only as a single launch.
++    // With a preceding full group, one 128-wide grid is faster on gfx1031.
++    const int limit = r3 && T <= 112 && (mask & 16) ? 112 : adaptive ? 96 : 64;
++    if (tail && tail <= limit && compact_tail()) {
          const int full = T - tail;
          if (full) launch_tiles<128>(q, w, x, y, K, N, full, stream);
          const auto* last_x = static_cast<const Q81Block*>(x) + static_cast<size_t>(full) * (K / 32);
