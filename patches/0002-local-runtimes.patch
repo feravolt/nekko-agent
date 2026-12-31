@@ -1,5 +1,5 @@
 diff --git a/ASSETS.md b/ASSETS.md
-index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..9e00e7d41b0e0e8edbaec071d246df450e4c2ec2 100644
+index 94a3a0653ef4719df2df6862162b105dd2ccb3b8..df8c12a8c500f18bb28700112d8434ddb84555e1 100644
 --- a/ASSETS.md
 +++ b/ASSETS.md
 @@ -10,6 +10,11 @@ Thank you to everyone who built and maintains these.
@@ -14,7 +14,7 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..9e00e7d41b0e0e8edbaec071d246df45
  | Qwen3-VL 8B Instruct GGUF | Text encoder for Qwen Image 2.1, downloaded on demand | f982a075 | Apache-2.0 | vendor/model-licenses/qwen3-vl-Apache-2.0.txt | [Qwen](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) |
  | TAEQI2.1 | Compact decoder for Qwen Image 2.1, downloaded on demand | 5d62f11f | MIT | vendor/model-licenses/taeqi2-1-MIT.txt | [madebyollin](https://huggingface.co/madebyollin/taeqi2_1) |
  | Qwen Image 2.1 official VAE | Optional direct download for noncommercial research or evaluation, after explicit license confirmation | aacf31a6 | Qwen Research License | vendor/model-licenses/qwen-image-2.1-research.txt | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/main/vae) |
-@@ -77,13 +82,22 @@ Thank you to everyone who built and maintains these.
+@@ -76,13 +81,22 @@ Thank you to everyone who built and maintains these.
  | WeSpeaker CAM++ (VoxCeleb) | Tells voices apart for Voice > Transcribe, downloaded on demand | wespeaker_en_voxceleb_CAM++ | CC BY 4.0 (code Apache-2.0) | vendor/model-licenses/wespeaker-campp-voxceleb-CC-BY-4.0.txt | [WeSpeaker](https://github.com/wenet-e2e/wespeaker) |
  | NeMo Conformer CTC small, English (sherpa-onnx export) | Times each word of a transcript and hears ums and uhs, for Voice > Transcribe and Edit, downloaded on demand | stt_en_conformer_ctc_small | CC BY 4.0 | vendor/model-licenses/nemo-conformer-ctc-small-CC-BY-4.0.txt | [NVIDIA NeMo](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) |
  | stable-diffusion.cpp | Local image generation. Downloaded only if you add it. | master-1111-6874e49 | MIT | - | [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/tree/master-1111-6874e49) |
@@ -37,7 +37,7 @@ index 5621cd7280989ffe6cf297e4dd4659819dfd5a12..9e00e7d41b0e0e8edbaec071d246df45
  | Basalt | Runs NVFP4 packs on NVIDIA Blackwell (RTX 50 series). Downloaded only if you add it; its own THIRD_PARTY_LICENSES (Strata, ninfer, Infernix, ingine-batch, ggml and others, all MIT or Apache-2.0) ship in the archive; v0.6.2 Windows x64 (94.9 MB, SHA-256 e45980cdf510930a87d23b555529834fd3aaebc4120b9d1661c141bb91742dc7) and Linux x64 (97.1 MB, SHA-256 38bf309e4285b467b678baa8163281decb8a411e3da6b33e52019fc113e40af6). | 0.6.2 | MIT | - | [jesdga95/basalt](https://github.com/jesdga95/basalt) |
  | NVIDIA CUDA 13 runtime (cudart, via llama.cpp's cudart companion) | Basalt's CUDA libraries, downloaded with Basalt into its own folder and checked against a pinned SHA-256; the same companion asset the llama.cpp CUDA install already uses. 426 MB on Windows, 444 MB on Linux. | b12751, CUDA 13.5 (Windows SHA-256 c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba, Linux SHA-256 fe797954bcfb5e9de3b18a14469dbdb11bacaebca82912682b5789328dea1353) | NVIDIA CUDA Toolkit EULA (redistributable runtime) | - | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b12751) |
  | AirLLM | Runs models bigger than the graphics card, one layer at a time. Downloaded only if you add it. | 4.0.1 | Apache-2.0 | - | [lyogavin/airllm](https://github.com/lyogavin/airllm) |
-@@ -97,6 +111,10 @@ Thank you to everyone who built and maintains these.
+@@ -96,6 +110,10 @@ Thank you to everyone who built and maintains these.
  | Qwen3.8-27B-DSpine-b16 (tencent) | The DSpine speculative-decoding drafter for Qwen3.8-27B on flyx; folder download, ~3.8 GB. | b16 | Apache-2.0 | - | [tencent/Qwen3.8-27B-DSpine-b16](https://huggingface.co/tencent/Qwen3.8-27B-DSpine-b16) |
  | Qwen3.8-27B-QUASAR-NVFP4 (jesdga) | A Basalt pack for Qwen3.8-27B (a QUASAR-QAT NVFP4 fine-tune, Apache-2.0 like Qwen3.8-27B); a single `.basalt` file (~19.7 GB, SHA-256 5ec89e71b4bd461a5abf607825d3cd99e74d2476b8ba087fd690f09a067919ba). Pinned at commit 10c9a90e0bf9e0809c37ae439c735647b835b74e. Downloaded only when selected. | QUASAR-NVFP4 | Apache-2.0 | - | [jesdga/Qwen3.8-27B-Basalt](https://huggingface.co/jesdga/Qwen3.8-27B-Basalt) |
  
@@ -72,7 +72,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b2883
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..345884b9fa2652557f8b209a7cfbee2c84a1d06b 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..e09c28b760331002e27fd805864c281a19941273 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,121 @@
@@ -200,16 +200,16 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..345884b9fa2652557f8b209a7cfbee2c
 -npm install
 -npm run local        # build the desktop app and launch it
 -```
-+One recent result per model or shared pipeline from the [test log](docs/perf-history.md#tinyasr), 26–30 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Muse used short prompts. See [earlier tests at the context limit](docs/perf-history.md#muse-r12).
++One recent result per model or shared pipeline from the [test log](docs/perf-history.md#muse-r14), 26–31 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Muse used short prompts. See [earlier tests at the context limit](docs/perf-history.md#muse-r12).
  
 -Or run the Local Web UI at `http://localhost:1440`:
 +| Model or pipeline | Workload | Result |
 +|---|---|---:|
-+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r13) | Atomic r13, 92 uncached input tokens, median of 7 runs. Six Russian replies with a 128K window | **304.1 ms** down from 384.6 ms · **33.24 tokens/s** |
++| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 uncached tokens, median of 7 runs. Six Russian replies with a 128K window | **120.5 ms** down from 197.5 ms · **33.23 tokens/s** |
 +| Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 +| Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 +| Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
-+| TinyASR INT4 | 30 Russian FLEURS clips, median CPU latency including language detection | **172.4 ms** |
++| TinyASR INT4 | One synthetic Russian command, median of 9 warm CPU runs including language detection | **56.2 ms** |
 +| Whisper Large v3 Turbo Q8 | Earlier voice baseline, 3.425 s Russian clip, warm Vulkan | **0.244 s** |
 +| Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
@@ -258,7 +258,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..345884b9fa2652557f8b209a7cfbee2c
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..ced30e016c4e761f486aa0ee317211614dd25a40
+index 0000000000000000000000000000000000000000..27e20f1028c660b9c5388cb9cb7eb9f15e6ff9aa
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,122 @@
@@ -337,15 +337,15 @@ index 0000000000000000000000000000000000000000..ced30e016c4e761f486aa0ee31721161
 +
 +## Замеры
 +
-+По одному недавнему результату на модель или общий процесс из [журнала испытаний](docs/perf-history.md#tinyasr) за 26–30 декабря 2026 года. Xeon E5-1680 v3 и RX 6700 XT 12 ГБ. Замеры сделаны на нескольких версиях и профилях калибровки. Время Wan уже включает кодирование, LoRA, декодирование и интерполяцию кадров. Скорость Muse учитывает рассуждения. В тесте Muse запросы короткие. [Прежние замеры при заполненном окне](docs/perf-history.md#muse-r12).
++По одному недавнему результату на модель или общий процесс из [журнала испытаний](docs/perf-history.md#muse-r14) за 26–31 декабря 2026 года. Xeon E5-1680 v3 и RX 6700 XT 12 ГБ. Замеры сделаны на нескольких версиях и профилях калибровки. Время Wan уже включает кодирование, LoRA, декодирование и интерполяцию кадров. Скорость Muse учитывает рассуждения. В тесте Muse запросы короткие. [Прежние замеры при заполненном окне](docs/perf-history.md#muse-r12).
 +
 +| Модель или набор | Задача | Результат |
 +|---|---|---:|
-+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r13) | Atomic r13, 92 входных токена без кэша, медиана 7 запусков. Шесть ответов на русском при окне 128К | **304,1 мс** вместо 384,6 мс · **33,24 токена/с** |
++| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 токена без кэша, медиана 7 запусков. Шесть ответов по-русски при окне 128К | **120,5 мс** вместо 197,5 мс · **33,23 токена/с** |
 +| Muse R3 + INT4 mmproj | Первый ответ о значке 512 × 512, зрение на ЦП | **15,829 с** |
 +| Multilingual E5 Small R1 | Один эмбеддинг через локальный сервер, ЦП | **6,14 мс** |
 +| Laya multilingual R1 | Выбор категории на русском через локальный HTTP, ЦП | **55,36 мс** |
-+| TinyASR INT4 | 30 русских записей FLEURS, медиана на ЦП, с автоопределением языка | **172,4 мс** |
++| TinyASR INT4 | Одна синтезированная русская команда, медиана 9 запусков на прогретом ЦП с определением языка | **56,2 мс** |
 +| Whisper Large v3 Turbo Q8 | Предыдущая версия, 3,425 с русской речи, Vulkan после прогрева | **0,244 с** |
 +| Kokoro RU v2 | Запись на 3,725 с после предзагрузки | **0,636 с** |
 +| MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 шагов, веса в ОЗУ, CLI | **27,744 с** |
@@ -385,7 +385,7 @@ index 0000000000000000000000000000000000000000..ced30e016c4e761f486aa0ee31721161
 +
 +Код распространяется по лицензии MIT © [Nekko Labs](https://nekkolabs.com). Названия Nekko Agent и Nekko Labs, кот, логотип и значок приложения принадлежат Nekko Labs. Публичному форку нужны собственные название и значок. [Правила использования](TRADEMARKS.md) · [Как участвовать в проекте](CONTRIBUTING.md).
 diff --git a/apps/cli/src/bridge.ts b/apps/cli/src/bridge.ts
-index 5bd679d512f0d5dcbdd90016c008de29be555fcc..2e4dc9a068bf0cb075ee27a6410691cfba4f00fb 100644
+index ac92d2a5d465c8498ad653119fb75b61a87dd698..9ca6422ef3fead18408c3bf6ff838af341f8f8e5 100644
 --- a/apps/cli/src/bridge.ts
 +++ b/apps/cli/src/bridge.ts
 @@ -76,6 +76,7 @@ export const GENERATE_IMAGE_TOOL = {
@@ -398,10 +398,10 @@ index 5bd679d512f0d5dcbdd90016c008de29be555fcc..2e4dc9a068bf0cb075ee27a6410691cf
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..61a9c914c2f91871c57382ac2060128014249216
+index 0000000000000000000000000000000000000000..39bf25d666625361d365fce8e47ba9d1127b0d85
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,240 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import hashlib
@@ -490,6 +490,7 @@ index 0000000000000000000000000000000000000000..61a9c914c2f91871c57382ac20601280
 +        env["STRATA_VISION_SIMD"] = os.environ.get("STRATA_VISION_SIMD", "avx2")
 +    if model.name.lower().endswith("-ru-rdna2-r3.gguf"):
 +        env["GLIMMER_ADAPTIVE_TILES"] = os.environ.get("GLIMMER_ADAPTIVE_TILES", "1")
++        env["GLIMMER_R3_TILES"] = os.environ.get("GLIMMER_R3_TILES", "31")
 +    if "_xs-r1" in model.name.lower():
 +        env["GLIMMER_IQ_REPACK"] = "0"
 +    return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),
@@ -2972,10 +2973,10 @@ index 0000000000000000000000000000000000000000..3e0ced9714c925a142b0d16c08e3ad90
 +        sys.exit(1)
 diff --git a/apps/desktop/diffusion/tinyasr.rs b/apps/desktop/diffusion/tinyasr.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..492ce9f2ed164feb51e5d5ec19a60ad69ed9ad0f
+index 0000000000000000000000000000000000000000..4d05fa52598ab4bcfa546a2fbf7d084bb54b29a2
 --- /dev/null
 +++ b/apps/desktop/diffusion/tinyasr.rs
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,59 @@
 +//! Private pipe for the Windows desktop. No microphone, files from callers or network.
 +use std::fs::{metadata, read};
 +use std::io::{self, Read, Write};
@@ -2992,7 +2993,6 @@ index 0000000000000000000000000000000000000000..492ce9f2ed164feb51e5d5ec19a60ad6
 +    let vad = weights("silero_vad.onnx", 2_204_103)?;
 +    let mut models = Models::load(Files { asr: &weights("en-ru-uk.tzf", 38_257_705)?, vad: &vad })?;
 +    let mut lid = tinyasr::lid::Model::from_bytes(&weights("tinylid.bin", 4_443_098)?)?;
-+    lid.set_vad(&vad)?;
 +    let threads = std::thread::available_parallelism().map_or(4, usize::from).min(8);
 +    models.set_threads(threads);
 +    lid.set_threads(threads);
@@ -3015,10 +3015,7 @@ index 0000000000000000000000000000000000000000..492ce9f2ed164feb51e5d5ec19a60ad6
 +        pcm.extend(bytes.chunks_exact(2)
 +            .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0));
 +        let mut text = String::new();
-+        if let Some((lang, _)) = lid.detect(&pcm, &["ru", "en"]) {
-+            let mut tr = Transcription::new(&models, &lang, DEFAULT_BEAM)?;
-+            tr.push(&pcm);
-+            tr.finish();
++        if let Some(tr) = Transcription::detected(&models, &lid, &pcm, &["ru", "en"], DEFAULT_BEAM)? {
 +            for word in tr.flatten() {
 +                if !word.join && !text.is_empty() {
 +                    text.push(' ');
@@ -3313,7 +3310,7 @@ index 7b1fda5dcf4dc31a1d896d2ffea0d9d329a824a6..5ba4f7f137158b5179cefca28b83ed2c
  
  const banners = [
 diff --git a/apps/desktop/scripts/layout-evidence-fixture.tsx b/apps/desktop/scripts/layout-evidence-fixture.tsx
-index c0b16269b9c6d1a3da34130257643e1e4bcf095f..bcf2ae5931e66f5b9313fc5ed26e9c221ff938c2 100644
+index 8950290fb6ea2a65763d8aab2b1ef9862a3fcbff..d017e256704378b31a96e9fc9dd0c94af16d1db6 100644
 --- a/apps/desktop/scripts/layout-evidence-fixture.tsx
 +++ b/apps/desktop/scripts/layout-evidence-fixture.tsx
 @@ -27,6 +27,8 @@ const bridge: any = {
@@ -3324,8 +3321,17 @@ index c0b16269b9c6d1a3da34130257643e1e4bcf095f..bcf2ae5931e66f5b9313fc5ed26e9c22
 +  claudeFolderTrust: async () => ({ trusted: [] }),
    getSettings: async () => settings, updateSettings: async (p: any) => ({ ...Object.assign(settings, p) }), listProviders: async () => [provider],
    listSessionSummaries: async () => [],
-   // CiRunnersView mounts with the App: its list contract is an array, not null.
-@@ -62,7 +64,10 @@ import('@nekko-agent/shared').then(async ({ summarizeSession }) => {
+   // Next Up imports even an empty book at startup. A null reply raises a toast over the chat.
+@@ -40,7 +42,7 @@ const bridge: any = {
+   listComputers: async () => [], engineModels: async () => [], listRunnerImages: async () => [], telemetryStatus: async () => ({ configured: false }), importBatches: async () => [], getRemoteStatus: async () => ({ enabled: false, devices: [] }),
+   getStorageUsage: async () => ({ measuring: true, measuredAt: null, disk: null, categories: [] }),
+   listTerminals: async () => [], listRunners: async () => [],
+-  listSkillSources: async () => [], skillTargets: async () => [],
++  listDir: async () => [], listSkillSources: async () => [], skillTargets: async () => [],
+   listConnectors: async () => [], getMessagingStatus: async () => ({}),
+   // A sandbox can seed agent states (localStorage 'fixture.pending' / 'fixture.running') before a reload.
+   hasOldMergedWorktrees: async () => localStorage.getItem('fixture.merged') === 'true',
+@@ -65,7 +67,10 @@ import('@nekko-agent/shared').then(async ({ summarizeSession }) => {
    root.render(React.createElement(UpdateProvider, null, React.createElement(App)));
    // The Settings panels, for account-page-sandbox.cjs (absent in an older source).
    const panels = await import('../src/renderer/components/settingsPanels').then((m) => m.useSettingsPanels, () => undefined);
@@ -3501,7 +3507,7 @@ index 0cabca7321d943e1daa9e9513a66acea4bfcdbf2..9a1b45da4d1bc5ca1d5217183e722751
      expect(builder).toContain('executableName: NekkoAgent');
      // macOS: "Nekko Agent.app", the name Finder and the DMG window show.
 diff --git a/apps/desktop/src/engineCalls.ts b/apps/desktop/src/engineCalls.ts
-index ed6868570ac37e2c22ddd9417e155f0c84c74667..54cafcb215f1ba7d7959008a4db30ecbfbb4b0fd 100644
+index 802da9db51585bcda71be7081076c9bc967363ab..bdcc7ffcbac4d70f9b894ddff6fb31349f31b561 100644
 --- a/apps/desktop/src/engineCalls.ts
 +++ b/apps/desktop/src/engineCalls.ts
 @@ -1,3 +1,4 @@
@@ -4629,7 +4635,7 @@ index 0000000000000000000000000000000000000000..4d75ff6f0bcbd6089f1ec770aac860cf
 +  }
 +}
 diff --git a/apps/desktop/src/renderer/artifactsIndex.ts b/apps/desktop/src/renderer/artifactsIndex.ts
-index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2e0d8e738 100644
+index ddf2fc26bd0ac3b34e3efc541ea05746d5ffadbf..25381f17b501420f7064dd6c8c5a9c32cc86d7b9 100644
 --- a/apps/desktop/src/renderer/artifactsIndex.ts
 +++ b/apps/desktop/src/renderer/artifactsIndex.ts
 @@ -86,7 +86,9 @@ export interface ArtifactEntry {
@@ -4640,10 +4646,10 @@ index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2
 +  source: 'linked' | 'written' | 'folder' | 'cloud' | 'shared' | 'generated';
 +  /** Local session blob only. Never a filesystem path or an upload candidate. */
 +  picture?: string;
-   /** For a `cloud` file: the computer it came from. */
-   device?: string;
-   /** For a `shared` file: the share it is a copy of. */
-@@ -501,3 +503,22 @@ export function libraryEntryFor(
+   /** Remote still, or null for a record without a usable local copy. */
+   cloudPreview?: string | null;
+   previewRequest?: import('@nekko-agent/shared').LibraryPreviewRequest;
+@@ -505,3 +507,22 @@ export function libraryEntryFor(
      listed: false,
    };
  }
@@ -4666,6 +4672,33 @@ index 8936aed36589cc8166fc16e1f680c602ab6e12d8..b76240abb4761a9fc8d0a0abf528aae2
 +  }
 +  return entries;
 +}
+diff --git a/apps/desktop/src/renderer/automationProposal.test.ts b/apps/desktop/src/renderer/automationProposal.test.ts
+index 48652230c22a59367c6b4a3a4580df7e4079770c..3901cb7d00e0559eb7bad70ef6c98ad0cfb90480 100644
+--- a/apps/desktop/src/renderer/automationProposal.test.ts
++++ b/apps/desktop/src/renderer/automationProposal.test.ts
+@@ -1,13 +1,16 @@
+ import { expect, it } from 'vitest';
+ import { startWords } from './automationProposal.js';
+ 
++// Use the host's clock and weekday formats, including 24-hour time on Windows.
++const time = new Date(2001, 0, 1, 9).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ');
++const day = (d: number) => new Date(2001, 0, 7 + d).toLocaleDateString([], { weekday: 'long' });
+ const words = (cron: string) => startWords({ id: 't', kind: 'schedule', cron } as never).replace(/\s/g, ' ');
+ 
+ it('says days that follow each other as a range, Monday first', () => {
+-  expect(words('0 9 * * 1,2,3,4,5,6')).toBe('Monday to Saturday at 9:00 AM');
+-  expect(words('0 9 * * 0,5,6')).toBe('Friday to Sunday at 9:00 AM');
+-  expect(words('0 9 * * 0,1,2,3,4,5,6')).toBe('Every day at 9:00 AM');
+-  expect(words('0 9 * * 1,3')).toBe('Monday and Wednesday at 9:00 AM');
+-  expect(words('0 9 * * 0,6')).toBe('Saturday and Sunday at 9:00 AM');
+-  expect(words('0 9 * * 1-5')).toBe('Monday to Friday at 9:00 AM');
++  expect(words('0 9 * * 1,2,3,4,5,6')).toBe(`${day(1)} to ${day(6)} at ${time}`);
++  expect(words('0 9 * * 0,5,6')).toBe(`${day(5)} to ${day(0)} at ${time}`);
++  expect(words('0 9 * * 0,1,2,3,4,5,6')).toBe(`Every day at ${time}`);
++  expect(words('0 9 * * 1,3')).toBe(`${new Intl.ListFormat().format([day(1), day(3)])} at ${time}`);
++  expect(words('0 9 * * 0,6')).toBe(`${new Intl.ListFormat().format([day(6), day(0)])} at ${time}`);
++  expect(words('0 9 * * 1-5')).toBe(`Monday to Friday at ${time}`);
+ });
 diff --git a/apps/desktop/src/renderer/chrome.ts b/apps/desktop/src/renderer/chrome.ts
 index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4ec761e62a 100644
 --- a/apps/desktop/src/renderer/chrome.ts
@@ -4699,10 +4732,10 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index 661b5265801c6bba164124be730aaabdb9ca506a..ca6c36e43e452de2222b1798156fb9e7df9ba5ef 100644
+index ee8756edf041f4d89671be26ee52ef04c7bdec08..3361ebbdfcbe937fc4374e2e8606d1754658b745 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -373,7 +373,6 @@
+@@ -380,7 +380,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -4710,7 +4743,7 @@ index 661b5265801c6bba164124be730aaabdb9ca506a..ca6c36e43e452de2222b1798156fb9e7
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -384,7 +383,6 @@
+@@ -391,7 +390,6 @@
    "Sync",
    "System automations",
    "Tag name",
@@ -4718,7 +4751,7 @@ index 661b5265801c6bba164124be730aaabdb9ca506a..ca6c36e43e452de2222b1798156fb9e7
    "Telegram bot token",
    "The agent is asking a question",
    "This chat",
-@@ -402,7 +400,6 @@
+@@ -409,7 +407,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -4726,7 +4759,7 @@ index 661b5265801c6bba164124be730aaabdb9ca506a..ca6c36e43e452de2222b1798156fb9e7
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -725,5 +722,8 @@
+@@ -734,5 +731,8 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -4737,7 +4770,7 @@ index 661b5265801c6bba164124be730aaabdb9ca506a..ca6c36e43e452de2222b1798156fb9e7
 +  "Режим роя"
  ]
 diff --git a/apps/desktop/src/renderer/commandWall.ts b/apps/desktop/src/renderer/commandWall.ts
-index 4d5ba54ded2e20ffd39ea3cfa455918b340b22ec..c5e21785fcbb0e65e72c996082a2f8e8543ca1dc 100644
+index 28ba6b3a11ea8b05b47c711f04bda42741ab78ba..1f28236ee4c084db78d0d5e352bb3fbc13cbf6f9 100644
 --- a/apps/desktop/src/renderer/commandWall.ts
 +++ b/apps/desktop/src/renderer/commandWall.ts
 @@ -1,3 +1,4 @@
@@ -5015,7 +5048,7 @@ index c4f366af294a6904f26eea7a8e7301a808d16677..b75cb97cdd3166be02dafde83d214a48
      expect(g.height).toBe(960);
      expect(g.panes.get('a')!.height * .65).toBeGreaterThan(600);
 diff --git a/apps/desktop/src/renderer/components/CommandWall.tsx b/apps/desktop/src/renderer/components/CommandWall.tsx
-index 1bcb36bfc80ab72b63fc906e7d4725c70b2fa1d6..b29a8e68eb92755ccb2081a1b0338a741ee8cfaa 100644
+index b168606b780e87a7ef1629399798a385b53b118c..c587ba2ba58aaaeaa745edafbd1e494f2cfc928f 100644
 --- a/apps/desktop/src/renderer/components/CommandWall.tsx
 +++ b/apps/desktop/src/renderer/components/CommandWall.tsx
 @@ -1,3 +1,4 @@
@@ -5023,7 +5056,7 @@ index 1bcb36bfc80ab72b63fc906e7d4725c70b2fa1d6..b29a8e68eb92755ccb2081a1b0338a74
  import { terminalPresentation } from './terminalActivity.js';
  import { computerIdOf, isPluginSurfaceId, officialSurface } from '@nekko-agent/shared';
  import { MissingSurface } from './MissingSurface.js';
-@@ -277,7 +278,7 @@ export function commandWallGeometry(state: CommandWallState, width: number, heig
+@@ -278,7 +279,7 @@ export function commandWallGeometry(state: CommandWallState, width: number, heig
    const deckHeight = state.layout.mode === 'focus' ? 0 : Math.max(240, Math.min(440, width / 3));
    // A stacked Focus chat needs space for transcript, approval and composer
    // above its companion. The wall scrolls when the viewport cannot fit them.
@@ -5032,7 +5065,7 @@ index 1bcb36bfc80ab72b63fc906e7d4725c70b2fa1d6..b29a8e68eb92755ccb2081a1b0338a74
    let stageHeight = Math.max(minimum, height);
    const active = visible.filter((p) => !deck.has(p.id));
    const grid = deckPanes.reduce<WbNode | null>((root, p) => removePane(root, p.id), tree);
-@@ -511,6 +512,12 @@ export function CommandWall({
+@@ -512,6 +513,12 @@ export function CommandWall({
    }, [state, lift, zonePreview, showProfiles]);
    const { geometry, expanded } = useMemo(() => {
      const state = view;
@@ -5045,7 +5078,7 @@ index 1bcb36bfc80ab72b63fc906e7d4725c70b2fa1d6..b29a8e68eb92755ccb2081a1b0338a74
      const base = commandWallGeometry(state, size.width, size.height, new Set(), !!addContent);
      if (wallArrangement(state.layout) !== 'grid') return { geometry: base, expanded: new Set<string>() };
      const expanded = new Set(wallAgents(state.root).filter(p => workspaceCompanions(workspaces, p.refId).length > 0 && !(state.folded[p.refId] ?? (numberOf.size > 4 || (base.panes.get(p.id)?.width ?? 0) < 700))).map(p => p.id));
-@@ -919,7 +926,10 @@ export function CommandWall({
+@@ -920,7 +927,10 @@ export function CommandWall({
    });
  
    const titleOf = (pane: WbPane): string => {
@@ -5337,7 +5370,7 @@ index cd1b4c8ed501d959c8098fefe8ec904dcf58f601..41566742db2174488c6e1aaeb9557ecb
      triggers: [{ id: 'first-manual', kind: 'manual' }],
    };
 diff --git a/apps/desktop/src/renderer/components/GreetingNekko.tsx b/apps/desktop/src/renderer/components/GreetingNekko.tsx
-index 6e0793df52464cd646cf516821a1c395e1abc245..201db18851dbca7d9baa5d1ac585256a3f6d42e5 100644
+index 46b18dc5c5e21c96a2426c5828600e8c8ecc8b73..6369802d9787e0dfef6db6f3f74478115b47e40a 100644
 --- a/apps/desktop/src/renderer/components/GreetingNekko.tsx
 +++ b/apps/desktop/src/renderer/components/GreetingNekko.tsx
 @@ -1,3 +1,4 @@
@@ -5347,7 +5380,7 @@ index 6e0793df52464cd646cf516821a1c395e1abc245..201db18851dbca7d9baa5d1ac585256a
  import { isWinterPreset, snowballTap, type SeasonalHat } from '../seasonal.js';
 @@ -117,7 +118,7 @@ export const PeekNekkoArt = React.forwardRef<SVGSVGElement, { className: string;
            below the edge and be cut off there, not paint over the composer. */}
-       <svg data-part="peek-face" y="-12" width="32" height="37" viewBox="0 -12 32 37" overflow="hidden">
+       <svg data-part="peek-face" y="-16" width="33" height="41" viewBox="0 -16 33 41" overflow="hidden">
          <g data-part="peek-head" transform={hop ? `translate(0 ${-hop})` : undefined}>
 -          <path d="M4 5H6V7H8V9H11V10H21V9H24V7H26V5H28V19H27V22H25V24H22V26H10V24H7V22H5V19H4Z" fill="var(--nekko-face, var(--surface))" stroke="var(--nekko-line, var(--ink))" strokeWidth="2" />
 +          <path d={mascotHead} fill="var(--nekko-face, var(--surface))" stroke="var(--nekko-line, var(--ink))" strokeWidth="2" />
@@ -5373,7 +5406,7 @@ index 1dfd2c36a4cf72d38470b836aebb80d32c516f07..cda1a33646bec0890143d37be54bd2ca
        </div>
      </div>
 diff --git a/apps/desktop/src/renderer/components/Mascot.test.tsx b/apps/desktop/src/renderer/components/Mascot.test.tsx
-index 60c92474559e32deae145801bf83e3c0fffabe93..fa8a1607f1967bfb04751a6818eff461366dc149 100644
+index cbdac616056c8eabf8acce0cfecc0240789f27da..b7a61f16960c3212d68185f21b2fcbd96170a346 100644
 --- a/apps/desktop/src/renderer/components/Mascot.test.tsx
 +++ b/apps/desktop/src/renderer/components/Mascot.test.tsx
 @@ -8,7 +8,7 @@ import { cssRule, cssValue, stylesheet } from '../tests/css.js';
@@ -5385,7 +5418,7 @@ index 60c92474559e32deae145801bf83e3c0fffabe93..fa8a1607f1967bfb04751a6818eff461
  import { LANGUAGES, translate } from '../i18n.js';
  
  const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-@@ -112,7 +112,7 @@ describe('Pixel Nekko', () => {
+@@ -113,7 +113,7 @@ describe('Pixel Nekko', () => {
    });
  
    it('uses matching head and eye geometry on marketing', () => {
@@ -5426,7 +5459,7 @@ index 7fccb9ae43904e0dbdb94ce926e1df8927b38efb..d234a531a1eef36611ad3ffcb788e045
    it('uses original inline artwork with no external images or scripts', () => {
      for (const kind of ['image', 'video'] as const) {
 diff --git a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
-index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59956751ba 100644
+index f3614c01d8005bcf444d444a58664614d02d5f48..3554a7cc0b813d4d1c5cfe71111e5c02268ada8e 100644
 --- a/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
 +++ b/apps/desktop/src/renderer/components/MediaAgentIntro.tsx
 @@ -1,5 +1,6 @@
@@ -5436,7 +5469,7 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59
  import './MediaAgentIntro.css';
  import { msg, tx, useTexts } from '../texts.js';
  
-@@ -25,7 +26,7 @@ export const MEDIA_INTROS = {
+@@ -30,7 +31,7 @@ export const MEDIA_INTROS = {
        [msg('Refine in conversation'), msg('Review the result, then tell Nekko what to change.')],
      ],
      cta: msg('Try Video'),
@@ -5445,7 +5478,7 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59
    },
  } as const;
  
-@@ -41,7 +42,25 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
+@@ -46,7 +47,25 @@ export function MediaArtwork({ kind }: { kind: MediaAgentKind }) {
  }
  
  export function MediaAgentIntro({ kind, onClose }: { kind: MediaAgentKind; onClose: () => void }) {
@@ -5472,7 +5505,7 @@ index 9f94c8f5168547a6fc3acf285a04b1ef13d8d922..1fa94db9786affbe667ce3937670da59
    return <Modal title={tx('Welcome to {name}', { name: tx(copy.name) })} onClose={onClose} className="media-intro" overlayClassName="media-intro-overlay">
      <button className="media-intro-close" aria-label={tx('Close {name} introduction', { name: tx(copy.name) })} onClick={onClose}>×</button>
      <div className="media-intro-visual"><MediaArtwork kind={kind} /><p className="media-eyebrow">NEKKO / {tx(copy.name).toUpperCase()}</p><h2>{tx(copy.title)}</h2><p className="media-subtitle">{tx(copy.subtitle)}</p></div>
-@@ -63,7 +82,7 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
+@@ -68,7 +87,7 @@ export function MediaAgentWelcome({ kind }: { kind: MediaAgentKind }) {
      setOpen(false);
    };
    return <>
@@ -6013,15 +6046,15 @@ index 913816113b04daa1eafbbc8b6803d06cffe6f02d..efab74e45cfb9b0ae737bd3c13b084d8
    </Section>;
  }
 diff --git a/apps/desktop/src/renderer/components/SystemAutomations.tsx b/apps/desktop/src/renderer/components/SystemAutomations.tsx
-index 28eb710e7d40e13f725e797728fd371688bc7ded..78777d3ca3cd6733d34687fc4927333efa372778 100644
+index d9dc48554465cd67f535e25bacbc815c97ae5b27..b8286aff84b3fc9610e3aa00f2aa2fd4afab967d 100644
 --- a/apps/desktop/src/renderer/components/SystemAutomations.tsx
 +++ b/apps/desktop/src/renderer/components/SystemAutomations.tsx
 @@ -1,3 +1,4 @@
 +import { russian } from '../russian.js';
+ import { readTasks } from './flow/flowReads.js';
  import React, { useEffect, useState } from 'react';
  import type { AutomationTask } from '@nekko-agent/shared';
- import { taskCadence } from '@nekko-agent/shared';
-@@ -5,7 +6,7 @@ import { useStore } from '../store.js';
+@@ -6,7 +7,7 @@ import { useStore } from '../store.js';
  import { track } from '../usage.js';
  import { FeatureFeedback } from './FeatureFeedback.js';
  import { when } from '../nextUp.js';
@@ -6030,7 +6063,7 @@ index 28eb710e7d40e13f725e797728fd371688bc7ded..78777d3ca3cd6733d34687fc4927333e
  
  /** Every automation task, kept current from `tasks:updated`. `null` until the first read. */
  export function useAutomationTasks(): AutomationTask[] | null {
-@@ -27,6 +28,11 @@ export function whenNext(at: number, now = Date.now()): string {
+@@ -28,6 +29,11 @@ export function whenNext(at: number, now = Date.now()): string {
    const d = new Date(at), n = new Date(now);
    const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
    const days = Math.round((day(d) - day(n)) / 86400000);
@@ -6042,7 +6075,7 @@ index 28eb710e7d40e13f725e797728fd371688bc7ded..78777d3ca3cd6733d34687fc4927333e
    if (days <= 0) return `today at ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
    if (days === 1) return 'tomorrow';
    if (days < 7) return `on ${d.toLocaleDateString(undefined, { weekday: 'long' })}`;
-@@ -35,6 +41,15 @@ export function whenNext(at: number, now = Date.now()): string {
+@@ -36,6 +42,15 @@ export function whenNext(at: number, now = Date.now()): string {
  
  /** Where a system automation is in its cycle, in a few words. */
  export function systemState(t: AutomationTask, now: number): string {
@@ -6058,7 +6091,7 @@ index 28eb710e7d40e13f725e797728fd371688bc7ded..78777d3ca3cd6733d34687fc4927333e
    if (t.status === 'paused') return 'Paused';
    if (t.status === 'error') return t.lastResult || 'Its last run failed';
    if (isWriting(t)) return 'Running now';
-@@ -73,7 +88,7 @@ export function SystemAutomations({ onOpenChat }: { onOpenChat?: (sessionId: str
+@@ -74,7 +89,7 @@ export function SystemAutomations({ onOpenChat }: { onOpenChat?: (sessionId: str
        : <ul className="mt-3 divide-y divide-line border-y border-line" aria-label="System automations">
          {system.map((t) => <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5" data-system-automation={t.system}>
            <div className="min-w-0 flex-1">
@@ -6102,14 +6135,14 @@ index e43933ecc1a12adb13b17c1b391e34011edc1301..741f676ae003399832589c9332c2d8fd
  
    // First-run prompt (desktop only, the Local Web UI just refreshes). It comes after setup, not during it,
 diff --git a/apps/desktop/src/renderer/components/UsageLimitsChip.tsx b/apps/desktop/src/renderer/components/UsageLimitsChip.tsx
-index fbdfc03b9eee68961cd5e84553f6a20e3a0f077b..ce03befacf8eb4142e92b8c9a05864cb0faba24d 100644
+index 25edb14705086db3178a6b2995ee6942523904ad..e442e8158fa97eaf671a1032d7054a423ca773cc 100644
 --- a/apps/desktop/src/renderer/components/UsageLimitsChip.tsx
 +++ b/apps/desktop/src/renderer/components/UsageLimitsChip.tsx
 @@ -1,10 +1,23 @@
 +import { russian } from '../russian.js';
  import React, { useEffect, useState } from 'react';
  import type { ChatCodeModeSavings, LimitWindow, ProviderConfig, SubscriptionLimits } from '@nekko-agent/shared';
- import { formatUSD, isLocalProvider, limitsKeyFor } from '@nekko-agent/shared';
+ import { computerIdOf, formatUSD, isLocalProvider, limitsKeyFor } from '@nekko-agent/shared';
  import { afterPaint } from '../afterPaint.js';
  
 +function shortTimeRu(ms: number) {
@@ -6149,7 +6182,7 @@ index fbdfc03b9eee68961cd5e84553f6a20e3a0f077b..ce03befacf8eb4142e92b8c9a05864cb
    if (ms < 1000) return 'just now';
    const s = Math.round(ms / 1000);
    if (s < 60) return `${s}s ago`;
-@@ -137,10 +156,11 @@ export function UsageLimitsChip({
+@@ -139,10 +158,11 @@ export function UsageLimitsChip({
     * windows are in the popover.
     */
    const chipText = () => {
@@ -6163,7 +6196,7 @@ index fbdfc03b9eee68961cd5e84553f6a20e3a0f077b..ce03befacf8eb4142e92b8c9a05864cb
      return subscription ? `Subscription (${estimate})` : estimate;
    };
  
-@@ -154,6 +174,13 @@ export function UsageLimitsChip({
+@@ -156,6 +176,13 @@ export function UsageLimitsChip({
    };
  
    const chipTitle = () => {
@@ -6177,7 +6210,7 @@ index fbdfc03b9eee68961cd5e84553f6a20e3a0f077b..ce03befacf8eb4142e92b8c9a05864cb
      if (local) return 'Local models run on this machine and cost nothing';
      const limit = subscription && binding
        ? ` · ${binding.label} window ${Math.round(binding.usedPercent)}% used, resets ${resetTime(binding.resetAt, now)}`
-@@ -317,6 +344,12 @@ export function CodeModeTotal({ savings }: { savings: ChatCodeModeSavings }) {
+@@ -319,6 +346,12 @@ export function CodeModeTotal({ savings }: { savings: ChatCodeModeSavings }) {
   * which one it is.
   */
  function creditsLabel(limits: SubscriptionLimits | null): string {
@@ -6528,7 +6561,7 @@ index 6cf7b14abbb344d73671a5f85aa43897e726aa50..e9cd993c99a760838fbd03eb3e34c2bf
        </svg>
        <div className="member-plan" data-testid="account-plan">{m.plan}</div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
-index 48954df6ac8cece83ae7e5f76fffe4609a2b5c7c..89c6a02e24c4c82a15c28d013dbb514a287c2809 100644
+index 8e2968124192266e0dfcbf283640378231ecc84e..a11cd69eb3701667fe08ee2d6a09d61db0f8af99 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ActivityGroup.tsx
 @@ -1,3 +1,4 @@
@@ -6536,19 +6569,21 @@ index 48954df6ac8cece83ae7e5f76fffe4609a2b5c7c..89c6a02e24c4c82a15c28d013dbb514a
  import { memo, useEffect, useMemo, useRef, useState } from 'react';
  import { purposeHeadline, shortLiveStatus, summarizePurposes, summarizeThought, summarizeToolCall, toolPurpose, truncateWords, type LiveActivity, type PurposeCall } from '@nekko-agent/shared';
  import { ToolActivityIcon, toolIconKind, purposeIconKind } from './ToolActivityIcon.js';
-@@ -110,9 +111,9 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
+@@ -112,10 +113,10 @@ const ToolActivityGroup = memo(function ToolActivityGroup({ items, streaming = f
    // The live state (thinking, writing, waiting) is the status line under the
    // conversation; the group only says what its steps did and are doing.
    const summary = paused
 -    ? 'Paused until this computer is free'
 +    ? (russian ? 'Жду, когда компьютер освободится' : 'Paused until this computer is free')
      : streaming && lastRow ? rowHeadline(lastRow, true)
--    : toolCount ? summarizePurposes(calls) : 'Thought it through';
-+    : toolCount ? summarizePurposes(calls) : (russian ? 'Анализ завершён' : 'Thought it through');
+-    : blocked > 0 && blocked === tools.length ? 'Nothing ran'
+-    : toolCount ? summarizePurposes(calls.filter((_, index) => !wasBlocked(tools[index].result))) : 'Thought it through';
++    : blocked > 0 && blocked === tools.length ? (russian ? 'Действия не выполнялись' : 'Nothing ran')
++    : toolCount ? summarizePurposes(calls.filter((_, index) => !wasBlocked(tools[index].result))) : (russian ? 'Анализ завершён' : 'Thought it through');
    const ordinary = agents.length === 0 && !watchOnly;
    // A deliberate expansion should reach the calls in one click. Keep the
    // automatic live preview compact and preserve groups that separate work.
-@@ -253,6 +254,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
+@@ -259,6 +260,12 @@ function PurposeGroupRow({ row, live, streaming, total, toolActivity, pendingCal
  /** "0.4s", "12s", "2m 5s": sub-second calls keep a decimal, since most tools are. */
  export function fmtElapsed(ms: number): string {
    const s = Math.max(0, ms) / 1000;
@@ -6561,7 +6596,7 @@ index 48954df6ac8cece83ae7e5f76fffe4609a2b5c7c..89c6a02e24c4c82a15c28d013dbb514a
    if (s < 10) return `${s.toFixed(1)}s`;
    if (s < 60) return `${Math.round(s)}s`;
    const m = Math.floor(s / 60);
-@@ -308,7 +315,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
+@@ -314,7 +321,7 @@ function StepRow({ index, item, live, quietSince }: { index: number; item: Activ
      item.kind === 'tool' ? (item.call.name === 'spawn_agent' ? 'agent' : item.call.name === 'agent_watch' ? 'watch' : 'tool') : item.kind;
    const headline =
      item.kind === 'reasoning'
@@ -6861,7 +6896,7 @@ index cf44c642313fcda6c14f434cce52fb89d5b8db42..106de7f307e8df540ca002cb087b3e1d
            </div>}
          </div>
 diff --git a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
-index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b05569021cc3 100644
+index 7ab431822a6fd417726bc5abf4690f2d742aeba7..970475a41b7232691cfd251dcac182241c1ee60c 100644
 --- a/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/MessageBubble.tsx
 @@ -3,7 +3,8 @@ import React, { memo, useContext, useEffect, useRef, useState } from 'react';
@@ -6871,10 +6906,10 @@ index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b055
 -import { Markdown } from '../Markdown.js';
 +import { Markdown, MarkdownSession } from '../Markdown.js';
 +import { summaryForDisplay } from '../../whatIDid.js';
+ import { withRecommendedFixes } from '../../replyChoices.js';
  import { ReplyChoicesMessage } from '../ReplyChoices.js';
  import { ReplyArtifactCards, type ReplyCards } from '../../replyCards.js';
- import { ReasoningBlock } from './ReasoningBlock.js';
-@@ -19,6 +20,9 @@ import { UntestedRow } from './UntestedRow.js';
+@@ -20,6 +21,9 @@ import { UntestedRow } from './UntestedRow.js';
  import { ClaudeCodeSpeaker, useClaudeCodeReply } from './ClaudeCodeResponse.js';
  import { missingPicture, PictureNotHere } from './PictureNotHere.js';
  import { useMotionAllowed, useWordFade } from './streamText.js';
@@ -6884,7 +6919,7 @@ index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b055
  import { tx } from '../../texts.js';
  
  /**
-@@ -86,6 +90,7 @@ export const MessageBubble = memo(function MessageBubble({
+@@ -87,6 +91,7 @@ export const MessageBubble = memo(function MessageBubble({
    const isUser = message.role === 'user';
    const claudeCode = useClaudeCodeReply(message.turnStats);
    const displayText = isUser && message.skill ? message.skill.input : message.content;
@@ -6892,7 +6927,7 @@ index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b055
    const [draft, setDraft] = useRowState('edit-draft', displayText);
    const editRequest = useContext(EditRequestContext);
    const editAsked = !!onResend && editRequest?.messageId === message.id;
-@@ -157,6 +162,7 @@ export const MessageBubble = memo(function MessageBubble({
+@@ -160,6 +165,7 @@ export const MessageBubble = memo(function MessageBubble({
                // A note between steps floats its actions over its corner rather than holding an empty line open below it.
                <div className={`${voice === 'working' ? 'absolute right-0 top-0 rounded bg-surface px-1.5 py-0.5 touch:static touch:mt-1 touch:bg-transparent touch:p-0' : 'mt-1'} flex gap-3 text-2xs text-ink-faint opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 touch:opacity-70`} data-message-actions>
                  <button onClick={copy} title={tx('Copy message')} className="inline-flex items-center gap-1 hover:text-ink">{copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}{copied ? tx('Copied') : tx('Copy')}</button>
@@ -6900,7 +6935,7 @@ index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b055
                  {onRestart && (
                    <button onClick={() => onRestart(message.id)} title="Keep the chat up to this reply and delete everything after it" className="hover:text-ink" data-message-restart>
                      Restart from here
-@@ -172,6 +178,7 @@ export const MessageBubble = memo(function MessageBubble({
+@@ -175,6 +181,7 @@ export const MessageBubble = memo(function MessageBubble({
        message.toolCalls.forEach((c) => parts.push(<ToolCard key={c.id} call={c} />));
      }
      if (message.images?.length) parts.push(<GeneratedImages key="images" message={message} entering={entering} onImageClick={onImageClick} onImageContextMenu={onImageContextMenu} onEditImage={onEditImage} />);
@@ -6908,21 +6943,21 @@ index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b055
      if (message.audio?.length || message.spoken?.convert || message.voiceOver) parts.push(<Narration key="audio" message={message} entering={entering} partRedo={partRedo} />);
      if (message.transcript) parts.push(<TranscriptReply key="transcript" transcript={message.transcript} text={message.content} entering={entering} />);
      return <>{parts}</>;
-@@ -231,7 +238,12 @@ export const MessageBubble = memo(function MessageBubble({
+@@ -235,7 +242,12 @@ export const MessageBubble = memo(function MessageBubble({
          {/* Your own messages render as markdown too: people type dashed lists and
              `code` in the composer and expect them to come out formatted. */}
          {message.transcript && <TranscriptReply transcript={message.transcript} text={message.content} entering={entering} />}
--        {displayText && !message.transcript && <div data-chat-search-text><ReplyArtifactCards.Provider value={isUser ? null : cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}><Markdown basePath={basePath} text={isUser ? displayText : message.content} runnable={!isUser} /></ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
+-        {displayText && !message.transcript && <div data-chat-search-text><ReplyArtifactCards.Provider value={isUser ? null : cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}><Markdown basePath={basePath} text={isUser ? displayText : replyText} runnable={!isUser} /></ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
 +        {displayText && !message.transcript && <div data-chat-search-text><ReplyArtifactCards.Provider value={isUser ? null : cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}>{digest ? (
 +          <details>
 +            <summary className="cursor-pointer text-sm font-medium">{digest.label}</summary>
 +            <Markdown basePath={basePath} text={digest.text} runnable={false} />
 +          </details>
-+        ) : <Markdown basePath={basePath} text={isUser ? displayText : message.content} runnable={!isUser} />}</ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
++        ) : <Markdown basePath={basePath} text={isUser ? displayText : replyText} runnable={!isUser} />}</ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
          {message.toolCalls?.map((c) => <ToolCard key={c.id} call={c} />)}
          {!isUser && !entering && <DoneRow done={!message.interrupted && !message.toolCalls?.length} stats={message.turnStats} />}
          {!isUser && !entering && !message.interrupted && <ReplyChoicesMessage.Provider value={message.id}><UntestedRow untested={message.turnStats?.untested} /></ReplyChoicesMessage.Provider>}
-@@ -377,6 +389,53 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
+@@ -381,6 +393,53 @@ export function editedSummary(e: NonNullable<ChatMessage['edited']>): string {
    return bits.join(' \u00B7 ');
  }
  
@@ -6976,7 +7011,7 @@ index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b055
  const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
  
  /**
-@@ -545,7 +604,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
+@@ -550,7 +609,11 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu,
            Edit{message.images!.length > 1 ? ` picture ${i + 1}` : ''}
          </button>
        ))}
@@ -6990,7 +7025,7 @@ index e646892648fd84902d6d834c6d4d8c81f18e0c0f..b630a784f5e1614eec4a71afee70b055
            {model} · {g.width}×{g.height}{g.video?.frames && g.video.fps ? ` · ${g.video.frames} frames at ${g.video.fps} fps (${(g.video.frames / g.video.fps).toFixed(1)} s clip)` : g.video ? ' · clip' : ''} · {g.steps} steps · CFG {g.cfgScale} · seed {g.seed} · {(g.ms / 1000).toFixed(1)}s
          </p>
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
-index c69bb5b3f44872d477e024ccf23aac3e9b5ce494..3cd4107b5016e6742c89f9d03ac528af63f1a13f 100644
+index 481ccd2df4cc2a092626051119dc91e53650d756..a5caa55b25245a03d4b3045734b18efd2e1e5ee3 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.test.tsx
 @@ -1,7 +1,7 @@
@@ -7632,38 +7667,31 @@ index 0000000000000000000000000000000000000000..5969f3ea2b2dd7ada8818a40acbf388f
 +  [data-single-bar] [data-composer-mode-row] .context-bar { padding-inline: 4px; }
 +}
 diff --git a/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx b/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
-index 7ed2f27b9c49319e9ea19bd01a856445c94bdccb..2badc12827ea32b5a8996d44f6238d2f731d8c0d 100644
+index ef6267a7a92f9e37b211172f3630c0bc93b3207f..f1b72341a196002e472971066273ed9565c58368 100644
 --- a/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
 +++ b/apps/desktop/src/renderer/components/cloud/SyncSettings.test.tsx
-@@ -76,13 +76,6 @@ describe('Settings > Nekko Cloud > Sync: what syncs (#3089)', () => {
-     vi.unstubAllGlobals();
+@@ -80,7 +80,7 @@ describe('Settings > Nekko Cloud > Sync: what syncs (#3089)', () => {
+     const on = html(status({ kinds: { chats: true, library: true, reusable: true } }));
+     expect(on).toContain('data-sync-kind="reusable"');
+     expect(on.match(/aria-checked="true"/g)).toHaveLength(3);
+-    expect(html(status({ kinds: { chats: true, library: true, reusable: false } }))).toContain('These stay on this computer. Turn this back on to catch up.');
++    expect(html(status({ kinds: { chats: true, library: true, reusable: false } }))).toContain('These stay on this computer. Turn sync on here to include them.');
    });
  
--  it('says a computer without saved prompts, modes and skills can catch up again', () => {
--    const on = html(status({ kinds: { chats: true, library: true, reusable: true } }));
--    expect(on).toContain('data-sync-kind="reusable"');
--    expect(on.match(/aria-checked="true"/g)).toHaveLength(3);
--    expect(html(status({ kinds: { chats: true, library: true, reusable: false } }))).toContain('These stay on this computer. Turn this back on to catch up.');
--  });
--
-   it("lists Your look when the engine syncs it (#4335), and says a joining computer keeps its own", () => {
-     expect(html(status())).not.toContain('data-sync-kind="prefs"');
-     const on = html(status({ kinds: { chats: true, library: true, prefs: true } }));
+   it('has no switch for settings and look: a profile is the same everywhere', () => {
 diff --git a/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx b/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
-index 0b97334fdbec5f1e6dc02221c9372e7ef36a4fae..e1c3f79ee8563c3430a4fc5e66238a7f4fd816d8 100644
+index 4e9c181d090cea6567f8b4f986334919f68374a1..21dc7dee46ce6cf4f321c91944e8d001b5012e09 100644
 --- a/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
 +++ b/apps/desktop/src/renderer/components/cloud/SyncSettings.tsx
-@@ -215,8 +215,8 @@ export function SyncKinds({ status, busy, act }: { status: CloudStatus; busy: bo
-         'Files Library lists here, and read-only copies of your other computers’ files.',
+@@ -216,7 +216,7 @@ export function SyncKinds({ status, busy, act }: { status: CloudStatus; busy: bo
          'Library files stay on this computer. Turn this back on to catch up.')}
        {typeof kinds.reusable === 'boolean' && row('reusable', tx('Saved prompts, modes and skills'),
--        'With your Next up to-dos and notes. Installed and workspace skills stay here.',
+         'With your Next up to-dos and notes. Installed and workspace skills stay here.',
 -        'These stay on this computer. Turn this back on to catch up.')}
-+        'Syncs saved prompts, saved modes and skills you created in Nekko. Installed and workspace skills stay here.',
-+        'Stays on this computer. Turn this on on each computer where you want these items.')}
-       {typeof kinds.prefs === 'boolean' && row('prefs', tx('Your look'),
-         'What shows, the theme, the side bar and where you moved things. A computer that joins keeps what it already set its own way.',
-         'Your look stays on this computer. Turn this back on to follow your other computers again.')}
++        'These stay on this computer. Turn sync on here to include them.')}
+       <p className="mt-(--q-inline) text-xs text-ink-soft" data-sync-settings-note>{tx('Your settings and your look are the same on every computer that syncs.')}</p>
+     </div>
+   );
 diff --git a/apps/desktop/src/renderer/components/composerMenu.ts b/apps/desktop/src/renderer/components/composerMenu.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..6d8c6b31f512a2e30eaa991f7acde80f824de32e
@@ -8494,7 +8522,7 @@ index 5ac8e46d01e4ea5086a4a291c486992b5d022358..e91bcf2c5bb4e9e1a1aae4ab26df5b4c
      <p className={`text-2xs text-ink-faint ${className}`} data-untested-note>
        {before}
 diff --git a/apps/desktop/src/renderer/components/toolPresentation.ts b/apps/desktop/src/renderer/components/toolPresentation.ts
-index 043aac91089e6bba55b611be150bdd217bba888c..28996828b960d555998124f0e7f4c2c9c1a798b6 100644
+index 99621edb09a4963a9d02b2dd351681597f85e3e6..e3484798f70cf79d87f77df05d72362a7e90dab6 100644
 --- a/apps/desktop/src/renderer/components/toolPresentation.ts
 +++ b/apps/desktop/src/renderer/components/toolPresentation.ts
 @@ -15,6 +15,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
@@ -8710,7 +8738,7 @@ index 0000000000000000000000000000000000000000..f058037ecbf136ff31d89bf46d9248e4
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index d4b9ec238c3ca758c184b7b0bc61aa6e1075aa6c..89f8a16635856709e25af2894b3417a401b49158 100644
+index 46add6b16512738a5e0b31f40bc234360a26be6e..55eae21259d9c91ba5ba4f94b03e60dc0228ad63 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -8735,7 +8763,7 @@ index d4b9ec238c3ca758c184b7b0bc61aa6e1075aa6c..89f8a16635856709e25af2894b3417a4
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -917,6 +934,7 @@
+@@ -956,6 +973,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -8743,7 +8771,7 @@ index d4b9ec238c3ca758c184b7b0bc61aa6e1075aa6c..89f8a16635856709e25af2894b3417a4
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -4056,7 +4074,7 @@
+@@ -4085,7 +4103,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -8753,7 +8781,7 @@ index d4b9ec238c3ca758c184b7b0bc61aa6e1075aa6c..89f8a16635856709e25af2894b3417a4
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index acd8fddf6602a8dde4f82af7857966ae92e9f893..fad9f2d3c45c32e4d765ed5c5b421a567b4dd19d 100644
+index cc08cb3456522cd104500d71fe168fe39d06747c..ca6d5175ac2dcb6a4a16be04894715c015b85c52 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -8778,7 +8806,7 @@ index acd8fddf6602a8dde4f82af7857966ae92e9f893..fad9f2d3c45c32e4d765ed5c5b421a56
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -917,6 +934,7 @@
+@@ -956,6 +973,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -8786,7 +8814,7 @@ index acd8fddf6602a8dde4f82af7857966ae92e9f893..fad9f2d3c45c32e4d765ed5c5b421a56
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -4056,7 +4074,7 @@
+@@ -4085,7 +4103,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -8796,7 +8824,7 @@ index acd8fddf6602a8dde4f82af7857966ae92e9f893..fad9f2d3c45c32e4d765ed5c5b421a56
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 85a1048d935b3169f85374618517316536892874..9211acdccf78fc42cae222a7fc4ff1aa74b44142 100644
+index fd007c6e64f78bac188971f2ede113e7da0d6f5f..d30842eae15939684207052f50f0a1f5425d5126 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -8821,7 +8849,7 @@ index 85a1048d935b3169f85374618517316536892874..9211acdccf78fc42cae222a7fc4ff1aa
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -917,6 +934,7 @@
+@@ -956,6 +973,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -8829,7 +8857,7 @@ index 85a1048d935b3169f85374618517316536892874..9211acdccf78fc42cae222a7fc4ff1aa
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -4056,7 +4074,7 @@
+@@ -4085,7 +4103,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -8839,7 +8867,7 @@ index 85a1048d935b3169f85374618517316536892874..9211acdccf78fc42cae222a7fc4ff1aa
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 5d2013d26fef3dc6581b5f10835f49a9efed1362..1bf6be8bc5f31c94afa8de68f3e1da3820c8dfbf 100644
+index 2b60f19579d9dfc77e83b446909e27fb0e112657..aed97f0fb0b6c534326e387ed517155bb2c5e744 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -8864,7 +8892,7 @@ index 5d2013d26fef3dc6581b5f10835f49a9efed1362..1bf6be8bc5f31c94afa8de68f3e1da38
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -917,6 +934,7 @@
+@@ -956,6 +973,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -8872,7 +8900,7 @@ index 5d2013d26fef3dc6581b5f10835f49a9efed1362..1bf6be8bc5f31c94afa8de68f3e1da38
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -4056,7 +4074,7 @@
+@@ -4085,7 +4103,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -8882,7 +8910,7 @@ index 5d2013d26fef3dc6581b5f10835f49a9efed1362..1bf6be8bc5f31c94afa8de68f3e1da38
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 844858e11f998746f4fc23f5ad3c9a9ed0aeb3a7..05ae6c4d1a8750af3442377d783d238c6edf911e 100644
+index 3bdf17e688935b5e0865575b1d34ce4c1a4d1180..77f0e01c44395c197091e14d6af62c3f84984fdb 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -8907,7 +8935,7 @@ index 844858e11f998746f4fc23f5ad3c9a9ed0aeb3a7..05ae6c4d1a8750af3442377d783d238c
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -917,6 +934,7 @@
+@@ -956,6 +973,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -8915,7 +8943,7 @@ index 844858e11f998746f4fc23f5ad3c9a9ed0aeb3a7..05ae6c4d1a8750af3442377d783d238c
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -4056,7 +4074,7 @@
+@@ -4085,7 +4103,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -8925,7 +8953,7 @@ index 844858e11f998746f4fc23f5ad3c9a9ed0aeb3a7..05ae6c4d1a8750af3442377d783d238c
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 0a4ce8ed55db3de0b94bd72d8c314ca6a0be8992..399d6b19c2895ecdee53f884c02215f618713acd 100644
+index 16ad87fcf7dee177ab35d323d89722fa87b8e0f5..6c99e897035f078c00a0c14eb0fd7d689015849f 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -8950,7 +8978,7 @@ index 0a4ce8ed55db3de0b94bd72d8c314ca6a0be8992..399d6b19c2895ecdee53f884c02215f6
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -917,6 +934,7 @@
+@@ -956,6 +973,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -8958,7 +8986,7 @@ index 0a4ce8ed55db3de0b94bd72d8c314ca6a0be8992..399d6b19c2895ecdee53f884c02215f6
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -4056,7 +4074,7 @@
+@@ -4085,7 +4103,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9138,10 +9166,10 @@ index 0000000000000000000000000000000000000000..6e5fb27605589f93dea3ce7069f91f9a
 +export const productName = localArt ? 'Nekko Agent' : 'FeraVolt AIO';
 +export const mascotHead = localArt?.face ?? 'M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z';
 diff --git a/apps/desktop/src/renderer/settingsIndex.ts b/apps/desktop/src/renderer/settingsIndex.ts
-index dcec30053cb7dffb693af083bb3179a94ac160b2..6bd4490453d09ab8c2ac954feb955d01f7dc560b 100644
+index 941ad12cddb12bdfe0ae00dd78a087862b122ecc..fd83a334843d4f9aa4c48aadd0731c1735bdbe3f 100644
 --- a/apps/desktop/src/renderer/settingsIndex.ts
 +++ b/apps/desktop/src/renderer/settingsIndex.ts
-@@ -83,7 +83,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
+@@ -104,7 +104,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
  
  /** Each Settings group with the sections it holds, so searching "hooks" or "guardrails" can jump there. */
  export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: string }> = [
@@ -9150,7 +9178,7 @@ index dcec30053cb7dffb693af083bb3179a94ac160b2..6bd4490453d09ab8c2ac954feb955d01
    { group: 'account', label: 'Account', keywords: 'membership plan sign in sign out milestones achievements member since' },
    { group: 'plan', label: 'Plan and billing', keywords: 'subscription pro enterprise trial invoices payment card upgrade cancel' },
    { group: 'profile', label: 'Profiles and about you', keywords: 'about you name email what you do role work profile account me' },
-@@ -93,7 +93,7 @@ export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: str
+@@ -114,7 +114,7 @@ export const SETTINGS_PAGES: Array<{ group: string; label: string; keywords: str
    { group: 'hosting', label: 'Nekko Cloud or your own server', keywords: 'nekko cloud self host self-host own server relay switch' },
    { group: 'storage', label: 'Storage', keywords: 'disk space cleanup caches chat history size nekko cloud storage' },
    { group: 'data', label: 'Privacy and data', keywords: 'account download export email preferences signed-in devices close delete account display name' },
@@ -9158,7 +9186,7 @@ index dcec30053cb7dffb693af083bb3179a94ac160b2..6bd4490453d09ab8c2ac954feb955d01
 +  { group: 'general', label: 'General', keywords: 'медиа голос онлайн фото видео музыка озвучка распознавание auto online media voice dictation voice downloads kokoro ffmpeg mp3 notifications chat history chats archive complete idle delete confirm desktop behavior close window tray low memory language tips setup wizard' },
    { group: 'customize', label: 'Look and layout', keywords: 'appearance look layout message box composer panel card terminal dock bottom ide your look export style plugin sync follow other computers this computer only customize view theme agents wall fun style fonts text size accessibility bigger larger smaller sidebar motion animation animations reduce what shows show hide pieces controls simple detailed working steps smart tool calls fold reasoning hide show developer screens desktops monitors new agents placement balanced main screen' },
    { group: 'agents', label: 'Agents', keywords: 'system prompt wrapper customization prompt size profiles hooks spec-driven development orchestration delegation routes automations' },
-   { group: 'safety', label: 'Safety', keywords: 'chat modes default mode no restrictions yolo ask security step-up sandbox guardrails permissions' },
+   { group: 'safety', label: 'Safety', keywords: 'chat modes default mode no restrictions yolo ask security step-up sandbox guardrails permissions browser web tasks sign out signed in sites downloads never use' },
 diff --git a/apps/desktop/src/renderer/sharedTexts.ts b/apps/desktop/src/renderer/sharedTexts.ts
 index 8e1892fcd91dd813134c71e5f2d264881ad7e0a0..4a0c2287d16928d13001e82294597708025fc2ca 100644
 --- a/apps/desktop/src/renderer/sharedTexts.ts
@@ -9214,7 +9242,7 @@ index 71114c9c2a100b115996f145752badd1be62af19..1d7712c40b0cb590ae1579a10d363553
 +export const MID_PATH = 'M5.110 1.504h16.733v1.024h-16.733ZM5.110 2.488h15.749v1.024h-15.749ZM5.110 3.473h14.764v1.024h-14.764ZM4.125 4.457h15.749v1.024h-15.749ZM4.125 5.441h14.765v1.024h-14.765ZM3.141 6.425h6.890v1.024h-6.890ZM3.141 7.410h5.906v1.024h-5.906ZM3.141 8.394h14.765v1.024h-14.765ZM2.157 9.378h14.764v1.024h-14.764ZM2.157 10.363h12.796v1.024h-12.796ZM2.157 11.347h11.811v1.024h-11.811ZM8.063 12.331h4.921v1.024h-4.921ZM8.063 13.316h2.952v1.024h-2.952ZM7.078 14.300h2.953v1.024h-2.953ZM7.078 15.284h1.969v1.024h-1.969ZM6.094 16.269h0.984v1.024h-0.984ZM5.110 17.253h0.984v1.024h-0.984Z';
 +export const FINE_PATH = 'M5.934 1.238h16.175v0.545h-16.175ZM5.429 1.743h16.680v0.545h-16.680ZM5.429 2.249h16.174v0.545h-16.174ZM4.924 2.754h16.174v0.545h-16.174ZM4.924 3.260h15.668v0.545h-15.668ZM4.924 3.765h15.163v0.545h-15.163ZM4.418 4.271h15.669v0.545h-15.669ZM4.418 4.776h15.163v0.545h-15.163ZM4.418 5.281h14.658v0.545h-14.658ZM3.913 5.787h6.065v0.545h-6.065ZM3.913 6.292h6.065v0.545h-6.065ZM3.407 6.798h6.065v0.545h-6.065ZM3.407 7.303h6.065v0.545h-6.065ZM3.407 7.809h5.560v0.545h-5.560ZM2.902 8.314h15.163v0.545h-15.163ZM2.902 8.820h14.658v0.545h-14.658ZM2.396 9.325h14.658v0.545h-14.658ZM2.396 9.831h13.647v0.545h-13.647ZM2.396 10.336h13.142v0.545h-13.142ZM1.891 10.841h13.141v0.545h-13.141ZM1.891 11.347h12.130v0.545h-12.130ZM1.385 11.853h12.131v0.545h-12.131ZM8.462 12.358h4.548v0.545h-4.548ZM8.462 12.863h3.538v0.545h-3.538ZM7.956 13.369h3.538v0.545h-3.538ZM7.956 13.874h3.033v0.545h-3.033ZM7.451 14.380h3.032v0.545h-3.032ZM6.945 14.885h2.527v0.545h-2.527ZM6.945 15.391h2.022v0.545h-2.022ZM6.440 15.896h2.021v0.545h-2.021ZM6.440 16.402h1.010v0.545h-1.010ZM5.934 16.907h1.011v0.545h-1.011ZM5.429 17.413h1.010v0.545h-1.010Z';
 diff --git a/apps/desktop/src/renderer/store.ts b/apps/desktop/src/renderer/store.ts
-index 258c2267cbd5fe9bc70555519dda8e59ebcc509a..0bfef1a13b5410da548ca7cdd09ddf70f59c6bbb 100644
+index 73d37ca8bc50dfa4cc56c7172c37443614dd567d..057e02b51547e5bed2b1f3520af7464c1d5cfd23 100644
 --- a/apps/desktop/src/renderer/store.ts
 +++ b/apps/desktop/src/renderer/store.ts
 @@ -139,7 +139,15 @@ export function viewEnabled(view: View, settings: AppSettings | null | undefined
@@ -9235,10 +9263,10 @@ index 258c2267cbd5fe9bc70555519dda8e59ebcc509a..0bfef1a13b5410da548ca7cdd09ddf70
  
  /** A hard-to-reach screen Settings > Developer can show: someone's first chat, or a computer with no local model yet. */
 diff --git a/apps/desktop/src/renderer/styles.css b/apps/desktop/src/renderer/styles.css
-index 29040c41715c0a95e45182e57596d94110c24540..a7a26f947b76c83527c390760db2cdcc3b7eb072 100644
+index 374a22e0932871f0ffa7d3878096a066a7dc9da1..503c3e644f8efdde79b848365b77bf15d64d08c1 100644
 --- a/apps/desktop/src/renderer/styles.css
 +++ b/apps/desktop/src/renderer/styles.css
-@@ -5010,8 +5010,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5012,8 +5012,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-glyph { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); }
  .mode-rail-item[aria-checked="true"] .mode-glyph { background: var(--accent); border-color: transparent; color: #fff; }
  .mode-glyph svg { width: 14px; height: 14px; }
@@ -9248,7 +9276,7 @@ index 29040c41715c0a95e45182e57596d94110c24540..a7a26f947b76c83527c390760db2cdcc
  .mode-rail-d { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-faint); }
  .mode-remove, .mode-star { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; color: var(--ink-faint); opacity: 0; }
  .mode-rail-item[aria-checked="true"] .mode-star, .mode-star.is-on, .mode-star:focus-visible { opacity: 1; }
-@@ -5069,7 +5068,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5071,7 +5070,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  .mode-panel:not(.is-simple) > .mode-rail { padding-top: 60px; }
  .mode-view::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 999px; background: var(--accent); box-shadow: var(--shadow-sm); transition: transform var(--dur-med) var(--ease-out); }
  .mode-view[data-mode-view="detailed"]::before { transform: translateX(100%); }
@@ -9257,7 +9285,7 @@ index 29040c41715c0a95e45182e57596d94110c24540..a7a26f947b76c83527c390760db2cdcc
  .mode-view button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
  .mode-view button[aria-checked="true"] { color: var(--on-accent); }
  .mode-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-@@ -5158,7 +5157,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
+@@ -5160,7 +5159,7 @@ html[data-app-inactive] *, html[data-app-inactive] *::before, html[data-app-inac
  
  .mode-tiles { display: flex; flex-basis: 100%; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-2); }
  .mode-tiles button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px 4px; border-radius: 7px; font-size: var(--text-2xs); color: var(--ink-soft); }
@@ -9325,10 +9353,10 @@ index 0000000000000000000000000000000000000000..33e35e66e697b50d251919ba338666bd
 +  expect(absent.voiceTranscribe).not.toHaveBeenCalled();
 +});
 diff --git a/apps/desktop/src/renderer/views/ArtifactsView.tsx b/apps/desktop/src/renderer/views/ArtifactsView.tsx
-index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de284fcee544 100644
+index f3b1d2fcb4cfc6d9a4a39f4c509e2a73abdc63ab..1408cfbc783a8966914ae9c8debe8fd2c62c832c 100644
 --- a/apps/desktop/src/renderer/views/ArtifactsView.tsx
 +++ b/apps/desktop/src/renderer/views/ArtifactsView.tsx
-@@ -10,6 +10,9 @@ import { FilePane } from '../components/FilePane.js';
+@@ -11,6 +11,9 @@ import { FilePane } from '../components/FilePane.js';
  import { HairlineSkeleton } from '../components/HairlineSkeleton.js';
  import { LibraryArtwork, LibraryIntro, libraryIntroSeen, dismissLibraryIntro } from '../components/LibraryIntro.js';
  import { SlideToggle, type SlideOption } from '../components/library/SlideToggle.js';
@@ -9338,7 +9366,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
  import { LibraryFileThumbnail } from '../components/library/LibraryFileThumbnail.js';
  import { DesignCanvas } from '../components/library/DesignCanvas.js';
  import { ShareViewers, useViewing } from '../components/ShareViewers.js';
-@@ -28,7 +31,7 @@ import { LOOK_EVERY_MS, SHARED_WITH_YOU, checkSharedCopy, copyNote, recordShared
+@@ -29,7 +32,7 @@ import { LOOK_EVERY_MS, SHARED_WITH_YOU, checkSharedCopy, copyNote, recordShared
  import { canEditCopy, keepSharedEdit, onSharedEditSent, sendSharedEditSoon, syncSharedEdit } from '../sharedEdit.js';
  import type { CopyCheck } from '../sharedLinkOpen.js';
  import { shareArrived, shareLink } from '../shareService.js';
@@ -9347,7 +9375,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
  import {
    artifactCandidates, folderDesigns, groupArtifacts, groupDesignVersions, helperCandidates, libraryEntryFor, mergeArtifacts, movedPaths, presentPaths, readProjectDesignFolders, relocate, withFolderDesigns,
    type ArtifactEntry, type ArtifactKind,
-@@ -175,7 +178,7 @@ export function ArtifactsView() {
+@@ -176,7 +179,7 @@ export function ArtifactsView() {
    const [linkMenu, setLinkMenu] = useState<{ path: string; x: number; y: number } | null>(null);
    const menuFor = (path: string) => (ev: React.MouseEvent) => { ev.preventDefault(); setLinkMenu({ path, x: ev.clientX, y: ev.clientY }); };
    // Someone else's shared file has no link of this computer's to copy or share, and no file of its own to open.
@@ -9356,7 +9384,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
    const closeIntro = () => { dismissLibraryIntro(); setShowIntro(false); };
    const folders = workspaces.map((w) => `${w.id}:${w.path}`).join('|');
    // What the last visit worked out, while the app has been running: shown at once and kept while it still holds.
-@@ -311,11 +314,15 @@ export function ArtifactsView() {
+@@ -312,18 +315,54 @@ export function ArtifactsView() {
      }, untilNextLook(last?.at));
      return () => { live = false; clearTimeout(timer); };
    }, [paths, memory]);
@@ -9375,20 +9403,11 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
    const indexed = chatsRead && fromFolders !== null;
  
    // Library on Nekko Cloud (#2748): the engine is told this computer's files and backs them up;
-@@ -326,7 +333,7 @@ export function ArtifactsView() {
-   // in a chat does not invalidate all its files' thumbnails.
-   const getRevision = (e: ArtifactEntry) => e.at;
-   const library = useLibrarySync(entries, getRevision);
+   // other computers' files join the list as read-only copies. Nothing shows unless it is open to the account.
+   const library = useLibrarySync(entries);
 -  const remote = useMemo(() => groupDesignVersions(remoteEntries(library?.remote ?? [])), [library?.remote]);
-+  const remote = useMemo(() => remoteEntries(library?.remote ?? []), [library?.remote]);
-   // Map of path -> thumbnail data URL for remote files that sent a thumbnail from their computer (#3044).
-   const remoteThumbs = useMemo(() => {
-     const m = new Map<string, string>();
-@@ -335,7 +342,39 @@ export function ArtifactsView() {
-     }
-     return m;
-   }, [library?.remote]);
 -  const everything = useMemo(() => (entries && (remote.length || shared.length) ? [...entries, ...remote, ...shared] : entries), [entries, remote, shared]);
++  const remote = useMemo(() => remoteEntries(library?.remote ?? []), [library?.remote]);
 +  const [pictures, setPictures] = useState<ArtifactEntry[]>([]);
 +  const [viewPicture, setViewPicture] = useState<ArtifactEntry | null>(null);
 +  const photoKey = JSON.stringify(sessions.filter(s => s.imageCount > 0 && !s.incognito && !s.parentSessionId
@@ -9425,7 +9444,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
  
    // The kinds that have files lead the slider; the setup answer's kind comes first.
    const kinds = useMemo(() => orderForProfile(groupArtifacts(everything ?? []), profile), [everything, profile]);
-@@ -352,7 +391,7 @@ export function ArtifactsView() {
+@@ -340,7 +379,7 @@ export function ArtifactsView() {
    const computerNamed = lineNamesComputer || byComputer;
    const shown: ViewGroup[] = byComputer
      ? groupByComputer(ofKind.flatMap((g) => g.items), thisComputerName())
@@ -9434,7 +9453,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
    // Computer groups fold under one kind too: there is no "See all" to stand in for them.
    const foldable = all || byComputer;
    const canFold = foldable && !searching;
-@@ -368,7 +407,7 @@ export function ArtifactsView() {
+@@ -356,7 +395,7 @@ export function ArtifactsView() {
    const layoutOptions = useMemo(() => LAYOUT_OPTIONS.map((o) => ({ ...o, label: tx(o.label) })), [allWord]);
    const typeOptions = useMemo<ReadonlyArray<SlideOption<Show>>>(() => [
      { id: 'all', label: tx('All, {n}', { n: total }), content: <>{allWord} <span className="slide-toggle-count">{total}</span></> },
@@ -9443,7 +9462,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
    ], [kinds, total, allWord]);
  
    // A stable number per file for its transition names, so a tile morphs into its own new place.
-@@ -421,7 +460,7 @@ export function ArtifactsView() {
+@@ -409,7 +448,7 @@ export function ArtifactsView() {
      setVersion(found.version ?? (found.entry.path === want.path ? null : want.path));
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [everything]);
@@ -9452,7 +9471,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
    // Back to Library from a file: Escape outside a field, or the mouse's back button.
    const back = useRef(() => {});
    back.current = () => { if (selected && !showIntro) select(null); };
-@@ -510,10 +549,21 @@ export function ArtifactsView() {
+@@ -499,10 +538,21 @@ export function ArtifactsView() {
      if (sharedEntry.path !== selected.path || sharedEntry.at !== selected.at) { setSelected(sharedEntry); setVersion(null); }
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [shared]);
@@ -9477,21 +9496,21 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
 +    </button>;
    };
  
-   // A cloud path must never borrow a preview from a local file with the same name.
-@@ -525,9 +575,9 @@ export function ArtifactsView() {
+   // Never use the remote original as a local path, even if it happens to exist here.
+@@ -514,9 +564,9 @@ export function ArtifactsView() {
      // e.at is the timestamp of the message that produced/linked this specific file.
      const revision = e.at;
      return (
 -      <div key={e.path} role="listitem" className={`group rounded-lg ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`} onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
 -        <button type="button" data-artifact-row className="flex w-full min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.path}>
--          <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />
+-          <LibraryFileThumbnail previewRequest={e.previewRequest} kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />
 +      <div key={e.path} role="listitem" className={`group flex items-center rounded-lg ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`} onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
 +        <button type="button" data-artifact-row className="flex flex-1 min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
-+          {e.picture ? <ChatPicture item={e} className="h-7 w-7 shrink-0 rounded-md object-cover" /> : <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />}
++          {e.picture ? <ChatPicture item={e} className="h-7 w-7 shrink-0 rounded-md object-cover" /> : <LibraryFileThumbnail previewRequest={e.previewRequest} kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />}
            <span className="min-w-0 flex-1">
              <span className="block truncate text-xs font-medium text-ink">{e.title}</span>
              {!listWide && <span className="block truncate text-2xs text-ink-faint">{meta(e)}</span>}
-@@ -540,27 +590,30 @@ export function ArtifactsView() {
+@@ -529,27 +579,30 @@ export function ArtifactsView() {
              <span className="w-16 shrink-0 text-right text-2xs tabular-nums text-ink-faint">{when(e.at)}</span>
            </>}
          </button>
@@ -9511,10 +9530,10 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
      return (
 -    <div key={e.path} role="listitem" className="library-tile" data-library-tile onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
 -      <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.path}>
--        <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />
+-        <TilePreview previewRequest={e.previewRequest} enabled={thumbnails} offlineCopy={e.hasCloudCopy} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />
 +    <div key={e.path} role="listitem" className="library-tile relative" data-library-tile onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
 +      <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
-+        {e.picture ? <ChatPicture item={e} className="library-tile-preview object-cover" /> : <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />}
++        {e.picture ? <ChatPicture item={e} className="library-tile-preview object-cover" /> : <TilePreview previewRequest={e.previewRequest} offlineCopy={e.hasCloudCopy} enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />}
          <span className="library-tile-label" data-library-mover={`library-label-${n}`} data-library-mover-class="library-label">
            <span className="library-tile-title">{e.title}</span>
            <span className="library-tile-meta">{meta(e)}</span>
@@ -9526,7 +9545,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
          <div className="library-tile-actions">
            <button type="button" className="btn btn-ghost gap-1.5 px-2 py-0.5 text-2xs text-ink-soft" onClick={() => window.nekko.openPath(e.path)} title={tx("Open with the system's default app")}>
              <ExternalIcon className="h-3 w-3" /> {tx('Open file')}
-@@ -632,6 +685,7 @@ export function ArtifactsView() {
+@@ -621,6 +674,7 @@ export function ArtifactsView() {
  
    return (
      <div className="relative flex h-full min-h-0 flex-col" data-artifacts-view data-library-layout={layout}>
@@ -9534,7 +9553,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
        {showIntro && <LibraryIntro onClose={closeIntro} />}
        <SharedFileLoader />
        <header className={`${full ? 'hidden' : selected ? 'hidden md:flex' : 'flex'} min-w-0 items-center gap-3 border-b border-line px-4 py-2`}>
-@@ -642,7 +696,12 @@ export function ArtifactsView() {
+@@ -631,7 +685,12 @@ export function ArtifactsView() {
            </div>
          )}
          <span className="ml-auto" />
@@ -9548,7 +9567,7 @@ index c5e0344b79570d4e48a63ab66678031c5086a3bd..35a0e682978a4533181baa2bc0a1de28
          <span className="shrink-0 text-2xs tabular-nums text-ink-faint">{entries ? total === 1 ? tx('1 item') : tx('{n} items', { n: total }) : loading ? '' : tx('Reading chats…')}</span>
          <button type="button" className="btn btn-ghost shrink-0 px-3 py-1 text-xs" onClick={() => setShowIntro(true)}>{tx('Library guide')}</button>
          {!noFiles && <SlideToggle label={tx('Layout')} options={layoutOptions} value={layout} onChange={pickLayout} iconOnly className="hidden shrink-0 md:inline-flex" transitionName="library-layout" />}
-@@ -720,11 +779,8 @@ export function ArtifactsView() {
+@@ -709,11 +768,8 @@ export function ArtifactsView() {
                    <PanelLeftIcon className="h-3.5 w-3.5" />
                  </button>
                  {onCanvas && <SlideToggle label={tx('Show the design as')} options={viewAsOptions} value={asFile ? 'source' : 'canvas'} onChange={(v) => setAsFile(v === 'source')} className="shrink-0" />}
@@ -9620,7 +9639,7 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bfba3fb97b 100644
+index 96483f3c02b478c640caee652948253dc9d9e97b..d640dfb94e0ebf64eaf0b44f0f691b61cb421d70 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
 @@ -1,5 +1,11 @@
@@ -9650,7 +9669,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
  import { SecuritySettings } from '../components/security/SecuritySettings.js';
  import { AccountPage } from '../components/account/AccountPage.js';
  import { goToSettingsPanel, isPanelPage, openSettingsPanel, settingsPageOf } from '../components/settingsPanels.js';
-@@ -85,9 +92,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
+@@ -86,9 +93,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
  const ACTION_TEXT: Record<GuardrailAction, string> = { allow: 'text-success-text', ask: 'text-warning-text', deny: 'text-danger-text' };
  
  const CHAT_MODES: Array<{ value: ChatMode; label: string; desc: string }> = [
@@ -9663,7 +9682,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
  ];
  
  /**
-@@ -337,6 +344,16 @@ export function SettingsView() {
+@@ -338,6 +345,16 @@ export function SettingsView() {
                  <SettingsPanel id="window" title={tx('Window and memory')} Icon={LaptopIcon} line={settings.desktopCloseBehavior === 'shutdown' ? tx('Shut down Nekko') : tx('Keep running in tray')}>
                    <ErrorBoundary label="Desktop behavior"><DesktopBehaviorSection settings={settings} update={update} /></ErrorBoundary>
                  </SettingsPanel>
@@ -9680,7 +9699,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
                  <SettingsPanel id="help" title={tr('settings.languageAndHelp')} Icon={GlobeIcon}>
                    <SettingsSection id="language-and-help" title={tr('settings.languageAndHelp')}>
                      <SettingRow
-@@ -352,8 +369,12 @@ export function SettingsView() {
+@@ -353,8 +370,12 @@ export function SettingsView() {
                        detail={tr('settings.setupWizardHint')}
                        control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
                      />
@@ -9693,7 +9712,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
                  <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
                    <ErrorBoundary label="Voice settings"><VoiceSettings /></ErrorBoundary>
                    <ErrorBoundary label="Voice downloads"><VoicePacksSection /></ErrorBoundary>
-@@ -421,7 +442,7 @@ export function SettingsView() {
+@@ -422,7 +443,7 @@ export function SettingsView() {
              </SettingsGroup>
              <SettingsGroup id="agents">
                <div className="settings-panels">
@@ -9702,7 +9721,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
                    <SystemPromptSection settings={settings} update={update} />
                  </SettingsPanel>
                  <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
-@@ -549,7 +570,7 @@ export function SettingsView() {
+@@ -550,7 +571,7 @@ export function SettingsView() {
                  </SettingsPanel>
                  <SettingsPanel id="security" title={tx('Security')} Icon={LockIcon}>
                    {/* Hardware keys and step-up (SK-4) */}
@@ -9711,8 +9730,8 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
                  </SettingsPanel>
                  <SettingsPanel id="connections" title={tx('Connections')} Icon={GlobeIcon} line={settings.connections?.allOff ? tx('All connections off') : tx('On')} attention={settings.connections?.allOff === true}>
                    <ErrorBoundary label="Connections"><ConnectionsSettings settings={settings} update={update} /></ErrorBoundary>
-@@ -1183,6 +1204,20 @@ function WorktreeList() {
- function SystemPromptSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
+@@ -1188,6 +1209,20 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
+   useFreshInstructions();
    return (
      <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
 +      <div className="mb-4 mt-3 text-sm [&_textarea]:min-h-48" data-local-instructions>
@@ -9732,7 +9751,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
        <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
      </SettingsSection>
-@@ -1192,10 +1227,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
+@@ -1197,10 +1232,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
  function PromptWrapperSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
    return (
      <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
@@ -9746,7 +9765,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
        </div>
      </SettingsSection>
    );
-@@ -1256,7 +1291,7 @@ function GuardrailsSection({
+@@ -1261,7 +1296,7 @@ function GuardrailsSection({
      <SettingsSection
        id="guardrails"
        title={tx('Guardrails')}
@@ -9755,7 +9774,7 @@ index e30af95f8336328f1dcd7273458e6e8d37663c08..af3bc82789b55b970667fede5a9fa7bf
        actions={<button className="btn btn-ghost py-1 text-xs" onClick={() => (jsonMode ? setJsonMode(false) : openJson())}>{jsonMode ? 'Visual editor' : 'Edit as JSON'}</button>}
      >
  
-@@ -1305,7 +1340,7 @@ function GuardrailsSection({
+@@ -1310,7 +1345,7 @@ function GuardrailsSection({
  
        <div className="mt-(--q-inline) flex items-center justify-between gap-4">
          <p className="text-xs text-ink-faint">
@@ -10402,7 +10421,7 @@ index 4a71f67b591a7c9cff9047519f4b43594d9039c1..d910f256f71d862a02e01c1ac9737005
          let runs = nekko_js::to_number(task.get("runCount")) + 1.0;
          self.persist(
 diff --git a/crates/nekko-cloud/src/compression_tests.rs b/crates/nekko-cloud/src/compression_tests.rs
-index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c78a2acec 100644
+index 8a69bdfa52c273a5e74819dfac6a0d7eb3812898..7da06cdfebff2548a536b57a40bad67ab485ec65 100644
 --- a/crates/nekko-cloud/src/compression_tests.rs
 +++ b/crates/nekko-cloud/src/compression_tests.rs
 @@ -90,7 +90,7 @@ fn computer(
@@ -10415,18 +10434,18 @@ index e38022fef209f1d8c568c1ff4e6d6c132638469a..471e98030b9ec8e01c8815250a05401c
      });
      std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
 diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
-index 6d5a72cea9001cb73645988ab21313f53c473b53..0eff5a9a1ca818b58acea74728fd6100c48a9f41 100644
+index 7af9c2877d94de0e990af099efbf6429dc7e03b7..15d4f49136006ae3702c214d9ab716497b88525c 100644
 --- a/crates/nekko-cloud/src/lib.rs
 +++ b/crates/nekko-cloud/src/lib.rs
-@@ -1089,7 +1089,7 @@ impl Cloud {
+@@ -1124,7 +1124,7 @@ impl Cloud {
          // What syncs on this computer, kind by kind (#3089).
          let mut kinds = json!({ "chats": s.kind_on("chats"), "library": s.kind_on("library") });
          if self.reusable.get().is_some() {
 -            kinds["reusable"] = json!(s.kind_on(reusable::COLLECTION));
 +            kinds["reusable"] = json!(s.reusable_on);
          }
-         if self.has_prefs() {
-             kinds["prefs"] = json!(s.kind_on(prefs::COLLECTION));
+         json!({
+             "signedIn": signed_in,
 diff --git a/crates/nekko-cloud/src/reusable.rs b/crates/nekko-cloud/src/reusable.rs
 index 201dba765ad93c3c926344afec0827c84bc10aef..bd37d5c433bfc4051af788b8aa7fc9a218ba8868 100644
 --- a/crates/nekko-cloud/src/reusable.rs
@@ -10438,18 +10457,18 @@ index 201dba765ad93c3c926344afec0827c84bc10aef..bd37d5c433bfc4051af788b8aa7fc9a2
  //! installation metadata, or unrelated settings are accepted from the wire.
  
 diff --git a/crates/nekko-cloud/src/state.rs b/crates/nekko-cloud/src/state.rs
-index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5d344df71 100644
+index de66116d873d2dddba0a0f379c9065dcda857b36..5e54afbee866e81dc9e8f8ef27d05551302306f6 100644
 --- a/crates/nekko-cloud/src/state.rs
 +++ b/crates/nekko-cloud/src/state.rs
-@@ -234,6 +234,7 @@ pub struct State {
+@@ -236,6 +236,7 @@ pub struct State {
      pub reach: Option<crate::reach::ReachSynced>,
      /// Per chat id.
      pub chats: BTreeMap<String, Synced>,
 +    pub reusable_on: bool,
      pub reusable: BTreeMap<String, crate::reusable::Synced>,
-     /// The person's look (#4335), per field: what was last taken or sent.
-     #[serde(default)]
-@@ -285,9 +286,6 @@ pub struct State {
+     /// The profile's look as last taken or given: the account's number for it, and its digest (look.rs).
+     pub look: Option<(u64, String)>,
+@@ -294,9 +295,6 @@ pub struct State {
      /// of it are passed over without being applied or remembered; turning it back
      /// on moves the cursor back to where it was turned off, so they are pulled again.
      pub kinds_off: BTreeMap<String, u64>,
@@ -10459,13 +10478,15 @@ index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5
      /// Counts the times a kind came back on (and moved the cursor back), so a
      /// pull under way doesn't move the cursor past what it passed over. Not saved.
      #[serde(skip)]
-@@ -304,23 +302,7 @@ impl State {
+@@ -314,25 +312,7 @@ impl State {
      }
  
      pub fn load(dir: &Path) -> State {
 -        let mut state: State =
 -            std::fs::read(Self::path(dir)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
 -        state.turn_all_kinds_on_once();
+-        // "Your look" could be turned off on one computer until 2026-12-31.
+-        state.kinds_off.remove(crate::prefs::COLLECTION);
 -        state
 -    }
 -
@@ -10484,7 +10505,7 @@ index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5
      }
  
      pub fn save(&self, dir: &Path) -> Result<(), String> {
-@@ -340,7 +322,6 @@ impl State {
+@@ -352,7 +332,6 @@ impl State {
              account: keep.0,
              device_label: keep.1,
              kinds_off,
@@ -10492,7 +10513,7 @@ index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5
              chat_groups,
              rewinds: self.rewinds + 1,
              project_icons_version: self.project_icons_version + 1,
-@@ -350,7 +331,7 @@ impl State {
+@@ -362,7 +341,7 @@ impl State {
  
      /// This kind of record syncs (see `kinds_off`).
      pub fn kind_on(&self, kind: &str) -> bool {
@@ -10501,7 +10522,7 @@ index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5
      }
  
      /// Turn one kind of record on or off. Off remembers the cursor; back on moves
-@@ -360,6 +341,15 @@ impl State {
+@@ -372,6 +351,15 @@ impl State {
          if !KINDS.contains(&kind) {
              return false;
          }
@@ -10517,9 +10538,9 @@ index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5
          if on {
              if let Some(at) = self.kinds_off.remove(kind) {
                  self.cursor = self.cursor.min(at);
-@@ -380,9 +370,7 @@ impl State {
-             crate::library::LIBRARY => !self.kind_on("library"),
-             crate::prefs::COLLECTION => !self.kind_on(crate::prefs::COLLECTION),
+@@ -391,9 +379,7 @@ impl State {
+             }
+             crate::library::LIBRARY | crate::previews::COLLECTION => !self.kind_on("library"),
              crate::reusable::COLLECTION => {
 -                !self.enabled
 -                    || !self.kind_on(crate::reusable::COLLECTION)
@@ -10528,7 +10549,7 @@ index 45d96668e1cb96eeffaa2661b9afa59322ed6b6e..427f4d7ae26cecd10a82812bee676fe5
              }
              _ => false,
          }
-@@ -422,30 +410,11 @@ mod tests {
+@@ -433,30 +419,11 @@ mod tests {
          let old = br#"{"enabled":true,"keyId":2,"cursor":9}"#;
          let s: State = serde_json::from_slice(old).unwrap();
          assert!(s.kind_on("chats") && s.kind_on("library"));
@@ -12761,7 +12782,7 @@ index 017c2d9c2c708d6edf883ace290a85f06c7c9028..f0cbba59118b511ae0f85636d6e4d3a8
        VALUE "FileVersion", SETUP_VERSION_STR
        VALUE "ProductVersion", SETUP_VERSION_STR
 diff --git a/crates/nekko-turn/src/catalog.json b/crates/nekko-turn/src/catalog.json
-index d2a82c77068f8338d4745158c402cdc59eaa6706..039f872c2e71aca47c5a4e386ce8609491ce8c55 100644
+index 2f06fbbea047fb192b0d2d270e2b9dde537b65cf..6e391fd1a626072d466f4a0f23218980b6daa08f 100644
 --- a/crates/nekko-turn/src/catalog.json
 +++ b/crates/nekko-turn/src/catalog.json
 @@ -903,7 +903,7 @@
@@ -12821,7 +12842,7 @@ index d2a82c77068f8338d4745158c402cdc59eaa6706..039f872c2e71aca47c5a4e386ce86094
     {
      "name": "media_models",
      "description": "List the picture models this chat can use on this computer: id, name and what each can do (create, edit). Call it before choosing a model, or to tell the user what is available.",
-@@ -1099,6 +1116,7 @@
+@@ -1100,6 +1117,7 @@
    "simulator": "shell",
    "generate_image": "media",
    "edit_image": "media",
@@ -12830,7 +12851,7 @@ index d2a82c77068f8338d4745158c402cdc59eaa6706..039f872c2e71aca47c5a4e386ce86094
    "generate_video": "media"
   },
 diff --git a/crates/nekko-turn/src/plan.rs b/crates/nekko-turn/src/plan.rs
-index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a8523284f98 100644
+index 884b731f0cf133758f7526b8ae24dded04edfccf..81c38ef8e4b04b47bfb16e0c15f90d63a8613083 100644
 --- a/crates/nekko-turn/src/plan.rs
 +++ b/crates/nekko-turn/src/plan.rs
 @@ -3,7 +3,7 @@
@@ -12842,16 +12863,16 @@ index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a85
  use nekko_js as js;
  use serde_json::Value;
  use std::collections::HashSet;
-@@ -152,7 +152,7 @@ pub fn turn_tools(input: &Value) -> Vec<Value> {
-     if can_ask && !disabled.contains(crate::secret::REQUEST_SECRET) {
-         tools.push(crate::secret::request_secret_tool());
+@@ -160,7 +160,7 @@ pub fn turn_tools(input: &Value) -> Vec<Value> {
+     {
+         tools.push(crate::system_permission::tool());
      }
 -    if truthy(input, "decide") && !offline && !disabled.contains(name(&c.decide)) {
 +    if truthy(input, "decide") && (!offline || truthy(input, "localDecision")) && !disabled.contains(name(&c.decide)) {
          tools.push(c.decide.clone());
      }
      // Local picture models: nothing leaves the computer, so offline keeps them.
-@@ -196,7 +196,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
+@@ -204,7 +204,7 @@ const PER_CHAT_TOOLS: &[&str] = &[
  
  /// Tools that come and go with this computer's state (a decision model or a
  /// picture model loaded), the same for every chat at that moment.
@@ -12860,7 +12881,7 @@ index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a85
  
  /// How likely a tool is to differ between two chats' requests: 0 never (the
  /// built-in tools and the chat tools every chat gets), 1 with the MCP servers
-@@ -479,6 +479,14 @@ fn subagent_preference_text(orchestration: Option<&Value>) -> &'static str {
+@@ -487,6 +487,14 @@ fn subagent_preference_text(orchestration: Option<&Value>) -> &'static str {
  
  /// `routingPrompt(providers, orchestration)`: ids and labels only, secrets and URLs redacted.
  pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> String {
@@ -12875,7 +12896,7 @@ index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a85
      let secrets: Vec<&str> = providers
          .iter()
          .flat_map(|p| [p.get("apiKey"), p.get("baseUrl")])
-@@ -499,6 +507,19 @@ pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> Str
+@@ -507,6 +515,19 @@ pub fn routing_prompt(providers: &[Value], orchestration: Option<&Value>) -> Str
          .map(|p| serde_json::json!({ "id": safe(&field(p, "id")), "label": safe(&field(p, "label")) }))
          .collect();
      let route = orchestration.and_then(|o| o.get("delegationRoute")).filter(|v| !v.is_null()).unwrap_or(&Value::Null);
@@ -12895,7 +12916,7 @@ index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a85
      [
          "Sub-agent routing: enabled configured providers (IDs and labels only):".to_string(),
          js::stringify(&Value::Array(enabled)),
-@@ -618,7 +639,8 @@ pub fn turn_system_prompt(input: &Value) -> String {
+@@ -626,7 +647,8 @@ pub fn turn_system_prompt(input: &Value) -> String {
      .filter(|s| !s.is_empty())
      .collect::<Vec<_>>()
      .join("\n\n");
@@ -12905,7 +12926,7 @@ index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a85
          c.default_turn_wrapper.as_str()
      } else {
          match settings.get("turnWrapper") {
-@@ -644,36 +666,43 @@ pub fn turn_system_prompt(input: &Value) -> String {
+@@ -652,36 +674,43 @@ pub fn turn_system_prompt(input: &Value) -> String {
              _ => &c.default_orchestration,
          };
          let providers = settings.get("providers").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -12974,7 +12995,7 @@ index f6ada82cfeb34f4c88dd6844db49ecdf6348edfb..1f43d2649bb5976dad7438c527296a85
  }
  
  /// The most bytes one picked skill template or saved prompt body adds to the system prompt.
-@@ -1068,6 +1097,17 @@ mod tests {
+@@ -1076,6 +1105,17 @@ mod tests {
          turn_tools(&input).iter().map(|t| name(t).to_string()).collect()
      }
  
@@ -13021,10 +13042,10 @@ index 818fc8a80a225b7b194525dfe2b53e0810a8c406..93b445a8fbed5a69b18731a842a333b1
      generated.insert("ms".into(), json!(ms));
      json!({
 diff --git a/crates/nekko-turn/tests/golden/workflow-access.json b/crates/nekko-turn/tests/golden/workflow-access.json
-index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4b048346b 100644
+index 66006018b724830ad8719e5bf45c1a006ad1dea1..e5b07076db978640372bd0d685d71a86c7f6b64c 100644
 --- a/crates/nekko-turn/tests/golden/workflow-access.json
 +++ b/crates/nekko-turn/tests/golden/workflow-access.json
-@@ -4727,6 +4727,7 @@
+@@ -4728,6 +4728,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13032,7 +13053,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -4777,6 +4778,7 @@
+@@ -4779,6 +4780,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13040,7 +13061,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -4815,6 +4817,7 @@
+@@ -4818,6 +4820,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13048,7 +13069,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -4851,6 +4854,7 @@
+@@ -4855,6 +4858,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13056,7 +13077,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -4881,6 +4885,7 @@
+@@ -4886,6 +4890,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13064,7 +13085,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -4925,6 +4930,7 @@
+@@ -4931,6 +4936,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13072,7 +13093,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -4957,6 +4963,7 @@
+@@ -4964,6 +4970,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13080,7 +13101,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -4987,6 +4994,7 @@
+@@ -4995,6 +5002,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13088,7 +13109,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -5021,6 +5029,7 @@
+@@ -5030,6 +5038,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13096,7 +13117,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -5060,6 +5069,7 @@
+@@ -5070,6 +5079,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13104,7 +13125,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -5092,6 +5102,7 @@
+@@ -5103,6 +5113,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13112,7 +13133,7 @@ index df6a599a9df1df83738212a3b08bbb8053411ef4..d12ffccb65305b708b0296cb14b16dc4
      "media_models",
      "generate_video"
     ]
-@@ -5126,6 +5137,7 @@
+@@ -5138,6 +5149,7 @@
      "simulator",
      "generate_image",
      "edit_image",
@@ -13176,10 +13197,10 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..b4389e22622d1be044c30f4d8a9effa5
      if !sandbox
          && let Some(text) = crate::prompt_profile::model_instructions(&settings, s(&provider, "id"), kind, model_id)
 diff --git a/crates/nekkod/src/boot.rs b/crates/nekkod/src/boot.rs
-index 8880138a55ffa2b681a6ffd295b70b6ef45df415..89322d8a8b000b0e5024fd773fd6473c95894abf 100644
+index ded080ffb906cd69941f4b874defed75070125fe..34a52717fb7662e2cf7bf6cc0ca9641e3e4e9252 100644
 --- a/crates/nekkod/src/boot.rs
 +++ b/crates/nekkod/src/boot.rs
-@@ -181,6 +181,23 @@ fn interrupted_reply() -> Value {
+@@ -200,6 +200,23 @@ fn interrupted_reply() -> Value {
  async fn start_engine(ctx: &Ctx, auto_start: bool) {
      let settings = crate::settings::current(ctx).await;
      let engine = crate::library::engine_settings(&settings);
@@ -13203,7 +13224,7 @@ index 8880138a55ffa2b681a6ffd295b70b6ef45df415..89322d8a8b000b0e5024fd773fd6473c
      let base_url = format!("http://127.0.0.1:{}/v1", nekko_js::display(engine.get("port").unwrap_or(&json!(11500))));
      // Every profile's provider list gets the Model Server.
      for stores in ctx.profiles.each() {
-@@ -189,6 +206,34 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
+@@ -208,6 +225,34 @@ async fn start_engine(ctx: &Ctx, auto_start: bool) {
      // Opt-in only, and never fatal: a port taken by something else leaves a
      // line in the engine's log for the Models tab, not a failed launch.
      if auto_start && nekko_js::truthy(engine.get("autoStart")) {
@@ -13464,7 +13485,7 @@ index 36ecc77e3f1593b3c0671884b0324db67b4d4122..e38e8d7a36cc3ef72fe1409e3d26a7cf
          "decide:unload" => Ok(service.unload()),
          "decide:status" => Ok(service.status()),
 diff --git a/crates/nekkod/src/harness.rs b/crates/nekkod/src/harness.rs
-index 73689ba983d5c8297fd9c6c52d8300d813023d7f..618d4ae2d53a56592406d87777cdcea02205a2a9 100644
+index 7f6cfdb3afbcaf93f055774d87390b36066f57c7..1a4aa86f6559221e81da900eb154558922f7a27b 100644
 --- a/crates/nekkod/src/harness.rs
 +++ b/crates/nekkod/src/harness.rs
 @@ -165,7 +165,7 @@ pub const BRIDGE_TITLE: &str = "set_chat_title";
@@ -13508,10 +13529,10 @@ index 0000000000000000000000000000000000000000..1779898b1e2d864ac839bfc4d6b47ccc
 +Если доступны инструменты, назовите новый чат по теме в 2–4 словах через set_chat_title, сохранив номер задачи и название пользователя. Для сложной работы ведите update_plan. Вызывайте complete_session только по прямой просьбе после выполнения задачи. Уточняйте лишь то, что влияет на результат.
 \ No newline at end of file
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index caf803e03a7888e59f94ed6b9240390d251aa747..385d859a486131e8bd61fa3e74d669ef6fc486f3 100644
+index b1c31b872ad6ebd1efe80e4635626fa01c85adf5..51af378535e3e498108c83078483974cff5fd176 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -98,11 +98,13 @@ mod messaging;
+@@ -99,11 +99,13 @@ mod messaging;
  mod model_feed;
  mod model_server;
  mod model_tunnel;
@@ -14389,10 +14410,10 @@ index b30ae055a8714085eb6a534e6c547e85ec4dac3f..55f742634551756ecff8155690388c45
  
      fn auto_pick(kind: &str, model: &str, window: Option<f64>) -> PromptProfile {
 diff --git a/crates/nekkod/src/providers.rs b/crates/nekkod/src/providers.rs
-index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf2b693167 100644
+index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa5a92c690 100644
 --- a/crates/nekkod/src/providers.rs
 +++ b/crates/nekkod/src/providers.rs
-@@ -247,16 +247,39 @@ async fn save(ctx: &Ctx, list: Vec<Value>) -> Result<Value, String> {
+@@ -254,16 +254,39 @@ async fn save(ctx: &Ctx, list: Vec<Value>) -> Result<Value, String> {
  /// token store (a subscription, or OpenRouter's signed-in key) with a fresh
  /// token as its `apiKey`, and the account id backfilled from the stored token.
  pub async fn resolve(ctx: &Ctx, config: &Value) -> Result<Value, String> {
@@ -14435,7 +14456,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
      // Claude on Vertex AI authenticates with the user's own Google Cloud
      // credentials: a short-lived access token, fetched fresh for each use.
      if config.get("kind").and_then(Value::as_str) == Some("vertex") {
-@@ -384,7 +407,54 @@ pub(crate) async fn list_saved(
+@@ -391,7 +414,54 @@ pub(crate) async fn list_saved(
      {
          return Ok(models);
      }
@@ -14491,7 +14512,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
      // Keep every live listing as admission evidence, without changing which
      // providers reuse their listing instead of querying their server.
      catalog_cache().put(id, key, &models);
-@@ -454,10 +524,28 @@ fn catalog_cache() -> &'static CatalogCache {
+@@ -461,10 +531,28 @@ fn catalog_cache() -> &'static CatalogCache {
      CACHE.get_or_init(CatalogCache::default)
  }
  
@@ -14521,7 +14542,7 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
  }
  
  /// How long a provider's reported windows are trusted (`CACHE_MS`, context-window.ts).
-@@ -670,6 +758,26 @@ async fn lms_installed() -> bool {
+@@ -677,6 +765,26 @@ async fn lms_installed() -> bool {
  mod tests {
      use super::*;
  
@@ -14549,10 +14570,10 @@ index 591eeb8cbe53a2af656cdc589560982972cd88c6..4a275d040ade80ad450f9e56f0bd1fdf
      fn api_catalog_cache_is_scoped_to_credentials_and_does_not_keep_empty_results() {
          let cache = CatalogCache::default();
 diff --git a/crates/nekkod/src/routes/inventory.rs b/crates/nekkod/src/routes/inventory.rs
-index 9cf1a275ce673eb3a8aba07b41092cc9fc628bed..f34fb1bf4c245cdaf309c99368fdc968168736dd 100644
+index 90f7d030b730c65ba893a245e50ddb2ae87d47ff..2d6eed608e654a701a801f7db13b00f64310412a 100644
 --- a/crates/nekkod/src/routes/inventory.rs
 +++ b/crates/nekkod/src/routes/inventory.rs
-@@ -586,6 +586,7 @@ pub const MACHINE: &[&str] = &[
+@@ -587,6 +587,7 @@ pub const MACHINE: &[&str] = &[
      "connections:events",
      "connections:status",
      "daemon:info",
@@ -14560,7 +14581,7 @@ index 9cf1a275ce673eb3a8aba07b41092cc9fc628bed..f34fb1bf4c245cdaf309c99368fdc968
      "decide:load",
      "decide:run",
      "decide:status",
-@@ -790,6 +791,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
+@@ -792,6 +793,7 @@ pub const TOOLS: &[(&str, Level, &str)] = &[
      ("decide", Level::Machine, "this computer's decision model, or TypeSafe through Caller::Agent"),
      ("generate_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
      ("edit_image", Level::Profile, "Caller::Agent for cloud pictures; local models are this computer's"),
@@ -14569,10 +14590,10 @@ index 9cf1a275ce673eb3a8aba07b41092cc9fc628bed..f34fb1bf4c245cdaf309c99368fdc968
      ("generate_video", Level::Profile, "Caller::Agent for cloud clips"),
      // The chat itself.
 diff --git a/crates/nekkod/src/workspace.rs b/crates/nekkod/src/workspace.rs
-index a24cc9066d3bf755fb6ba33230cc9fefebbbb328..f6f778d66b14a5aefdeacd700743ec48c55ff112 100644
+index c437473a75b30d8500a8b9259ca4d7c2bbf7bd46..9c5192469ca118f91ebce25a3a7787225329d535 100644
 --- a/crates/nekkod/src/workspace.rs
 +++ b/crates/nekkod/src/workspace.rs
-@@ -1177,6 +1177,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
+@@ -1202,6 +1202,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
      match channel {
          "skills:installed" => {
              skills::migrate_catalog_installs(dir)?;
@@ -14665,7 +14686,7 @@ index 07dd6fe5f8d81e3747c5d3e05b5a41084a11f398..fa30a5ab51125e19312134d8d74746c9
    moeCacheMiB?: number;
    /** False keeps the KV cache in system RAM (`--no-kv-offload`). */
 diff --git a/packages/shared/src/settings.ts b/packages/shared/src/settings.ts
-index 83d40ddf77829ff77adde9d37428d53940036ff3..6c4141c9cf4261fa8778929f7352e15e1c50a14e 100644
+index ad8816cfb50283f0534a132002f17f1e5c07d05c..164ea95fa18fad2764adba722293c907badf8f03 100644
 --- a/packages/shared/src/settings.ts
 +++ b/packages/shared/src/settings.ts
 @@ -350,6 +350,8 @@ export interface AppSettings {
@@ -14678,10 +14699,10 @@ index 83d40ddf77829ff77adde9d37428d53940036ff3..6c4141c9cf4261fa8778929f7352e15e
      models?: Record<string, import('./context.js').PromptProfileName | 'auto'>;
      providers?: Record<string, import('./context.js').PromptProfileName | 'auto'>;
 diff --git a/packages/shared/src/tool-categories.ts b/packages/shared/src/tool-categories.ts
-index c532a4e7b303f09b681a4deac8b6b9792df82725..010320e2502a1cbf0ad93bea14f5f58444ff2887 100644
+index 7c78646608d703deb25a1b960cba115b06a59f0a..1667ff634b510be5981a55930e5a73c36396226f 100644
 --- a/packages/shared/src/tool-categories.ts
 +++ b/packages/shared/src/tool-categories.ts
-@@ -54,6 +54,7 @@ export const TOOL_CATEGORY_OF: Readonly<Record<string, ToolCategory>> = {
+@@ -55,6 +55,7 @@ export const TOOL_CATEGORY_OF: Readonly<Record<string, ToolCategory>> = {
    // Local image models only, so they stay offline (cloud media models will be classified apart).
    generate_image: 'media',
    edit_image: 'media',

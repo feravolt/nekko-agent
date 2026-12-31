@@ -1,8 +1,8 @@
 diff --git a/.gitattributes b/.gitattributes
-index 8af8680620f603f111002b9c83524d5863acd211..c45b8f6e5a107e9b65fc5fee057d8873ca176e02 100644
+index 8af8680620f603f111002b9c83524d5863acd211..cf1083a7404cb343c9e454e372bb9717c440cdc8 100644
 --- a/.gitattributes
 +++ b/.gitattributes
-@@ -12,3 +12,18 @@
+@@ -12,3 +12,21 @@
  # Official plugin folders are hashed byte for byte (plugins/index.json content hashes, crates/nekko-plugins/tests/official_catalog.rs):
  # a Windows checkout must not turn their LF into CRLF.
  /plugins/** -text
@@ -12,6 +12,9 @@ index 8af8680620f603f111002b9c83524d5863acd211..c45b8f6e5a107e9b65fc5fee057d8873
 +/patches/series text eol=lf
 +/patches/**/series text eol=lf
 +# The generated icon and builder hook checks compare LF text on every platform.
++/apps/desktop/src/renderer/profileCats.json text eol=lf
++/apps/ios/App/Resources/profile-cats.json text eol=lf
++/apps/android/app/src/main/res/raw/profile_cats.json text eol=lf
 +/apps/desktop/build/icon.svg text eol=lf
 +/apps/desktop/src/renderer/public/icon.svg text eol=lf
 +/apps/website/favicon.svg text eol=lf
@@ -126,7 +129,7 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..e7b346ebb44ceee1dccfd8fa605db740
 +/vendor/stable-diffusion.cpp/
 +/apps/desktop/release-private/
 diff --git a/AGENTS.md b/AGENTS.md
-index a8cc1781a7baddf324c304c1eb44e525c685a4d9..f06c969246216bb88b7fde6911c626ae1136a60f 100644
+index 69da9e30c1e02b0040c010954b6fa73089f636c5..3b177d624f3c7e844380fcccb65b9084b01bc8db 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -1,3 +1,12 @@
@@ -301,7 +304,7 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +</svg>
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..1ddcaaa9ba5e2db4aa6a9bad88668f5050ae51c4
+index 0000000000000000000000000000000000000000..4144abadf6bc27a553586c115ce3c3ed6a96b5f7
 --- /dev/null
 +++ b/docs/feravolt.md
 @@ -0,0 +1,307 @@
@@ -546,14 +549,14 @@ index 0000000000000000000000000000000000000000..1ddcaaa9ba5e2db4aa6a9bad88668f50
 +
 +Новый выпуск собирайте без `-Pinned`. Перед сборкой и упаковкой скрипт сверяет основные ветки и ревизии пулл-реквестов. Коммит Неко должен входить в историю форка. Режим `-Pinned` предназначен только для повторной сборки из чистого дерева на теге выпущенной версии.
 +
-+В версии 0.12.1025-feravolt.1 использованы Неко `69d1dfe1d`, Atomic Engine `06df01ef3` с 17 патчами, stable-diffusion.cpp `400a53052` с 12 патчами и TinyASR `c2e03f264` с одним патчем. [Список изменений](../patches/README.md) и [замеры Muse](perf-history.md#muse-r13). В R3 движок выбирает размер блока по числу оставшихся токенов запроса. Для сравнения с прежним алгоритмом задайте `GLIMMER_ADAPTIVE_TILES=0` до запуска приложения. Квантование весов и кэша не менялось. Сборка использует O3, AVX2 и ThinLTO для кода C и C++ на Haswell, полную LTO для Rust и HIP для gfx1031. Драйвер и веса моделей устанавливаются отдельно.
++В версии 0.12.1028-feravolt.1 использованы Неко `7efed7712`, Atomic Engine `398793e4e` с 18 патчами, stable-diffusion.cpp `400a53052` с 13 патчами и TinyASR `c2e03f264` с двумя патчами. [Список изменений](../patches/README.md) и [замеры Muse](perf-history.md#muse-r14). В R3 движок выбирает размер блока по числу оставшихся токенов запроса. Для сравнения с r13 задайте `GLIMMER_R3_TILES=0` до запуска приложения. Квантование весов и кэша не менялось. Сборка использует O3, AVX2 и ThinLTO для кода C и C++ на Haswell, полную LTO для Rust и HIP для gfx1031. Драйвер и веса моделей устанавливаются отдельно.
 +
 +Если при проверке Kilo один участник достиг суточного лимита, скрипт сначала ищет доступную бесплатную замену с оценкой AA. Если ответили только четыре модели, пятую можно сохранить из прошлого списка при подтверждённом суточном лимите и наличии модели в текущем каталоге. Остальные ошибки не дают такого исключения.
 +
 +Работайте в чистом дереве с PowerShell 7.4+, Git, Node 24, npm, Python 3.13 x64 с заголовками и библиотекой `python313.lib` и tar с zstd. Переменная NEKKO_BUILD_TOOLS указывает на корень переносимого комплекта Atomic. Нужны msvc/Contents/VC/Tools/MSVC/14.44.35207, sdk/c c Windows SDK 10.0.26100.0, rustup/toolchains/stable-x86_64-pc-windows-msvc и окружение hip с ROCm 10.2, пакетом gfx1031, CMake и Ninja. В этой сборке использован Rust 1.101.0. Внешние зависимости загружаются при сборке. Подпись Windows не настроена.
 +
 +```powershell
-+pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1025-feravolt.1 -Pinned
++pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1028-feravolt.1 -Pinned
 +git fetch --no-tags https://github.com/nekko-labs/nekko-agent.git (Get-Content patches/base-commit)
 +python -B patches/export.py --check
 +node --test apps/desktop/scripts/russian-copy.node-test.mjs
@@ -626,10 +629,10 @@ index 221028913c88af25ca981dfcc31e4d3e9dfbbecb..5dfb7e7708ec6e49d1b20a1d87a16b38
  
  1. Open the chat's model picker. Under the Cloud and Local models is the **Fusion** row; turn its switch on.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index bc75cfd0e3f36767b60e6b61760ca53e57599661..c1d5f2bc4eddde4bc83d818aa29af7fa717fe4bc 100644
+index 35d9c96b49303d05350e48d6934fa99fbe78419d..7b9c88e8b816ef9dd1d4d06b02e11b38ce9c3b4b 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
-@@ -36,6 +36,12 @@ This is a capability guide, not a promise that every provider, platform or insta
+@@ -37,6 +37,12 @@ This is a capability guide, not a promise that every provider, platform or insta
  | Continue from a phone or folding phone | [Phone remote control](/docs/remote) and [foldable layouts](/docs/two-chats-on-a-folding-phone) | Native apps are beta; check platform and device-verification status |
  | Check inference speed and model cost | [Benchmarks](/docs/benchmarks) and [usage limits/prices](/docs/usage-limits) | Benchmarks are workload-specific; estimates are not provider invoices |
  
@@ -643,10 +646,10 @@ index bc75cfd0e3f36767b60e6b61760ca53e57599661..c1d5f2bc4eddde4bc83d818aa29af7fa
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index e52fe9e16527efff4f2900cb5e5156d06a416f32..8706a9e4a33b5c8db360b530423b675ec414e00c 100644
+index b17e88bbe21ebf57c249e4b40d77c4e67527e3e7..c7f833d182aece856befdefb26ba5c9d7ec0b22c 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
-@@ -87,7 +87,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
+@@ -89,7 +89,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
  
  In desktop and the Local Web UI, click Nekko above an existing chat’s message box to make him smile. It doesn’t interrupt the agent or change your draft.
  
@@ -655,7 +658,7 @@ index e52fe9e16527efff4f2900cb5e5156d06a416f32..8706a9e4a33b5c8db360b530423b675e
  
  Use **+ > File** or drop files anywhere in an editable Agent chat. Mix photos, videos, documents and other files. Any file can be attached, and its chip says what the selected model gets: the model reads text, code and the text of a PDF (the chip shows its pages). **Scan, no text** means a PDF of pictures with no text in it. Nekko can read those, and the text in photos a model can't view, with a small model that runs on this computer: click **Install** under the files (a 1 GB download), and the chips turn to **Reading…** and then their pages. Recognized text can be wrong, so check names, numbers and dates that matter. It stays until you remove it under **Models → System models**. **Not read** means the model gets only the file's location, for example for Office documents, PDS/PSD projects or media it can't view; hover the chip to see why. A `.gdoc` is a shortcut: export the Google Doc as text to include its contents. Keep browser uploads under 18 MiB each. Large local media attaches as a file instead of a preview.
  
-@@ -145,6 +145,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
+@@ -147,6 +147,8 @@ Chat tool calls use icons for what the agent is doing: reading files, searching,
  
  ## Read this site in Japanese
  
@@ -678,13 +681,41 @@ index a11a3343e869206177f4d555464c82a005f34191..ef1d39936cb69a8c509484045cd82940
  ## What can I do with an imported chat?
  
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index 53e0b36eadc312c906d0867cf02240b6ac11f188..423739a03b398705d830ac1d3d86fddf0220764d 100644
+index aea7cb991a1711908985a5c656b902b1765ee11f..671c79ac00284056074c89e69ead1337f16fc0d6 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -208,6 +208,396 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -235,6 +235,424 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++<a id="muse-r14"></a>
++### FeraVolt Windows 0.12.1028-feravolt.1 · Muse R3 and TinyASR (2026-12-31)
++
++Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GB. Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, 131,072-token window, one slot, 512-token chunks, Q8_0 global and sliding caches, CPU INT4 projector, no draft. The comparison uses the installed Atomic r13 from 0.12.1025-feravolt.1, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) with [patch 0018](../patches/atomic-engine/series), then the same r14 binary with `GLIMMER_R3_TILES=0`. Run [benchmark.py](../scripts/muse/benchmark.py) with `widths` and the same GGUF and projector. Median prefill time in ms after one warm-up and seven measured prompts per length. The first token changes and the benchmark rejects prefix reuse. These are sequential runs during a Windows build.
++
++| Tokens | r13 | r14 | r14 with extra tiles off |
++|---:|---:|---:|---:|
++| 7 | 148.3 | 145.9 | 146.0 |
++| 22 | 197.5 | 120.5 | 196.9 |
++| 43 | 230.1 | 177.7 | 229.8 |
++| 73 | 300.4 | 279.7 | 299.5 |
++| 107 | 388.9 | 349.1 | 387.2 |
++| 128 | 390.5 | 390.4 | 390.3 |
++| 135 | 479.4 | 472.4 | 479.2 |
++| 171 | 612.5 | 559.4 | 612.2 |
++| 201 | 683.9 | 658.7 | 683.7 |
++| 235 | 711.0 | 710.9 | 711.0 |
++
++For five R3 weight types, HIP can select blocks of 8, 24, 48, 80 or 112 rows to avoid padding. Full groups retain their original path. At 235 tokens an early version split off the last 107 rows. Two runs in opposite order showed a regression from 708.7 to 733.0 ms and 710.9 to 733.4 ms. Restricting the 112-row block to a single group avoids the second launch. Standalone inputs up to 16 tokens bypass this path. The 7, 128 and 235 token results are effectively flat. An earlier r13 pass during concurrent HIP builds took 298.3 ms at 7 tokens and 852.4 ms at 235. Excluded that pass from the comparison.
++
++The short outputs matched across all 80 requests, including warm-ups, for all three runs. [The HIP tests](../scripts/test-muse-prompt.py) passed against real weight blocks for all five formats. The separate global attention test matched 38,195,200 values bit for bit. In `checks`, both builds answered 24 of 24 numerical questions correctly. The small test set cannot establish overall model quality.
++
++For `decode`, six short Russian prompts, temperature 1, seed 42, 448 tokens per reply including reasoning. The sum of 2,682 inter-token intervals took 81.29985500000475 s on r13 and 80.71747570001753 s on r14, or **32.98898872574672 and 33.227005388120894 tokens/s**. The first r14 candidate measured 33.30145730753089. Treat this small difference as inconclusive. Two of six visible answers changed. The timing excludes prompt processing and the first token.
++
++For TinyASR INT4, [test-tinyasr-pair.py](../scripts/test-tinyasr-pair.py) compared the installed and new workers with the same model files and alternating order over nine pairs. At 16 kHz mono the 40,000-sample Russian Kokoro command went from **59.386 to 56.242 ms** and the 35,200-sample English command from **51.053 to 48.230 ms**. All transcripts matched. These are warm CPU medians with language detection. Sharing Silero scores removes a second pass over each completed clip. Live microphone latency and arbitrary speech accuracy remain unmeasured.
++
++The SD tokenizer checks covered empty, whitespace-only, multiline English, Russian, mixed Unicode and single-line text. No full video speed claim follows from this check.
++
 +<a id="muse-r13"></a>
 +### FeraVolt Windows 0.12.1025-feravolt.1 · Muse R3 prompt blocks (2026-12-30)
 +
@@ -1075,19 +1106,18 @@ index 53e0b36eadc312c906d0867cf02240b6ac11f188..423739a03b398705d830ac1d3d86fddf
 +| Earlier run with concurrent compilation, ms | 15216.4 | 11160.1 |
 +
 +Why: the new host build allows cross-module optimization. Samples overlap and the generated sequences differ. Compiler load changed during the earlier run, making its large gap unreliable. Source: local gfx1031.py t2mtp JSONL counters, reproducible settings in [the Windows guide](feravolt.md). No matched diffusion timing comparison.
- ### [#5957](https://github.com/nekko-labs/nekko-agent/issues/5957) Returning to Agents on iPhone (2026-12-27)
- Area: iOS, Agents list
- Result: improvement in one list calculation, not a tap-to-screen measurement
-@@ -3103,6 +3493,8 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+ ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
+ Area: engine and Cloud, local HTTP bodies
+ Result: cache measurement, not billed traffic
+@@ -3192,6 +3610,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
 +- Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
-+
- - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
- - iPhone Library cards draw their own pictures (#5926): when a file's computer sent no picture, the phone makes one from the synced file, two web pages or diagrams and two others at a time, only for cards on screen, then keeps it as a small JPEG beside the file. A web page costs the most: a hidden 1440-wide web view for about a second, 28 s at the longest for one that is stuck. Unit tests check what is drawn for each kind of file; scroll frame times, memory and battery on a phone with a real account's Library are not measured.
+ - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
  
-@@ -3310,3 +3702,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+ - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
+@@ -3401,3 +3820,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1101,7 +1131,7 @@ index 53e0b36eadc312c906d0867cf02240b6ac11f188..423739a03b398705d830ac1d3d86fddf
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..891a8d685f2ed9ed21e33eb99f0126087e939cb7
+index 0000000000000000000000000000000000000000..dd9c128cd464a93e60cb987e4980700a1688f1e0
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1119,7 +1149,7 @@ index 0000000000000000000000000000000000000000..891a8d685f2ed9ed21e33eb99f012608
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "06df01ef3-r13", "stable-diffusion.cpp": "400a53052-r15"}
++names = {"atomic-engine": "398793e4e-r14", "stable-diffusion.cpp": "400a53052-r16"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1526,7 +1556,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..12fd08366b95f8a899b3142c5a0626901fd3910b
+index 0000000000000000000000000000000000000000..c2720bec63f95ae20663d3b3fc14954ff5a58a02
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,188 @@
@@ -1566,7 +1596,7 @@ index 0000000000000000000000000000000000000000..12fd08366b95f8a899b3142c5a062690
 +}
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
-+$atomicPin='06df01ef3c6bdfedb77011958adbf7dbda9e1d6c'
++$atomicPin='398793e4ea42e7e068aea5916affc718f1f2ea1f'
 +$sdPin='400a53052b71177602590abfb33f8a39829d7d0a'
 +if ($Pinned) {
 +    $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
@@ -1602,8 +1632,8 @@ index 0000000000000000000000000000000000000000..12fd08366b95f8a899b3142c5a062690
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '6111bee64a326a0b2655d14ce5426c4673f82873'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '3eb547cccfc8fc95c1c0fde4169951b6d3521204'){throw 'Check the diffusion checkout'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '15760dd95997160c56d19605594a1c68b3f7d868'){throw 'Check the Atomic patch series'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -2229,10 +2259,10 @@ index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d
 +!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..168b05e5edb8ae49f2a876e95b0fcead6321f22b
+index 0000000000000000000000000000000000000000..c2d43fca0278db4fdb8c654c5d57a089989f5fe2
 --- /dev/null
 +++ b/scripts/muse/README.md
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,124 @@
 +# Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 +
 +[Готовая R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Установка в Неко](../../docs/aio-gpt.md#muse-glimmer)
@@ -2336,6 +2366,12 @@ index 0000000000000000000000000000000000000000..168b05e5edb8ae49f2a876e95b0fcead
 +
 +Для проверки выбора R3 в чистом профиле запустите `python -B scripts/test-aio-cpu.py target/release/nekkod.exe --muse` при наличии модели и локальных помощников. Сценарий проверяет ключи и ожидает ответ 42.
 +
++## Размеры блоков на RX 6700 XT
++
++Вместо `decode` укажите `widths`, чтобы сравнить префилл на десяти длинах от 7 до 235 токенов. В тесте меняется первый токен. Для каждой длины после прогрева берётся медиана семи запусков без повторного использования префикса. Сравнивайте одинаковые входы, настройки кэша и размер блока.
++
++В Atomic r14 на R3 переменная `GLIMMER_R3_TILES` управляет дополнительными размерами блоков 8, 24, 48, 80 и 112. По умолчанию включены все пять вариантов (31). Выбор блока на 112 строк ограничен запросами до 112 токенов. Значение 0 возвращает схему r13. Перезапускайте движок между измерениями. Данные и ограничения приведены в [журнале испытаний](../../docs/perf-history.md#muse-r14).
++
 +## Проверка проектора и префилла R3
 +
 +Для Windows нужен [комплект сборки](../../docs/feravolt.md#сборка-и-проверка) и дерево Atomic с патчами из `patches/atomic-engine/series`. После сборки запустите из корня Неко
@@ -2353,7 +2389,7 @@ index 0000000000000000000000000000000000000000..168b05e5edb8ae49f2a876e95b0fcead
 +Параметр `--r3` проверяет состав квантованных тензоров R3 и запускает сравнение на реальных блоках всех пяти форматов. Без него по-прежнему нужны исходные веса GSQ IQ2_S для проверки одиннадцати форматов.
 diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..cb417ce6ed8dd10c55ee2c7330e60548d7fc1318
+index 0000000000000000000000000000000000000000..4780c90e5400985acd3d86af58b9d874c7dd86d0
 --- /dev/null
 +++ b/scripts/muse/benchmark.py
 @@ -0,0 +1,252 @@
@@ -2502,13 +2538,13 @@ index 0000000000000000000000000000000000000000..cb417ce6ed8dd10c55ee2c7330e60548
 +                    text, _, _ = gen(f"case{i}", q + " Ответь только целым числом.", 768)
 +                    hits += text == str(expected)
 +                emit(exact=hits, total=len(QUESTIONS))
-+            elif suite == "tiles":
++            elif suite in ("tiles", "widths"):
 +                # Change the very first token so every run pays for the entire prompt.
 +                # Use only IDs from real Russian text. This is a prefill timing test.
 +                from statistics import median
 +                raw = tok.encode(" ".join(PROMPTS) * 5, False)
 +                first = list(dict.fromkeys(raw))
-+                lengths = (92, 144, 220, 512)
++                lengths = (92, 144, 220, 512) if suite == "tiles" else (7, 22, 43, 73, 107, 128, 135, 171, 201, 235)
 +                samples = {n: [] for n in lengths}
 +                for i in range(8):
 +                    for j, n in enumerate(lengths):
@@ -2603,7 +2639,7 @@ index 0000000000000000000000000000000000000000..cb417ce6ed8dd10c55ee2c7330e60548
 +if __name__ == "__main__":
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument("model", type=Path)
-+    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "tail", "full", "edge"])
++    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge"])
 +    parser.add_argument('--mmproj', type=Path)
 +    parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
 +    options = parser.parse_args()
@@ -5379,7 +5415,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f761be27880a1ad48c846e95fab6095cd0c849dd
+index 0000000000000000000000000000000000000000..901563024d79b8e8907b1ad0fa21bce4424ec51e
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,53 @@
@@ -5435,10 +5471,10 @@ index 0000000000000000000000000000000000000000..f761be27880a1ad48c846e95fab6095c
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("06df01ef3-gfx1031.13\n", encoding="ascii")
++(dest / "version.txt").write_text("398793e4e-gfx1031.14\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..4417db5e764541edaedf45c41204c74d5b1b5bf1
+index 0000000000000000000000000000000000000000..5ed281a9619ad165731af5d8d1f34aabb6cc0a3a
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,58 @@
@@ -5499,7 +5535,7 @@ index 0000000000000000000000000000000000000000..4417db5e764541edaedf45c41204c74d
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("400a53052-gfx1031.15\n", encoding="ascii")
++(output / "version.txt").write_text("400a53052-gfx1031.16\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..3aa2a478cf0b5d72228cb2d7ca3ea455a4f4a1b6
@@ -6049,7 +6085,7 @@ index 0000000000000000000000000000000000000000..7b44ad415e548bf2e972cd53caeebd56
 +    main()
 diff --git a/scripts/test-muse-prompt.hip b/scripts/test-muse-prompt.hip
 new file mode 100644
-index 0000000000000000000000000000000000000000..42dee552e28a2edb75dd0af415a3ea7551785301
+index 0000000000000000000000000000000000000000..79dea12b7b6a372bbe06aaa3face67cd6a7d5afa
 --- /dev/null
 +++ b/scripts/test-muse-prompt.hip
 @@ -0,0 +1,201 @@
@@ -6248,7 +6284,7 @@ index 0000000000000000000000000000000000000000..42dee552e28a2edb75dd0af415a3ea75
 +int main(int argc, char** argv) {
 +    if (compare_joins()) return 1;
 +    compare_global_attention();
-+    for (const int n : {1, 7, 15, 16, 17, 31, 32, 33, 47, 63, 64, 65, 80, 95, 96, 97, 127, 128, 129, 143, 144, 145, 159, 160, 161, 176, 192, 193, 224, 225, 549}) {
++    for (const int n : {1, 7, 8, 9, 15, 16, 17, 24, 25, 31, 32, 33, 47, 48, 49, 63, 64, 65, 80, 81, 95, 96, 97, 112, 113, 127, 128, 129, 143, 144, 145, 159, 160, 161, 176, 192, 193, 224, 225, 235, 240, 241, 549}) {
 +        int failed = compare(argc, argv, n);
 +        if (failed) return failed;
 +    }
@@ -6256,10 +6292,10 @@ index 0000000000000000000000000000000000000000..42dee552e28a2edb75dd0af415a3ea75
 +}
 diff --git a/scripts/test-muse-prompt.py b/scripts/test-muse-prompt.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c7157c9b23529631ddd2244a681ae2ddcd896c09
+index 0000000000000000000000000000000000000000..9f8c361c0f9a96bf38049bee5ff2f0278667387e
 --- /dev/null
 +++ b/scripts/test-muse-prompt.py
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,70 @@
 +"""Validate the RDNA2 prompt kernels at full and partial tile widths on local Muse weights."""
 +from pathlib import Path
 +import argparse
@@ -6283,6 +6319,8 @@ index 0000000000000000000000000000000000000000..c7157c9b23529631ddd2244a681ae2dd
 +    env = os.environ.copy()
 +    env["GLIMMER_COMPACT_TILE"] = "1"
 +    env["GLIMMER_ADAPTIVE_TILES"] = "1"
++    if r3:
++        env["GLIMMER_R3_TILES"] = "31"
 +    env["PATH"] = os.pathsep.join(map(str, [llvm/"bin", rocm/"bin", bin_dir, env["PATH"]]))
 +    gguf = GGUFFile(model)
 +    formats = ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72),
@@ -6917,6 +6955,71 @@ index 0000000000000000000000000000000000000000..9fd58a04e34a81b182130598052be29b
 +
 +if __name__ == '__main__':
 +    unittest.main()
+diff --git a/scripts/test-tinyasr-pair.py b/scripts/test-tinyasr-pair.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8494be1391950412f3becc2fa13c6c95068af00b
+--- /dev/null
++++ b/scripts/test-tinyasr-pair.py
+@@ -0,0 +1,59 @@
++"""Compare two packaged TinyASR workers on local signed 16-bit mono PCM files at 16 kHz."""
++import argparse
++import json
++from pathlib import Path
++import statistics
++import struct
++import subprocess
++import time
++from contextlib import ExitStack
++
++
++def request(worker, pcm):
++    start = time.perf_counter_ns()
++    worker.stdin.write(struct.pack('<I', len(pcm)) + pcm)
++    worker.stdin.flush()
++    answer = json.loads(worker.stdout.readline())['text']
++    return answer, (time.perf_counter_ns() - start) / 1e6
++
++
++def compare(home, binaries, clips, runs):
++    with ExitStack() as stack:
++        workers = []
++        for binary in binaries:
++            w = stack.enter_context(subprocess.Popen(
++                [str(binary.resolve(strict=True))], cwd=home,
++                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++            ))
++            stack.callback(w.kill)
++            assert json.loads(w.stdout.readline())['ready']
++            workers.append(w)
++        for clip in clips:
++            pcm = clip.read_bytes()
++            if not 1280 <= len(pcm) <= 3998000 or len(pcm) % 2:
++                raise ValueError("Expected signed 16-bit PCM")
++            # Compare silence and the exact 40 ms boundary and either side of it.
++            # Even for an already aligned clip this tests an unaligned tail.
++            padded = pcm + bytes((-len(pcm)) % 1280)
++            for data in [bytes(2048), padded[:-2], padded, padded + bytes(2), pcm]:
++                answers = [request(w, data)[0] for w in workers]
++                assert answers[0] == answers[1], "Transcripts differ"
++            assert answers[0].strip(), "Use a clip with speech"
++            times = [[], []]
++            for repeat in range(runs):
++                for i in ((0, 1) if repeat % 2 == 0 else (1, 0)):
++                    result, ms = request(workers[i], pcm)
++                    assert result == answers[0], "Unexpected change between runs"
++                    times[i].append(ms)
++            print(f"{len(pcm) // 2} samples, {runs} pairs, identical text, medians (ms)",
++                  [round(statistics.median(values), 3) for values in times], flush=True)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("home", type=Path)
++    parser.add_argument("workers", nargs=2, type=Path)
++    parser.add_argument("clips", nargs="+", type=Path)
++    parser.add_argument("--runs", type=int, default=9)
++    args = parser.parse_args()
++    compare(args.home, args.workers, args.clips, args.runs)
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..ae94a885f11c054022db2a4971eb4f03224a26c8
@@ -7500,10 +7603,10 @@ index cf4230a1facdbe55a2ad93508aad67e6b5216bd3..c413547b9374bf42c26183e26e05e8c3
 +
 +Settings → Agents → Your instructions lets the owner edit or reset a concise common rule set. Keep the server request wrapper, additional instructions and the three profile previews distinct. Ordinary chat, child agents with personal settings and swarm consultations reuse the common rules. Isolated sandboxes ignore the personal replacement. Preserve tool permissions and context boundaries. Warn that cloud participants can receive the rules. The desktop check covers save and restore. A local Swift chat also followed a custom rule in a temporary profile.
 diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
-index 6a0dc09693a09caac669b4ae6f855e26a8b40236..22583c0fcba672e65474d9954e099c475b0641fc 100644
+index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f6944306895 100644
 --- a/spec/desktop/library-and-first-visit-guide.md
 +++ b/spec/desktop/library-and-first-visit-guide.md
-@@ -192,3 +192,13 @@ The guide uses original inline artwork and reads no files or external resources.
+@@ -196,3 +196,13 @@ The guide uses original inline artwork and reads no files or external resources.
  - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
  - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
  - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.
@@ -7597,7 +7700,7 @@ index b8b0952fb827da60251d0dfc1b3ca7e910c177ba..2f1641568c8e364478c4540320e65c53
  
  Updated 2026-11-07 (the Agent server half superseded 2026-11-20, below: it moved to Settings > Server). The two servers are open sections, not cards, and their matching rows line up side by side: the header (name, power switch, launch switch), the description, and the status line (Running or Stopped, with the address to copy) each start at the same height, even when one description wraps to two lines. Each server's power control is a switch labeled with its state (Serving, Stopped, Working…, or why it cannot start, such as Not installed), the same kind of switch as "Start Server on Nekko Launch" beside it, because the old pill button read as a status badge. The image generation and MLX runtimes fold under a **Runtimes** disclosure below the model server's status, closed by default, like **Agent server settings**: most people never need to see which runtime build is installed.
 diff --git a/spec/models/system-speech-models.md b/spec/models/system-speech-models.md
-index 45ccde746c8dc1d5850103985c7552edf0d06bc6..a94f391f1815151365063e549043fc8ed696cfba 100644
+index 45ccde746c8dc1d5850103985c7552edf0d06bc6..89725d700700a7467c1ec197b6d02783bde0ac81 100644
 --- a/spec/models/system-speech-models.md
 +++ b/spec/models/system-speech-models.md
 @@ -5,6 +5,8 @@ area: models
@@ -7616,11 +7719,11 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..a94f391f1815151365063e549043fc8e
 +
 +## Windows fork 0.12.1028
 +
-+The Windows TinyASR worker can reuse filter coefficients, per-worker VAD scratch storage and PCM capacity across chunks. Audio from a previous request must never extend the next utterance. Test consecutive Russian and English requests and a route switch. The recognition model and the online fallback policy are unchanged.
++The Windows TinyASR worker can reuse filter coefficients, per-worker VAD scratch storage and PCM capacity across chunks. For a finished clip, language identification and recognition share one pass of Silero speech scores. Keep the thresholds for each stage separate and reset the detector between utterances. Audio from a previous request must never extend the next utterance. Test consecutive Russian and English requests and a route switch. The recognition model and the online fallback policy are unchanged.
 +
 +TinyASR and Kokoro for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
-index 523dfb8dd65500c30570064dfc75f6bfe80ea801..95d418ec7e40e5f7e32663a2d0ec21e32dbc773d 100644
+index f47c56f2b5fb5f72b2e1f5511d2822c1644f9f4c..d433fdf1419a642532888d4cb3f6f6e90f95e719 100644
 --- a/spec/platform/plugins.md
 +++ b/spec/platform/plugins.md
 @@ -284,6 +284,7 @@ MCP servers are **Connectors**, next to the built-in connectors (GitHub, Slack,
