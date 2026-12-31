@@ -417,8 +417,13 @@ pub(crate) async fn list_saved(
     let listed = build(&config)?.list_models().await;
     let mut models = match listed {
         Ok(models) => models,
-        Err(_) if id == "nekko-engine" && config["kind"] == "llamacpp"
-            && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:")) => Vec::new(),
+        Err(_)
+            if id == "nekko-engine"
+                && config["kind"] == "llamacpp"
+                && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:")) =>
+        {
+            Vec::new()
+        }
         Err(error) => return Err(error.to_string()),
     };
     // The engine inventory also feeds Studio and speculative decoding. A chat
@@ -436,7 +441,8 @@ pub(crate) async fn list_saved(
         models.retain(|m| !excluded.contains(m.id.as_str()));
         // The built-in inventory remains available while the loopback worker is idle.
         // Do not add files from this computer to a remote provider's catalog.
-        if cfg!(windows) && config["kind"] == "llamacpp"
+        if cfg!(windows)
+            && config["kind"] == "llamacpp"
             && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:"))
         {
             for row in &inventory {
@@ -535,8 +541,11 @@ fn catalog_cache() -> &'static CatalogCache {
 // the same contract, even if the user sends before opening the menu.
 fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
     let base = config["baseUrl"].as_str()?.trim_end_matches('/');
-    let profile = if cfg!(windows) && config["id"] == "nekko-engine" && config["kind"] == "llamacpp"
-        && base.starts_with("http://127.0.0.1:") && nekko_engine::launch::is_muse(model_id)
+    let profile = if cfg!(windows)
+        && config["id"] == "nekko-engine"
+        && config["kind"] == "llamacpp"
+        && base.starts_with("http://127.0.0.1:")
+        && nekko_engine::launch::is_muse(model_id)
     {
         json!({"levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"},{"effort":"xhigh"}],"default":"xhigh"})
     } else if config["id"] == "kilo-free" && base == "https://ai-gateway.kilo.ai/api/v1" {
@@ -550,9 +559,8 @@ fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEf
 /// Last live effort evidence for the already-resolved provider. Admission
 /// must not add a catalog request (or refresh credentials a second time).
 pub fn cached_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
-    bundled_effort(config, model_id).or_else(|| {
-        catalog_cache().effort(config.get("id")?.as_str()?, catalog_key(config), model_id)
-    })
+    bundled_effort(config, model_id)
+        .or_else(|| catalog_cache().effort(config.get("id")?.as_str()?, catalog_key(config), model_id))
 }
 
 /// How long a provider's reported windows are trusted (`CACHE_MS`, context-window.ts).

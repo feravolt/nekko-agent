@@ -190,9 +190,14 @@ impl OpenAiCompatProvider {
             if let Some(level @ ("low" | "medium" | "high")) = openai_effort(req) {
                 body.insert("reasoning".into(), json!({"effort":level}));
             }
-        } else if self.config.id == "nekko-engine" && self.config.kind == ProviderKind::Llamacpp
+        } else if self.config.id == "nekko-engine"
+            && self.config.kind == ProviderKind::Llamacpp
             && self.base().starts_with("http://127.0.0.1:")
-            && req.model.rsplit(['/', '\\']).next().is_some_and(|id| id.to_ascii_lowercase().starts_with("muse-glimmer-"))
+            && req
+                .model
+                .rsplit(['/', '\\'])
+                .next()
+                .is_some_and(|id| id.to_ascii_lowercase().starts_with("muse-glimmer-"))
         {
             body.insert("temperature".into(), json!(req.temperature.unwrap_or(1.0)));
             body.insert("top_p".into(), json!(0.95));

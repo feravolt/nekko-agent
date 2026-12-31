@@ -218,7 +218,10 @@ fn strip_citations(text: &str) -> String {
         // Grok also uses render blocks for other content. Preserve those verbatim.
         let block = &rest[after..after + len];
         let Some((attrs, _)) = block.split_once('>') else { break };
-        if !attrs.split_whitespace().any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'")) {
+        if !attrs
+            .split_whitespace()
+            .any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'"))
+        {
             let end = after + len + RENDER_CLOSE.len();
             out.push_str(&rest[..end]);
             rest = &rest[end..];
