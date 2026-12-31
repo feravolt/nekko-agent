@@ -2184,6 +2184,42 @@ index 0000000000000000000000000000000000000000..459aefe3032ee8ece74220a2fccda731
 +
 +if __name__ == '__main__':
 +    sys.exit(main())
+diff --git a/scripts/ci-scope.mjs b/scripts/ci-scope.mjs
+index b3f3e5f533eb0f9a53e9794476549df80ba9d64b..4af76e2e1e707f7c28e697863036add032580784 100644
+--- a/scripts/ci-scope.mjs
++++ b/scripts/ci-scope.mjs
+@@ -37,6 +37,9 @@ const DAEMON = [
+   /^scripts\/skill-shelves\.json$/,
+   /^apps\/ios\/Protocol\/Tests\/NekkoProtocolTests\/Fixtures\//,
+   /^apps\/desktop\/build\/icon\.(png|ico)$/,
++  /^apps\/desktop\/build\/feravolt\.ico$/,
++  /^apps\/desktop\/src\/atomic\/kilo-(models|sampling)\.json$/,
++  /^skills\/(moss-scene|studio-sound|ponytail)\/SKILL\.md$/,
+   /^\.github\/icon\.svg$/,
+ ];
+ // Capture is also the job that builds the native browser (and fails on its warnings).
+diff --git a/scripts/ci-scope.test.mjs b/scripts/ci-scope.test.mjs
+index 59986c3b2959c5810e7840f0a55e070b89ff6542..e8b595bd07ebe33c1ea3b5176c3b8335b99f826b 100644
+--- a/scripts/ci-scope.test.mjs
++++ b/scripts/ci-scope.test.mjs
+@@ -142,7 +142,7 @@ test('the loopback itests run on every PR that builds, and nightly', () => {
+ // The workflow's wiring for them: the job follows the scope output, and `gate`
+ // waits for it, the speed contract and the daemon job, so any one stops a PR before main.
+ test('ci.yml runs the itests job from the scope, and gate waits for it, perf and the daemon', () => {
+-  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
++  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+   assert.match(yml, /^ {6}itests: \$\{\{ steps\.scope\.outputs\.itests \}\}$/m, 'scope exposes itests');
+   const job = yml.match(/^ {2}itests:\n([\s\S]*?)(?=^ {2}\S)/m)?.[1];
+   assert.ok(job, 'an itests job');
+@@ -193,7 +193,7 @@ test('CodeQL analyses the languages a change is in', () => {
+ });
+ 
+ test('ci.yml skips build from the scope, and the compliance check runs in scope for every change', () => {
+-  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
++  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+   assert.match(yml, /^ {6}build: \$\{\{ steps\.scope\.outputs\.build \}\}$/m);
+   const job = name => yml.match(new RegExp(`^ {2}${name}:\\n([\\s\\S]*?)(?=^ {2}\\S)`, 'm'))?.[1] ?? '';
+   assert.match(job('build'), /^ {4}if: needs\.scope\.outputs\.run == 'true' && needs\.scope\.outputs\.build == 'true'$/m);
 diff --git a/scripts/connect-voice-packs.ps1 b/scripts/connect-voice-packs.ps1
 new file mode 100644
 index 0000000000000000000000000000000000000000..57c79075a41931f27880ac26a7feafedc8f524a2
