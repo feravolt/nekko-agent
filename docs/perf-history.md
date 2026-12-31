@@ -235,6 +235,34 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+<a id="muse-r14"></a>
+### FeraVolt Windows 0.12.1028-feravolt.1 · Muse R3 and TinyASR (2026-12-31)
+
+Xeon E5-1680 v3 and Radeon RX 6700 XT 12 GB. Muse Glimmer 1.5 30B IQ2_S RU RDNA2 R3, 131,072-token window, one slot, 512-token chunks, Q8_0 global and sliding caches, CPU INT4 projector, no draft. The comparison uses the installed Atomic r13 from 0.12.1025-feravolt.1, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) with [patch 0018](../patches/atomic-engine/series), then the same r14 binary with `GLIMMER_R3_TILES=0`. Run [benchmark.py](../scripts/muse/benchmark.py) with `widths` and the same GGUF and projector. Median prefill time in ms after one warm-up and seven measured prompts per length. The first token changes and the benchmark rejects prefix reuse. These are sequential runs during a Windows build.
+
+| Tokens | r13 | r14 | r14 with extra tiles off |
+|---:|---:|---:|---:|
+| 7 | 148.3 | 145.9 | 146.0 |
+| 22 | 197.5 | 120.5 | 196.9 |
+| 43 | 230.1 | 177.7 | 229.8 |
+| 73 | 300.4 | 279.7 | 299.5 |
+| 107 | 388.9 | 349.1 | 387.2 |
+| 128 | 390.5 | 390.4 | 390.3 |
+| 135 | 479.4 | 472.4 | 479.2 |
+| 171 | 612.5 | 559.4 | 612.2 |
+| 201 | 683.9 | 658.7 | 683.7 |
+| 235 | 711.0 | 710.9 | 711.0 |
+
+For five R3 weight types, HIP can select blocks of 8, 24, 48, 80 or 112 rows to avoid padding. Full groups retain their original path. At 235 tokens an early version split off the last 107 rows. Two runs in opposite order showed a regression from 708.7 to 733.0 ms and 710.9 to 733.4 ms. Restricting the 112-row block to a single group avoids the second launch. Standalone inputs up to 16 tokens bypass this path. The 7, 128 and 235 token results are effectively flat. An earlier r13 pass during concurrent HIP builds took 298.3 ms at 7 tokens and 852.4 ms at 235. Excluded that pass from the comparison.
+
+The short outputs matched across all 80 requests, including warm-ups, for all three runs. [The HIP tests](../scripts/test-muse-prompt.py) passed against real weight blocks for all five formats. The separate global attention test matched 38,195,200 values bit for bit. In `checks`, both builds answered 24 of 24 numerical questions correctly. The small test set cannot establish overall model quality.
+
+For `decode`, six short Russian prompts, temperature 1, seed 42, 448 tokens per reply including reasoning. The sum of 2,682 inter-token intervals took 81.29985500000475 s on r13 and 80.71747570001753 s on r14, or **32.98898872574672 and 33.227005388120894 tokens/s**. The first r14 candidate measured 33.30145730753089. Treat this small difference as inconclusive. Two of six visible answers changed. The timing excludes prompt processing and the first token.
+
+For TinyASR INT4, [test-tinyasr-pair.py](../scripts/test-tinyasr-pair.py) compared the installed and new workers with the same model files and alternating order over nine pairs. At 16 kHz mono the 40,000-sample Russian Kokoro command went from **59.386 to 56.242 ms** and the 35,200-sample English command from **51.053 to 48.230 ms**. All transcripts matched. These are warm CPU medians with language detection. Sharing Silero scores removes a second pass over each completed clip. Live microphone latency and arbitrary speech accuracy remain unmeasured.
+
+The SD tokenizer checks covered empty, whitespace-only, multiline English, Russian, mixed Unicode and single-line text. No full video speed claim follows from this check.
+
 <a id="muse-r13"></a>
 ### FeraVolt Windows 0.12.1025-feravolt.1 · Muse R3 prompt blocks (2026-12-30)
 

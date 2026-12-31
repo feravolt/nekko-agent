@@ -57,4 +57,3 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=9)
     args = parser.parse_args()
     compare(args.home, args.workers, args.clips, args.runs)
-
