@@ -187,6 +187,29 @@ static void compare_global_attention() {
         }
         checked += n * width;
     }
+    // A moving 2048-cell window in a 4096-cell cache, including all 32
+    // possible wrap offsets and the first and last token of a 128K run.
+    int ring_checked = 0;
+    for (int start : {0, 1, 31, 32, 2016, 2047, 2048, 4095, 4096, 8192, 130880, 131071}) {
+        for (int offset = 0; offset < (start == 8192 ? 32 : 1); ++offset) {
+            const int position = start + offset;
+            check(hipMemcpy(pos, &position, sizeof(int), hipMemcpyHostToDevice));
+            std::vector<float> reference(width);
+            const size_t size = reference.size() * sizeof(float);
+            for (bool fast : {false, true}) {
+                check(hipMemset(y, 255, size));
+                if (!pa::launch_split(1, q, k, v, y, pos, 1, 2, 2048, 4096, 0.08838835f, scratch,
+                                      p, m, l, pa::splits(1, 2048), 0, 2, nullptr, fast))
+                    throw std::runtime_error("ring attention dispatch");
+                check(hipMemcpy(fast ? data.data() : reference.data(), y, size, hipMemcpyDeviceToHost));
+            }
+            for (float x : reference) if (!std::isfinite(x)) throw std::runtime_error("non-finite ring attention");
+            if (std::memcmp(reference.data(), data.data(), size))
+                throw std::runtime_error("ring attention mismatch at " + std::to_string(position));
+            ring_checked += width;
+        }
+    }
+    std::printf("ring attention bitwise matches=%d\n", ring_checked);
     for (auto ptr : {q, y, p, m, l}) check(hipFree(ptr));
     for (auto ptr : {k, v, scratch}) check(hipFree(ptr));
     check(hipFree(pos));

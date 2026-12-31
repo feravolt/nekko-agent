@@ -88,6 +88,7 @@ def muse_config(model, name, context, work, pressure=False, kv="q8_0", cpu_ffn="
         env["GLIMMER_ADAPTIVE_TILES"] = os.environ.get("GLIMMER_ADAPTIVE_TILES", "1")
         env["GLIMMER_R3_TILES"] = os.environ.get("GLIMMER_R3_TILES", "31")
         env["GLIMMER_R3_QKVG"] = os.environ.get("GLIMMER_R3_QKVG", "1")
+        env["GLIMMER_R3_HISTORY"] = os.environ.get("GLIMMER_R3_HISTORY", "1")
         env["GLIMMER_KV_MAP_2M"] = os.environ.get("GLIMMER_KV_MAP_2M", "1")
     if "_xs-r1" in model.name.lower():
         env["GLIMMER_IQ_REPACK"] = "0"

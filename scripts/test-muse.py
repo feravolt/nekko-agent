@@ -38,13 +38,13 @@ with tempfile.TemporaryDirectory() as temp:
         assert tuned["env"]["NCXV_THREADS"] == "8"
         assert tuned["env"]["STRATA_VISION_SIMD"] == "avx2"
     r3 = model.stem.lower().endswith("-ru-rdna2-r3")
-    with patch.dict("os.environ", GLIMMER_R3_QKVG="0", GLIMMER_KV_MAP_2M="0"):
+    with patch.dict("os.environ", GLIMMER_R3_QKVG="0", GLIMMER_KV_MAP_2M="0", GLIMMER_R3_HISTORY="0"):
         control = launcher.muse_config(model, "muse", 131072, path)
-        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M"):
+        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M", "GLIMMER_R3_HISTORY"):
             assert control["env"].get(flag) == ("0" if r3 else None)
     with patch.dict("os.environ", {}, clear=True):
         default = launcher.muse_config(model, "muse", 131072, path)
-        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M"):
+        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M", "GLIMMER_R3_HISTORY"):
             assert default["env"].get(flag) == ("1" if r3 else None)
     assert args[args.index("--prefill-chunk")+1] == ("512" if r3 else "1024")
     assert args[args.index("--kv")+1] == args[args.index("--kv-swa")+1] == "q8_0"

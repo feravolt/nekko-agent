@@ -235,6 +235,36 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+<a id="muse-r16"></a>
+### Windows · Atomic r16 · Muse R3 near 128K (2026-12-31)
+
+[Probe and settings](../scripts/muse/README.md#r16) · [Atomic patch 0020](../patches/atomic-engine/0020-Reuse-Muse-scratch-memory-and-pair-IQ2_S-projections.patch). Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, Atomic 398793e4e, Muse Glimmer 1.5 IQ2_S RU RDNA2 R3. HIP gfx1031, DIO, one slot, no draft, 512-token chunks, Q8_0 global and sliding caches, INT4 vision on CPU. Each process started without a warm-up. Each of seven requests supplied 130,880 tokens. The first and last asked for the same order. Decode includes reasoning, measured between first and last tokens, pooled over the seven streams. Temperature 1, top-k 64, top-p 0.95, seed 42. No CPU frequency or GPU clock lock. Some CPU builds overlapped early runs.
+
+| Run | Initial prefill (ms) | Min stream (tok/s) | Pooled (tok/s) | Correct amounts |
+| --- | ---: | ---: | ---: | ---: |
+| Installed r15 | 496108.5 | 26.636513204018556 | 26.7384857460778 | 5/7 |
+| Shared scratch and 2560-cell specialization | 491252.6 | 30.107609799274854 | 30.1525547647437 | 5/7 |
+| r16, original ledger | 489699.3 | 30.420703840470523 | 30.489458682430367 | 5/7 |
+| r16, changed ledger | 490069.6 | 30.487632117368452 | 30.539931600143696 | 4/7 |
+
+The [earlier r15 result](#muse-r15) was already near 30 tok/s on a different warm-up schedule. The difference from this session's slower r15 control cannot all be attributed to the patch. None reached 35 tok/s. The 24 greedy integer checks scored 24/24 again. Different token streams and the failures below prevent a claim of unchanged quality.
+
+#### Retrieval
+
+The synthetic ledger has 6,931 unique order numbers and amounts. Order 3133 is 429303. On r15 the direct request for 3133 with zero reused tokens returned 456703, the amount on row 3333. Reusing 130,847 tokens gave the same substitution, as did seeds 1 through 4 and two greedy requests. Five short reminders including an explicit warning about 3333 also failed. In a diagnostic with the last 48 prompt tokens held fixed, removing 4 tokens immediately before them recovered 429303. Removing 1, 2, 8, 12, 16, 24, 32, 64, 128 or 256 tokens returned 456703. This perturbation changes the archive padding or nearby text as well as the position. It cannot isolate a positional encoding defect.
+
+Changing only order 3333 from 456703 to 864209 changed the token IDs at two offsets, 62456 and 62457. On r16 the first answer about 3133 changed from 456703 to 593703, the amount belonging to order 4333. The repeated 3133 question on the changed ledger returned 593703 too. On the original ledger its repeat reached the generation limit before visible text, as did the 3333 question on the changed ledger. Blank answers count as failures. The pattern is consistent with selecting similar records in a long repetitive input. These runs cannot identify a particular layer or isolate the effect of weight quantization.
+
+The intermediate build copied all eight test rows verbatim at each of temperatures 0 and 1. Combining the quote and explanation in the same request left three of eight without a visible answer within 166 tokens. On the final worker 16 of 16 exact copies passed on the original and 10 of 16 on the changed ledger. A separate assisted test used exact ID lookup on the Xeon to supply only the matching row and the original question. The median in-memory lookup was 2.8323499973339494 ms for 6931 lines. The model got 8/8 on each ledger with 197-token prompts. These short requests are excluded from the rates above. Use the original ledger to verify amounts. No production prompts, answers or weights were rewritten.
+
+#### Memory and kernels
+
+- The engine reported 10754526988 device bytes at load on r15, 10696855308 after reusing scratch, then 10729443084 on r16. The last run used a 4096-cell ring in place of 2560. The causal sliding mask remains 2048. After removing 55 rows, the new worker reused 129777 of 129817 prompt tokens in 397.4 ms on the original and 395.3 ms on the changed ledger. The two answers for 3133 were 456703 and 864209 respectively. They tracked the amount on 3333 exactly while 3133 stayed unchanged. A separate r15 diagnostic was stopped during a longer rewind after it exceeded the previous ring's slack. No time ratio is inferred.
+- Paired IQ2_S gate and up projections, 19968 × 6656 each. Four rotating pairs from R3, five groups of 128 launches after warm-up. Two separate calls took 223.77 µs per pair, interleaved 32-wave blocks took 219.41 µs, repeated control 223.63 µs. Two rows per wave took 237.68–308.41 µs across tested layouts. The retained one-row results matched bitwise in isolation.
+- Single-token Q8_0 sliding attention with the 4096-cell ring, six groups of 3000 launches per path. Median event time 1.92005 µs in the generic path and 1.7505 µs in the specialized path. Bitwise comparisons passed for 176128 sliding and 38195200 global attention values. Split joins passed 3145728 checks and projections passed 3071360 GGML comparisons.
+- Reusing exactly 130800 prefix tokens on r15, the median worker prompt times for 1, 2, 4 and 8 additional tokens were 37.5, 88.4, 127.4 and 184.6 ms over five trials each. These timings include last-token logits only. A two-token proposal would be expensive even at perfect acceptance. No sampling or speculation change.
+- From the R3 tensor shapes and block sizes, the non-embedding weights total 10395856640 bytes. With 13 full and 39 windowed layers, the logical Q8_0 KV read at 131071 positions is 970384480 bytes per token. This is a workload estimate, not a DRAM counter. At 35 tok/s the combined logical read rate is 397.82 GB/s. [AMD lists 384 GB/s](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html) of GDDR6 bandwidth at stock settings. Caches and multi-token reuse can change the physical read volume.
+
 <a id="muse-r15"></a>
 ### Windows · Atomic r15 · Muse R3 on RX 6700 XT (2026-12-31)
 

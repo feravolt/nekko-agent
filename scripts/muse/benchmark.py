@@ -12,6 +12,7 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ru_checks import grade
+from order_probe import BOUNDARY, QUESTION, align, indexed_probe, ledger, probe
 
 root = Path(__file__).resolve().parents[2]
 runtime = Path(os.environ.get("ATOMIC_DIR", root / "target/release/atomic"))
@@ -138,6 +139,12 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
             def gen(*args):
                 return run(worker, encode, tok, *args)
 
+            if suite == "orders-index":
+                indexed_probe(gen, emit)
+                return
+            if suite in ("orders", "orders-control"):
+                probe(gen, emit, encode, change=suite == "orders-control")
+                return
             gen("warm", "Ответь коротко по-русски. Какого цвета ясное небо?", 48)
             if suite == "score":
                 grade(gen, emit, QUESTIONS)
@@ -194,9 +201,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
                         lead = "Перечень" if i % 2 else "Архив"
                         gen(f"width-{rep}-{i}", lead + ":" + " день" * n + " только ответ: 1+2?", 4)
             elif suite in ("full", "edge"):
-                lines = [f"Заказ {j} выдан, адрес доставки проверен. Итог {137*j+82} руб." for j in range(1, 8001)]
-                question = ("\nКакая сумма в заказе {}? Назови число, затем объясни по-русски, почему для бухгалтерии "
-                            "важно хранить подтверждения оплаты. Дай три конкретных примера.")
+                lines, question = ledger(), QUESTION
                 lo, hi = 0, len(lines)
                 while hi - lo > 1:
                     mid = (lo + hi) // 2
@@ -213,23 +218,10 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
                     # Keep the full suite as a warm-up, then extend its cached ledger.
                     budget = 192
                     goal = 131072 - budget
-                    hi = len(lines)
-                    while hi - lo > 1:
-                        mid = (lo + hi) // 2
-                        if len(encode("\n".join(lines[:mid]) + question.format(3133))) > goal - 8:
-                            hi = mid
-                        else:
-                            lo = mid
-                    document = "\n".join(lines[:lo])
-                    for digits in range(1, 101):
-                        archive = "\nАрхив № " + "1" * digits + "."
-                        if len(encode(document + archive + question.format(3133))) == goal:
-                            break
-                    else:
-                        raise RuntimeError("Cannot align this tokenizer to the context limit")
+                    document, lo = align(lines, encode, budget)
                     rates = []
-                    for order in (3133, 6027, 2428, 4843, 3333, 1256):
-                        query = document + archive + question.format(order)
+                    for order in BOUNDARY:
+                        query = document + question.format(order)
                         if order > lo or len(encode(query)) != goal:
                             raise RuntimeError(f"Invalid edge request for order {order}")
                         _, n, seconds = gen(f"edge{order}", query, budget, 1)
@@ -248,7 +240,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge"])
+    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge", "orders", "orders-control", "orders-index"])
     parser.add_argument('--mmproj', type=Path)
     parser.add_argument('--worker', type=Path, help='Test this local Glimmer build with the same launcher profile')
     parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
