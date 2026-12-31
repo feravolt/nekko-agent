@@ -1,7 +1,7 @@
-From 86c411cc7923b981c838d870a402beabab408573 Mon Sep 17 00:00:00 2001
+From 8e036fdca56f99b0c5cf5dcb74a6ce675ff690ae Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:14:39 +0600
-Subject: [PATCH 05/17] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
+Subject: [PATCH 05/18] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
  packed restore
 
 ---
@@ -225,7 +225,7 @@ index 8cc2660bc..1099a04e0 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index e487fe370..f84b976d1 100644
+index 141c4fdcd..c45a3f66f 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -7989,6 +7989,7 @@ void usage() {
@@ -236,7 +236,7 @@ index e487fe370..f84b976d1 100644
                   "  --kv iq4_nl            Qwen4 HIP, single sequence, resident K and V, MTP, DFlash2 or --no-draft\n"
  #endif
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
-@@ -9909,6 +9910,7 @@ int main(int argc, char** argv) {
+@@ -9913,6 +9914,7 @@ int main(int argc, char** argv) {
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
              else if (fmt == "iq4_nl") o.kv_format = KvFmt::kIq4Nl;
@@ -244,7 +244,7 @@ index e487fe370..f84b976d1 100644
              else if (fmt == "int8") o.kv_format = KvFmt::kInt8;
              else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
-@@ -9916,7 +9918,7 @@ int main(int argc, char** argv) {
+@@ -9920,7 +9922,7 @@ int main(int argc, char** argv) {
              else {
                  std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, "
  #ifdef STRATA_USE_HIP

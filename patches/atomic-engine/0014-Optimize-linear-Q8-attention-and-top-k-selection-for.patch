@@ -1,7 +1,7 @@
-From 8324dab86cb6e0c515f7b538ca75fab384760348 Mon Sep 17 00:00:00 2001
+From dc2f715dcf77672d5dafb203c234debe3ce29a9f Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Mon, 28 Dec 2026 08:25:34 +0600
-Subject: [PATCH 14/17] Optimize linear Q8 attention and top-k selection for
+Subject: [PATCH 14/18] Optimize linear Q8 attention and top-k selection for
  Muse on RDNA2
 
 ---

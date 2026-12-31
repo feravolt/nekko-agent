@@ -1,7 +1,7 @@
-From 55c8c39cbfad6c2c035fe9a942faee1a0e28a315 Mon Sep 17 00:00:00 2001
+From b2acef7d2b368f96e60d71bb8143c9261431a587 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Wed, 30 Dec 2026 23:07:12 +0600
-Subject: [PATCH 17/17] Adapt RDNA2 Muse prompt tiles to partial groups of 16
+Subject: [PATCH 17/18] Adapt RDNA2 Muse prompt tiles to partial groups of 16
  and 96 tokens
 
 ---

@@ -1,7 +1,7 @@
-From a53019ebcca34cf2e238f2e11e256fda71667061 Mon Sep 17 00:00:00 2001
+From fdb4e667b9005e3e5fa23200cf94708ce13c2194 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 22:37:04 +0600
-Subject: [PATCH 11/17] Fall back to mapped GGUF files when Windows direct
+Subject: [PATCH 11/18] Fall back to mapped GGUF files when Windows direct
  reads are unavailable
 
 ---

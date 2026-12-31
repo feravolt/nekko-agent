@@ -1,7 +1,7 @@
-From bf930e4eb0a101e46fae0baa4f547393f826887c Mon Sep 17 00:00:00 2001
+From dec2b5f1b373c122934300e503ff3be8bb386cc4 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Mon, 28 Dec 2026 01:34:13 +0600
-Subject: [PATCH 13/17] Tile short Muse prompts and tune IQ2_S and IQ3_S on
+Subject: [PATCH 13/18] Tile short Muse prompts and tune IQ2_S and IQ3_S on
  RDNA2
 
 ---

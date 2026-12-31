@@ -1,3 +1,4 @@
+import { isAttachedFile } from '../sessionCache.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -327,21 +328,8 @@ export function ArtifactsView() {
 
   // Library on Nekko Cloud (#2748): the engine is told this computer's files and backs them up;
   // other computers' files join the list as read-only copies. Nothing shows unless it is open to the account.
-  // `getRevision` gives each entry the same revision token that LibraryFileThumbnail uses, so the
-  // engine receives the correct cached thumbnail for every file (#3044).
-  // We use e.at (the message timestamp that produced/linked the file) so that sending a new message
-  // in a chat does not invalidate all its files' thumbnails.
-  const getRevision = (e: ArtifactEntry) => e.at;
-  const library = useLibrarySync(entries, getRevision);
+  const library = useLibrarySync(entries);
   const remote = useMemo(() => remoteEntries(library?.remote ?? []), [library?.remote]);
-  // Map of path -> thumbnail data URL for remote files that sent a thumbnail from their computer (#3044).
-  const remoteThumbs = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const r of (library?.remote ?? [])) {
-      if (r.thumbnailData) m.set(r.path.replaceAll('\\', '/'), r.thumbnailData);
-    }
-    return m;
-  }, [library?.remote]);
   const [pictures, setPictures] = useState<ArtifactEntry[]>([]);
   const [viewPicture, setViewPicture] = useState<ArtifactEntry | null>(null);
   const photoKey = JSON.stringify(sessions.filter(s => s.imageCount > 0 && !s.incognito && !s.parentSessionId
@@ -478,13 +466,14 @@ export function ArtifactsView() {
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('mouseup', mouse); };
   }, []);
   const openPath = selected ? version ?? selected.path : '';
-  const onCanvas = !!selected && selected.kind === 'design' && isHtml(openPath);
 
   // A file shared with you (#4728): its kept copy, found by its share or, opened before the list had it, by its path.
   const sharedEntry = selected
     ? shared.find((e) => (!!selected.shareId && e.shareId === selected.shareId) || e.path.toLowerCase() === selected.path.toLowerCase())
     : undefined;
   const sharedCopy = sharedEntry ? sharedCopies.find((c) => c.id === sharedEntry.shareId) ?? null : null;
+  const external = selected?.source === 'shared' || !!selected?.shareId || !!sharedEntry || isAttachedFile(openPath);
+  const onCanvas = !external && selected?.kind === 'design' && isHtml(openPath);
   // What asking Nekko Cloud for a newer version found, each time one is opened.
   const [copyCheck, setCopyCheck] = useState<CopyCheck | null>(null);
   const sharedId = sharedCopy?.id;
@@ -566,8 +555,8 @@ export function ArtifactsView() {
     </button>;
   };
 
-  // A cloud path must never borrow a preview from a local file with the same name.
-  const thumbOf = (e: ArtifactEntry) => e.source === 'cloud' ? remoteThumbs.get(e.path) ?? null : undefined;
+  // Never use the remote original as a local path, even if it happens to exist here.
+  const thumbOf = (e: ArtifactEntry) => e.source !== 'cloud' || (e.hasCloudCopy && !e.cloudPreview) ? undefined : e.cloudPreview ?? null;
   const row = (e: ArtifactEntry, thumbnails: boolean) => {
     const active = selected?.path === e.path;
     // Use the file's own message timestamp as the revision key (#3043).
@@ -577,7 +566,7 @@ export function ArtifactsView() {
     return (
       <div key={e.path} role="listitem" className={`group flex items-center rounded-lg ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`} onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
         <button type="button" data-artifact-row className="flex flex-1 min-w-0 items-center gap-3 px-2 py-1 text-left" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
-          {e.picture ? <ChatPicture item={e} className="h-7 w-7 shrink-0 rounded-md object-cover" /> : <LibraryFileThumbnail kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />}
+          {e.picture ? <ChatPicture item={e} className="h-7 w-7 shrink-0 rounded-md object-cover" /> : <LibraryFileThumbnail previewRequest={e.previewRequest} kind={e.kind} path={e.path} revision={revision} thumbnailData={thumbOf(e)} enabled={thumbnails} className="h-7 w-7 shrink-0 rounded-md" />}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium text-ink">{e.title}</span>
             {!listWide && <span className="block truncate text-2xs text-ink-faint">{meta(e)}</span>}
@@ -606,7 +595,7 @@ export function ArtifactsView() {
     return (
     <div key={e.path} role="listitem" className="library-tile relative" data-library-tile onContextMenu={menuOf(e)} data-library-shared={e.source === 'shared' || undefined}>
       <button type="button" className="library-tile-main" onClick={() => select(e)} title={e.picture ? e.title : e.path}>
-        {e.picture ? <ChatPicture item={e} className="library-tile-preview object-cover" /> : <TilePreview enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />}
+        {e.picture ? <ChatPicture item={e} className="library-tile-preview object-cover" /> : <TilePreview previewRequest={e.previewRequest} offlineCopy={e.hasCloudCopy} enabled={thumbnails} thumbnailData={thumbOf(e)} revision={e.at} kind={e.kind} path={e.path} ext={extOf(e.filename)} className="library-tile-preview" mover={`library-preview-${n}`} badge={sync(e)} />}
         <span className="library-tile-label" data-library-mover={`library-label-${n}`} data-library-mover-class="library-label">
           <span className="library-tile-title">{e.title}</span>
           <span className="library-tile-meta">{meta(e)}</span>
@@ -802,7 +791,7 @@ export function ArtifactsView() {
                   ? <DesignCanvas path={openPath} title={selected.title} versions={selected.versions} onVersion={setVersion} />
                   // A design changes by a new version beside it, never in place, so it opens view-only.
                   // Another computer's file is a copy: it changes there, never here. So is a file shared with you, unless you may edit it.
-                  : <FilePane path={openPath} framed readOnly={selected.kind === 'design' || selected.source === 'cloud' || (!!sharedCopy && !canEdit)} saveTo={canEdit ? saveShared : undefined}
+                  : <FilePane path={openPath} external={external} framed readOnly={selected.kind === 'design' || selected.source === 'cloud' || (!!sharedCopy && !canEdit)} saveTo={canEdit ? saveShared : undefined}
                     live={sharedCopy && selected.kind !== 'design' ? { id: sharedCopy.id, key: sharedCopy.key, own: false, writes: canEdit } : undefined} />}
               </div>
             </>

@@ -5,6 +5,7 @@ import { skillNamesOf } from '@nekko-agent/shared';
 import { PartRedo, RedoAll, type PartRedoHandlers } from './PartRedo.js';
 import { Markdown, MarkdownSession } from '../Markdown.js';
 import { summaryForDisplay } from '../../whatIDid.js';
+import { withRecommendedFixes } from '../../replyChoices.js';
 import { ReplyChoicesMessage } from '../ReplyChoices.js';
 import { ReplyArtifactCards, type ReplyCards } from '../../replyCards.js';
 import { ReasoningBlock } from './ReasoningBlock.js';
@@ -112,6 +113,8 @@ export const MessageBubble = memo(function MessageBubble({
   const entering = message.id === 'tmp' || message.id === 'live' || message.id.startsWith('live_');
   // Only a saved reply's choices can be sent (#5403): a live turn's or your own message's stay a plain list.
   const choicesId = !isUser && !entering ? message.id : null;
+  const replyText = choicesId && message.role === 'assistant' && !message.interrupted
+    ? withRecommendedFixes(message.content) : message.content;
   const copy = () => {
     navigator.clipboard?.writeText(message.content).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1200); });
   };
@@ -127,7 +130,7 @@ export const MessageBubble = memo(function MessageBubble({
                 const missing = missingPicture(image);
                 return missing
                   ? <PictureNotHere key={`missing-${i}`} why={missing} className="h-12 w-12 rounded-md" />
-                  : <img key={`${image.slice(0, 24)}-${i}`} src={image} alt={`Attached image ${i + 1}`} className="h-12 w-12 rounded-md object-cover" />;
+                  : <img decoding="async" key={`${image.slice(0, 24)}-${i}`} src={image} alt={`Attached image ${i + 1}`} className="h-12 w-12 rounded-md object-cover" />;
               })}
             </div>
           ) : null}
@@ -154,7 +157,7 @@ export const MessageBubble = memo(function MessageBubble({
           <div className="msg-ai" data-voice={voice} data-likely-note={likelyNote || undefined}>
             {!entering && claudeCode && <ClaudeCodeSpeaker />}
             {voice === 'working' && <ThoughtIcon className="msg-voice-icon" />}
-            <div data-chat-search-text ref={textRef}><ReplyArtifactCards.Provider value={cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}><Markdown basePath={basePath} text={message.content} topics askTail={voice === 'reply' || voice === 'attention'} runnable /></ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>
+            <div data-chat-search-text ref={textRef}><ReplyArtifactCards.Provider value={cards ?? null}><ReplyChoicesMessage.Provider value={choicesId}><Markdown basePath={basePath} text={replyText} topics askTail={voice === 'reply' || voice === 'attention'} runnable /></ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>
             {/* A note between steps is not the end of anything. */}
             {!entering && <DoneRow done={!message.interrupted && !message.toolCalls?.length && voice !== 'working' && voice !== 'attention'} stats={message.turnStats} />}
             {!entering && !message.interrupted && <ReplyChoicesMessage.Provider value={message.id}><UntestedRow untested={message.turnStats?.untested} /></ReplyChoicesMessage.Provider>}
@@ -222,6 +225,7 @@ export const MessageBubble = memo(function MessageBubble({
                 <img
                   key={`${image.slice(0, 24)}-${i}`}
                   src={image}
+                  loading="lazy" decoding="async"
                   alt={`Attached image ${i + 1}`}
                   className="h-[104px] w-[104px] cursor-pointer rounded-lg object-cover"
                   onClick={() => onImageClick?.(image)}
@@ -243,7 +247,7 @@ export const MessageBubble = memo(function MessageBubble({
             <summary className="cursor-pointer text-sm font-medium">{digest.label}</summary>
             <Markdown basePath={basePath} text={digest.text} runnable={false} />
           </details>
-        ) : <Markdown basePath={basePath} text={isUser ? displayText : message.content} runnable={!isUser} />}</ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
+        ) : <Markdown basePath={basePath} text={isUser ? displayText : replyText} runnable={!isUser} />}</ReplyChoicesMessage.Provider></ReplyArtifactCards.Provider></div>}
         {message.toolCalls?.map((c) => <ToolCard key={c.id} call={c} />)}
         {!isUser && !entering && <DoneRow done={!message.interrupted && !message.toolCalls?.length} stats={message.turnStats} />}
         {!isUser && !entering && !message.interrupted && <ReplyChoicesMessage.Provider value={message.id}><UntestedRow untested={message.turnStats?.untested} /></ReplyChoicesMessage.Provider>}
@@ -589,6 +593,7 @@ function GeneratedImages({ message, entering, onImageClick, onImageContextMenu, 
       ) : (
         <img
           key={`${message.id}-${i}`}
+          loading={g ? 'lazy' : 'eager'} decoding="async"
           src={image}
           alt={g ? `Generated ${g.video ? 'clip' : 'image'}, ${g.width}×${g.height}` : 'Generated image'}
           className="h-auto w-full max-w-[512px] cursor-pointer rounded-xl border border-line"

@@ -21,6 +21,8 @@ def check(model, r3):
     env = os.environ.copy()
     env["GLIMMER_COMPACT_TILE"] = "1"
     env["GLIMMER_ADAPTIVE_TILES"] = "1"
+    if r3:
+        env["GLIMMER_R3_TILES"] = "31"
     env["PATH"] = os.pathsep.join(map(str, [llvm/"bin", rocm/"bin", bin_dir, env["PATH"]]))
     gguf = GGUFFile(model)
     formats = ((8, 272), (10, 84), (14, 210), (19, 50), (29, 56), (42, 72),

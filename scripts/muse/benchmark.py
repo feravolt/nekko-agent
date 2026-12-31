@@ -143,13 +143,13 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
                     text, _, _ = gen(f"case{i}", q + " Ответь только целым числом.", 768)
                     hits += text == str(expected)
                 emit(exact=hits, total=len(QUESTIONS))
-            elif suite == "tiles":
+            elif suite in ("tiles", "widths"):
                 # Change the very first token so every run pays for the entire prompt.
                 # Use only IDs from real Russian text. This is a prefill timing test.
                 from statistics import median
                 raw = tok.encode(" ".join(PROMPTS) * 5, False)
                 first = list(dict.fromkeys(raw))
-                lengths = (92, 144, 220, 512)
+                lengths = (92, 144, 220, 512) if suite == "tiles" else (7, 22, 43, 73, 107, 128, 171, 235)
                 samples = {n: [] for n in lengths}
                 for i in range(8):
                     for j, n in enumerate(lengths):
@@ -244,7 +244,7 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "tail", "full", "edge"])
+    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge"])
     parser.add_argument('--mmproj', type=Path)
     parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
     options = parser.parse_args()

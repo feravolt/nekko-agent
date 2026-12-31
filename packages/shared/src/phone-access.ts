@@ -12,6 +12,7 @@
  * phone's own app lock is not a boundary; this is.
  */
 
+import { SHAPE_APPS } from './workflows.js';
 import { clientMessageIdOf } from './chat.js';
 import { PHONE_IMAGE_POLICY, phoneImageModels, phoneImageParamsProblem, phoneImageRequestProblem } from './phone-access-image.js';
 import {
@@ -29,8 +30,9 @@ import type { ImageCompanionRole } from './engine.js';
 import { interpretOk, voiceListOk } from './voice.js';
 import { SERVICE_CHANNELS, SERVICE_READ_CHANNELS, SERVICE_CHANGE_CHANNELS } from './service-management.js';
 import { COMPUTER_ICONS } from './computers.js';
-import { PHONE_AUTOMATION_CHANNELS, PHONE_AUTOMATION_READ_CHANNELS, phoneAutomationsPolicy } from './phone-automations.js';
+import { PHONE_AUTOMATION_CHANNELS, PHONE_AUTOMATION_READ_CHANNELS, phoneAutomationAnswersOk, phoneAutomationsPolicy } from './phone-automations.js';
 import { skillTurnText } from './skills.js';
+import { isTone, readTone, TONES, withTone } from './tone.js';
 import { stepUpPolicy, STEP_UP_CHALLENGE } from './step-up.js';
 import { phoneChangesView, PHONE_CHANGES_VIEW } from './phone-changes.js';
 import {
@@ -730,6 +732,8 @@ export function checkPhoneAccess(channel: string, access: PhoneDeviceAccess): vo
  * patch refuses the whole update: nothing is applied.
  */
 export const PHONE_SETTINGS_KEYS = [
+  // One of `TONES` by name; saved as its block in `systemInstructions`, which a phone never sends or reads.
+  'agentTone',
   'chatPaneAction',
   'defaultChatMode',
   'defaultWorkspaceIds',
@@ -751,6 +755,8 @@ export const PHONE_SETTINGS_KEYS = [
 export const PHONE_SETTINGS_VIEW = [
   'accent',
   'accent2',
+  // The tone's name, read out of the instructions (never the instructions).
+  'agentTone',
   // Whether the computer's automations are paused (read only; set on the computer).
   'automationsPaused',
   'chatPaneAction',
@@ -765,6 +771,8 @@ export const PHONE_SETTINGS_VIEW = [
   'installForFiles',
   // Read-only: whether this computer shows Fleet, so the phone offers its setup.
   'experimental.fleet',
+  // Read-only: New automations is on, so the phone shows the card of one drafted in a chat (#5804).
+  'experimental.newAutomations',
   // Read-only: Solo hides the composer's "In a subagent" (set on the computer only).
   'orchestration.strategy',
   // Read-only: show the computer's effort before the phone has a saved choice.
@@ -886,6 +894,8 @@ export const PHONE_SESSION_OPTION_KEYS = [
   'autoModel',
   'autoProviderSwitch',
   'autoQuality',
+  // What the person did with the automations drafted in the chat (`phoneAutomationAnswersOk`); a phone only.
+  'automationAnswers',
   'chatGroup',
   'chatType',
   'cloudOnly',
@@ -1205,6 +1215,9 @@ function chatMode(value: unknown, what: string): void {
 /** One phone-settable setting's value, or why not. */
 function settingValue(path: string, value: unknown): void {
   switch (path) {
+    case 'agentTone':
+      if (isTone(value)) return;
+      break;
     case 'defaultWorkspaceIds':
       if (Array.isArray(value) && value.length <= 100 && value.every((id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(id))) return;
       break;
@@ -1519,6 +1532,7 @@ export function screenPhoneCall(
       if (own(patch, 'mode')) chatMode(patch.mode, 'mode');
       if (own(patch, 'allowedMcpTools') && !isMcpToolList(patch.allowedMcpTools)) throw new PhoneAccessError('value-invalid', 'allowedMcpTools');
       if (own(patch, 'knownRecipients') && !isRecipientList(patch.knownRecipients)) throw new PhoneAccessError('value-invalid', 'knownRecipients');
+      if (own(patch, 'automationAnswers') && !phoneAutomationAnswersOk(patch.automationAnswers)) throw new PhoneAccessError('value-invalid', 'automationAnswers');
       if (own(patch, 'effort') && !(PHONE_EFFORT_LEVELS as readonly unknown[]).includes(patch.effort)) throw new PhoneAccessError('value-invalid', 'effort');
       for (const [key, allowed] of Object.entries(PHONE_OPTION_VALUES)) {
         if (own(patch, key) && !(allowed as readonly unknown[]).includes(patch[key])) throw new PhoneAccessError('value-invalid', key);
@@ -1613,6 +1627,8 @@ function expandPhoneSkill(
   return { ...base, text: skillTurnText(found.template as string, skill.input), skill };
 }
 
+const instructionsOf = (settings: unknown): string => (isObj(settings) && typeof settings.systemInstructions === 'string' ? settings.systemInstructions : '');
+
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
@@ -1625,6 +1641,10 @@ export function phoneSettingsUpdate(sets: Array<[string, unknown]>, current: unk
   for (const [path, value] of sets) {
     if (!(PHONE_SETTINGS_KEYS as readonly string[]).includes(path)) continue;
     const [head, sub] = path.split('.', 2);
+    if (path === 'agentTone') {
+      if (isTone(value)) patch.systemInstructions = withTone(instructionsOf(current), value);
+      continue;
+    }
     if (UNSAFE_KEYS.has(head) || (sub !== undefined && UNSAFE_KEYS.has(sub))) continue;
     if (sub === undefined) {
       patch[head] = value;
@@ -1702,6 +1722,7 @@ export function redactPhoneResult(channel: string, result: unknown): unknown {
         if (media) Object.assign(view, media);
         if (modes.defaultSavedModeId !== undefined) view.defaultSavedModeId = modes.defaultSavedModeId;
         else delete view.defaultSavedModeId;
+        view.agentTone = readTone(instructionsOf(result));
       }
       return view;
     }
@@ -1831,7 +1852,8 @@ function phoneMessage(m: unknown, n: number): unknown {
   const out: Obj = phoneVoiceMessage(m);
   if (isObj(m.toolResult)) {
     const r: Obj = { ...m.toolResult };
-    // An automation the agent drafted (#5804) is for the card on its own computer.
+    // An automation the agent drafted (#5804). Only the daemon can tell what in it is secret, so only its gate
+    // (`draft_view`, phone_automations.rs) sends one to a phone.
     delete r.automation;
     if (Array.isArray(r.images)) {
       if (r.images.length) r.omittedImages = r.images.length;
@@ -2045,7 +2067,7 @@ export async function callFromPhone(
     callArgs = [key, false];
   }
   if (settingsPatch) {
-    const nested = settingsPatch.some(([path]) => path.includes('.'));
+    const nested = settingsPatch.some(([path]) => path.includes('.') || path === 'agentTone');
     const current = nested ? await dispatch('settings:get', []) : undefined;
     callArgs = [phoneSettingsUpdate(settingsPatch, current)];
   }
@@ -2081,6 +2103,7 @@ export function phoneAccessPolicy() {
     repo: PHONE_REPO_POLICY,
     savedModes: PHONE_SAVED_MODES,
     mediaConfigurations: PHONE_MEDIA_CONFIGURATIONS,
+    shapeApps: [...SHAPE_APPS],
     channels: [...PHONE_CHANNELS],
     alwaysDenied: PHONE_ALWAYS_DENIED,
     readChannels: [...PHONE_READ_CHANNELS],
@@ -2096,6 +2119,7 @@ export function phoneAccessPolicy() {
     activityLimit: PHONE_ACTIVITY_LIMIT,
     settingsKeys: [...PHONE_SETTINGS_KEYS],
     settingsView: [...PHONE_SETTINGS_VIEW],
+    tones: { ...TONES },
     providerView: [...PHONE_PROVIDER_VIEW],
     summaryOmit: [...PHONE_SUMMARY_OMIT],
     profiles: { view: [...PHONE_PROFILES.view], createKeys: [...PHONE_PROFILES.createKeys], idChars: PHONE_PROFILES.idChars, iconChars: PHONE_PROFILES.iconChars },

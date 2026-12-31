@@ -1,7 +1,7 @@
-From 105e2365dc65accb82e1e8d057eef39dad41f923 Mon Sep 17 00:00:00 2001
+From bca25ba3b022a3ca6ebb64c12fc14a80f3a7eae2 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:57:34 +0600
-Subject: [PATCH 03/17] Record RX 6700 XT replay inputs, timings and Windows
+Subject: [PATCH 03/18] Record RX 6700 XT replay inputs, timings and Windows
  build steps
 
 ---
@@ -18,10 +18,10 @@ Subject: [PATCH 03/17] Record RX 6700 XT replay inputs, timings and Windows
  create mode 100644 docs/bench-results/2026-12-20-rx6700xt-qwen4/runs.csv
 
 diff --git a/README.md b/README.md
-index 73edb8161..58ad30dae 100644
+index bcce635c7..3cc05c829 100644
 --- a/README.md
 +++ b/README.md
-@@ -307,7 +307,7 @@ The [native Qwen4 guide](docs/QWEN4_NATIVE.md) covers [CUDA](docs/QWEN4_NATIVE.m
+@@ -351,7 +351,7 @@ The [native Qwen4 guide](docs/QWEN4_NATIVE.md) covers [CUDA](docs/QWEN4_NATIVE.m
  
  - [Troubleshooting](docs/TROUBLESHOOTING.md) · [Client settings](docs/DETAILS.md#using-it) · [Integration guide](docs/DEVELOPER_INTEGRATION_HANDOFF.md)
  - [Qwen4 settings](docs/QWEN4_POLY.md) · [Quantization](docs/QUANTS.md) · [Engine internals](docs/BACKENDS.md)
@@ -181,15 +181,15 @@ index 000000000..89fe71a32
 +fixed256,llama.cpp,8,languages,50,256,256,limit,1071.163,12420.188,12.42044,20.5307
 +fixed256,llama.cpp,8,novel,62,256,256,limit,1126.505,12403.396,12.40345,20.5588
 diff --git a/docs/bench-results/README.md b/docs/bench-results/README.md
-index cfc79ae01..affddb29d 100644
+index dd0e1f99f..60579e244 100644
 --- a/docs/bench-results/README.md
 +++ b/docs/bench-results/README.md
 @@ -4,7 +4,7 @@ Raw results and short reports from measurement runs, one folder per run, named b
  the PolyStrata version, hardware and method of its own day, and none is a statement about a later release. Current numbers are in the
  [docs](../README.md) and the [README](../../README.md); how to measure is in [BENCHMARK_PROTOCOL.md](../BENCHMARK_PROTOCOL.md).
  
--This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 227 folders and 3 loose files, 3842 files in all.
-+This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 228 folders and 3 loose files, 3845 files in all.
+-This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 230 folders and 3 loose files, 3885 files in all.
++This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 231 folders and 3 loose files, 3888 files in all.
  
  
  ## 2026-09

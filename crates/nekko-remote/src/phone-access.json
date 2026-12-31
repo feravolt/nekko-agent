@@ -446,6 +446,35 @@
    "params"
   ]
  },
+ "shapeApps": [
+  "github",
+  "gitlab",
+  "ghe",
+  "gitea",
+  "forgejo",
+  "bitbucket",
+  "azure",
+  "linear",
+  "slack",
+  "discord",
+  "jira",
+  "teams",
+  "gmail",
+  "gdrive",
+  "gdocs",
+  "applenotes",
+  "gcal",
+  "outlook",
+  "outlookcal",
+  "onedrive",
+  "trello",
+  "asana",
+  "todoist",
+  "clickup",
+  "tasksfile",
+  "applereminders",
+  "floop"
+ ],
  "channels": [
   "service:status",
   "service:updateState",
@@ -842,6 +871,7 @@
  "keyChannel": "device:registerKey",
  "activityLimit": 200,
  "settingsKeys": [
+  "agentTone",
   "chatPaneAction",
   "defaultChatMode",
   "defaultWorkspaceIds",
@@ -856,6 +886,7 @@
  "settingsView": [
   "accent",
   "accent2",
+  "agentTone",
   "automationsPaused",
   "chatPaneAction",
   "defaultChatMode",
@@ -867,6 +898,7 @@
   "favoriteModels",
   "installForFiles",
   "experimental.fleet",
+  "experimental.newAutomations",
   "orchestration.strategy",
   "effort",
   "phoneChanges",
@@ -883,6 +915,13 @@
   "voice.ignoredWords",
   "voice.commands"
  ],
+ "tones": {
+  "Default": "",
+  "Friendly": "Use a warm, approachable tone. Stay honest, clear and concise.",
+  "Professional": "Use a calm, professional tone with precise, direct language.",
+  "Concise": "Keep replies brief and focused on the answer, essential caveats and next steps.",
+  "Explanatory": "Explain the reasoning at a useful level, with clear examples when helpful."
+ },
  "providerView": [
   "account.email",
   "account.name",
@@ -1006,6 +1045,7 @@
   "autoModel",
   "autoProviderSwitch",
   "autoQuality",
+  "automationAnswers",
   "chatGroup",
   "chatType",
   "cloudOnly",
@@ -1919,9 +1959,11 @@
    "runs": 20,
    "runSteps": 100,
    "outputChars": 600,
+   "lastOutputChars": 4000,
    "waitingRuns": 100,
    "approvalFileBytes": 4194304,
    "approvalTextBytes": 200000,
+   "answers": 20,
    "askAgainMs": 600000
   }
  }

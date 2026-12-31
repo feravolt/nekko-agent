@@ -15,3 +15,4 @@
 0015-Keep-Muse-AVX2-image-encodes-on-physical-Haswell-cor.patch
 0016-Pack-Muse-vision-inputs-once-per-K-block-and-enable-.patch
 0017-Adapt-RDNA2-Muse-prompt-tiles-to-partial-groups-of-1.patch
+0018-Use-narrower-HIP-prompt-tiles-for-partial-Muse-R3-pr.patch

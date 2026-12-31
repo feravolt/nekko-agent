@@ -1,7 +1,7 @@
-From 240d9a5235b8f23c43c3bb75410ce9f5929b32cc Mon Sep 17 00:00:00 2001
+From 82cb2d36db821eb04e765d0d77f93b771c980d9f Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 21:59:04 +0600
-Subject: [PATCH 09/17] Tune RDNA2 codebook loads and fuse optional Glimmer
+Subject: [PATCH 09/18] Tune RDNA2 codebook loads and fuse optional Glimmer
  projections
 
 ---

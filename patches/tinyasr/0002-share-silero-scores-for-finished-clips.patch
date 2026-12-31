@@ -1,0 +1,125 @@
+diff --git a/src/file.rs b/src/file.rs
+index d76166887bea0dc462dc1fec28fe70b1820d5095..5745159c88dbd22b1c2086e095c14930a917467e 100644
+--- a/src/file.rs
++++ b/src/file.rs
+@@ -86,6 +86,26 @@ impl<'m> Transcription<'m> {
+         self.ctx_graph = self.m.asr.build_context_phrases(self.lang, phrases, score);
+     }
+ 
++    /// Detect the language and decode a finished clip. Share only raw Silero scores
++    /// within this call. Language selection and ASR retain their separate thresholds.
++    pub fn detected(m: &'m Models, lid: &crate::lid::Model, audio: &[f32], candidates: &[&str], beam: usize)
++        -> Result<Option<Self>, String>
++    {
++        let mut state = VadState::new();
++        let scores: Vec<_> = audio.chunks_exact(CHUNK).map(|x| m.vad.chunk(&mut state, x)).collect();
++        let Some((lang, _)) = lid.detect_scored(audio, &scores, candidates) else {
++            return Ok(None);
++        };
++        let mut tr = Self::new(m, &lang, beam)?;
++        tr.push(audio);
++        tr.finish();
++        // Only ASR sees the last partial frame padded to 40 ms. If it contains
++        // another 512-sample chunk, continue with the same recurrent state.
++        tr.vad = state;
++        tr.heard_to_scored(tr.total_frames(), &scores);
++        Ok(Some(tr))
++    }
++
+     /// Append a chunk of 16 kHz mono f32 samples. Ignored after [`Self::finish`].
+     pub fn push(&mut self, pcm: &[f32]) {
+         if self.audio_eof || pcm.is_empty() {
+@@ -150,6 +170,10 @@ impl<'m> Transcription<'m> {
+     /// the VAD goes on from where it stopped, so they are the same as heard all at once, and a long recording's first
+     /// piece doesn't wait for all of it to be heard.
+     fn heard_to(&mut self, to: usize) {
++        self.heard_to_scored(to, &[]);
++    }
++
++    fn heard_to_scored(&mut self, to: usize, scores: &[f32]) {
+         let to = to.min(self.total_frames());
+         let (vad_on, vad_off) = (self.m.asr.vad_on, self.m.asr.vad_off);
+         let base_samp = self.base_frame * FR as usize;
+@@ -160,7 +184,8 @@ impl<'m> Transcription<'m> {
+                 let Some(chunk) = self.audio.get(off..off + CHUNK) else {
+                     break;
+                 };
+-                let p = self.m.vad.chunk(&mut self.vad, chunk);
++                let p = scores.get(self.vad_done / CHUNK).copied()
++                    .unwrap_or_else(|| self.m.vad.chunk(&mut self.vad, chunk));
+                 self.vad_in = p > vad_on || (self.vad_in && p > vad_off);
+                 self.vad_done += CHUNK;
+             }
+diff --git a/src/lid/mod.rs b/src/lid/mod.rs
+index 9b950bfff36681bcf38ba99db072c9ab967539eb..af247e56867aca5f28e2136f5d8ca3eaa2aa1f8c 100644
+--- a/src/lid/mod.rs
++++ b/src/lid/mod.rs
+@@ -411,11 +411,17 @@ impl Model {
+         let vad = self.vad.as_ref()?;
+         let chunk = crate::vad::CHUNK;
+         let mut st = crate::VadState::new();
++        Some(Self::ranges_from_probs(audio.len(), audio.chunks_exact(chunk).map(|x| vad.chunk(&mut st, x))))
++    }
++
++    // Also used by the Windows file decoder, which already ran Silero on these chunks.
++    fn ranges_from_probs(len: usize, probs: impl Iterator<Item = f32>) -> Vec<(usize, usize)> {
++        let chunk = crate::vad::CHUNK;
+         let mut ranges: Vec<(usize, usize)> = Vec::new();
+         let (mut start, mut quiet) = (None::<usize>, None::<usize>); // the stretch heard; where it went quiet
+         let mut end = 0;
+-        for at in (0..audio.len() / chunk).map(|i| i * chunk) {
+-            let p = vad.chunk(&mut st, &audio[at..at + chunk]);
++        for (i, p) in probs.enumerate() {
++            let at = i * chunk;
+             end = at + chunk;
+             match start {
+                 None if p > VAD_ON => (start, quiet) = (Some(at), None),
+@@ -441,24 +447,27 @@ impl Model {
+         // padded, and joined where the padding meets
+         let mut out: Vec<(usize, usize)> = Vec::with_capacity(ranges.len());
+         for (s, e) in ranges {
+-            let (s, e) = (s.saturating_sub(VAD_PAD), (e + VAD_PAD).min(audio.len()));
++            let (s, e) = (s.saturating_sub(VAD_PAD), (e + VAD_PAD).min(len));
+             match out.last_mut() {
+                 Some(last) if s <= last.1 => last.1 = last.1.max(e),
+                 _ => out.push((s, e)),
+             }
+         }
+-        Some(out)
++        out
+     }
+ 
+     /// Only the speech in mono 16 kHz audio (`speech_ranges`, end to end): what to hand to `predict`, which then hears
+     /// a language and not the music or the silence around it. None without `set_vad`.
+     pub fn speech(&self, audio: &[f32]) -> Option<Vec<f32>> {
+-        let ranges = self.speech_ranges(audio)?;
++        Some(Self::join_speech(audio, self.speech_ranges(audio)?))
++    }
++
++    fn join_speech(audio: &[f32], ranges: Vec<(usize, usize)>) -> Vec<f32> {
+         let mut out = Vec::with_capacity(ranges.iter().map(|(s, e)| e - s).sum());
+         for (s, e) in ranges {
+             out.extend_from_slice(&audio[s..e]);
+         }
+-        Some(out)
++        out
+     }
+ 
+     /// Lets `predict_parallel` split its bigger steps over up to `threads` threads (1, the default: only the calling
+@@ -598,7 +607,15 @@ impl Model {
+     /// the start of a recording is enough. None: no speech, or no candidate this model knows.
+     pub fn detect(&self, audio: &[f32], candidates: &[&str]) -> Option<(String, f32)> {
+         let speech = self.speech(audio);
+-        let x = speech.as_deref().unwrap_or(audio);
++        self.identify(speech.as_deref().unwrap_or(audio), candidates)
++    }
++
++    pub(crate) fn detect_scored(&self, audio: &[f32], scores: &[f32], candidates: &[&str]) -> Option<(String, f32)> {
++        let ranges = Self::ranges_from_probs(audio.len(), scores.iter().copied());
++        self.identify(&Self::join_speech(audio, ranges), candidates)
++    }
++
++    fn identify(&self, x: &[f32], candidates: &[&str]) -> Option<(String, f32)> {
+         if x.is_empty() {
+             return None;
+         }

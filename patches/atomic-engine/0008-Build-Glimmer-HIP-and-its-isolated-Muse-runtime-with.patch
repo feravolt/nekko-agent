@@ -1,7 +1,7 @@
-From 35a795303bbe27ae76790fb722bfa7323b874edc Mon Sep 17 00:00:00 2001
+From 5374da1c853e891cb8f331e41dd0f726123f5f0d Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 21:43:17 +0600
-Subject: [PATCH 08/17] Build Glimmer HIP and its isolated Muse runtime with
+Subject: [PATCH 08/18] Build Glimmer HIP and its isolated Muse runtime with
  the Atomic distribution
 
 Port Glimmer and its serving modules from Niko1221/Strata 464a7bde8c67caf98a65a971fa8bc9856720941c under MIT. Include the gfx1031 prefill, decode, DIO and CPU vision paths and preserve tool call order.

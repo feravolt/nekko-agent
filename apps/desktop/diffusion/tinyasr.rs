@@ -14,7 +14,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let vad = weights("silero_vad.onnx", 2_204_103)?;
     let mut models = Models::load(Files { asr: &weights("en-ru-uk.tzf", 38_257_705)?, vad: &vad })?;
     let mut lid = tinyasr::lid::Model::from_bytes(&weights("tinylid.bin", 4_443_098)?)?;
-    lid.set_vad(&vad)?;
     let threads = std::thread::available_parallelism().map_or(4, usize::from).min(8);
     models.set_threads(threads);
     lid.set_threads(threads);
@@ -37,10 +36,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         pcm.extend(bytes.chunks_exact(2)
             .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.0));
         let mut text = String::new();
-        if let Some((lang, _)) = lid.detect(&pcm, &["ru", "en"]) {
-            let mut tr = Transcription::new(&models, &lang, DEFAULT_BEAM)?;
-            tr.push(&pcm);
-            tr.finish();
+        if let Some(tr) = Transcription::detected(&models, &lid, &pcm, &["ru", "en"], DEFAULT_BEAM)? {
             for word in tr.flatten() {
                 if !word.join && !text.is_empty() {
                     text.push(' ');

@@ -1,7 +1,7 @@
-From bae4577932ba28a53c8860383810950f2a6cfa09 Mon Sep 17 00:00:00 2001
+From dae6ad35dc5eb0be49948ab252f7787ddeaffce4 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 23:09:15 +0600
-Subject: [PATCH 12/17] Schedule wider RDNA2 projection groups and unroll
+Subject: [PATCH 12/18] Schedule wider RDNA2 projection groups and unroll
  paired Q2_K blocks
 
 ---

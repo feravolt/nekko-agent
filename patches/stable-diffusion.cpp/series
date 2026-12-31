@@ -10,3 +10,4 @@
 0010-refactor-simplify-rank-checks-in-temporal-VAE-tile-a.patch
 0011-Keep-BREAK-inside-Unicode-words-literal-in-multiling.patch
 0012-fix-accept-LoRA-symlinks-targeting-files-inside-the-.patch
+0013-Normalize-multiline-T5-prompts-in-one-UTF-8-safe-pas.patch

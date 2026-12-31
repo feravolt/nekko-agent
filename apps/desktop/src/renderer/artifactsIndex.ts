@@ -89,6 +89,10 @@ export interface ArtifactEntry {
   source: 'linked' | 'written' | 'folder' | 'cloud' | 'shared' | 'generated';
   /** Local session blob only. Never a filesystem path or an upload candidate. */
   picture?: string;
+  /** Remote still, or null for a record without a usable local copy. */
+  cloudPreview?: string | null;
+  previewRequest?: import('@nekko-agent/shared').LibraryPreviewRequest;
+  hasCloudCopy?: boolean;
   /** For a `cloud` file: the computer it came from. */
   device?: string;
   /** For a `shared` file: the share it is a copy of. */

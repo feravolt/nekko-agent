@@ -1,7 +1,7 @@
-From 5ccd1f6a71267924fab333812363472ac7e21dca Mon Sep 17 00:00:00 2001
+From 64a841e747d49705266c347808a253920d469d23 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:53:38 +0600
-Subject: [PATCH 01/17] Build Qwen4 for Windows gfx1031 and support opt-in
+Subject: [PATCH 01/18] Build Qwen4 for Windows gfx1031 and support opt-in
  IQ4_NL KV on HIP
 
 ---
@@ -283,7 +283,7 @@ index 015b7b8f3..8cc2660bc 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 1bdf6d1e4..fc0396dcb 100644
+index 90b698ffe..ba3df961e 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -7949,6 +7949,9 @@ void usage() {
@@ -296,7 +296,7 @@ index 1bdf6d1e4..fc0396dcb 100644
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
                   "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
                   "  --dflash2 PATH         alias for --draft-model PATH (Qwen4 DFlash2 speculative drafter)\n"
-@@ -9865,6 +9868,7 @@ int main(int argc, char** argv) {
+@@ -9869,6 +9872,7 @@ int main(int argc, char** argv) {
              if (o.auto_kv || fmt == "fp16") o.kv_format = KvFmt::kFp16;
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;

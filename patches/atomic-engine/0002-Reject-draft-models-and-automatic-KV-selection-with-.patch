@@ -1,7 +1,7 @@
-From 26c7925394571f8ef864b92b7518cbcf1139c0e7 Mon Sep 17 00:00:00 2001
+From 1023ab8de7ad5ad7fb6e6c2204f343b0c6d63111 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 21:54:55 +0600
-Subject: [PATCH 02/17] Reject draft models and automatic KV selection with HIP
+Subject: [PATCH 02/18] Reject draft models and automatic KV selection with HIP
  IQ4_NL
 
 ---
@@ -47,10 +47,10 @@ index a1417c39b..bd5ba167d 100644
  #else
          throw std::runtime_error("--kv iq4_nl requires HIP");
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index fc0396dcb..242f416cd 100644
+index ba3df961e..81547c3de 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
-@@ -9874,7 +9874,11 @@ int main(int argc, char** argv) {
+@@ -9878,7 +9878,11 @@ int main(int argc, char** argv) {
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
              else if (fmt == "nvfp4" || fmt == "fp4") o.kv_format = KvFmt::kNvfp4;
              else {

@@ -1,4 +1,5 @@
 import { russian } from '../russian.js';
+import { readTasks } from './flow/flowReads.js';
 import React, { useEffect, useState } from 'react';
 import type { AutomationTask } from '@nekko-agent/shared';
 import { taskCadence } from '@nekko-agent/shared';
@@ -12,10 +13,10 @@ import { periodOf, summaryTitle, systemPurpose, whatIDidTask } from '../whatIDid
 export function useAutomationTasks(): AutomationTask[] | null {
   const [tasks, setTasks] = useState<AutomationTask[] | null>(null);
   useEffect(() => {
-    let live = true;
-    void window.nekko.listTasks().then((t) => { if (live) setTasks(t); }).catch(() => { if (live) setTasks([]); });
-    const off = window.nekko.onTasksUpdated((t) => setTasks(t));
-    return () => { live = false; off(); };
+    let initial = true;
+    void readTasks().then((t) => { if (initial) setTasks(t); }).catch(() => { if (initial) setTasks([]); });
+    const off = window.nekko.onTasksUpdated((t) => { initial = false; setTasks(t); });
+    return () => { initial = false; off(); };
   }, []);
   return tasks;
 }

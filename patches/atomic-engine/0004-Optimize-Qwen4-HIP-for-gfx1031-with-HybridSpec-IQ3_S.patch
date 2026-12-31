@@ -1,7 +1,7 @@
-From 2d0f3b8a963605ddabff1ad6c17ddcfe464e762f Mon Sep 17 00:00:00 2001
+From be5c2440ac83c3b1486ac2ec9034bb89361a8655 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:04:04 +0600
-Subject: [PATCH 04/17] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S
+Subject: [PATCH 04/18] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S
  cache and AVX2 experts
 
 ---
@@ -354,10 +354,10 @@ index 000000000..98bab77c6
 +
 +}  // namespace strata::spec
 diff --git a/engine/src/poly/cpu_experts.cpp b/engine/src/poly/cpu_experts.cpp
-index 28207c044..d10f71dfd 100644
+index 30aa8922c..12d32ff1d 100644
 --- a/engine/src/poly/cpu_experts.cpp
 +++ b/engine/src/poly/cpu_experts.cpp
-@@ -24,6 +24,7 @@
+@@ -27,6 +27,7 @@
  #include "strata/quant/dot.hpp"
  #include "strata/quant/fp16.hpp"
  #include "strata/quant/isa.hpp"
@@ -365,7 +365,7 @@ index 28207c044..d10f71dfd 100644
  #include "strata/quant/types.hpp"
  
  #include <algorithm>
-@@ -766,9 +767,22 @@ void cpu_experts(Workers& normal, const CpuExpert* experts, int n, int rows, int
+@@ -830,9 +831,22 @@ void cpu_experts(Workers& normal, const CpuExpert* experts, int n, int rows, int
      const auto start = (trace || breakdown || prompt_trace) ? Timer::now() : Timer::time_point{};
      Workers& workers = ds41_workers(normal, scope, wide_prompt);
      if (trace) scope->worker_count = workers.threads();
@@ -538,7 +538,7 @@ index 0789e5f6e..a9e2b2fc8 100644
          return mirror_of_.empty() ? nullptr : mirror_of_[(size_t) il * (size_t) n_expert_ + (size_t) e];
      }
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 242f416cd..e487fe370 100644
+index 81547c3de..141c4fdcd 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -11,6 +11,7 @@
@@ -724,7 +724,7 @@ index 242f416cd..e487fe370 100644
  #endif
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
                   "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
-@@ -9566,6 +9605,7 @@ int main(int argc, char** argv) {
+@@ -9570,6 +9609,7 @@ int main(int argc, char** argv) {
      bool explicit_expert_ram = false;
      bool explicit_kv = false;
      bool df2_auto = false, df2_limits = false, df2_cap_set = false, df2_floor_set = false, explicit_basin = false;
@@ -732,7 +732,7 @@ index 242f416cd..e487fe370 100644
      std::string spec_dir;
      strata::poly::DFlash2Auto df2_policy;
      bool want_grammar = grammar_enabled();
-@@ -9902,6 +9942,7 @@ int main(int argc, char** argv) {
+@@ -9906,6 +9946,7 @@ int main(int argc, char** argv) {
          else if (a == "--spec-auto") o.spec_auto = true;
          else if (a == "--spec-auto-dir") spec_dir = val();
          else if (a == "--dflash2-auto") df2_auto = true;
@@ -740,7 +740,7 @@ index 242f416cd..e487fe370 100644
          else if (a == "--dflash2-max-context" || a == "--dflash2-min-free-mib") {
              const char* text = val();
              const char* end = text + std::strlen(text);
-@@ -10408,6 +10449,15 @@ int main(int argc, char** argv) {
+@@ -10412,6 +10453,15 @@ int main(int argc, char** argv) {
          if (!df2_cap_set) df2_policy.max_context = INT_MAX;
          lookup = 0;
      }
@@ -756,7 +756,7 @@ index 242f416cd..e487fe370 100644
      if (df2_limits && !df2_auto && !o.spec_auto) {
          std::fprintf(stderr, "strata-poly: DFlash2 limits require --dflash2-auto or --spec-auto\n");
          return 2;
-@@ -10837,8 +10887,15 @@ int main(int argc, char** argv) {
+@@ -10841,8 +10891,15 @@ int main(int argc, char** argv) {
          }
          Session ss(engine, eos, cache, lookup);
          ss.auto_decode = use_poly_auto(requested_auto, dynamic_cast<strata::poly::Qwen4*>(&engine) != nullptr) &&
@@ -829,7 +829,7 @@ index 9d390e1e0..0c6951646 100644
                                       path, st_);
          }
 diff --git a/engine/src/quant/x86/dot_avx2.cpp b/engine/src/quant/x86/dot_avx2.cpp
-index 88c0858c2..b1cf030b3 100644
+index d2274c8fb..85d4a57d0 100644
 --- a/engine/src/quant/x86/dot_avx2.cpp
 +++ b/engine/src/quant/x86/dot_avx2.cpp
 @@ -8,6 +8,7 @@
@@ -1367,7 +1367,7 @@ index eda663422..08319f485 100644
                          k1->fn(n, &ref[r], wp, act_ptrs[r]);
                          differ += std::memcmp(&got[r], &ref[r], sizeof(float)) != 0;
 diff --git a/terminal/data/settings-register.json b/terminal/data/settings-register.json
-index 6ff77d2a2..be908734c 100644
+index 52d0b6091..043b803df 100644
 --- a/terminal/data/settings-register.json
 +++ b/terminal/data/settings-register.json
 @@ -17261,6 +17261,62 @@
