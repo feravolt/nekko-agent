@@ -72,7 +72,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b2883
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..e09c28b760331002e27fd805864c281a19941273 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..e90481e7b2db3a2786fda492739468a333dc8edc 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,121 @@
@@ -205,7 +205,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..e09c28b760331002e27fd805864c281a
 -Or run the Local Web UI at `http://localhost:1440`:
 +| Model or pipeline | Workload | Result |
 +|---|---|---:|
-+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 uncached tokens, median of 7 runs. Six Russian replies with a 128K window | **120.5 ms** down from 197.5 ms · **33.23 tokens/s** |
++| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 uncached tokens, median of 7 runs. Six Russian replies with a 128K window | **120.5 ms** down from 197.5 ms · **33.23 tokens/s** · **28.76 tokens/s** at 131,072 positions (5/6 lookups correct) |
 +| Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 +| Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 +| Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
@@ -258,7 +258,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..e09c28b760331002e27fd805864c281a
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..27e20f1028c660b9c5388cb9cb7eb9f15e6ff9aa
+index 0000000000000000000000000000000000000000..fc9b5d1c0d76afbba71c081a299b9fe8f3925f10
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,122 @@
@@ -341,7 +341,7 @@ index 0000000000000000000000000000000000000000..27e20f1028c660b9c5388cb9cb7eb9f1
 +
 +| Модель или набор | Задача | Результат |
 +|---|---|---:|
-+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 токена без кэша, медиана 7 запусков. Шесть ответов по-русски при окне 128К | **120,5 мс** вместо 197,5 мс · **33,23 токена/с** |
++| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 токена без кэша, медиана 7 запусков. Шесть ответов по-русски при окне 128К | **120,5 мс** вместо 197,5 мс · **33,23 токена/с** · у границы 131 072 токенов **28,76 токена/с** (5 верных ответов из 6) |
 +| Muse R3 + INT4 mmproj | Первый ответ о значке 512 × 512, зрение на ЦП | **15,829 с** |
 +| Multilingual E5 Small R1 | Один эмбеддинг через локальный сервер, ЦП | **6,14 мс** |
 +| Laya multilingual R1 | Выбор категории на русском через локальный HTTP, ЦП | **55,36 мс** |
