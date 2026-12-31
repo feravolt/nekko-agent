@@ -66,7 +66,7 @@ impl Embedder {
                 .ok_or("Missing E5 output")?
                 .try_extract_tensor::<f32>()
                 .map_err(|e| e.to_string())?;
-            if &dims[..] != [rows.len() as i64, width as i64, WIDTH as i64] {
+            if dims[..] != [rows.len() as i64, width as i64, WIDTH as i64] {
                 return Err("Unexpected E5 output shape".into());
             }
             for (i, row) in rows.iter().enumerate() {

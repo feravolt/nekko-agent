@@ -52,7 +52,7 @@ import { tx, useTexts, msg } from '../../texts.js';
 let presetWrites = Promise.resolve();
 
 export function EngineLoadDrawer(props: Parameters<typeof StandardLoadDrawer>[0]) {
-  if (window.nekkoChrome?.atomic && localPack(props.model.path ?? props.model.id) === 'Muse') {
+  if (typeof window !== 'undefined' && window.nekkoChrome?.atomic && localPack(props.model.path ?? props.model.id) === 'Muse') {
     return <MuseLoadDrawer key={props.model.id} {...props} />;
   }
   return <StandardLoadDrawer {...props} />;
