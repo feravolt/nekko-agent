@@ -142,7 +142,7 @@ test('the loopback itests run on every PR that builds, and nightly', () => {
 // The workflow's wiring for them: the job follows the scope output, and `gate`
 // waits for it, the speed contract and the daemon job, so any one stops a PR before main.
 test('ci.yml runs the itests job from the scope, and gate waits for it, perf and the daemon', () => {
-  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   assert.match(yml, /^ {6}itests: \$\{\{ steps\.scope\.outputs\.itests \}\}$/m, 'scope exposes itests');
   const job = yml.match(/^ {2}itests:\n([\s\S]*?)(?=^ {2}\S)/m)?.[1];
   assert.ok(job, 'an itests job');
@@ -193,7 +193,7 @@ test('CodeQL analyses the languages a change is in', () => {
 });
 
 test('ci.yml skips build from the scope, and the compliance check runs in scope for every change', () => {
-  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   assert.match(yml, /^ {6}build: \$\{\{ steps\.scope\.outputs\.build \}\}$/m);
   const job = name => yml.match(new RegExp(`^ {2}${name}:\\n([\\s\\S]*?)(?=^ {2}\\S)`, 'm'))?.[1] ?? '';
   assert.match(job('build'), /^ {4}if: needs\.scope\.outputs\.run == 'true' && needs\.scope\.outputs\.build == 'true'$/m);

@@ -37,6 +37,9 @@ const DAEMON = [
   /^scripts\/skill-shelves\.json$/,
   /^apps\/ios\/Protocol\/Tests\/NekkoProtocolTests\/Fixtures\//,
   /^apps\/desktop\/build\/icon\.(png|ico)$/,
+  /^apps\/desktop\/build\/feravolt\.ico$/,
+  /^apps\/desktop\/src\/atomic\/kilo-(models|sampling)\.json$/,
+  /^skills\/(moss-scene|studio-sound|ponytail)\/SKILL\.md$/,
   /^\.github\/icon\.svg$/,
 ];
 // Capture is also the job that builds the native browser (and fails on its warnings).
