@@ -4734,7 +4734,7 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index ee8756edf041f4d89671be26ee52ef04c7bdec08..3361ebbdfcbe937fc4374e2e8606d1754658b745 100644
+index ee8756edf041f4d89671be26ee52ef04c7bdec08..c0dfbfb3d6475392d2145c04f55cf9c47466515b 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
 @@ -380,7 +380,6 @@
@@ -4761,14 +4761,13 @@ index ee8756edf041f4d89671be26ee52ef04c7bdec08..3361ebbdfcbe937fc4374e2e8606d175
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -734,5 +731,8 @@
+@@ -734,5 +731,7 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
 -  "waitlist-marketing"
 +  "waitlist-marketing",
 +  "Настройки роя",
-+  "Остановить рой",
 +  "Режим роя"
  ]
 diff --git a/apps/desktop/src/renderer/commandWall.ts b/apps/desktop/src/renderer/commandWall.ts
@@ -7747,7 +7746,7 @@ index 91ccc1c815bd860e49990fbe1e4f0ab11b407795..761ff21c317a94635677240e6a920702
            </div>
  
 diff --git a/apps/desktop/src/renderer/components/engine/EngineLoadDrawer.tsx b/apps/desktop/src/renderer/components/engine/EngineLoadDrawer.tsx
-index 5153e593e800568c06435f2e9d5a8f153af944fe..d377404b2dbf927573a42e9d0795e02c7e679185 100644
+index 5153e593e800568c06435f2e9d5a8f153af944fe..12cf829cc2e150ca6285fee0c8bd9e317dd7e160 100644
 --- a/apps/desktop/src/renderer/components/engine/EngineLoadDrawer.tsx
 +++ b/apps/desktop/src/renderer/components/engine/EngineLoadDrawer.tsx
 @@ -1,6 +1,8 @@
@@ -7765,7 +7764,7 @@ index 5153e593e800568c06435f2e9d5a8f153af944fe..d377404b2dbf927573a42e9d0795e02c
  
 -export function EngineLoadDrawer({
 +export function EngineLoadDrawer(props: Parameters<typeof StandardLoadDrawer>[0]) {
-+  if (window.nekkoChrome?.atomic && localPack(props.model.path ?? props.model.id) === 'Muse') {
++  if (typeof window !== 'undefined' && window.nekkoChrome?.atomic && localPack(props.model.path ?? props.model.id) === 'Muse') {
 +    return <MuseLoadDrawer key={props.model.id} {...props} />;
 +  }
 +  return <StandardLoadDrawer {...props} />;
@@ -10718,7 +10717,7 @@ index 81074c1c83a122069a8f5c7570b1e065b55096b7..605e5da792bbe36b2a89c18c53e82ac0
      } else {
 diff --git a/crates/nekko-decide/src/embedding.rs b/crates/nekko-decide/src/embedding.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..160771c52de9afe03d27b066372fac603644a171
+index 0000000000000000000000000000000000000000..bbb28522e76936d0fe6c24afb5d69002ccc3f83f
 --- /dev/null
 +++ b/crates/nekko-decide/src/embedding.rs
 @@ -0,0 +1,113 @@
@@ -10790,7 +10789,7 @@ index 0000000000000000000000000000000000000000..160771c52de9afe03d27b066372fac60
 +                .ok_or("Missing E5 output")?
 +                .try_extract_tensor::<f32>()
 +                .map_err(|e| e.to_string())?;
-+            if &dims[..] != [rows.len() as i64, width as i64, WIDTH as i64] {
++            if dims[..] != [rows.len() as i64, width as i64, WIDTH as i64] {
 +                return Err("Unexpected E5 output shape".into());
 +            }
 +            for (i, row) in rows.iter().enumerate() {
