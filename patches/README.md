@@ -26,7 +26,7 @@ python -B patches/export.py --check
 
 ## Reviewed changes for 0.12.1028-feravolt.1
 
-- [Nekko 7efed7712](https://github.com/nekko-labs/nekko-agent/commit/7efed7712) includes remote task status updates. The Windows adaptation of [#6267](https://github.com/nekko-labs/nekko-agent/pull/6267) hands off a pending first message to the existing swarm and media paths. An unconfirmed draft remains recoverable.
+- [Nekko fa373c6fc](https://github.com/nekko-labs/nekko-agent/commit/fa373c6fc) includes remote task status updates. The Windows adaptation of [#6267](https://github.com/nekko-labs/nekko-agent/pull/6267) hands off a pending first message to the existing swarm and media paths. An unconfirmed draft remains recoverable.
 - [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) updates DeepSeek. Patch 0018 targets Muse R3 on gfx1031. It uses narrower HIP projections and avoids an extra launch after a full group for 97–112 remaining tokens. [Timing and numerical checks](../docs/perf-history.md#muse-r14).
 - [SD #2794](https://github.com/leejet/stable-diffusion.cpp/pull/2794) informed the single-pass whitespace normalization in patch 0013 for T5 and UMT5 prompts. The CPU path preserves UTF-8 bytes.
 - TinyASR patch 0002 shares Silero scores within one completed clip. It builds on the CPU work inspired by [#123](https://github.com/dkaraush/tinyasr/pull/123). The [paired worker check](../scripts/test-tinyasr-pair.py) takes a model directory, two worker executables and 16 kHz mono signed 16-bit PCM clips.
