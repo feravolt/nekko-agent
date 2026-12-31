@@ -235,6 +235,37 @@ single sequential runs or compare different machines as a time-series speedup.
 Link durable reports where possible: CI artifacts can expire, so retain the key
 numbers and conditions here even when raw traces are linked elsewhere.
 
+<a id="muse-r15"></a>
+### Windows · Atomic r15 · Muse R3 on RX 6700 XT (2026-12-31)
+
+Area: HIP decode at the 131,072-token boundary. [Reproduction](../scripts/muse/README.md#r15) · [patch 0019](../patches/atomic-engine/0019-Batch-Muse-R3-projections-attention-and-KV-mappings.patch).
+
+Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e), Muse Glimmer 1.5 IQ2_S RU RDNA2 R3, DIO, Q8_0 global and sliding caches, 512-token chunks, CPU INT4 vision, one slot, no draft model. Installed r14 and local r15 ran sequentially with identical inputs. Each run built a Russian document, asked six questions, then extended the prefix to 130,880 prompt tokens for six more questions. Each boundary answer used all 192 tokens. Stream rates count the 191 intervals after the first token, including reasoning. Temperature 1, top-k 64, top-p 0.95, seed 42.
+
+| Measurement | r14 | r15 |
+| --- | ---: | ---: |
+| First prefill, 130044 tokens with 138 reused (ms) | 498895.1 | 485629.0 |
+| Six replies at roughly 130K (tokens/s) | 28.924762027141828 | 30.070942312256257 |
+| Correct amounts in that set | 6/6 | 5/6 |
+| Six replies at 130880 + 192 (tokens/s) | 28.91545741706315 | 30.049871222538087 |
+| Slowest reply at the limit (tokens/s) | 28.87306376250335 | 30.012267475030754 |
+| Correct amounts at the limit | 5/6 | 5/6 |
+| Six short Russian prompts, 448 tokens each (tokens/s) | 33.293626111797266 | 33.76643129219226 |
+| Exact integer answers, greedy | 24/24 | 24/24 |
+
+All 24 greedy answers matched, with different intermediate tokens in two cases. The measured boundary rate rose 3.92% in this pair of runs and stayed below 35 tokens/s. This is a single sequential comparison. CPU builds overlapped parts of the tests. Amount 456703 for order 3333 was substituted for 429303 on order 3133 in both boundary sets and in the r15 warm-up set. The [previous r14 run](#muse-r14) also missed 3133 in both sets. All twelve long token streams differed across builds. Three of six short streams differed. Repeating the first three short prompts with the unchanged r14 binary and fixed seed changed the third answer too. Turning off the mixed kernel on r15 also produced a different third answer. These observations do not establish quality equivalence or isolate a cause.
+
+The [GPU regression suite](../scripts/test-muse-prompt.hip) passed 3,145,728 split-join comparisons, 38,195,200 bitwise attention comparisons and 3,071,360 projection checks against GGML across five quantization formats.
+
+Kernel experiments on the same GPU, separate from the end-to-end tests:
+
+- Global attention, one token at position 131071, 256 splits. Four rotating Q8_0 cache pairs, median of five groups of 128 launches after warm-up. The split kernel and join took 265.25 µs, then 244.24 µs with 16 independent reads per lane and the original even/odd FMA order. The repeated control took 265.48 µs. Splitting the 16 query heads into groups of eight took 270.35 µs in a separate sweep. Retained all 16.
+- One query, stacked key/value and gate projection on real weights from eight R3 layers, rotating layers, five groups of 512 iterations after warm-up. Three launches took 72.84 µs, one mixed launch took 63.76 µs and the repeated control took 72.87 µs. All 69,632 FP32 outputs matched byte for byte. The shape and type checks select 51 of 52 layers.
+- Adapted the persistent workgroup approach from [Strata #11932](https://github.com/Niko1221/Strata/pull/11932) to four rotating R3 layers. The best IQ2_S gate result was 122.40 µs against 113.58 µs, and IQ3_S down was 147.47 µs against 146.45 µs. Discarded both.
+- Adapted [Strata #11175](https://github.com/Niko1221/Strata/pull/11175). The driver reported a 65,536-byte minimum. Using 2 MiB mappings for aligned extents raised the initial worker allocation from 10,728,967,948 to 10,754,526,988 bytes. Each full global K or V tensor still occupies exactly 34 MiB. The host can skip layer walks until a token crosses the shortest mapped extent.
+
+A separate diagnostic with the r14 operator profiler counted 10,390.2 MB of projection weights per decode step. At the context limit the 13 global and 39 sliding layers reference another 970,391,552 bytes of Q8_0 K and V. At 35 tokens/s that is about 398 GB/s of logical reads, against [384 GB/s of rated memory bandwidth](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html). Cache hits, runtime clocks and batching affect physical traffic. This estimate is neither a counter measurement nor a hard bound. [Strata #12315](https://github.com/Niko1221/Strata/pull/12315) reports a different GPU, prompt lengths and draft configuration.
+
 <a id="muse-r14"></a>
 ### FeraVolt Windows 0.12.1028-feravolt.1 · Muse R3 and TinyASR (2026-12-31)
 

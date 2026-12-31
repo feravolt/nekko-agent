@@ -134,6 +134,7 @@ $control = Read-Host 'Путь к strata-glimmer.exe версии r14'
 $trial = (Resolve-Path 'vendor/atomic-engine/build/hip-gfx1031/strata-glimmer.exe').Path
 $env:GLIMMER_R3_QKVG = '1'
 $env:GLIMMER_KV_MAP_2M = '1'
+$differences = @()
 foreach ($suite in 'edge', 'decode') {
     $results = foreach ($exe in $control, $trial) {
         $log = & $py -I -B -X utf8 scripts/muse/benchmark.py $model $suite --mmproj $projector --worker $exe
@@ -143,11 +144,12 @@ foreach ($suite in 'edge', 'decode') {
         ,@($rows | Where-Object task | Select-Object task, prompt, ids)
     }
     if (Compare-Object $results[0] $results[1] -Property task,prompt,ids) {
-        throw "Различаются последовательности токенов в тесте $suite"
+        $differences += $suite
     }
 }
+if ($differences) { throw "Различаются последовательности токенов в тестах $differences" }
 ```
 
-Поле `ids` содержит SHA-256 от всех выданных идентификаторов токенов, включая рассуждения. Сравнение проверяет воспроизводимость на конкретных запросах. Точность поиска суммы в документе нужно проверять отдельно по полям `answer` и `expected`. Время генерации отсчитывается от первого токена, поэтому скорость чтения запроса в него не входит.
+Поле `ids` содержит SHA-256 от всех выданных идентификаторов токенов, включая рассуждения. При температуре 1 последовательности иногда различаются даже при повторном запуске одного движка с тем же seed. Если проверка выявит расхождение, повторите контрольный запуск и сравните результаты теста `checks` с однозначными числовыми ответами. Точность поиска суммы в документе нужно проверять отдельно по полям `answer` и `expected`. Время генерации отсчитывается от первого токена, поэтому скорость чтения запроса в него не входит.
 
 В r15 на R3 параметр `GLIMMER_R3_QKVG=0` возвращает раздельные вычисления проекций, а `GLIMMER_KV_MAP_2M=0` возвращает исходный размер блоков памяти. Для контрольного замера всей цепочки нужен движок r14. Обе переменные действуют до закрытия текущего окна PowerShell. [Результаты на RX 6700 XT](../../docs/perf-history.md#muse-r15).
