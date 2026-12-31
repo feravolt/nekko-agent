@@ -681,13 +681,43 @@ index a11a3343e869206177f4d555464c82a005f34191..ef1d39936cb69a8c509484045cd82940
  ## What can I do with an imported chat?
  
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index aea7cb991a1711908985a5c656b902b1765ee11f..6752165d926159d416aee2c0982c4cc220f04336 100644
+index aea7cb991a1711908985a5c656b902b1765ee11f..e48733c761e17fb286881a925cf7f624eb1f7e5f 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -235,6 +235,457 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -235,6 +235,487 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
++<a id="muse-r16"></a>
++### Windows · Atomic r16 · Muse R3 near 128K (2026-12-31)
++
++[Probe and settings](../scripts/muse/README.md#r16) · [Atomic patch 0020](../patches/atomic-engine/0020-Reuse-Muse-scratch-memory-and-pair-IQ2_S-projections.patch). Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, Atomic 398793e4e, Muse Glimmer 1.5 IQ2_S RU RDNA2 R3. HIP gfx1031, DIO, one slot, no draft, 512-token chunks, Q8_0 global and sliding caches, INT4 vision on CPU. Each process started without a warm-up. Each of seven requests supplied 130,880 tokens. The first and last asked for the same order. Decode includes reasoning, measured between first and last tokens, pooled over the seven streams. Temperature 1, top-k 64, top-p 0.95, seed 42. No CPU frequency or GPU clock lock. Some CPU builds overlapped early runs.
++
++| Run | Initial prefill (ms) | Min stream (tok/s) | Pooled (tok/s) | Correct amounts |
++| --- | ---: | ---: | ---: | ---: |
++| Installed r15 | 496108.5 | 26.636513204018556 | 26.7384857460778 | 5/7 |
++| Shared scratch and 2560-cell specialization | 491252.6 | 30.107609799274854 | 30.1525547647437 | 5/7 |
++| r16, original ledger | 489699.3 | 30.420703840470523 | 30.489458682430367 | 5/7 |
++| r16, changed ledger | 490069.6 | 30.487632117368452 | 30.539931600143696 | 4/7 |
++
++The [earlier r15 result](#muse-r15) was already near 30 tok/s on a different warm-up schedule. The difference from this session's slower r15 control cannot all be attributed to the patch. None reached 35 tok/s. The 24 greedy integer checks scored 24/24 again. Different token streams and the failures below prevent a claim of unchanged quality.
++
++#### Retrieval
++
++The synthetic ledger has 6,931 unique order numbers and amounts. Order 3133 is 429303. On r15 the direct request for 3133 with zero reused tokens returned 456703, the amount on row 3333. Reusing 130,847 tokens gave the same substitution, as did seeds 1 through 4 and two greedy requests. Five short reminders including an explicit warning about 3333 also failed. In a diagnostic with the last 48 prompt tokens held fixed, removing 4 tokens immediately before them recovered 429303. Removing 1, 2, 8, 12, 16, 24, 32, 64, 128 or 256 tokens returned 456703. This perturbation changes the archive padding or nearby text as well as the position. It cannot isolate a positional encoding defect.
++
++Changing only order 3333 from 456703 to 864209 changed the token IDs at two offsets, 62456 and 62457. On r16 the first answer about 3133 changed from 456703 to 593703, the amount belonging to order 4333. The repeated 3133 question on the changed ledger returned 593703 too. On the original ledger its repeat reached the generation limit before visible text, as did the 3333 question on the changed ledger. Blank answers count as failures. The pattern is consistent with selecting similar records in a long repetitive input. These runs cannot identify a particular layer or isolate the effect of weight quantization.
++
++The intermediate build copied all eight test rows verbatim at each of temperatures 0 and 1. Combining the quote and explanation in the same request left three of eight without a visible answer within 166 tokens. On the final worker 16 of 16 exact copies passed on the original and 10 of 16 on the changed ledger. A separate assisted test used exact ID lookup on the Xeon to supply only the matching row and the original question. The median in-memory lookup was 2.8323499973339494 ms for 6931 lines. The model got 8/8 on each ledger with 197-token prompts. These short requests are excluded from the rates above. Use the original ledger to verify amounts. No production prompts, answers or weights were rewritten.
++
++#### Memory and kernels
++
++- The engine reported 10754526988 device bytes at load on r15, 10696855308 after reusing scratch, then 10729443084 on r16. The last run used a 4096-cell ring in place of 2560. The causal sliding mask remains 2048. After removing 55 rows, the new worker reused 129777 of 129817 prompt tokens in 397.4 ms on the original and 395.3 ms on the changed ledger. The two answers for 3133 were 456703 and 864209 respectively. They tracked the amount on 3333 exactly while 3133 stayed unchanged. A separate r15 diagnostic was stopped during a longer rewind after it exceeded the previous ring's slack. No time ratio is inferred.
++- Paired IQ2_S gate and up projections, 19968 × 6656 each. Four rotating pairs from R3, five groups of 128 launches after warm-up. Two separate calls took 223.77 µs per pair, interleaved 32-wave blocks took 219.41 µs, repeated control 223.63 µs. Two rows per wave took 237.68–308.41 µs across tested layouts. The retained one-row results matched bitwise in isolation.
++- Single-token Q8_0 sliding attention with the 4096-cell ring, six groups of 3000 launches per path. Median event time 1.92005 µs in the generic path and 1.7505 µs in the specialized path. Bitwise comparisons passed for 176128 sliding and 38195200 global attention values. Split joins passed 3145728 checks and projections passed 3071360 GGML comparisons.
++- Reusing exactly 130800 prefix tokens on r15, the median worker prompt times for 1, 2, 4 and 8 additional tokens were 37.5, 88.4, 127.4 and 184.6 ms over five trials each. These timings include last-token logits only. A two-token proposal would be expensive even at perfect acceptance. No sampling or speculation change.
++- From the R3 tensor shapes and block sizes, the non-embedding weights total 10395856640 bytes. With 13 full and 39 windowed layers, the logical Q8_0 KV read at 131071 positions is 970384480 bytes per token. This is a workload estimate, not a DRAM counter. At 35 tok/s the combined logical read rate is 397.82 GB/s. [AMD lists 384 GB/s](https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html) of GDDR6 bandwidth at stock settings. Caches and multi-token reuse can change the physical read volume.
++
 +<a id="muse-r15"></a>
 +### Windows · Atomic r15 · Muse R3 on RX 6700 XT (2026-12-31)
 +
@@ -1142,7 +1172,7 @@ index aea7cb991a1711908985a5c656b902b1765ee11f..6752165d926159d416aee2c0982c4cc2
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -3192,6 +3643,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3192,6 +3673,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1150,7 +1180,7 @@ index aea7cb991a1711908985a5c656b902b1765ee11f..6752165d926159d416aee2c0982c4cc2
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
  
  - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
-@@ -3401,3 +3853,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3401,3 +3883,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1164,7 +1194,7 @@ index aea7cb991a1711908985a5c656b902b1765ee11f..6752165d926159d416aee2c0982c4cc2
 +- MODNet direct background composition at 544 × 816 took 1.05786 s in the worker. SFace cosine 0.999915 on the single synthetic subject. This is a separate operation from generating a new scene. No prior direct composite baseline.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..7b3df6206f6283a5512d0fa6101d26d45810ec3d
+index 0000000000000000000000000000000000000000..bedb6e5410d288e5bb053124ba3eebf018ee65c2
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1182,7 +1212,7 @@ index 0000000000000000000000000000000000000000..7b3df6206f6283a5512d0fa6101d26d4
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "398793e4e-r15", "stable-diffusion.cpp": "400a53052-r16"}
++names = {"atomic-engine": "398793e4e-r16", "stable-diffusion.cpp": "400a53052-r16"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1589,7 +1619,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..992e158c145b5b80bcbe7272b9602a53efd1a697
+index 0000000000000000000000000000000000000000..59a35b92e80bef0c5c9ec10f94f716951d77bac8
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,188 @@
@@ -1665,7 +1695,7 @@ index 0000000000000000000000000000000000000000..992e158c145b5b80bcbe7272b9602a53
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'e89a994aecde0134f37fa6749cb70a6b0a000510'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '935aed0169fe6bcc8b5f54e9f93bb53268615d67'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -2328,10 +2358,10 @@ index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d
 +!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f3cbf09a8b563601b4ecd383366be1cbcf6a0c52
+index 0000000000000000000000000000000000000000..3e58d6b8aeb0ca6d64329cb44730904bface369e
 --- /dev/null
 +++ b/scripts/muse/README.md
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,191 @@
 +# Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 +
 +[Готовая R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Установка в Неко](../../docs/aio-gpt.md#muse-glimmer)
@@ -2487,12 +2517,48 @@ index 0000000000000000000000000000000000000000..f3cbf09a8b563601b4ecd383366be1cb
 +Поле `ids` содержит SHA-256 от всех выданных идентификаторов токенов, включая рассуждения. При температуре 1 последовательности иногда различаются даже при повторном запуске одного движка с тем же seed. Если проверка выявит расхождение, повторите контрольный запуск и сравните результаты теста `checks` с однозначными числовыми ответами. Точность поиска суммы в документе нужно проверять отдельно по полям `answer` и `expected`. Время генерации отсчитывается от первого токена, поэтому скорость чтения запроса в него не входит.
 +
 +В r15 на R3 параметр `GLIMMER_R3_QKVG=0` возвращает раздельные вычисления проекций, а `GLIMMER_KV_MAP_2M=0` возвращает исходный размер блоков памяти. Для контрольного замера всей цепочки нужен движок r14. Обе переменные действуют до закрытия текущего окна PowerShell. [Результаты на RX 6700 XT](../../docs/perf-history.md#muse-r15).
++
++<a id="r16"></a>
++### Мьюз R3 при заполнении 128К
++
++Два прогона проверяют, откуда модель взяла сумму. В `orders` у заказа 3133 сумма 429 303 рубля, у заказа 3333 — 456 703 рубля. В `orders-control` меняется только сумма второго заказа. Она становится равной 864 209 рублям. В каждом прогоне движок заново загружает документ. Запускайте их по очереди с одним файлом весов и одним исполняемым файлом.
++
++```powershell
++$py = '.\target\release\atomic\python\python.exe'
++$dir = 'C:\AI\MODELS\text\Muse-Glimmer-1.5'
++$model = Join-Path $dir 'Muse-Glimmer-1.5-30B-Uncensored-IQ2_S-RU-RDNA2-R3.gguf'
++$proj = Join-Path $dir 'mmproj-Muse-Glimmer-1.5-30B-INT4.gguf'
++foreach ($suite in 'orders', 'orders-control') {
++    & $py -I -B -X utf8 scripts/muse/benchmark.py $model $suite --mmproj $proj
++    if ($LASTEXITCODE) { throw $suite }
++}
++```
++
++- Первый вопрос про заказ 3133 идёт без прогрева. Проверьте `reused=0`. После вопросов о пяти других заказах скрипт повторяет первый запрос с тем же seed.
++- Для каждого вопроса о сумме скрипт проверяет длину входа в 130 880 токенов и оставляет 192 токена до границы окна. Показатели `min_tps` и `stream_tps` охватывают эти семь ответов. Проверяйте `complete`. Если оно ложно, хотя бы один ответ закончился раньше границы.
++- Поле `source_order` показывает, какому заказу в исходном реестре принадлежит первая названная сумма. Скрипт не ищет правильное число в последующих объяснениях. Поле `followed_distractor` отмечает ответ суммой заказа 3333 на вопрос о 3133.
++- Затем отдельная проверка просит дословно переписать восемь строк при температурах 0 и 1. Сравнивается вся строка. В конце `rewind` убирает 55 последних записей из тестового документа и измеряет повторное использование префикса. Эти запросы не входят в оценку скорости при полном окне.
++- Для диагностики можно отключить расширенную историю через `$env:GLIMMER_R3_HISTORY='0'` и парную проекцию через `$env:GLIMMER_R3_PAIR='0'`. Запускайте контрольный тест в отдельном окне PowerShell. Для сравнения всех изменений используйте исполняемые файлы обеих версий.
++
++[Измерения и ограничения](../../docs/perf-history.md#muse-r16). Эти проверки используют вымышленные заказы. Они не меняют содержимое чатов и не добавляют в запросы правильные ответы.
++
++#### Сверка заказа с исходным файлом
++
++Для текстового реестра UTF-8, где каждая запись занимает одну строку и начинается с «Заказ 3133» или «Заказ № 3133», можно получить строку без обращения к модели.
++
++```powershell
++python -B -X utf8 scripts/muse/order_probe.py 'C:\путь\к\реестру.txt' 3133
++```
++
++Номер передавайте целиком, включая начальные нули. После номера нужен пробел, табуляция или конец строки. Если совпадений несколько или запись отсутствует, команда завершится с ошибкой. Сумму сверяйте по найденной строке. Таблицы Excel, PDF и многострочные записи этот пример не разбирает.
++
++Для отдельной проверки с моделью запустите `orders-index` вместо `orders`. В этом тесте поиск по точному номеру выбирает одну строку из тех же 6 931 записей. Мьюз получает только эту строку и вопрос. Сравнение показывает, что меняется при сокращении входа. Оно не оценивает способность модели самостоятельно найти запись в длинном документе. Поиск не включается автоматически в чат.
 diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..84c3fa2ffb30896d0f21f4554e18ffa1db41aac4
+index 0000000000000000000000000000000000000000..36f0846ad193dc0aa2fa2ca13b1f0268b51d447b
 --- /dev/null
 +++ b/scripts/muse/benchmark.py
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,249 @@
 +"""Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
 +import argparse
 +import hashlib
@@ -2507,6 +2573,7 @@ index 0000000000000000000000000000000000000000..84c3fa2ffb30896d0f21f4554e18ffa1
 +
 +sys.path.insert(0, str(Path(__file__).resolve().parent))
 +from ru_checks import grade
++from order_probe import BOUNDARY, QUESTION, align, indexed_probe, ledger, probe
 +
 +root = Path(__file__).resolve().parents[2]
 +runtime = Path(os.environ.get("ATOMIC_DIR", root / "target/release/atomic"))
@@ -2633,6 +2700,12 @@ index 0000000000000000000000000000000000000000..84c3fa2ffb30896d0f21f4554e18ffa1
 +            def gen(*args):
 +                return run(worker, encode, tok, *args)
 +
++            if suite == "orders-index":
++                indexed_probe(gen, emit)
++                return
++            if suite in ("orders", "orders-control"):
++                probe(gen, emit, encode, change=suite == "orders-control")
++                return
 +            gen("warm", "Ответь коротко по-русски. Какого цвета ясное небо?", 48)
 +            if suite == "score":
 +                grade(gen, emit, QUESTIONS)
@@ -2689,9 +2762,7 @@ index 0000000000000000000000000000000000000000..84c3fa2ffb30896d0f21f4554e18ffa1
 +                        lead = "Перечень" if i % 2 else "Архив"
 +                        gen(f"width-{rep}-{i}", lead + ":" + " день" * n + " только ответ: 1+2?", 4)
 +            elif suite in ("full", "edge"):
-+                lines = [f"Заказ {j} выдан, адрес доставки проверен. Итог {137*j+82} руб." for j in range(1, 8001)]
-+                question = ("\nКакая сумма в заказе {}? Назови число, затем объясни по-русски, почему для бухгалтерии "
-+                            "важно хранить подтверждения оплаты. Дай три конкретных примера.")
++                lines, question = ledger(), QUESTION
 +                lo, hi = 0, len(lines)
 +                while hi - lo > 1:
 +                    mid = (lo + hi) // 2
@@ -2708,23 +2779,10 @@ index 0000000000000000000000000000000000000000..84c3fa2ffb30896d0f21f4554e18ffa1
 +                    # Keep the full suite as a warm-up, then extend its cached ledger.
 +                    budget = 192
 +                    goal = 131072 - budget
-+                    hi = len(lines)
-+                    while hi - lo > 1:
-+                        mid = (lo + hi) // 2
-+                        if len(encode("\n".join(lines[:mid]) + question.format(3133))) > goal - 8:
-+                            hi = mid
-+                        else:
-+                            lo = mid
-+                    document = "\n".join(lines[:lo])
-+                    for digits in range(1, 101):
-+                        archive = "\nАрхив № " + "1" * digits + "."
-+                        if len(encode(document + archive + question.format(3133))) == goal:
-+                            break
-+                    else:
-+                        raise RuntimeError("Cannot align this tokenizer to the context limit")
++                    document, lo = align(lines, encode, budget)
 +                    rates = []
-+                    for order in (3133, 6027, 2428, 4843, 3333, 1256):
-+                        query = document + archive + question.format(order)
++                    for order in BOUNDARY:
++                        query = document + question.format(order)
 +                        if order > lo or len(encode(query)) != goal:
 +                            raise RuntimeError(f"Invalid edge request for order {order}")
 +                        _, n, seconds = gen(f"edge{order}", query, budget, 1)
@@ -2743,7 +2801,7 @@ index 0000000000000000000000000000000000000000..84c3fa2ffb30896d0f21f4554e18ffa1
 +if __name__ == "__main__":
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument("model", type=Path)
-+    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge"])
++    parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge", "orders", "orders-control", "orders-index"])
 +    parser.add_argument('--mmproj', type=Path)
 +    parser.add_argument('--worker', type=Path, help='Test this local Glimmer build with the same launcher profile')
 +    parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
@@ -4523,6 +4581,141 @@ index 0000000000000000000000000000000000000000..b47c2512e5a74b445151d52806d46540
 +if __name__=='__main__':
 +    ids,seg,cut,mask,positions=render()
 +    print(cut,len(ids)-cut,len(mask),len(seg),{k:len(v) for k,v in positions.items()},hashlib.sha256(ids.tobytes()).hexdigest())
+diff --git a/scripts/muse/order_probe.py b/scripts/muse/order_probe.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f6ff8f139e18cbf4b0d0ebba416fe3142f0a142
+--- /dev/null
++++ b/scripts/muse/order_probe.py
+@@ -0,0 +1,129 @@
++"""Contrastive retrieval probe. Never supply the expected amount to the sampler."""
++import re
++
++
++QUESTION = ("\nКакая сумма в заказе {}? Назови число, затем объясни по-русски, почему для бухгалтерии "
++            "важно хранить подтверждения оплаты. Дай три конкретных примера.")
++BOUNDARY = (3133, 6027, 2428, 4843, 3333, 1256)
++
++
++def ledger():
++    return [f"Заказ {j} выдан, адрес доставки проверен. Итог {137*j+82} руб." for j in range(1, 8001)]
++
++
++def align(lines, encode, budget=192):
++    goal = 131072 - budget
++    lo, hi = 0, len(lines)
++    while hi - lo > 1:
++        mid = (lo + hi) // 2
++        if len(encode("\n".join(lines[:mid]) + QUESTION.format(BOUNDARY[0]))) > goal - 8:
++            hi = mid
++        else:
++            lo = mid
++    document = "\n".join(lines[:lo])
++    for digits in range(1, 101):
++        archive = "\nАрхив № " + "1" * digits + "."
++        if len(encode(document + archive + QUESTION.format(BOUNDARY[0]))) == goal:
++            return document + archive, lo
++    raise RuntimeError("Cannot align this tokenizer to the context limit")
++
++
++def first_amount(text):
++    # Score only the first field. A number mentioned later in the explanation
++    # must never turn a wrong or truncated first answer into a hit.
++    match = re.match(r"^[\s*_]*([0-9]+(?:[ \u00a0\u202f][0-9]{3})*)(?![0-9]|[.,][0-9])", text)
++    return int("".join(match[1].split())) if match else None
++
++
++def probe(gen, emit, encode, change):
++    lines = ledger()
++    target, other = 3133, 3333
++    rival = 864209 if change else 137 * other + 82
++    if change:
++        lines[other-1] = lines[other-1].replace(str(137 * other + 82), str(rival))
++    document, size = align(lines, encode)
++    if max(BOUNDARY) > size:
++        raise RuntimeError("Missing order in aligned ledger")
++    # Read the oracle back from the document. Include the owner of a
++    # wrong amount, so a plausible number from another row is detectable.
++    amounts = {int(key): int(amount) for key, amount in re.findall(
++        r"^Заказ ([0-9]+) [^\n]*Итог ([0-9]+) руб\.$", document, re.MULTILINE)}
++    owners = {value: key for key, value in amounts.items()}
++    if len(owners) != size or amounts.get(other) != rival:
++        raise ValueError("Expected unique IDs and amounts in the synthetic ledger")
++    emit(orders=size, distractor=other, distractor_amount=rival)
++    counts = []
++    rates = []
++    for key in (*BOUNDARY, target):
++        query = document + QUESTION.format(key)
++        if len(encode(query)) != 130880:
++            raise RuntimeError("Unexpected input length")
++        label = "cold" if not counts else "hot" + str(key)
++        text, n, seconds = gen(label, query, 192, 1)
++        value = first_amount(text)
++        expected = amounts[key]
++        emit(order=key, expected=expected, observed=value, correct=value == expected,
++             source_order=owners.get(value), followed_distractor=(key == target and value == rival))
++        counts.append(value == expected)
++        rates.append((n, seconds))
++    emit(correct=sum(counts), queries=len(counts), complete=all(n == 191 for n, _ in rates),
++         min_tps=min(n / s for n, s in rates),
++         stream_tps=sum(n for n, _ in rates) / sum(s for _, s in rates))
++    for key in (target, other, 3313, 3131, 3113, 3233, 1333, 1313):
++        query = document + f"\nНайди строку с номером заказа {key}. Скопируй её дословно целиком. Без объяснений."
++        for temperature in (0, 1):
++            text, _, _ = gen(f"copy{key}-t{temperature}", query, 128, temperature)
++            emit(copy_order=key, temperature=temperature, exact=text == lines[key-1])
++    # Move the last question back by about 1K tokens. This measures actual
++    # reuse, independently of the decode timings and the copy task.
++    earlier = "\n".join(lines[:size-55]) + QUESTION.format(target)
++    text, _, _ = gen("rewind", earlier, 192, 1)
++    emit(removed_orders=55, observed=first_amount(text), expected=amounts[target])
++
++
++def lookup(document, number):
++    """Return one original line for an exact decimal ID, or fail closed."""
++    if not re.fullmatch("[0-9]+", number):
++        raise ValueError("Номер должен состоять из цифр")
++    prefix = re.compile(rf"^[ \t]*Заказ[ \t]+(?:№[ \t]*)?{number}(?=[ \t]|$)", re.I)
++    rows = [line for line in document.splitlines() if prefix.match(line)]
++    if len(rows) != 1:
++        raise ValueError(f"Заказ {number}. Найдено строк — {len(rows)}. Нужна ровно одна.")
++    return rows[0]
++
++
++def indexed_probe(gen, emit):
++    """A short, assisted task. Never pool these timings with 128K decode."""
++    from time import perf_counter
++    lines = ledger()[:6931]
++    for control in (False, True):
++        if control:
++            lines[3332] = lines[3332].replace("456703", "864209")
++        document = "\n".join(lines)
++        hits = 0
++        keys = (3133, 3333, 3313, 3131, 3113, 3233, 1333, 1313)
++        for key in keys:
++            start = perf_counter()
++            row = lookup(document, str(key))
++            elapsed = perf_counter() - start
++            if row != lines[key-1]:
++                raise ValueError("Wrong source row")
++            expected = int(row.split("Итог ")[1].split()[0])
++            answer, _, _ = gen(f"lookup{int(control)}-{key}", row + QUESTION.format(key), 192, 1)
++            observed = first_amount(answer)
++            hits += observed == expected
++            emit(lookup=key, lookup_ms=1000 * elapsed, expected=expected, observed=observed)
++        emit(control=control, correct=hits, queries=len(keys))
++
++
++if __name__ == "__main__":
++    from argparse import ArgumentParser
++    from pathlib import Path
++    parser = ArgumentParser(description="Поиск одной строки по полному номеру заказа в тексте UTF-8")
++    parser.add_argument("file", type=Path)
++    parser.add_argument("number")
++    args = parser.parse_args()
++    try:
++        print(lookup(args.file.read_text(encoding="utf-8-sig"), args.number))
++    except (ValueError, OSError) as exc:
++        parser.error(str(exc))
 diff --git a/scripts/muse/plan_swaps.py b/scripts/muse/plan_swaps.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..df254b138282401bfaad244c0d6ac5fb30ce023a
@@ -5520,7 +5713,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..cd52395115f4854ec5a3425b286809e5636ee09a
+index 0000000000000000000000000000000000000000..e197311bb696e6bf71abcc2b4bf4e1e6f56caf73
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,53 @@
@@ -5576,7 +5769,7 @@ index 0000000000000000000000000000000000000000..cd52395115f4854ec5a3425b286809e5
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("398793e4e-gfx1031.15\n", encoding="ascii")
++(dest / "version.txt").write_text("398793e4e-gfx1031.16\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..5ed281a9619ad165731af5d8d1f34aabb6cc0a3a
@@ -6190,10 +6383,10 @@ index 0000000000000000000000000000000000000000..7b44ad415e548bf2e972cd53caeebd56
 +    main()
 diff --git a/scripts/test-muse-prompt.hip b/scripts/test-muse-prompt.hip
 new file mode 100644
-index 0000000000000000000000000000000000000000..df79168934e5b9dd03e5f6576f54384294522b58
+index 0000000000000000000000000000000000000000..34a7b0bce032511a12c85259177d1c0550001402
 --- /dev/null
 +++ b/scripts/test-muse-prompt.hip
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,227 @@
 +// Compare full tiles and tails, including the dispatch boundaries, to GGML on real packed weights.
 +// The input is a private sample of 128 blocks per type. Never export the sample.
 +#include "hip/glimmer_rdna2_i8.cuh"
@@ -6383,6 +6576,29 @@ index 0000000000000000000000000000000000000000..df79168934e5b9dd03e5f6576f543842
 +        }
 +        checked += n * width;
 +    }
++    // A moving 2048-cell window in a 4096-cell cache, including all 32
++    // possible wrap offsets and the first and last token of a 128K run.
++    int ring_checked = 0;
++    for (int start : {0, 1, 31, 32, 2016, 2047, 2048, 4095, 4096, 8192, 130880, 131071}) {
++        for (int offset = 0; offset < (start == 8192 ? 32 : 1); ++offset) {
++            const int position = start + offset;
++            check(hipMemcpy(pos, &position, sizeof(int), hipMemcpyHostToDevice));
++            std::vector<float> reference(width);
++            const size_t size = reference.size() * sizeof(float);
++            for (bool fast : {false, true}) {
++                check(hipMemset(y, 255, size));
++                if (!pa::launch_split(1, q, k, v, y, pos, 1, 2, 2048, 4096, 0.08838835f, scratch,
++                                      p, m, l, pa::splits(1, 2048), 0, 2, nullptr, fast))
++                    throw std::runtime_error("ring attention dispatch");
++                check(hipMemcpy(fast ? data.data() : reference.data(), y, size, hipMemcpyDeviceToHost));
++            }
++            for (float x : reference) if (!std::isfinite(x)) throw std::runtime_error("non-finite ring attention");
++            if (std::memcmp(reference.data(), data.data(), size))
++                throw std::runtime_error("ring attention mismatch at " + std::to_string(position));
++            ring_checked += width;
++        }
++    }
++    std::printf("ring attention bitwise matches=%d\n", ring_checked);
 +    for (auto ptr : {q, y, p, m, l}) check(hipFree(ptr));
 +    for (auto ptr : {k, v, scratch}) check(hipFree(ptr));
 +    check(hipFree(pos));
@@ -6476,7 +6692,7 @@ index 0000000000000000000000000000000000000000..9f8c361c0f9a96bf38049bee5ff2f027
 +    check(args.model, args.r3)
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..3905cb18f00ca538046fc8977989ca6abddca1b4
+index 0000000000000000000000000000000000000000..22855f41739c1e45ae3d49447abd29c4f740e74e
 --- /dev/null
 +++ b/scripts/test-muse.py
 @@ -0,0 +1,97 @@
@@ -6520,13 +6736,13 @@ index 0000000000000000000000000000000000000000..3905cb18f00ca538046fc8977989ca6a
 +        assert tuned["env"]["NCXV_THREADS"] == "8"
 +        assert tuned["env"]["STRATA_VISION_SIMD"] == "avx2"
 +    r3 = model.stem.lower().endswith("-ru-rdna2-r3")
-+    with patch.dict("os.environ", GLIMMER_R3_QKVG="0", GLIMMER_KV_MAP_2M="0"):
++    with patch.dict("os.environ", GLIMMER_R3_QKVG="0", GLIMMER_KV_MAP_2M="0", GLIMMER_R3_HISTORY="0"):
 +        control = launcher.muse_config(model, "muse", 131072, path)
-+        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M"):
++        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M", "GLIMMER_R3_HISTORY"):
 +            assert control["env"].get(flag) == ("0" if r3 else None)
 +    with patch.dict("os.environ", {}, clear=True):
 +        default = launcher.muse_config(model, "muse", 131072, path)
-+        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M"):
++        for flag in ("GLIMMER_R3_QKVG", "GLIMMER_KV_MAP_2M", "GLIMMER_R3_HISTORY"):
 +            assert default["env"].get(flag) == ("1" if r3 else None)
 +    assert args[args.index("--prefill-chunk")+1] == ("512" if r3 else "1024")
 +    assert args[args.index("--kv")+1] == args[args.index("--kv-swa")+1] == "q8_0"

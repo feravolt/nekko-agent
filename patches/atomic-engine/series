@@ -17,3 +17,4 @@
 0017-Adapt-RDNA2-Muse-prompt-tiles-to-partial-groups-of-1.patch
 0018-Use-narrower-HIP-prompt-tiles-for-partial-Muse-R3-pr.patch
 0019-Batch-Muse-R3-projections-attention-and-KV-mappings.patch
+0020-Reuse-Muse-scratch-memory-and-pair-IQ2_S-projections.patch
