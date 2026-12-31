@@ -398,10 +398,10 @@ index ac92d2a5d465c8498ad653119fb75b61a87dd698..9ca6422ef3fead18408c3bf6ff838af3
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..39bf25d666625361d365fce8e47ba9d1127b0d85
+index 0000000000000000000000000000000000000000..c374542bbab481e6246a18312a45dc90d80e2b07
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,242 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import hashlib
@@ -491,6 +491,8 @@ index 0000000000000000000000000000000000000000..39bf25d666625361d365fce8e47ba9d1
 +    if model.name.lower().endswith("-ru-rdna2-r3.gguf"):
 +        env["GLIMMER_ADAPTIVE_TILES"] = os.environ.get("GLIMMER_ADAPTIVE_TILES", "1")
 +        env["GLIMMER_R3_TILES"] = os.environ.get("GLIMMER_R3_TILES", "31")
++        env["GLIMMER_R3_QKVG"] = os.environ.get("GLIMMER_R3_QKVG", "1")
++        env["GLIMMER_KV_MAP_2M"] = os.environ.get("GLIMMER_KV_MAP_2M", "1")
 +    if "_xs-r1" in model.name.lower():
 +        env["GLIMMER_IQ_REPACK"] = "0"
 +    return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),
