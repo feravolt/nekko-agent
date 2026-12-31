@@ -11552,7 +11552,7 @@ index 755662c319e8b2a486ec0e068e2ae729a4ed112b..99dc415e5c5b5873824fc026287ac28b
  fn pictures_to_edit_go_to_sd_cpp_as_reference_images() {
      let photo = "data:image/jpeg;base64,/9j/4AAQ";
 diff --git a/crates/nekko-import/src/grok.rs b/crates/nekko-import/src/grok.rs
-index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754fb16f7f6 100644
+index 1fc93d081c27089882235c539b6176f5f40b0d2b..93fe5c26cb231b55804611fd64e7e41f57001cd5 100644
 --- a/crates/nekko-import/src/grok.rs
 +++ b/crates/nekko-import/src/grok.rs
 @@ -158,8 +158,10 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
@@ -11568,7 +11568,7 @@ index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754
          if text.trim().is_empty() {
              no_text += 1;
              continue;
-@@ -189,6 +191,57 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
+@@ -189,6 +191,60 @@ fn chat(entry: &Value, held: &dyn Fn(&str) -> bool) -> Option<Option<Chat>> {
      }))
  }
  
@@ -11599,7 +11599,10 @@ index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754
 +        // Grok also uses render blocks for other content. Preserve those verbatim.
 +        let block = &rest[after..after + len];
 +        let Some((attrs, _)) = block.split_once('>') else { break };
-+        if !attrs.split_whitespace().any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'")) {
++        if !attrs
++            .split_whitespace()
++            .any(|a| matches!(a, "type=\"render_inline_citation\"" | "type='render_inline_citation'"))
++        {
 +            let end = after + len + RENDER_CLOSE.len();
 +            out.push_str(&rest[..end]);
 +            rest = &rest[end..];
@@ -11626,7 +11629,7 @@ index 1fc93d081c27089882235c539b6176f5f40b0d2b..6ab2b0e799f0bd9355fe293ff2c77754
  #[cfg(test)]
  mod tests {
      use super::*;
-@@ -528,4 +581,122 @@ mod tests {
+@@ -528,4 +584,122 @@ mod tests {
          assert_eq!(out.chats.iter().map(|c| c.external_id.as_str()).collect::<Vec<_>>(), ["conv-ok"]);
          assert_eq!(out.counts.unreadable, 2);
      }
@@ -14412,7 +14415,7 @@ index b30ae055a8714085eb6a534e6c547e85ec4dac3f..55f742634551756ecff8155690388c45
  
      fn auto_pick(kind: &str, model: &str, window: Option<f64>) -> PromptProfile {
 diff --git a/crates/nekkod/src/providers.rs b/crates/nekkod/src/providers.rs
-index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa5a92c690 100644
+index 8b4f98d23859991063871faca61340aeb1732dd1..2639133df69a58faf9e019376c3a8e7478f7c5fd 100644
 --- a/crates/nekkod/src/providers.rs
 +++ b/crates/nekkod/src/providers.rs
 @@ -254,16 +254,39 @@ async fn save(ctx: &Ctx, list: Vec<Value>) -> Result<Value, String> {
@@ -14458,7 +14461,7 @@ index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa
      // Claude on Vertex AI authenticates with the user's own Google Cloud
      // credentials: a short-lived access token, fetched fresh for each use.
      if config.get("kind").and_then(Value::as_str) == Some("vertex") {
-@@ -391,7 +414,54 @@ pub(crate) async fn list_saved(
+@@ -391,7 +414,60 @@ pub(crate) async fn list_saved(
      {
          return Ok(models);
      }
@@ -14466,8 +14469,13 @@ index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa
 +    let listed = build(&config)?.list_models().await;
 +    let mut models = match listed {
 +        Ok(models) => models,
-+        Err(_) if id == "nekko-engine" && config["kind"] == "llamacpp"
-+            && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:")) => Vec::new(),
++        Err(_)
++            if id == "nekko-engine"
++                && config["kind"] == "llamacpp"
++                && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:")) =>
++        {
++            Vec::new()
++        }
 +        Err(error) => return Err(error.to_string()),
 +    };
 +    // The engine inventory also feeds Studio and speculative decoding. A chat
@@ -14485,7 +14493,8 @@ index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa
 +        models.retain(|m| !excluded.contains(m.id.as_str()));
 +        // The built-in inventory remains available while the loopback worker is idle.
 +        // Do not add files from this computer to a remote provider's catalog.
-+        if cfg!(windows) && config["kind"] == "llamacpp"
++        if cfg!(windows)
++            && config["kind"] == "llamacpp"
 +            && config["baseUrl"].as_str().is_some_and(|s| s.starts_with("http://127.0.0.1:"))
 +        {
 +            for row in &inventory {
@@ -14514,7 +14523,7 @@ index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa
      // Keep every live listing as admission evidence, without changing which
      // providers reuse their listing instead of querying their server.
      catalog_cache().put(id, key, &models);
-@@ -461,10 +531,28 @@ fn catalog_cache() -> &'static CatalogCache {
+@@ -461,10 +537,30 @@ fn catalog_cache() -> &'static CatalogCache {
      CACHE.get_or_init(CatalogCache::default)
  }
  
@@ -14522,8 +14531,11 @@ index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa
 +// the same contract, even if the user sends before opening the menu.
 +fn bundled_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
 +    let base = config["baseUrl"].as_str()?.trim_end_matches('/');
-+    let profile = if cfg!(windows) && config["id"] == "nekko-engine" && config["kind"] == "llamacpp"
-+        && base.starts_with("http://127.0.0.1:") && nekko_engine::launch::is_muse(model_id)
++    let profile = if cfg!(windows)
++        && config["id"] == "nekko-engine"
++        && config["kind"] == "llamacpp"
++        && base.starts_with("http://127.0.0.1:")
++        && nekko_engine::launch::is_muse(model_id)
 +    {
 +        json!({"levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"},{"effort":"xhigh"}],"default":"xhigh"})
 +    } else if config["id"] == "kilo-free" && base == "https://ai-gateway.kilo.ai/api/v1" {
@@ -14538,13 +14550,12 @@ index 8b4f98d23859991063871faca61340aeb1732dd1..96460aa8e574530a95cd19bc788c85fa
  /// must not add a catalog request (or refresh credentials a second time).
  pub fn cached_effort(config: &Value, model_id: &str) -> Option<nekko_agent::ModelEffort> {
 -    catalog_cache().effort(config.get("id")?.as_str()?, catalog_key(config), model_id)
-+    bundled_effort(config, model_id).or_else(|| {
-+        catalog_cache().effort(config.get("id")?.as_str()?, catalog_key(config), model_id)
-+    })
++    bundled_effort(config, model_id)
++        .or_else(|| catalog_cache().effort(config.get("id")?.as_str()?, catalog_key(config), model_id))
  }
  
  /// How long a provider's reported windows are trusted (`CACHE_MS`, context-window.ts).
-@@ -677,6 +765,26 @@ async fn lms_installed() -> bool {
+@@ -677,6 +773,26 @@ async fn lms_installed() -> bool {
  mod tests {
      use super::*;
  

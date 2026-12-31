@@ -2717,7 +2717,7 @@ index 3e9b8b6e03e4fbb3d6dd63018f9e0ea96660ecec..d6f5082e448bd9e666e2c49a6f36b5bf
    serviceControl: (action: import('./engineChannels.js').ServiceAction) => Promise<import('./engineChannels.js').ServiceStatus>;
    reportNotificationVisibility: (report: import('./notificationVisibility.js').NotificationVisibilityReport) => void;
 diff --git a/crates/nekko-agent/src/providers/openai_compat.rs b/crates/nekko-agent/src/providers/openai_compat.rs
-index b1a44e08729908342140839f584c18248be68c4b..6c0cd71fdd45ac05bbfb58cea7f9a77d9893dd42 100644
+index b1a44e08729908342140839f584c18248be68c4b..1003fbcc546deba615a7af15763068f6354c01a3 100644
 --- a/crates/nekko-agent/src/providers/openai_compat.rs
 +++ b/crates/nekko-agent/src/providers/openai_compat.rs
 @@ -95,6 +95,10 @@ impl OpenAiCompatProvider {
@@ -2781,7 +2781,7 @@ index b1a44e08729908342140839f584c18248be68c4b..6c0cd71fdd45ac05bbfb58cea7f9a77d
          if self.config.kind == ProviderKind::Openrouter
              && super::prompt_caching::gemini_model(&req.model)
              && req.prompt_caching != Some(false)
-@@ -159,7 +186,23 @@ impl OpenAiCompatProvider {
+@@ -159,7 +186,28 @@ impl OpenAiCompatProvider {
          if let (Some(think), true) = (req.think, local) {
              body.insert("chat_template_kwargs".into(), json!({ "enable_thinking": think }));
          }
@@ -2790,9 +2790,14 @@ index b1a44e08729908342140839f584c18248be68c4b..6c0cd71fdd45ac05bbfb58cea7f9a77d
 +            if let Some(level @ ("low" | "medium" | "high")) = openai_effort(req) {
 +                body.insert("reasoning".into(), json!({"effort":level}));
 +            }
-+        } else if self.config.id == "nekko-engine" && self.config.kind == ProviderKind::Llamacpp
++        } else if self.config.id == "nekko-engine"
++            && self.config.kind == ProviderKind::Llamacpp
 +            && self.base().starts_with("http://127.0.0.1:")
-+            && req.model.rsplit(['/', '\\']).next().is_some_and(|id| id.to_ascii_lowercase().starts_with("muse-glimmer-"))
++            && req
++                .model
++                .rsplit(['/', '\\'])
++                .next()
++                .is_some_and(|id| id.to_ascii_lowercase().starts_with("muse-glimmer-"))
 +        {
 +            body.insert("temperature".into(), json!(req.temperature.unwrap_or(1.0)));
 +            body.insert("top_p".into(), json!(0.95));
@@ -2806,7 +2811,7 @@ index b1a44e08729908342140839f584c18248be68c4b..6c0cd71fdd45ac05bbfb58cea7f9a77d
              match knob.unwrap() {
                  EffortKnob::ReasoningEffort => {
                      body.insert("reasoning_effort".into(), json!(rung));
-@@ -310,6 +353,24 @@ impl OpenAiCompatProvider {
+@@ -310,6 +358,24 @@ impl OpenAiCompatProvider {
      }
  
      pub async fn list_models(&self) -> Result<Vec<ModelInfo>, ProviderError> {
@@ -2831,7 +2836,7 @@ index b1a44e08729908342140839f584c18248be68c4b..6c0cd71fdd45ac05bbfb58cea7f9a77d
          let listed = self.list_models_live().await;
          // A model id the person's setup pins (`customModelId`: the OpenClaw gateway's
          // `openclaw/default`) is always offered, first, even when the server
-@@ -941,6 +1002,34 @@ mod cache_policy_tests {
+@@ -941,6 +1007,34 @@ mod cache_policy_tests {
          }
      }
  
