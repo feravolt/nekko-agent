@@ -100,9 +100,12 @@ static int compare_joins() {
     check(hipMalloc(&p, values.size() * sizeof(float)));
     check(hipMalloc(&y, elems * sizeof(float)));
     check(hipMemcpy(p, values.data(), values.size() * sizeof(float), hipMemcpyHostToDevice));
-    int failures = 0;
-    for (int window : {0, 2048}) for (int begin : {0, 30, 63, 254, 2046, 4095, 8191, 130040}) {
-        const int splits = pa::splits(1, window);
+    int failures = 0, cases = 0;
+    // Odd split counts and 31/32/33 live runs exercise both parity tails
+    // of the batched loads. Include positions just beyond a run boundary.
+    for (int window : {0, 2048}) for (int splits : {4, 17, 31, 32, 33, 64, 131, 256})
+    for (int begin : {0, 30, 63, 254, 991, 1023, 1024, 2046, 4095, 8191, 8192, 130040}) {
+        ++cases;
         for (int i = 0; i < T * heads * splits; ++i) {
             const int span = begin + i / (heads * splits) + 1;
             const int valid = window && span > window ? window : span;
@@ -114,7 +117,7 @@ static int compare_joins() {
         check(hipMemcpy(m, maxima.data(), slices * sizeof(float), hipMemcpyHostToDevice));
         check(hipMemcpy(l, totals.data(), slices * sizeof(float), hipMemcpyHostToDevice));
         for (bool full : {true, false}) {
-            const int start = full ? 131060 : begin;
+            const int start = full ? splits * pa::CH - T : begin;
             check(hipMemcpy(pos, &start, sizeof(start), hipMemcpyHostToDevice));
             check(hipMemset(y, 0xff, elems * sizeof(float)));
             pa::k_pa_join<<<dim3(T, heads), 256>>>(p, m, l, y, splits, pos, full ? 0 : window);
@@ -122,11 +125,11 @@ static int compare_joins() {
             check(hipMemcpy(full ? ref.data() : got.data(), y, elems * sizeof(float), hipMemcpyDeviceToHost));
         }
         for (int i = 0; i < elems; ++i)
-            if (!std::isfinite(got[i]) || ref[i] != got[i]) ++failures;
+            if (!std::isfinite(got[i]) || std::memcmp(&ref[i], &got[i], sizeof(float))) ++failures;
     }
     for (float* ptr : {m, l, p, y}) check(hipFree(ptr));
     check(hipFree(pos));
-    std::printf("attention pairs=%d failed=%d\n", 16 * elems, failures);
+    std::printf("attention pairs=%d failed=%d\n", cases * elems, failures);
     return failures ? 1 : 0;
 }
 

@@ -1,0 +1,241 @@
+From 931e8de5863699f6daf96216740ab8456a5fa016 Mon Sep 17 00:00:00 2001
+From: FeraVolt <fera.volt@gmail.com>
+Date: Thu, 31 Dec 2026 19:44:48 +0600
+Subject: [PATCH] Batch Muse R3 projections, split attention reads and elastic
+ KV mappings on RDNA2
+
+Keep the K and V reduction order and select the mixed kernel only for the exact R3 shapes. Adapt the mapping strategy from Niko1221/Strata#11175 to ranges divisible by 2 MiB. Reuse the smallest mapped extent of all layers.
+---
+ engine/src/glimmer/hip/glimmer_hip_engine.cu  | 14 +++--
+ .../hip/glimmer_hip_prompt_attn_rdna2.cuh     | 25 +++++++--
+ engine/src/glimmer/hip/glimmer_hip_quant.cu   | 52 +++++++++++++++++++
+ engine/src/glimmer/hip/glimmer_hip_quant.cuh  | 11 ++++
+ engine/src/glimmer/hip/nc_elastic_hip.hpp     | 10 +++-
+ 5 files changed, 101 insertions(+), 11 deletions(-)
+
+diff --git a/engine/src/glimmer/hip/glimmer_hip_engine.cu b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+index 826c91b80..4991ecc4a 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_engine.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+@@ -72,10 +72,8 @@ struct VmmBuffer {
+         release();
+         dev = device;
+         if (hipSetDevice(dev) != hipSuccess) return false;
+-        const uint64_t g = strata::nemochonk::nc_vmm_granularity(dev);
+-        if (g == 0) return false;
+-        gran = static_cast<size_t>(g);
+         if (!range.reserve(dev, static_cast<uint64_t>(total_bytes))) return false;
++        gran = static_cast<size_t>(range.granularity());
+         base = reinterpret_cast<uintptr_t>(range.base());
+         reserved_bytes = static_cast<size_t>(range.chunks()) * gran;
+         mapped_bytes = 0;
+@@ -3055,6 +3053,7 @@ struct GlimmerEngine::Impl {
+             // Q, K+V (stacked Q8_0 or split), Gate projections.
+             prof_op_cat = 0;
+             const bool reuse_in_q8 = w.q8_1_valid;
++            static const bool split_qkvg = std::getenv("GLIMMER_SPLIT_QKVG") != nullptr;
+             if (false && allow_tc16(w) && T >= 4 && T <= 16) {
+                 const bool time_this = prof_ops_active && ev_op0 && w.dev == 0 && T == prof_op_t_filter;
+                 if (time_this) cudaEventRecord(ev_op0.get(), w.stream);
+@@ -3073,7 +3072,8 @@ struct GlimmerEngine::Impl {
+                     qtype_stats[12].ms += ms; qtype_stats[12].calls += 4; qtype_stats[12].bytes += btot;
+                 }
+             } else if (kv_stacked && T>=1 && T<=3 && !prof_ops_active &&
+-                       (T!=1 || !std::getenv("GLIMMER_SPLIT_QKVG")) &&
++                       (T != 1 || !split_qkvg || use_r3_qkvg(lw.wq.qtype, lw.wkv.qtype, lw.wgate.qtype,
++                        lw.wq.n_in, lw.wq.n_out, lw.wkv.n_out, lw.wgate.n_out)) &&
+                        !lw.wq.nvfp4_prepacked && !lw.wkv.nvfp4_prepacked && !lw.wgate.nvfp4_prepacked &&
+                        !is_float_qtype(lw.wq.qtype) && !is_float_qtype(lw.wkv.qtype) && !is_float_qtype(lw.wgate.qtype) &&
+                        lw.wq.nvfp4_scale == 1.0f && lw.wkv.nvfp4_scale == 1.0f && lw.wgate.nvfp4_scale == 1.0f) {
+@@ -3333,6 +3333,7 @@ struct GlimmerEngine::Impl {
+         const size_t rb = kv_row_bytes_for_mode(global_kv_mode, cfg.n_kv, cfg.head_dim);
+         const int target_tokens = std::min(max_ctx, needed_tokens);
+         const size_t need_bytes = static_cast<size_t>(target_tokens) * rb;
++        size_t common_bytes = static_cast<size_t>(max_ctx) * rb;
+         for (int l = 0; l < cfg.n_layers; ++l) {
+             if (cfg.sw_pattern[l] != 0) continue;
+             const int d = model.layers[l].device;
+@@ -3357,10 +3358,13 @@ struct GlimmerEngine::Impl {
+                 throw std::runtime_error("HIP VMM elastic KV grow failed on layer " + std::to_string(l));
+             }
+             const size_t now = w.vmm_k[l].mapped_bytes + w.vmm_v[l].mapped_bytes;
++            common_bytes = std::min(common_bytes, std::min(w.vmm_k[l].mapped_bytes, w.vmm_v[l].mapped_bytes));
+             w.alloc_bytes += (now - prev);
+             rt_info.vram_bytes[d] = model.vram_bytes[d] + w.alloc_bytes;
+         }
+-        kv_mapped_tokens = target_tokens;
++        // Every global layer can use the mapped prefix. Avoid a host walk
++        // through all devices and layers for each token inside that prefix.
++        kv_mapped_tokens = rb ? static_cast<int>(common_bytes / rb) : target_tokens;
+     }
+ 
+     // ---- Penalties & Verification Helpers ----
+diff --git a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
+index 00ce74135..328dc8529 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
++++ b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
+@@ -289,12 +289,12 @@ __global__ void __launch_bounds__(256) k_pa_join(const float* __restrict__ part_
+     __shared__ float wm[8], wl[8];
+     const int h = blockIdx.y & 15, t = threadIdx.x;
+     const size_t cell = (size_t) blockIdx.x * (gridDim.y >> 4) + (blockIdx.y >> 4), base = cell * n_split;
+-    // Each partition covers at least CH cells before the final clamp. Skip
+-    // only guaranteed empty partitions, preserving split order and the stride
+-    // of each head above. This also handles a captured graph at a new position.
++    // Match k_pa_rdna2's rounded run length. Empty partitions have no
++    // part_o, so keep the allocated stride above but read only live runs.
+     const int end = *d_pos + static_cast<int>(blockIdx.x) + 1;
+     const int valid = sw_win > 0 ? min(end, sw_win) : end;
+-    n_split = min(n_split, (valid + CH - 1) / CH);
++    const int run = ((valid + n_split - 1) / n_split + CH - 1) & ~(CH - 1);
++    n_split = run > 0 ? (valid + run - 1) / run : 0;
+     float m = -INFINITY, l = 0.0f;
+     if (t < n_split) { m = part_m[(base + t) * G + h]; l = part_l[(base + t) * G + h]; }
+     const float mine = m;
+@@ -311,7 +311,22 @@ __global__ void __launch_bounds__(256) k_pa_join(const float* __restrict__ part_
+ #pragma unroll
+     for (int i = 0; i < 8; ++i) den += wl[i];
+     const int dim = t & (HD - 1);
+-    for (int s = t >> 7; s < n_split; s += 2) {
++    // Issue independent strided loads together. Keep the original even/odd
++    // FMA chains, skipping zero weights exactly as in the scalar tail.
++    constexpr int batch = 16;
++    int s = t >> 7;
++    for (; s + 2 * (batch - 1) < n_split; s += 2 * batch) {
++        float values[batch];
++#pragma unroll
++        for (int i = 0; i < batch; ++i)
++            values[i] = part_o[((base + s + 2 * i) * G + h) * HD + dim];
++#pragma unroll
++        for (int i = 0; i < batch; ++i) {
++            const float ws = w[s + 2 * i];
++            if (ws != 0.0f) v = fmaf(values[i], ws, v);
++        }
++    }
++    for (; s < n_split; s += 2) {
+         const float ws = w[s];
+         if (ws != 0.0f) v = fmaf(part_o[((base + s) * G + h) * HD + dim], ws, v);
+     }
+diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cu b/engine/src/glimmer/hip/glimmer_hip_quant.cu
+index 4fd89f26b..17f25c6a6 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_quant.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_quant.cu
+@@ -5836,6 +5836,50 @@ __global__ void k_kq_bf16_to_q8_1_blk(const __nv_bfloat16* __restrict__ x,
+     if (lane == 0) out[b].ds = __floats2half2_rn(d, q81_finite_clamp(sum));
+ }
+ 
++// Muse 30B R3. One launch for three projections of the same activation.
++// Each of the three 256-block ranges has uniform control flow per workgroup.
++// IQ rows retain one wave per row. Q8 retains eight waves in the same order.
++__global__ void __launch_bounds__(512, 1)
++k_r3_qkvg(const uint8_t* q, const uint8_t* kv, const uint8_t* gate,
++          const Q81Block* x, float* yq, float* ykv, float* yg) {
++    constexpr int K = 6656, waves = 16, blocks = 4096 / waves;
++    constexpr NcQuantType iq3 = NcQuantType::IQ3_S, q8 = NcQuantType::Q8_0;
++    const int op = blockIdx.x / blocks, b = blockIdx.x % blocks;
++    const int lane = threadIdx.x & 31, wave = threadIdx.x >> 5;
++    const int row = b * waves + wave;
++    float acc[1][1] = {{0.0f}};
++    __shared__ IqSmemLayout<iq3> s3;
++    __shared__ IqSmemLayout<q8> s8;
++    __shared__ uint2 lookup[1024];
++    if (op == 0) {
++        iq_stage_smem<iq3>(s3, threadIdx.x, waves * 32);
++        const uint8_t* wr[1] = {q + row * kq_row_bytes_ct<iq3>(K)};
++        q81_dot_iq3s<1, 1, 2>(wr, K >> 8, x, K >> 5, 1, lane, 0, 1, s3, acc);
++    } else if (op == 1) {
++        for (int i = threadIdx.x; i < 1024; i += waves * 32)
++            lookup[i] = __ldg(reinterpret_cast<const uint2*>(iq::c_iq2s_grid + i));
++        __syncthreads();
++        const uint8_t* wr[1] = {gate + row * kq_row_bytes_ct<NcQuantType::IQ2_S>(K)};
++        q81_dot_iq2s<1, 1, true>(wr, K >> 8, x, K >> 5, 1, lane, 0, 1, lookup, acc);
++    } else {
++        const uint8_t* wr[1] = {kv + (row / 8) * kq_row_bytes_ct<q8>(K)};
++        q81_dot_dispatch<q8, 1, 1>(wr, K, x, 1, lane, wave % 8, 8, s8, acc);
++        __shared__ float partial[waves];
++        const float v = kq_warp_sum(acc[0][0]);
++        if (lane == 0) partial[wave] = v;
++        __syncthreads();
++        if (threadIdx.x < waves / 8) {
++            float total = 0.0f;
++#pragma unroll
++            for (int i = 0; i < 8; ++i) total += partial[threadIdx.x * 8 + i];
++            ykv[b * (waves / 8) + threadIdx.x] = total;
++        }
++        return;
++    }
++    const float v = kq_warp_sum(acc[0][0]);
++    if (lane == 0) (op ? yg : yq)[row] = v;
++}
++
+ }  // namespace detail
+ using namespace detail;
+ // ============================================================================
+@@ -6028,6 +6072,14 @@ bool glimmer_gemv_qkvg_q8_1(int qtype_q, const void* W_q, int N_q, float* Y_q,
+                      K, N_q, N_kv, N_g, T);
+         return false;
+     }
++    if (T == 1 && use_r3_qkvg(qtype_q, qtype_kv, qtype_g, K, N_q, N_kv, N_g)) {
++        namespace detail = strata::nemochonk::detail;
++        pdl::launch(detail::k_r3_qkvg, dim3(3 * 256), dim3(512), 0, stream,
++                    static_cast<const uint8_t*>(W_q), static_cast<const uint8_t*>(W_kv),
++                    static_cast<const uint8_t*>(W_g), static_cast<const detail::Q81Block*>(X_q8_1),
++                    Y_q, Y_kv, Y_g);
++        return cudaGetLastError() == cudaSuccess;
++    }
+     if (qtype_q == qtype_g && qtype_q == qtype_kv && N_q == N_g && N_kv <= 1024 && K >= 1024) {
+         const size_t rb = glimmer_qtype_row_bytes(qtype_q, K);
+         NcQuantType qt = NcQuantType::UNKNOWN;
+diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cuh b/engine/src/glimmer/hip/glimmer_hip_quant.cuh
+index f88533e56..2d8b86dde 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_quant.cuh
++++ b/engine/src/glimmer/hip/glimmer_hip_quant.cuh
+@@ -6,9 +6,20 @@
+ #include "glimmer_hip_compat.hpp"
+ #include <cstddef>
+ #include <cstdint>
++#include <cstdlib>
++#include <cstring>
+ 
+ namespace strata::glimmer {
+ 
++inline bool use_r3_qkvg(int q, int kv, int gate, int k, int nq, int nkv, int ng) {
++    static const bool enabled = [] {
++        const char* opt = std::getenv("GLIMMER_R3_QKVG");
++        return opt && std::strcmp(opt, "1") == 0;
++    }();
++    return enabled && q == 21 && kv == 8 && gate == 22 &&
++           k == 6656 && nq == 4096 && nkv == 512 && ng == 4096;
++}
++
+ // Direct Q8_1 (36 B/32-elem: half2(d, sum) + int8[32]) activation quantizer for arbitrary T.
+ void glimmer_quantize_q8_1(const float* x_f32, void* x_q8_1, int K, int T, cudaStream_t stream);
+ 
+diff --git a/engine/src/glimmer/hip/nc_elastic_hip.hpp b/engine/src/glimmer/hip/nc_elastic_hip.hpp
+index 478a27ab0..d8c532567 100644
+--- a/engine/src/glimmer/hip/nc_elastic_hip.hpp
++++ b/engine/src/glimmer/hip/nc_elastic_hip.hpp
+@@ -4,6 +4,7 @@
+ 
+ #include <hip/hip_runtime.h>
+ #include <cstdint>
++#include <cstdlib>
+ #include <vector>
+ 
+ namespace strata::nemochonk {
+@@ -58,8 +59,15 @@ public:
+ 
+     bool reserve(int dev_id, uint64_t bytes) {
+         release();
+-        const uint64_t g = nc_vmm_granularity(dev_id);
++        uint64_t g = nc_vmm_granularity(dev_id);
+         if (g == 0 || bytes == 0) return false;
++        // Batch HIP mappings (Strata #11175). Only do this when both the
++        // driver page and the final extent divide exactly, so the allocation
++        // at the context limit cannot grow.
++        constexpr uint64_t batch = 2ull << 20;
++        const char* large = std::getenv("GLIMMER_KV_MAP_2M");
++        if (large && large[0] == '1' && !large[1] && batch % g == 0 && bytes % batch == 0)
++            g = batch;
+         const uint64_t n = (bytes + g - 1) / g;
+         void* p = nullptr;
+         if (hipMemAddressReserve(&p, (size_t)(n * g), 0, nullptr, 0) != hipSuccess) return false;

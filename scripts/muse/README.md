@@ -122,3 +122,32 @@ python -B scripts/test-muse-prompt.py (Get-ChildItem "$dir\*-R3.gguf").FullName 
 Тест трижды кодирует каждую картинку обоими вариантами без кэша. Время берётся из журнала кодировщика, без загрузки весов и ответа языковой модели. Изменение хотя бы одного байта в выходных данных FP32 останавливает тест. Можно передать свои изображения после пути к проектору. Проверка проходит локально, временные файлы удаляются после завершения.
 
 Параметр `--r3` проверяет состав квантованных тензоров R3 и запускает сравнение на реальных блоках всех пяти форматов. Без него по-прежнему нужны исходные веса GSQ IQ2_S для проверки одиннадцати форматов.
+
+<a id="r15"></a>
+### Сравнение Atomic r14 и r15
+
+Используйте один и тот же R3, проектор и профиль запуска. Параметр `--worker` меняет только исполняемый файл. Запускайте варианты по очереди на свободной видеокарте. Для старого движка укажите путь к сохранённой сборке. Команды используют переменные `$py` и `$model` из примера выше.
+
+```powershell
+$projector = Join-Path (Split-Path $model) 'mmproj-Muse-Glimmer-1.5-30B-INT4.gguf'
+$control = Read-Host 'Путь к strata-glimmer.exe версии r14'
+$trial = (Resolve-Path 'vendor/atomic-engine/build/hip-gfx1031/strata-glimmer.exe').Path
+$env:GLIMMER_R3_QKVG = '1'
+$env:GLIMMER_KV_MAP_2M = '1'
+foreach ($suite in 'edge', 'decode') {
+    $results = foreach ($exe in $control, $trial) {
+        $log = & $py -I -B -X utf8 scripts/muse/benchmark.py $model $suite --mmproj $projector --worker $exe
+        if ($LASTEXITCODE) { throw "Сбой теста $suite" }
+        $rows = $log | ConvertFrom-Json
+        $rows[-1] | Out-Host
+        ,@($rows | Where-Object task | Select-Object task, prompt, ids)
+    }
+    if (Compare-Object $results[0] $results[1] -Property task,prompt,ids) {
+        throw "Различаются последовательности токенов в тесте $suite"
+    }
+}
+```
+
+Поле `ids` содержит SHA-256 от всех выданных идентификаторов токенов, включая рассуждения. Сравнение проверяет воспроизводимость на конкретных запросах. Точность поиска суммы в документе нужно проверять отдельно по полям `answer` и `expected`. Время генерации отсчитывается от первого токена, поэтому скорость чтения запроса в него не входит.
+
+В r15 на R3 параметр `GLIMMER_R3_QKVG=0` возвращает раздельные вычисления проекций, а `GLIMMER_KV_MAP_2M=0` возвращает исходный размер блоков памяти. Для контрольного замера всей цепочки нужен движок r14. Обе переменные действуют до закрытия текущего окна PowerShell. [Результаты на RX 6700 XT](../../docs/perf-history.md#muse-r15).

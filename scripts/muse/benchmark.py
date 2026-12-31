@@ -1,5 +1,6 @@
 """Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -85,13 +86,15 @@ def run(worker, encode, tok, label, query, limit, temperature=0):
     visible = next((i + 1 for i, token in enumerate(tokens)
                     if token == 200023 and "to=user" in tok.decode(tokens[max(0, i-9):i])), len(tokens))
     answer = tok.decode(tokens[visible:]).split("<|eot|>")[0].split("<|eom|>")[0].strip()
-    emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]),
+    # Include hidden and stop tokens. Equal visible text alone can hide drift.
+    digest = hashlib.sha256(",".join(map(str, tokens)).encode("ascii")).hexdigest()
+    emit(task=label, prompt=len(ids), reused=int(fields[8]), pp_ms=float(fields[3]), ids=digest,
          stream_n=len(times)-1, stream_s=times[-1]-times[0], first=times[visible] if answer else None,
          answer=answer, finish=fields[5])
     return answer, len(times)-1, times[-1]-times[0]
 
 
-def bench(model, suite, work, projector=None, prefill_chunk=None):
+def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=None):
     use_family("muse")
     plan = configure(model, "muse", 131072, "none", "q8_0", True, work)
     if plan["arch"] != "muse-glimmer":
@@ -114,8 +117,9 @@ def bench(model, suite, work, projector=None, prefill_chunk=None):
     if prefill_chunk is not None:
         args = plan["args"]
         args[args.index("--prefill-chunk") + 1] = str(prefill_chunk)
-    cmd = [plan["exe"], *plan["args"]]
-    emit(model=model.name, engine=Path(plan["exe"]).name, context=131072,
+    exe = Path(plan["exe"]) if worker_path is None else worker_path.resolve(strict=True)
+    cmd = [str(exe), *plan["args"]]
+    emit(model=model.name, engine=exe.name, engine_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), context=131072,
          chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
     with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
@@ -246,7 +250,8 @@ if __name__ == "__main__":
     parser.add_argument("model", type=Path)
     parser.add_argument("suite", choices=["score", "checks", "decode", "tiles", "widths", "tail", "full", "edge"])
     parser.add_argument('--mmproj', type=Path)
+    parser.add_argument('--worker', type=Path, help='Test this local Glimmer build with the same launcher profile')
     parser.add_argument('--prefill-chunk', type=int, choices=(256, 512, 768, 1024))
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk)
+        bench(options.model.resolve(), options.suite, Path(tmp), options.mmproj, options.prefill_chunk, options.worker)
