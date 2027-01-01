@@ -129,7 +129,7 @@ index 21e6c780f47c10b16f6b916cff636d6ee6141065..e7b346ebb44ceee1dccfd8fa605db740
 +/vendor/stable-diffusion.cpp/
 +/apps/desktop/release-private/
 diff --git a/AGENTS.md b/AGENTS.md
-index 69da9e30c1e02b0040c010954b6fa73089f636c5..3b177d624f3c7e844380fcccb65b9084b01bc8db 100644
+index df5524265f7ff88ea14972074b4b431d248f0586..047e44fe261cf4b0756623945edc019c1610fa09 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -1,3 +1,12 @@
@@ -302,12 +302,27 @@ index 0000000000000000000000000000000000000000..d805922662ae484e063ac570e3f103f9
 +  <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#tile)"/>
 +  <path transform="translate(4 6.4)" fill="url(#volt)" d="M6 1.5H22L18.5 5.8H10L8.6 8.4H18L6 17.6L9.4 11.9H2Z"/>
 +</svg>
+diff --git a/docs/context-memory-safety.md b/docs/context-memory-safety.md
+index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee64cd1027a 100644
+--- a/docs/context-memory-safety.md
++++ b/docs/context-memory-safety.md
+@@ -44,6 +44,10 @@ Eligible chats can expose the `remember` tool for durable preferences. A save ap
+ 
+ Do not use memory to store passwords, API keys or other secrets. The instruction not to save secrets is guidance to the model, not an enforced secret-detection guarantee. Memory notes are distinct from conversation transcripts, context summaries and [file-review originals](/docs/file-recovery).
+ 
++### Windows fork · Learning from completed checks
++
++Enable RSI in Memory for local chat. Automatic and manual compaction consolidate reviewed notes on this computer. A repeated procedure with three successful check signals becomes a text hint. Search with `/опыт` followed by a topic. Check the result again before relying on it. No hint grants access or starts an automation. Use Goals for authorized background work. Clearing RSI also removes its local history and Markdown copies. [Storage and limits](feravolt.md#опыт-при-сжатии-контекста).
++
+ ## What do guardrails and the sandbox protect?
+ 
+ | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..bdedb45fc6451f80fb065b6b1830445ab56a2167
+index 0000000000000000000000000000000000000000..db14f1f9947948018a77ede1dd7a5b6fd2cc4294
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,317 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -518,6 +533,16 @@ index 0000000000000000000000000000000000000000..bdedb45fc6451f80fb065b6b1830445a
 +
 +В разделе «Память → Память RSI» можно отключить локальный разбор ответов, удалить записи и сводки. Отметка у ответа раскрывает использованные, добавленные и уточнённые заметки. При отсутствии изменений и обращений к памяти отметки нет. Память сохраняется на этом компьютере без шифрования в профиле интерфейса. Не включается в приватных, импортированных, дочерних и удалённых чатах. Облако получает из RSI только коды заранее заданных правил, преобразованные в общие рекомендации. Ответы и рассуждения основной модели могут цитировать локальный контекст и сохраняются в истории. Не вводите секреты. Переведены основные элементы интерфейса, некоторые старые экраны и серверные сообщения остаются на английском.
 +
++### Опыт при сжатии контекста
++
++В сборке Windows Неко по умолчанию самостоятельно доводит поручение до проверки. Права на инструменты, остановка, лимиты и подтверждения остаются в силе. Для длительной работы задайте цель в разделе «Цели». Продолжение выполняет штатный планировщик. Запись в памяти не запускает задачу.
++
++В обычном локальном чате RSI извлекает заметки после ответа. Успешное сжатие, автоматическое или ручное, объединяет накопленные наблюдения этого чата. При отмене или ошибке очередь сохраняется. Ночью ничего не запускается. Для самой консолидации не нужен ещё один запрос к модели.
++
++После трёх отдельных ответов с одним и тем же способом и успешной командой проверки Неко помечает способ как навык. Подсказка подбирается вместе с заметками E5. Чтобы найти навык вручную, напишите `/опыт сборка` со своей темой. Учитываются одиночные команды тестов и проверок кода. Успешное завершение команды не гарантирует, что решена вся задача. Повтор события не увеличивает счётчик. При неудачной проверке способ теряет статус навыка. Изменённый способ должен пройти проверки заново.
++
++Журнал SQLite и читаемые файлы MEMORY, ERRORS, DECISIONS, SOLUTIONS, GOALS и SKILLS в формате Markdown находятся в каталоге `desktop/rsi` профиля, отдельно для каждой области памяти. Файл появляется при наличии записей. Имена каталогов вычисляются из идентификаторов профиля и области. Файлы не зашифрованы. Счётчики относятся к теме. Журнал хранит до 1200 последних наблюдений, в том числе до 600 ожидающих объединения. Доступно до 200 актуальных тем. Удаление заметки очищает историю её темы. Для полного удаления используйте «Очистить память RSI». Журнал не содержит полных переписок или вывода команд. Не указывайте секреты в заметках.
++
 +## Версии и обновления
 +
 +Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
@@ -616,20 +641,20 @@ index 0000000000000000000000000000000000000000..bdedb45fc6451f80fb065b6b1830445a
 +- При автоматическом запуске штатного локального сервера на Windows создаётся основной ключ, если его ещё нет. В разделе сервера откройте «Ключи отдельных моделей». Скопируйте ключ нужной модели и передавайте как Bearer в заголовке Authorization. Прежним клиентам без ключа понадобится обновить настройки. Замена основного ключа меняет все ключи моделей. Клиенты E5 и Laya получают отдельные ключи. У внутренних компонентов, таких как голос, адаптеры и фильтры, нет отдельного HTTP API.
 +- На последнем экране установщика можно открыть Tailscale или запустить его установку через WinGet. Войдите на компьютере и телефоне в одну сеть [Tailscale](https://tailscale.com/docs/install/windows). Затем подключите телефон в настройках Неко. Установка не выполняет вход и не открывает доступ из интернета.
 diff --git a/docs/fusion-routing.md b/docs/fusion-routing.md
-index 221028913c88af25ca981dfcc31e4d3e9dfbbecb..5dfb7e7708ec6e49d1b20a1d87a16b38091e4d0a 100644
+index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecaef254fd9f 100644
 --- a/docs/fusion-routing.md
 +++ b/docs/fusion-routing.md
-@@ -2,6 +2,8 @@
+@@ -10,6 +10,8 @@ On iOS and Android, open the settings button beside a Model Server model and cho
  
- Pick a model when the chat should stay on it. Turn on **Fusion** when replies and subagents may use other configured providers. A saved local subagent preference does **not** turn Fusion on.
+ Hover over a local model or focus its name with the keyboard to see its details. On touch screens, use **Details** in the editor or the info button on read-only rows. Checking details does not select the model. The file path, parameter counts, quantization, context window and saved load settings appear when available. Configured context is the saved setting, not necessarily the maximum the model supports.
  
 +In FeraVolt AIO, **Только локально** (Local only) keeps messages on your computer. The disabled Fusion switch explains this restriction. Choose the Fusion configuration in chat settings if you want to allow configured cloud providers. Incognito chats stay with one model.
 +
  ## Choose a routing strategy
  
- 1. Open the chat's model picker. Under the Cloud and Local models is the **Fusion** row; turn its switch on.
+ 1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index 35d9c96b49303d05350e48d6934fa99fbe78419d..7b9c88e8b816ef9dd1d4d06b02e11b38ce9c3b4b 100644
+index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..1e0ea1f190a709d0fa295f9babd2f3c2ef622f3e 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,12 @@ This is a capability guide, not a promise that every provider, platform or insta
@@ -646,7 +671,7 @@ index 35d9c96b49303d05350e48d6934fa99fbe78419d..7b9c88e8b816ef9dd1d4d06b02e11b38
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index b17e88bbe21ebf57c249e4b40d77c4e67527e3e7..c7f833d182aece856befdefb26ba5c9d7ec0b22c 100644
+index 0c749e7d1081903b2ca2122c0ad28a0be2a468d2..18ad05275692c42d9aa1e603bed1744271b8c6b3 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -89,7 +89,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -668,7 +693,7 @@ index b17e88bbe21ebf57c249e4b40d77c4e67527e3e7..c7f833d182aece856befdefb26ba5c9d
  
  ## Run it from source
 diff --git a/docs/import-chats.md b/docs/import-chats.md
-index a11a3343e869206177f4d555464c82a005f34191..ef1d39936cb69a8c509484045cd82940edd1e011 100644
+index 6d02b4fb15924b441c195e69ad3cab46b92f5a82..579f324a77acf4f26946aaa90b18fafba841a87d 100644
 --- a/docs/import-chats.md
 +++ b/docs/import-chats.md
 @@ -14,7 +14,7 @@ Bring your chat history from another assistant into Nekko Agent from the data ex
@@ -681,10 +706,10 @@ index a11a3343e869206177f4d555464c82a005f34191..ef1d39936cb69a8c509484045cd82940
  ## What can I do with an imported chat?
  
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index aea7cb991a1711908985a5c656b902b1765ee11f..e48733c761e17fb286881a925cf7f624eb1f7e5f 100644
+index c85bbf44d24508246604eeddfa77099da0914107..714094e3fa824afe6207e305187d5d8a5c0f6a4c 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
-@@ -235,6 +235,487 @@ single sequential runs or compare different machines as a time-series speedup.
+@@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
  Link durable reports where possible: CI artifacts can expire, so retain the key
  numbers and conditions here even when raw traces are linked elsewhere.
  
@@ -1172,15 +1197,17 @@ index aea7cb991a1711908985a5c656b902b1765ee11f..e48733c761e17fb286881a925cf7f624
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -3192,6 +3673,7 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3703,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
++- Windows RSI consolidation reuses reviewed turns, SQLite and local E5. It adds no inference pass at compaction. End-to-end latency with real chat histories has not been benchmarked.
++
 +- Windows gfx1031 build. Atomic, SD and the vocal checker default to the available processor count instead of three to five jobs. No controlled build-time comparison was made.
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
  
  - Relay in several regions: a phone and computer near each other can meet on a relay machine near them instead of crossing an ocean twice. Nothing timed: production still runs one machine, and the before and after need a second one deployed.
-@@ -3401,3 +3883,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3431,3 +3915,11 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -5503,10 +5530,10 @@ index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd
 +                        '-c.directories.output=release-private', '-c.electronDist=../../node_modules/electron/dist',
 +                        '-c.nsis.runAfterFinish=false'], cwd=DESKTOP, check=True)
 diff --git a/scripts/queue-repair.test.mjs b/scripts/queue-repair.test.mjs
-index f69b129d035c690c5d108588d91e09047463703c..b6a0ba0d00060cc541f37fba33bc38a0161d08b9 100644
+index 74e075b952a17ad52d80e3026f6f2c518fd6edd6..69c8715a45322133adbc3bc0e0e4668a3fd8ccff 100644
 --- a/scripts/queue-repair.test.mjs
 +++ b/scripts/queue-repair.test.mjs
-@@ -277,7 +277,7 @@ test('newer main is merged with the exact expected head and App token, never a s
+@@ -282,7 +282,7 @@ test('newer main is merged with the exact expected head and App token, never a s
      assert.equal(result(), 'refresh');
      assert.match(calls[0].args[1], new RegExp(`/compare/${HEAD}\\.\\.\\.main$`));
      assert.deepEqual(calls[1], {
@@ -7816,7 +7843,7 @@ index 8772ed3c11c31beced5c0fd9a579068c6fd27812..401e8c3eea09cbc711a2d1e0ddd68538
 +
 +Russian settings distinguish provider charges, estimates, local GPU power and subscription use. Show the limit action and cloud synchronization scope in Russian. Amounts stay in USD. No live organization credentials or billing data are needed to inspect this page.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
-index a6cbf4da39629f8a03c6b499e5094e36102d0751..c26bef3664fdbf1a22afacc00b95042f23150cb2 100644
+index 135a3608225b6fb184415d9834c046f67c451f07..79900423ef3845ef7739cb3e6f9ee3a4cd9fa62f 100644
 --- a/spec/brand/first-run-setup.md
 +++ b/spec/brand/first-run-setup.md
 @@ -6,6 +6,8 @@ split-from: SPEC.md (2026-10-22)
@@ -7847,7 +7874,7 @@ index a6cbf4da39629f8a03c6b499e5094e36102d0751..c26bef3664fdbf1a22afacc00b95042f
  ## Independent palette and mode (desktop and Local Web UI)
  
 diff --git a/spec/brand/onboarding-model-steps.md b/spec/brand/onboarding-model-steps.md
-index 45b459d623740259d432d0c7affe0977b31ab954..c358b44d26973d30f98266a9146f799bb3c63f67 100644
+index 06fbb152aca0a260ff712a71f476c175fd58804f..c17332dc071efd9b33802999f9868c193fcb4656 100644
 --- a/spec/brand/onboarding-model-steps.md
 +++ b/spec/brand/onboarding-model-steps.md
 @@ -5,6 +5,10 @@ area: brand
@@ -7909,6 +7936,24 @@ index 58603d30b453e7b5d019cf2fc8d76a11a8128f1d..65ed130ec659b6608e8f5236b1520941
  ## Intent
  
  The agent's plan was split from the place the user works: it sat in the Agent Monitor column, while verification and PR state sat under the composer. The user wants the full plan of the session tied to the composer, with fewer lines and borders.
+diff --git a/spec/context/context-guardrails-memory-the-differentiators.md b/spec/context/context-guardrails-memory-the-differentiators.md
+index 639323a87807f4c8e1adb88c5c01d1d851f6dfd3..32a0bc3d0d96a562557506b425d9b902d1a3c4bc 100644
+--- a/spec/context/context-guardrails-memory-the-differentiators.md
++++ b/spec/context/context-guardrails-memory-the-differentiators.md
+@@ -36,3 +36,13 @@ split-from: SPEC.md (2026-10-22)
+ ### Blocked cleanup (#6193, implemented)
+ 
+ Claude chats report the rule that denied a command, not a different rule that only asked. Desktop and Local Web UI distinguish blocked calls from failed executions. On Windows, Git in Claude chats and Nekko worktree operations can remove deeply nested build output without changing global Git settings or relaxing deletion rules.
++
++
++### Windows fork · local experience at compaction
++
++The bundled assistant should finish authorized tasks, reconsider failures and check results. A saved custom core takes precedence. Goals keep their existing scheduling, pause, stop, permission and budget semantics. This adds no timers, device discovery or morning reports.
++
++- A successful automatic or manual compaction event in the connected desktop consolidates pending, reviewed turns for the source session. Cancellation and errors leave them pending. Repeated events cannot increase a turn's count.
++- Keep scope per profile and, when selected, workspace. Skip private, imported, child, remote, cloud-only and memory-off contexts. Never attach journal records to cloud peer requests. Data lives locally in an unencrypted bounded SQLite journal and Markdown summaries outside project files. Deleting a note removes that topic. Clearing RSI removes the journal.
++- A decision requires evidence in the request. Three distinct successful test turns with a stable solution can promote it to a searchable, non-executable hint. Failure retires it. A change of method resets the evidence requirement. This is a heuristic, not a correctness guarantee. Check signals currently cover selected shell commands.
++- Implemented for the Windows desktop. Automated checks cover filtering, evidence, scope, consolidation, retrieval, demotion and deletion. No cross-device journal synchronization or new background runner.
 diff --git a/spec/context/mode-panel-and-saved-modes.md b/spec/context/mode-panel-and-saved-modes.md
 index 65b3bc7213eba49885e36c76d266e83c9f65126b..95f3be1cd13d5fd030c44f9f91dbe7542d4e1a95 100644
 --- a/spec/context/mode-panel-and-saved-modes.md
@@ -7969,7 +8014,7 @@ index d99c4101a44fbadb1a9e6619286a452d5f1447cd..67a27efd398ab918410a734e644f3a84
 +
 +The bundled provider lists chat and vision models for conversations. Keep image generators and draft models in the engine catalogue for Studio and acceleration. With Swift, its DFlash draft and MOSS installed, only the primary Swift should appear in chat. Kilo Free shows one ranked list even if the active or recently used model has a lower rank. Respect the pinned roster order (Artificial Analysis Intelligence Index, then HLE, then unscored entries). Verified with an out-of-order fixture and the local model server.
 diff --git a/spec/models/models-providers.md b/spec/models/models-providers.md
-index 2e04aa8f58c2829a1be7aa37def5aa28c3f34557..de5e5426d7f021d3a1008ea76ff0a7c6c60370fe 100644
+index 0eae095cc635bed093c6374fce68cdb5d67ad13e..eb8d088f630ef3677b679b029318aca002b1c756 100644
 --- a/spec/models/models-providers.md
 +++ b/spec/models/models-providers.md
 @@ -165,3 +165,7 @@ Implemented: favorites remain in their original provider group as well as the pi
@@ -8055,7 +8100,7 @@ index 45ccde746c8dc1d5850103985c7552edf0d06bc6..89725d700700a7467c1ec197b6d02783
 +
 +TinyASR and Kokoro for live conversation remain independent of optional English voices, file transcription, FFmpeg and voice conversion downloads. The Russian settings panel describes the optional packs and keeps original licence notices available. The Windows helper can relocate the pack directory into the audio model tree through a junction while keeping private recordings in the profile. It must refuse conflicting directories. Tested synthesis, recognition, decoding and conversion with synthetic speech. This does not verify live microphone input.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
-index f47c56f2b5fb5f72b2e1f5511d2822c1644f9f4c..d433fdf1419a642532888d4cb3f6f6e90f95e719 100644
+index a64873cca97d19c975866974e2e5d587510f9e63..b15104f414a5baa986bd6aa7a3edccd1cd6e5446 100644
 --- a/spec/platform/plugins.md
 +++ b/spec/platform/plugins.md
 @@ -284,6 +284,7 @@ MCP servers are **Connectors**, next to the built-in connectors (GitHub, Slack,
