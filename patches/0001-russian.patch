@@ -626,12 +626,14 @@ index e6db587f39ce2914e4b3321a86b699cd95de20ff..f2f41a4186d621a0ba764389cb096c00
              <p className="text-center text-2xs leading-snug text-ink-faint">
                {following ? "Following this computer's effort setting. " : ''}Higher effort thinks longer and spends more tokens.
 diff --git a/apps/desktop/src/renderer/components/CleanStartGreeting.tsx b/apps/desktop/src/renderer/components/CleanStartGreeting.tsx
-index 99b8d81225f88f74ce2d177013f9ff9cfecdd908..11f58e69cf6f755778fac380f88f5712944b85de 100644
+index ce624ade8d750e3be4b8f90f9d7cef34f46899af..a9e6853801024346bd64b961964fc487a59596f0 100644
 --- a/apps/desktop/src/renderer/components/CleanStartGreeting.tsx
 +++ b/apps/desktop/src/renderer/components/CleanStartGreeting.tsx
-@@ -1,7 +1,19 @@
+@@ -1,9 +1,21 @@
  import React from 'react';
 +import { russian } from '../russian.js';
+ import { HOLIDAY_GREETINGS, holidayOn } from '../holidays.js';
+ import { tx } from '../texts.js';
  import { GreetingNekko } from './GreetingNekko.js';
  
 -export const GREETING_QUESTIONS = [
@@ -650,7 +652,7 @@ index 99b8d81225f88f74ce2d177013f9ff9cfecdd908..11f58e69cf6f755778fac380f88f5712
    'What should we work on?',
    'What would you like to make?',
    'What can we figure out together?',
-@@ -35,7 +47,11 @@ export const GREETING_QUESTIONS = [
+@@ -37,7 +49,11 @@ export const GREETING_QUESTIONS = [
  ] as const;
  
  /** A new Photo chat's greetings: about the picture, never about tasks. */
@@ -663,8 +665,8 @@ index 99b8d81225f88f74ce2d177013f9ff9cfecdd908..11f58e69cf6f755778fac380f88f5712
    'What should we draw?',
    'What would you like to see?',
    'What picture is in your head?',
-@@ -57,9 +73,9 @@ export function greetingForChat(sessionId: string, createdAt?: number, kind: 'ag
-   if (kind === 'photo') return pick(sessionId, PHOTO_GREETINGS);
+@@ -61,9 +77,9 @@ export function greetingForChat(sessionId: string, createdAt?: number, kind: 'ag
+   if (holiday) return tx(HOLIDAY_GREETINGS[holiday]);
    const hour = createdAt === undefined ? -1 : new Date(createdAt).getHours();
    const phrases: readonly string[] = hour >= 4 && hour < 10
 -    ? [...GREETING_QUESTIONS, 'Morning, early bird.', 'Good morning. What’s first?']
@@ -1132,10 +1134,10 @@ index 0000000000000000000000000000000000000000..860e6a8bd419b43935b439ebd47c8467
 +}
 diff --git a/apps/desktop/src/renderer/locales/ru.json b/apps/desktop/src/renderer/locales/ru.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..d85b8702704a2906a5869347722cf33257bccde7
+index 0000000000000000000000000000000000000000..c6a1b0f9def8d56938ef70d132b650d09a3753dc
 --- /dev/null
 +++ b/apps/desktop/src/renderer/locales/ru.json
-@@ -0,0 +1,5087 @@
+@@ -0,0 +1,5099 @@
 +{
 +  "A coding request": "Задача по программированию",
 +  "A sample, not your chats.": "Пример с вымышленными чатами.",
@@ -6221,7 +6223,19 @@ index 0000000000000000000000000000000000000000..d85b8702704a2906a5869347722cf332
 +  "You pay {amount} now, tax included.": "К оплате сейчас {amount} с учётом налога.",
 +  "Could not make the kit. Copy the key instead.": "Не удалось создать комплект для восстановления. Скопируйте ключ.",
 +  "Check that the file is where you want it before you go on.": "Прежде чем продолжить, убедитесь, что файл сохранён в нужной папке.",
-+  "The amount changed since you opened this, so nothing was charged. Check the new one.": "Сумма изменилась с момента открытия страницы. Мы ничего не списали. Проверьте новую сумму."
++  "The amount changed since you opened this, so nothing was charged. Check the new one.": "Сумма изменилась с момента открытия страницы. Мы ничего не списали. Проверьте новую сумму.",
++  "Happy New Year! What’s first?": "С Новым годом! С чего начнём?",
++  "Happy Lunar New Year!": "С Новым годом по лунному календарю!",
++  "Eid Mubarak!": "Ид мубарак!",
++  "Happy Diwali! Shine on.": "С праздником Дивали!",
++  "Happy Hanukkah!": "С Ханукой!",
++  "Happy Valentine’s Day!": "С Днём святого Валентина!",
++  "It’s Cat Day! My favorite.": "Сегодня мой любимый День кошек!",
++  "Happy Easter! Hatch an idea?": "С Пасхой! Есть идеи?",
++  "Boo! Happy Halloween!": "Бу! С Хеллоуином!",
++  "Happy Thanksgiving!": "С Днём благодарения!",
++  "Merry Christmas!": "С Рождеством!",
++  "One more idea this year?": "Ещё одна идея до Нового года?"
 +}
 diff --git a/apps/desktop/src/renderer/onboardingMessages.ts b/apps/desktop/src/renderer/onboardingMessages.ts
 index 21c69b67e6e6a2b7454832b611002075dcdf7439..936ec4e96968bb01178530de0f17255f45ffd5f4 100644

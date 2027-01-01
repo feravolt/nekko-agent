@@ -79,6 +79,8 @@ Both implementations use scoped counts and initial English `status`, `send to NA
 | No "no tools" note; the open phone chat says model ⟶ This phone once | Built (#2952) | Built 2026-11-25 | None |
 | Connect checklist over the first message, then the closeable note, with Undo | Built (#2952) | Built 2026-11-25 (`ConnectChecklist` ported with the same cases) | None |
 | The limit line in New chat and above an open chat's message box; phone keys from the last answer's rate-limit headers | Built (#2953) | Built 2026-11-25 (`LimitLine`, `PhoneRateLimits.providerLimits`, same cases) | None |
+| Holiday greetings ([spec](../brand/holiday-greetings.md)) and the sparkle smile on a tap | Built 2027-01-01 | Built 2027-01-01 | None |
+| Swipe through screenshots in a reply ([iOS feature](https://github.com/nekko-labs/nekko-agent/issues/6282)) | Built upstream in [#6285](https://github.com/nekko-labs/nekko-agent/pull/6285) | External images appear as links | [Android follow-up](https://github.com/feravolt/nekko-agent/pull/67#android-follow-up) for the Windows fork. Add swipe and fullscreen, keep consent per external URL and verify on a device. |
 | Model picker: size or context per model, dated snapshots folded, limits under each provider | Built (#2954) | Built 2026-11-25 (`ModelMeta`, `ModelSnapshots`, same cases) | None |
 
 Both: JVM or Linux unit tests only; neither app's screens have been looked at on a device or emulator yet.

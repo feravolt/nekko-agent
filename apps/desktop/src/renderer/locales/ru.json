@@ -5083,5 +5083,17 @@
   "You pay {amount} now, tax included.": "К оплате сейчас {amount} с учётом налога.",
   "Could not make the kit. Copy the key instead.": "Не удалось создать комплект для восстановления. Скопируйте ключ.",
   "Check that the file is where you want it before you go on.": "Прежде чем продолжить, убедитесь, что файл сохранён в нужной папке.",
-  "The amount changed since you opened this, so nothing was charged. Check the new one.": "Сумма изменилась с момента открытия страницы. Мы ничего не списали. Проверьте новую сумму."
+  "The amount changed since you opened this, so nothing was charged. Check the new one.": "Сумма изменилась с момента открытия страницы. Мы ничего не списали. Проверьте новую сумму.",
+  "Happy New Year! What’s first?": "С Новым годом! С чего начнём?",
+  "Happy Lunar New Year!": "С Новым годом по лунному календарю!",
+  "Eid Mubarak!": "Ид мубарак!",
+  "Happy Diwali! Shine on.": "С праздником Дивали!",
+  "Happy Hanukkah!": "С Ханукой!",
+  "Happy Valentine’s Day!": "С Днём святого Валентина!",
+  "It’s Cat Day! My favorite.": "Сегодня мой любимый День кошек!",
+  "Happy Easter! Hatch an idea?": "С Пасхой! Есть идеи?",
+  "Boo! Happy Halloween!": "Бу! С Хеллоуином!",
+  "Happy Thanksgiving!": "С Днём благодарения!",
+  "Merry Christmas!": "С Рождеством!",
+  "One more idea this year?": "Ещё одна идея до Нового года?"
 }

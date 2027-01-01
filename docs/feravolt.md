@@ -224,7 +224,7 @@ Fusion выбирает модель для запроса. Режим «Тол�
 
 ## Версии и обновления
 
-[Выпуск 0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) содержит Неко `7b05136b6`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
+[Выпуск 0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) содержит Неко `17e894cd4`, Atomic `3742a223c` r17, stable-diffusion.cpp `400a53052` r17 и TinyASR `82df8aaa2`. Нумерацию патчей для каждой версии смотрите в её теге.
 
 Подсказка при сворачивании в трей использует тему и цвет акцента из настроек Неко. После смены темы достаточно снова свернуть окно в трей. Системные уведомления оформляет Windows.
 

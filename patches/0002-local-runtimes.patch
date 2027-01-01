@@ -73,7 +73,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..4d6cacbf5152ced2353536bcac0b2883
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..cb672c273133c0c39ca6e4542c3e7241b5d7d050 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..b67a2194fe562efa32b51f326efcc876a9ac0e19 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,127 @@
@@ -114,7 +114,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..cb672c273133c0c39ca6e4542c3e7241
 +**Windows release** · [0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) · Muse R3 by default, Atomic r17, SD r17, TinyASR and Tiny Vanya F1.
  
 -![Two agent chats side by side: one on a local model, one on an online model](docs/media/side-by-side.png)
-+**Current source** · [29 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
++**Current source** · [30 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files.
  
 -## Install
 +**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
@@ -265,7 +265,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..cb672c273133c0c39ca6e4542c3e7241
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e4353d3d56c9fefa94f719f52c3ee460abc90f2
+index 0000000000000000000000000000000000000000..2ff6a9f2c4353083aa34446d18482678eb5700b8
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,128 @@
@@ -288,7 +288,7 @@ index 0000000000000000000000000000000000000000..5e4353d3d56c9fefa94f719f52c3ee46
 +
 +**Готовая сборка** · [0.12.1033-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1033-feravolt.1) · Muse R3 по умолчанию, Atomic r17, SD r17, TinyASR и Tiny Vanya F1.
 +
-+**Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше.
++**Исходники** · [30 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше.
 +
 +**Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 +
@@ -9220,7 +9220,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 01af99ee89c15fdbc63ad61f8481504680a40c49..b8dacf2459f4d7b0bc7193c58611730b83f3ff4b 100644
+index e6a6177ade9bc0715e9343d7b373c0445114c528..86ad90f5d3ac90da307bd51c8177889b7fc055b2 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9263,7 +9263,7 @@ index 01af99ee89c15fdbc63ad61f8481504680a40c49..b8dacf2459f4d7b0bc7193c58611730b
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 20d6d5a0e703f25ef6fa2ad01b7d51905a276340..40187e9de6ac4979a659300fdb222aa600d12828 100644
+index 4d82ebab391b124094406a7ea50ba29223bccfb6..7d5a9825712894e4775c5ae19bf4c817fe47987e 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9306,7 +9306,7 @@ index 20d6d5a0e703f25ef6fa2ad01b7d51905a276340..40187e9de6ac4979a659300fdb222aa6
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 557750ac4c69164ad45b86cd89668a1bd5eb444b..8335e7c94ed530d4515e08396a6c572e32a2b619 100644
+index a906e093cd785f6ff826e348ed30ce72d322cc00..a5aa824b63c9239706527fd4f9433219b3d8a712 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9349,7 +9349,7 @@ index 557750ac4c69164ad45b86cd89668a1bd5eb444b..8335e7c94ed530d4515e08396a6c572e
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index efcc9148ee9932ee8bc8115070b44ee3eb8ac331..e941e9fb952fdf20dd48a4b788f7305253121d0f 100644
+index d0088f7bd3affcb1ba800be932da967e6ba88af4..7286467c719c41dc24f3398d667b93cc33ade044 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9392,7 +9392,7 @@ index efcc9148ee9932ee8bc8115070b44ee3eb8ac331..e941e9fb952fdf20dd48a4b788f73052
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index da0e164d042554c515e6c5fa9c6b0a8b6a287d13..0eea1e936816a4128d9733564ed82740bb1000b7 100644
+index 7da85cf083ab0c126a18ac29a2b1345b4e32b7c0..ccdd366542d35df2cf04d715c5405dfa668d7e3e 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9435,7 +9435,7 @@ index da0e164d042554c515e6c5fa9c6b0a8b6a287d13..0eea1e936816a4128d9733564ed82740
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index f32c16169a559c2f179d679a5dbbda40cd7856ad..bf90bc24bb1732e0eacb40fb254921aaa69abf9b 100644
+index 797353fe8a5eadb058bebbb006e5e8504c771a0c..d97100302e4e562f43d8ef2235b23ad9cdb805a3 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@

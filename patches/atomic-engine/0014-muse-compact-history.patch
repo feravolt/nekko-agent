@@ -1,0 +1,28 @@
+From cb2d75c7ee8889209903ccc2bc1dc86be95afb37 Mon Sep 17 00:00:00 2001
+From: FeraVolt <fera.volt@gmail.com>
+Date: Sat, 2 Jan 2027 02:37:39 +0600
+Subject: [PATCH] Keep R3 prefix history for edits with the 256-token prefill
+ profile
+
+
+diff --git a/engine/src/glimmer/hip/glimmer_hip_engine.cu b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+index acdf5a435e2b5b9e80519c0d3d163a833dd800cc..3df7acbeea84b8019ef55d4b74756c3da46695c2 100644
+--- a/engine/src/glimmer/hip/glimmer_hip_engine.cu
++++ b/engine/src/glimmer/hip/glimmer_hip_engine.cu
+@@ -1412,10 +1412,14 @@ struct GlimmerEngine::Impl {
+         // workspace in history, preserving the model's 2048-token mask.
+         const char* history = std::getenv("GLIMMER_R3_HISTORY");
+         const bool retain = history && std::strcmp(history, "1") == 0 &&
+-                            kMaxChunk == 512 && target_sw_win == 2048 && max_ctx >= 8192 &&
++                            (kMaxChunk == 512 || kMaxChunk == 256) && target_sw_win == 2048 && max_ctx >= 8192 &&
+                             !has_cpu_ffn && model.num_gpus == 1 && !model.df_cfg.enabled &&
+                             swa_kv_mode == KvMode::Q8_0 && cfg.n_kv == 2 && cfg.head_dim == 128;
+-        const int swa_slack = ((ample_swa_headroom || retain) && parallel_slots == 1) ? std::max(max_write_t, 2048) : max_write_t;
++        // Keep a 1K edit plus the last reply under desktop memory pressure.
++        // This is extra ring storage only. The attention window is unchanged.
++        const int history_slack = kMaxChunk == 256 ? 1536 : 2048;
++        const int swa_slack = ((ample_swa_headroom || retain) && parallel_slots == 1)
++                                  ? std::max(max_write_t, history_slack) : max_write_t;
+         compute_compact_ring_caps(max_ctx, target_sw_win, swa_slack,
+                                   target_swa_alloc_cap, target_swa_ring_cap);
+         if (model.df_cfg.enabled) {

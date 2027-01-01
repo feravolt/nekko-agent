@@ -2,14 +2,14 @@
 
 [Русский](../README.ru.md) · [English](../README.md) · [Сборка / Build](../docs/feravolt.md#сборка-и-проверка) · [Результаты / Measurements](../docs/perf-history.md#muse-r16)
 
-В ветке `main` 29 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
+В ветке `main` 30 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
 
-The four series on `main` contain 29 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
+The four series on `main` contain 30 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
 
 | Компонент / Component | База / Base | Серия / Series |
 |---|---|---|
 | Nekko Agent | [7b05136b6](https://github.com/nekko-labs/nekko-agent/commit/7b05136b6f740532c5dea9c6e6ce913b67f2d052) | [4](series) |
-| Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [13](atomic-engine/series) |
+| Atomic Engine | [3742a223c](https://github.com/AtomicBot-ai/atomic-engine/commit/3742a223cf4f7c395b17acf443d020e41f303ba5) | [14](atomic-engine/series) |
 | stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [9](stable-diffusion.cpp/series) |
 | TinyASR | [82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) | [3](tinyasr/series) |
 
@@ -45,6 +45,7 @@ Muse R3 defaults to Q8_0 KV, INT4 CPU vision and no draft. Choosing Q4_0 changes
 | [11](atomic-engine/0011-muse-projections.patch) | Группировка проекций, раздельное чтение внимания, разметка KV по 2 МиБ | R3 projections and elastic KV mappings adapted from [Strata #11175](https://github.com/Niko1221/Strata/pull/11175) |
 | [12](atomic-engine/0012-muse-history.patch) | Общий временный буфер, повторное использование истории и парные проекции IQ2_S | R16 scratch sharing, prefix reuse and paired projections |
 | [13](atomic-engine/0013-gfx1031-lds.patch) | Раскладка данных в общей памяти для полных блоков Muse на RX 6700 XT | Stagger LDS planes on gfx1031 at 128 tokens for IQ2_S, IQ3_S and Q6_K |
+| [14](atomic-engine/0014-muse-compact-history.patch) | Повторное использование истории Muse при правках чата в режиме с блоками по 256 токенов | Retain more Muse history for edits in the 256-token profile |
 
 ## stable-diffusion.cpp
 
