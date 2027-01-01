@@ -1783,6 +1783,17 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
 
+## TinyASR on Windows · upstream 82df8aaa (2027-01-01)
+
+With `scripts/test-tinyasr-pair.py`, the installed c2e03f264 build and the
+new Haswell release recognized identical text in seven alternating pairs on
+the Xeon E5-1680 v3. The Russian sample (84,541 PCM samples, Microsoft Irina)
+went from 95.288 to 98.594 ms median. The English sample (53,422 samples,
+Microsoft Zira) went from 67.947 to 69.793 ms. The two patched builds also
+agreed on silence and adjacent frame boundaries. A concurrent release build
+was running. This small slowdown has no isolated cause. These are synthetic
+utterances with resident models. Microphone input and startup were not timed.
+
 ## Strict native permission-return comparison (#2518, 2026-11-10)
 
 Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
