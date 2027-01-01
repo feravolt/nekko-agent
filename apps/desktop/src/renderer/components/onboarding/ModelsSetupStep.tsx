@@ -195,15 +195,28 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
   // Stays up once ticked, so the choice can be seen and taken back.
   const askCloud = onlyCloudLeft(picked, failed, 'local');
   const unused = askCloud && startOn !== 'cloud';
+  const cloudName = firstCloudName(c);
+  let lead: string;
+  if (allWaiting) {
+    lead = russian
+      ? `Загружаются модели · ${joinNames(waiting)}. Можно продолжить. Чат станет доступен, когда загрузится первая модель.`
+      : `${joinNames(waiting)} ${waiting.length > 1 ? 'are' : 'is'} still downloading. Carry on; you can chat as soon as ${waiting.length > 1 ? 'one' : 'it'} is here.`;
+  } else if (unused) {
+    lead = russian ? `${cloudName} подключён, но пока не используется.` : `${cloudName} is connected, but not used yet.`;
+  } else {
+    lead = readySub(c);
+  }
   return (
     <div className="w-full" data-models-step="ready">
       <h1 className="text-center text-2xl font-semibold tracking-tight">{any && !allWaiting && !unused ? <>I&rsquo;m ready to run!</> : 'Almost there'}</h1>
       <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-ink-soft" data-models-lead>
-        {allWaiting ? russian ? `Загружаются модели · ${joinNames(waiting)}. Можно продолжить. Чат станет доступен, когда загрузится первая модель.` : `${joinNames(waiting)} ${waiting.length > 1 ? 'are' : 'is'} still downloading. Carry on; you can chat as soon as ${waiting.length > 1 ? 'one' : 'it'} is here.` : readySub(c)}
+        {lead}
       </p>
       {stopped.length > 0 && (
         <p className="mx-auto mt-2 max-w-md text-center text-sm" style={{ color: 'var(--danger-text)' }} data-setup-failed>
-          {joinNames(stopped.map((f) => f.name))} couldn’t be set up. Try again any time in Models.
+          {russian
+            ? `Не удалось настроить ${joinNames(stopped.map((f) => f.name))}. Повторите попытку в разделе «Модели».`
+            : `${joinNames(stopped.map((f) => f.name))} couldn’t be set up. Try again any time in Models.`}
         </p>
       )}
       {picked.cloud.length > 0 && (
@@ -239,9 +252,11 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
       )}
       {askCloud && (
         <section className="mt-6" aria-label="New chats start on" data-start-on>
-          <h2 className="mb-1 text-sm font-semibold">Start new chats on {firstCloudName(c)}?</h2>
-          <p className="mb-2 text-xs text-ink-faint">What you send goes to {firstCloudName(c)}. Leave this off and new chats stay on this computer, and need a model here first.</p>
-          <PickRow on={startOn === 'cloud'} title={firstCloudName(c)} detail={who ?? 'The strongest answers, on your plan'} onToggle={() => onStartOn(startOn === 'cloud' ? 'local' : 'cloud')} data-start-on-option="cloud" />
+          <h2 className="mb-1 text-sm font-semibold">{russian ? `Использовать ${cloudName} в новых чатах?` : `Start new chats on ${cloudName}?`}</h2>
+          <p className="mb-2 text-xs text-ink-faint">{russian
+            ? `Если включить, сообщения будут отправляться в ${cloudName}. Если оставить выключенным, для новых чатов понадобится локальная модель.`
+            : `What you send goes to ${cloudName}. Leave this off and new chats stay on this computer, and need a model here first.`}</p>
+          <PickRow on={startOn === 'cloud'} title={cloudName} detail={who ?? (russian ? 'Облачная модель по Вашему тарифу' : 'The strongest answers, on your plan')} onToggle={() => onStartOn(startOn === 'cloud' ? 'local' : 'cloud')} data-start-on-option="cloud" />
         </section>
       )}
     </div>

@@ -275,6 +275,21 @@ describe('what could not be set up', () => {
     expect(onlyCloudLeft(both, failed, 'cloud')).toBe(false);
     expect(onlyCloudLeft(both, {}, 'local')).toBe(false);
   });
+  it('explains the pending cloud choice in Russian until the user opts in', async () => {
+    const language = vi.spyOn(await import('../../russian.js'), 'russian', 'get').mockReturnValue(true);
+    try {
+      const html = ready(both);
+      expect(html).toContain('Claude подключён, но пока не используется.');
+      expect(html).toContain('Использовать Claude в новых чатах?');
+      expect(html).toContain('сообщения будут отправляться в Claude');
+      expect(html).toContain('Не удалось настроить Qwen3.5 9B.');
+      const optedIn = renderToStaticMarkup(<ModelsReady c={both} pending={{}} failed={failed} startOn="cloud" onStartOn={vi.fn()} />);
+      expect(optedIn).not.toContain('пока не используется');
+      expect(optedIn).toContain('Подключено облако Claude.');
+    } finally {
+      language.mockRestore();
+    }
+  });
   it('counts a model with no engine to run it as failed, until the engine is there', () => {
     const done = job({ id: `model:${pick.repo}:${pick.quant}`, state: 'done', receivedBytes: 5, totalBytes: 5 });
     const rows = (engineReady: boolean) => m.setupRows({ chosen: local, cloudIds: [], providers: [], jobs: [done], models: [], engineReady, serversSaved: [], failures: { engine: 'No engine for this computer.' } });

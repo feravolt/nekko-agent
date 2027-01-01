@@ -42,6 +42,7 @@ Cloud setup selects the named provider, with automatic model selection confined 
 A starred mode resets older overrides but retains overrides supplied in the same save. Mixed setup checks selected servers even if reading engine status failed.
 
 Ready asks for consent even when only a connected cloud account remains after restart. Downloaded weights wait for their engine, and a cancelled engine install is stopped.
+If local setup fails, the English and Russian summaries identify the cloud connection as unused until the user opts in. The choice stays visible so it can be reversed.
 
 Next may finish while installation continues without selecting the unavailable engine. Superseded setup passes stop before changing downloads. Ready locks choices and shows progress while saving.
 
