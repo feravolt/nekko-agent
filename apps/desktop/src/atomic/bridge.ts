@@ -9,7 +9,13 @@ export type PeerJob = {
   input: string;
   rules?: string[];
 };
+type Scope = { scope: string; sessionId: string };
+export type ExperienceRequest =
+  | (Scope & {action: 'observe'; notes: import('./rsi.js').Note[]; answer: string; used: string[]})
+  | (Scope & {action: 'compact' | 'recall'; query?: string})
+  | {scope: string; action: 'forget'; key?: string};
 export interface PeerBridge {
+  experience?(request: ExperienceRequest): Promise<import('./rsi.js').Note[]>;
   run(job: PeerJob, delta: (s: string) => void): Promise<string>;
   cancel(id: string): void;
 }

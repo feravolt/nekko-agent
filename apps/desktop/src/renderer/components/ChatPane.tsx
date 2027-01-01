@@ -4010,7 +4010,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
     && !!modelId && modelId !== AUTO_MODEL_ID && !session.autoModel && session.modelId === modelId && session.providerId === providerId
     && !rowsReadOnly && !computer && !remoteBlock && !otherProfile && !session.savedCopy && !session.archivedAt
     && !session.activeRun && !session.turnFailure?.continueAt && !session.queue?.length
-    && !approval && !secretAsk && !held && !pending && !changedSinceTurn.length
+    && !approval && !secretAsk && !held && !pendingSend && !changedSinceTurn.length
     && !imageMode && !voiceMode && !videoMode && surface !== 'transcript'
     && (() => {
       const interruption = describeInterruption(errorNotice, true, activeProvider.label, activeProvider.kind);

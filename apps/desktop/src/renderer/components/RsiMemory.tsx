@@ -55,9 +55,16 @@ export function RsiMemory({ project }: { project: boolean }) {
   if (!profile || (project && !workspace)) return null;
   const key = memoryKey(profile, project ? workspace : null);
   const notes = readNotes(key);
-  function change(next?: Note[]) {
+  async function change(next?: Note[]) {
     if (next) {
-      write(key, next);
+      const removed = notes.find(n => !next.some(x => x.key === n.key));
+      try {
+        await window.nekkoChrome?.atomic?.experience?.({action:'forget',scope:key,key:next.length ? removed?.key : undefined});
+      } catch {
+        window.alert('Не удалось удалить запись из журнала опыта. Повторите попытку.');
+        return;
+      }
+      write(key, next.length ? readNotes(key).filter(n => n.key !== removed?.key) : []);
       localStorage.removeItem(key + '.turns');
     } else write(key + '.enabled', !enabled(key));
     refresh(n => n + 1);

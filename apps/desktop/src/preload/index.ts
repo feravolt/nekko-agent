@@ -491,6 +491,7 @@ const chrome: WindowChromeBridge = {
   deepLinksReady: () => { if (process.isMainFrame) ipcRenderer.send(DEEP_LINKS_READY_CHANNEL); },
   platform: process.platform,
   atomic: {
+    experience: request => ipcRenderer.invoke('nekko:experience', request),
     async run(job, delta) {
       const channel = 'nekko:atomic-peer:delta:' + job.id;
       const onChunk = (_event: unknown, s: string) => delta(s);

@@ -116,7 +116,9 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
     const local = brain.providerId === 'nekko-engine';
     const records = learning ? readNotes(key) : [];
     const cache = vectors.current;
-    const relevant = local && records.length ? await semanticNotes(records, question, cache, async texts => {
+    const lookup = local && learning && /^\/опыт\s+/iu.test(question.trim());
+    const query = lookup ? question.trim().replace(/^\/опыт\s+/iu, '') : question;
+    const relevant = lookup ? [] : local && records.length ? await semanticNotes(records, question, cache, async texts => {
       if (cache !== vectors.current) throw Error('Чат изменился.');
       const id = crypto.randomUUID();
       reviews.current.add(id);
@@ -125,8 +127,16 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       } finally { reviews.current.delete(id); }
     }) : relevantNotes(records, question);
     if (epoch.current !== generation || cache !== vectors.current) throw Error('Чат изменился.');
-    const advice = local ? localAdvice(relevant) : cloudAdvice(records, question);
-    const used = local ? relevant.map(n => n.text) : advice.split('\n').filter(Boolean);
+    const methods = local && (lookup || relevant.some(n => n.kind === 'solution'))
+      ? await bridge.experience?.({action:'recall', scope:key, sessionId, query:lookup ? query : undefined}).catch(() => []) ?? [] : [];
+    if (lookup && !methods.length) throw Error('Такого проверенного навыка пока нет.');
+    if (lookup) relevant.splice(0,relevant.length,...methods);
+    if (epoch.current !== generation || (learning && !enabled(key))) throw Error('Настройки памяти изменились.');
+    const usable = relevant.filter(n => !methods.some(m => m.kind === 'mistake' && m.key === n.key && m.text === n.text));
+    const practiced = usable.filter(n => methods.some(m => m.kind === 'solution' && m.key === n.key && m.text === n.text));
+    const advice = local ? localAdvice(usable.map(n => practiced.includes(n)
+      ? {...n, text:'Повторяемый способ. Перепроверьте применимость. ' + n.text} : n)) : cloudAdvice(records, question);
+    const used = local ? usable.map(n => n.text) : advice.split('\n').filter(Boolean);
     const previous = [...chat.messages].reverse().find(m => m.role === 'assistant');
     let candidates: {role:string; answer:string}[] = [];
     if (mode !== 'off' && !selected.length) throw new Error('Выберите хотя бы одного участника Роя.');
@@ -139,7 +149,7 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
       try {
         setWorkers([]);
         setRouted(null);
-        candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers, relevant, {
+        candidates = await swarm(bridge, sessionId, mode === 'cloud', selected, question, records, controller.signal, setWorkers, usable, {
           auto: automatic && !chat.cloudOnly, localModel: local ? brain.modelId : undefined, onRoute: setRouted,
         });
       } finally {
@@ -162,10 +172,11 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
         if (!last || last.id === previous?.id) return;
         const data = reviewInput(question, last.content, previous?.content ?? '', brief);
         if (!data || epoch.current !== generation || !reviews.current.has(id)) return;
-        const raw = await bridge!.run({id, sessionId, kind:'review', role:0, localModel: local ? brain.modelId : undefined, input:JSON.stringify({...data, existing: relevant})}, () => {});
+        const raw = await bridge!.run({id, sessionId, kind:'review', role:0, localModel: local ? brain.modelId : undefined, input:JSON.stringify({...data, existing: usable})}, () => {});
         if (epoch.current !== generation || !enabled(key) || !reviews.current.has(id)) return;
         const currentNotes = readNotes(key);
-        const next = mergeNotes(currentNotes, parseReview(raw, question));
+        const learned = parseReview(raw, question);
+        const next = mergeNotes(currentNotes, learned);
         const change = { ...empty(), used };
         for (const note of next) {
           const old = currentNotes.find(n => note.key === n.key);
@@ -173,6 +184,10 @@ export function useAtomicPanel(sessionId: string, chat: Session | null, remote: 
           else if (old.text !== note.text) change.updated.push(note.text);
         }
         write(key, next);
+        if (local && (learned.length || practiced.length)) {
+          void bridge?.experience?.({action:'observe', scope:key, sessionId, answer:last.id,
+            notes: learned.filter(n => next.some(x => x.key === n.key && x.text === n.text)), used:practiced.map(n => n.key)}).catch(() => {});
+        }
         if (change.used.length || change.added.length || change.updated.length) {
           const turns = readTurns(key).filter(t => t.chat !== sessionId || t.answer !== last.id);
           write(key + '.turns', [{chat:sessionId, answer:last.id, data:change}, ...turns].slice(0,120));

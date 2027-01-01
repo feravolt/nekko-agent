@@ -1,7 +1,10 @@
 import localRules from '../../../../crates/nekkod/src/local-assistant.txt?raw';
 import type { AppSettings, Session } from '@nekko-agent/shared';
 import { IpcChannels } from '@nekko-agent/shared';
-import { ipcMain } from 'electron';
+import { app, ipcMain } from 'electron';
+import { join } from 'node:path';
+import type { ExperienceRequest } from '../atomic/bridge.js';
+import { journal } from './experience.js';
 import type { EngineProcess } from './engine-process.js';
 import { peerText } from './peerText.js';
 import { routingRequest, localPeer } from '../atomic/dispatch.js';
@@ -81,6 +84,31 @@ async function attempt(service: EngineProcess, job: PeerJob, signal: AbortSignal
 }
 
 export function registerPeers(getService: () => EngineProcess | null, trusted: (e: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent) => boolean) {
+  ipcMain.handle('nekko:experience', async (e, req: ExperienceRequest) => {
+    const service = getService();
+    if (!trusted(e) || !service || e.senderFrame !== e.sender.mainFrame || !req || typeof req.scope !== 'string') return [];
+    const profile = await service.call<{activeProfileId: string}>(IpcChannels.profilesList);
+    const active = profile.activeProfileId || 'default';
+    const prefix = 'nekko.atomic.rsi.v1.' + active + '.';
+    if (!req.scope.startsWith(prefix)) return [];
+    const root = join(app.getPath('userData'), 'rsi');
+    if (req.action === 'forget') return journal(root, req);
+    if (!['observe','compact','recall'].includes(req.action) || typeof req.sessionId !== 'string') return [];
+    const [chat, settings] = await Promise.all([
+      service.call<Session | null>(IpcChannels.sessionGet, req.sessionId, {pictures:'refs'}),
+      service.call<AppSettings>(IpcChannels.settingsGet),
+    ]);
+    if (!chat || chat.id !== req.sessionId || chat.incognito || chat.parentSessionId || chat.home?.deviceId ||
+        chat.cloudOnly || chat.imported || chat.savedCopy || chat.memory === 'off' || (chat.profileId && chat.profileId !== active) ||
+        (chat.privacy?.mode ?? settings.privacyMode ?? 'off') !== 'off' ||
+        (chat.memory === 'project' && !chat.workspaceId) ||
+        req.scope !== prefix + (chat.memory === 'project' ? 'project.' + chat.workspaceId : 'all')) return [];
+    const goal = req.action === 'compact' && chat.trainingRunId
+      ? (await service.call<import('@nekko-agent/shared').TrainingRun[]>(IpcChannels.trainingList)).find(g => g.id === chat.trainingRunId)
+      : undefined;
+    if (getService() !== service) return [];
+    return journal(root, req, chat, goal);
+  });
   const jobs = new Map<string, AbortController>();
   ipcMain.on(atomicChannel + ':cancel', (e, id) => {
     if (trusted(e)) jobs.get(e.sender.id + ':' + id)?.abort();

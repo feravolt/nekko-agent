@@ -37,6 +37,7 @@ For private work, select a local chat model, keep the swarm local, turn off sync
 | Chat | Choose reasoning depth on supported models. Keep Muse visible when switching to Kilo. View localized activity recaps with collapsed prompts, import Grok replies without inline search markers and keep your own examples intact. |
 | Kilo Free | Pick any of five free primary models with [individual sampling profiles](apps/desktop/src/atomic/kilo-sampling.json). [Build checks](scripts/refresh-kilo.py) probe availability and sort by Intelligence Index, then HLE for remaining places. |
 | Swarm | Ask up to five specialists to analyse, implement, review, research or test. Laya can pick three enabled peers. Local runs share one worker in sequence. Online peers run in parallel. Expand answers, see failures, or stop the run. |
+| Experience | Successful context compaction consolidates local decisions, mistakes and steps. Repeated test-backed methods become searchable hints. [How checks and deletion work](docs/feravolt.md#опыт-при-сжатии-контекста). |
 | RSI | Retrieve notes with E5 on CPU or keyword search. Inspect compact recall, save and update markers in the chat. Manage notes under Memory. Cloud peers receive only preset general rules from RSI. The chat request itself goes to the provider. |
 | Decisions | Run bilingual Laya on CPU for routing, the `decide` tool and `/v1/decisions`. Approval decisions stay with you. |
 

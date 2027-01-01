@@ -853,7 +853,13 @@ async fn admit(
         spec_settings["orchestration"]["strategy"] = json!(orchestration);
     }
     if crate::prompt_profile::bundled() {
-        spec_settings["compactRules"] = json!(crate::prompt_profile::rules(&settings, choice.profile, sandbox));
+        let mut rules = crate::prompt_profile::rules(&settings, choice.profile, sandbox);
+        if session["parentSessionId"].is_string() {
+            rules.push_str("\nРаботайте в рамках подзадачи. Верните проверенный вывод, основания и ограничения родительскому агенту.");
+        } else if session["trainingRunId"].is_string() {
+            rules.push_str("\nПродолжайте разрешённую цель с первого незавершённого шага. Учитывайте лимиты. В update_plan отмечайте проверку и причину сбоя. При остановке не возобновляйте работу сами.");
+        }
+        spec_settings["compactRules"] = json!(rules);
         if sandbox || !spec_settings["turnWrapper"].is_string() {
             spec_settings["turnWrapper"] = json!(crate::prompt_profile::WRAPPER);
         }

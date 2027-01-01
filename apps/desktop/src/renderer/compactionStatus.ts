@@ -38,7 +38,11 @@ export function clearCompaction(sessionId: string): void {
 /** Fold `compaction` events for the whole app. Called once, at launch. */
 export function startCompactionStatus(): () => void {
   return window.nekko.onAgentEvent((e: AgentEvent) => {
-    if (e.type === 'compaction') useCompactionStore.getState().set(e.sessionId, e.progress);
+    if (e.type !== 'compaction') return;
+    useCompactionStore.getState().set(e.sessionId, e.progress);
+    if (e.progress.state === 'done' && window.nekkoChrome?.atomic?.experience) {
+      void compactExperience(e.sessionId).catch(() => {});
+    }
   });
 }
 
@@ -47,4 +51,17 @@ export function describeProgress(p: CompactionProgress): { label: string; fracti
   if (p.total <= 0) return { label: tx('Preparing the transcript…'), fraction: 0 };
   const fraction = Math.min(1, p.done / p.total);
   return { label: tx('Summarizing part {part} of {total}', { part: Math.min(p.done + 1, p.total), total: p.total }), fraction };
+}
+
+async function compactExperience(sessionId: string) {
+  const [chat, profile] = await Promise.all([
+    window.nekko.getSession(sessionId,{pictures:'refs'}), window.nekko.profilesList(),
+  ]);
+  if (!chat || chat.incognito || chat.imported || chat.cloudOnly || chat.parentSessionId || chat.home?.deviceId ||
+      chat.memory === 'off' || (chat.memory === 'project' && !chat.workspaceId)) return;
+  const scope = 'nekko.atomic.rsi.v1.' + (profile.activeProfileId || 'default') + '.' +
+    (chat.memory === 'project' ? 'project.' + chat.workspaceId : 'all');
+  if (localStorage.getItem(scope + '.enabled') !== 'false') {
+    await window.nekkoChrome?.atomic?.experience?.({action:'compact',scope,sessionId});
+  }
 }

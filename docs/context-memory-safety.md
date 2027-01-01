@@ -44,6 +44,10 @@ Eligible chats can expose the `remember` tool for durable preferences. A save ap
 
 Do not use memory to store passwords, API keys or other secrets. The instruction not to save secrets is guidance to the model, not an enforced secret-detection guarantee. Memory notes are distinct from conversation transcripts, context summaries and [file-review originals](/docs/file-recovery).
 
+### Windows fork · Learning from completed checks
+
+Enable RSI in Memory for local chat. Automatic and manual compaction consolidate reviewed notes on this computer. A repeated procedure with three successful check signals becomes a text hint. Search with `/опыт` followed by a topic. Check the result again before relying on it. No hint grants access or starts an automation. Use Goals for authorized background work. Clearing RSI also removes its local history and Markdown copies. [Storage and limits](feravolt.md#опыт-при-сжатии-контекста).
+
 ## What do guardrails and the sandbox protect?
 
 | Control | What it does | What it does not do |

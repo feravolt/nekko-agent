@@ -16,11 +16,11 @@ export function kiloSampling(model: string, vision = false) {
 export const KILO = 'kilo-free'
 export const KILO_URL = 'https://ai-gateway.kilo.ai/api/v1'
 const tasks = [
-  ['analyst', 'Разберите задачу и ограничения, предложите точное решение.'],
-  ['solver', 'Предложите независимое практическое решение.'],
-  ['reviewer', 'Проверьте предпосылки, результат и крайние случаи.'],
+  ['analyst', 'Определите цель, ограничения и критерий успеха.'],
+  ['solver', 'Предложите простое решение и способ проверить его.'],
+  ['reviewer', 'Проверьте основания решения, ошибки и крайние случаи.'],
   ['researcher', 'Укажите, каких данных не хватает и как проверить выводы.'],
-  ['tester', 'Найдите контрпример и предложите проверку.'],
+  ['tester', 'Найдите контрпример. Укажите тест и ожидаемый результат.'],
 ]
 // A future roster can have only index scores or only HLE results. Keep the
 // renderer type stable even if one whole JSON column currently contains null.

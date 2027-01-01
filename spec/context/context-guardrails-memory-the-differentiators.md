@@ -36,3 +36,13 @@ split-from: SPEC.md (2026-10-22)
 ### Blocked cleanup (#6193, implemented)
 
 Claude chats report the rule that denied a command, not a different rule that only asked. Desktop and Local Web UI distinguish blocked calls from failed executions. On Windows, Git in Claude chats and Nekko worktree operations can remove deeply nested build output without changing global Git settings or relaxing deletion rules.
+
+
+### Windows fork · local experience at compaction
+
+The bundled assistant should finish authorized tasks, reconsider failures and check results. A saved custom core takes precedence. Goals keep their existing scheduling, pause, stop, permission and budget semantics. This adds no timers, device discovery or morning reports.
+
+- A successful automatic or manual compaction event in the connected desktop consolidates pending, reviewed turns for the source session. Cancellation and errors leave them pending. Repeated events cannot increase a turn's count.
+- Keep scope per profile and, when selected, workspace. Skip private, imported, child, remote, cloud-only and memory-off contexts. Never attach journal records to cloud peer requests. Data lives locally in an unencrypted bounded SQLite journal and Markdown summaries outside project files. Deleting a note removes that topic. Clearing RSI removes the journal.
+- A decision requires evidence in the request. Three distinct successful test turns with a stable solution can promote it to a searchable, non-executable hint. Failure retires it. A change of method resets the evidence requirement. This is a heuristic, not a correctness guarantee. Check signals currently cover selected shell commands.
+- Implemented for the Windows desktop. Automated checks cover filtering, evidence, scope, consolidation, retrieval, demotion and deletion. No cross-device journal synchronization or new background runner.
