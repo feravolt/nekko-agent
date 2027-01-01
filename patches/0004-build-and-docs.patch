@@ -319,10 +319,10 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..fc17cb64fd891e3f12d675e09061925b001f06ba
+index 0000000000000000000000000000000000000000..9bc574de8cd31810ad79c79eb45d1d8a493df67a
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,302 @@
+@@ -0,0 +1,304 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -338,6 +338,8 @@ index 0000000000000000000000000000000000000000..fc17cb64fd891e3f12d675e09061925b
 +### Язык интерфейса
 +
 +В новом профиле выбран русский. Русский входит в приложение, поэтому расширение не может заменить его своим языковым пакетом с кодом `ru`. Изменить язык можно в разделе «Настройки → Основные → Язык». Переведены приветствия, примеры запросов, подсказки, настройки и каталог плагинов. Счётчики учитывают склонение слов. Пример запроса можно отредактировать перед отправкой. Сообщения пользователя и ответы моделей остаются на исходном языке.
++
++Если локальная модель не установилась, а облачная уже подключена, мастер предложит использовать её в новых чатах. По умолчанию выбор остаётся локальным. Облачная модель начнёт получать сообщения только после Вашего согласия.
 +
 +## Медиа и голос
 +
@@ -7670,7 +7672,7 @@ index 135a3608225b6fb184415d9834c046f67c451f07..79900423ef3845ef7739cb3e6f9ee3a4
  ## Independent palette and mode (desktop and Local Web UI)
  
 diff --git a/spec/brand/onboarding-model-steps.md b/spec/brand/onboarding-model-steps.md
-index 06fbb152aca0a260ff712a71f476c175fd58804f..c17332dc071efd9b33802999f9868c193fcb4656 100644
+index 06fbb152aca0a260ff712a71f476c175fd58804f..5862a3669ab625ea42ace29135152e188cd6bd6d 100644
 --- a/spec/brand/onboarding-model-steps.md
 +++ b/spec/brand/onboarding-model-steps.md
 @@ -5,6 +5,10 @@ area: brand
@@ -7684,6 +7686,14 @@ index 06fbb152aca0a260ff712a71f476c175fd58804f..c17332dc071efd9b33802999f9868c19
  Build 2 of the v8 onboarding ([design](https://github.com/nekko-labs/nekko-brain/blob/main/nekko-designs/onboarding-nekko-guide-design-v8.html), parent [#4737](https://github.com/nekko-labs/nekko-agent/issues/4737)). It replaces the single Providers step with four screens that start from what is already on the computer and what this machine can run, instead of asking people to understand providers first. At least one model is required across the first two screens; Next on the first is always enabled.
  
  **Status.** `[wired into the live setup flow 2026-12-18, replacing the Providers step: pages models, cloud and setup (Setting up, then Ready); the uses saved on You feed the For you picks; Cloud models keeps a Skip so nobody is stuck without a model; a setup saved on the old providers page resumes on Models; run end to end against a real engine and download in an isolated profile; not run against a real Claude or ChatGPT sign-in]`
+@@ -38,6 +42,7 @@ Cloud setup selects the named provider, with automatic model selection confined
+ A starred mode resets older overrides but retains overrides supplied in the same save. Mixed setup checks selected servers even if reading engine status failed.
+ 
+ Ready asks for consent even when only a connected cloud account remains after restart. Downloaded weights wait for their engine, and a cancelled engine install is stopped.
++If local setup fails, the English and Russian summaries identify the cloud connection as unused until the user opts in. The choice stays visible so it can be reversed.
+ 
+ Next may finish while installation continues without selecting the unavailable engine. Superseded setup passes stop before changing downloads. Ready locks choices and shows progress while saving.
+ 
 diff --git a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md b/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md
 index eeb85b3657dadc3f13177929c24ad81dd5e4b1a4..4ff96b928f4e957899da361491500e1432466e86 100644
 --- a/spec/chat/end-to-end-encrypted-sync-for-pro-and-team.md

@@ -8617,7 +8617,7 @@ index fecc8be91ab75fbd3d550cb34664a7d42e579627..fb2d73f0db70951e8a2093cb1c0b55b1
        </div>
      </div>
 diff --git a/apps/desktop/src/renderer/components/onboarding/ModelsSetupStep.tsx b/apps/desktop/src/renderer/components/onboarding/ModelsSetupStep.tsx
-index 9cbd6688a518e9404211b96df1945c60a9562b2c..f942df61c742bb9ba5d2d37149b58eadfeac4894 100644
+index 9cbd6688a518e9404211b96df1945c60a9562b2c..c27b69c2d67eb913ba02eb810123caed21a0c8fa 100644
 --- a/apps/desktop/src/renderer/components/onboarding/ModelsSetupStep.tsx
 +++ b/apps/desktop/src/renderer/components/onboarding/ModelsSetupStep.tsx
 @@ -1,3 +1,4 @@
@@ -8667,16 +8667,35 @@ index 9cbd6688a518e9404211b96df1945c60a9562b2c..f942df61c742bb9ba5d2d37149b58ead
    if (!localCount(c) && !c.connected.length) return 'Nothing is set up yet. Add a model any time in Models.';
    const m = mixOf(c);
    if (m === 'both') return `${localShort(c)} runs on this computer, so what you send it stays here. ${firstCloudName(c)} takes the bigger jobs.`;
-@@ -182,7 +199,7 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
+@@ -178,20 +195,33 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
+   // Stays up once ticked, so the choice can be seen and taken back.
+   const askCloud = onlyCloudLeft(picked, failed, 'local');
+   const unused = askCloud && startOn !== 'cloud';
++  const cloudName = firstCloudName(c);
++  let lead: string;
++  if (allWaiting) {
++    lead = russian
++      ? `Загружаются модели · ${joinNames(waiting)}. Можно продолжить. Чат станет доступен, когда загрузится первая модель.`
++      : `${joinNames(waiting)} ${waiting.length > 1 ? 'are' : 'is'} still downloading. Carry on; you can chat as soon as ${waiting.length > 1 ? 'one' : 'it'} is here.`;
++  } else if (unused) {
++    lead = russian ? `${cloudName} подключён, но пока не используется.` : `${cloudName} is connected, but not used yet.`;
++  } else {
++    lead = readySub(c);
++  }
+   return (
      <div className="w-full" data-models-step="ready">
        <h1 className="text-center text-2xl font-semibold tracking-tight">{any && !allWaiting && !unused ? <>I&rsquo;m ready to run!</> : 'Almost there'}</h1>
        <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-ink-soft" data-models-lead>
 -        {allWaiting ? `${joinNames(waiting)} ${waiting.length > 1 ? 'are' : 'is'} still downloading. Carry on; you can chat as soon as ${waiting.length > 1 ? 'one' : 'it'} is here.` : unused ? `${firstCloudName(c)} is connected, but not used yet.` : readySub(c)}
-+        {allWaiting ? russian ? `Загружаются модели · ${joinNames(waiting)}. Можно продолжить. Чат станет доступен, когда загрузится первая модель.` : `${joinNames(waiting)} ${waiting.length > 1 ? 'are' : 'is'} still downloading. Carry on; you can chat as soon as ${waiting.length > 1 ? 'one' : 'it'} is here.` : readySub(c)}
++        {lead}
        </p>
        {stopped.length > 0 && (
          <p className="mx-auto mt-2 max-w-md text-center text-sm" style={{ color: 'var(--danger-text)' }} data-setup-failed>
-@@ -191,7 +208,7 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
+-          {joinNames(stopped.map((f) => f.name))} couldn’t be set up. Try again any time in Models.
++          {russian
++            ? `Не удалось настроить ${joinNames(stopped.map((f) => f.name))}. Повторите попытку в разделе «Модели».`
++            : `${joinNames(stopped.map((f) => f.name))} couldn’t be set up. Try again any time in Models.`}
+         </p>
        )}
        {picked.cloud.length > 0 && (
          <p className="mx-auto mt-2 max-w-md text-center text-xs text-ink-faint" data-sign-in-later>
@@ -8685,7 +8704,7 @@ index 9cbd6688a518e9404211b96df1945c60a9562b2c..f942df61c742bb9ba5d2d37149b58ead
          </p>
        )}
        <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label="Models">
-@@ -199,7 +216,7 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
+@@ -199,7 +229,7 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
            <li key={n} className="flex items-center gap-1 text-sm">
              {pending[n] === undefined && <span className="inline-flex" style={{ color: 'var(--success)' }}><CheckIcon className="h-4 w-4" /></span>}
              {n}
@@ -8694,6 +8713,21 @@ index 9cbd6688a518e9404211b96df1945c60a9562b2c..f942df61c742bb9ba5d2d37149b58ead
            </li>
          ))}
          {stopped.map((f) => (
+@@ -222,9 +252,11 @@ export function ModelsReady({ c: picked, pending, failed = {}, startOn, account,
+       )}
+       {askCloud && (
+         <section className="mt-6" aria-label="New chats start on" data-start-on>
+-          <h2 className="mb-1 text-sm font-semibold">Start new chats on {firstCloudName(c)}?</h2>
+-          <p className="mb-2 text-xs text-ink-faint">What you send goes to {firstCloudName(c)}. Leave this off and new chats stay on this computer, and need a model here first.</p>
+-          <PickRow on={startOn === 'cloud'} title={firstCloudName(c)} detail={who ?? 'The strongest answers, on your plan'} onToggle={() => onStartOn(startOn === 'cloud' ? 'local' : 'cloud')} data-start-on-option="cloud" />
++          <h2 className="mb-1 text-sm font-semibold">{russian ? `Использовать ${cloudName} в новых чатах?` : `Start new chats on ${cloudName}?`}</h2>
++          <p className="mb-2 text-xs text-ink-faint">{russian
++            ? `Если включить, сообщения будут отправляться в ${cloudName}. Если оставить выключенным, для новых чатов понадобится локальная модель.`
++            : `What you send goes to ${cloudName}. Leave this off and new chats stay on this computer, and need a model here first.`}</p>
++          <PickRow on={startOn === 'cloud'} title={cloudName} detail={who ?? (russian ? 'Облачная модель по Вашему тарифу' : 'The strongest answers, on your plan')} onToggle={() => onStartOn(startOn === 'cloud' ? 'local' : 'cloud')} data-start-on-option="cloud" />
+         </section>
+       )}
+     </div>
 diff --git a/apps/desktop/src/renderer/components/onboarding/WelcomeStep.tsx b/apps/desktop/src/renderer/components/onboarding/WelcomeStep.tsx
 index a145bf4c73dbe2a1c82932bf6df918174658aeb7..a6dae937a238bd6c3d6d1a960f29afca9c401894 100644
 --- a/apps/desktop/src/renderer/components/onboarding/WelcomeStep.tsx
@@ -8712,6 +8746,32 @@ index a145bf4c73dbe2a1c82932bf6df918174658aeb7..a6dae937a238bd6c3d6d1a960f29afca
      </div>
    );
  }
+diff --git a/apps/desktop/src/renderer/components/onboarding/modelsSteps.test.tsx b/apps/desktop/src/renderer/components/onboarding/modelsSteps.test.tsx
+index 33b29dfe7680e09affdc73fd71816a533ac2e884..976292b76867dced6f9a8ad4fe3b13d672eb18f9 100644
+--- a/apps/desktop/src/renderer/components/onboarding/modelsSteps.test.tsx
++++ b/apps/desktop/src/renderer/components/onboarding/modelsSteps.test.tsx
+@@ -275,6 +275,21 @@ describe('what could not be set up', () => {
+     expect(onlyCloudLeft(both, failed, 'cloud')).toBe(false);
+     expect(onlyCloudLeft(both, {}, 'local')).toBe(false);
+   });
++  it('explains the pending cloud choice in Russian until the user opts in', async () => {
++    const language = vi.spyOn(await import('../../russian.js'), 'russian', 'get').mockReturnValue(true);
++    try {
++      const html = ready(both);
++      expect(html).toContain('Claude подключён, но пока не используется.');
++      expect(html).toContain('Использовать Claude в новых чатах?');
++      expect(html).toContain('сообщения будут отправляться в Claude');
++      expect(html).toContain('Не удалось настроить Qwen3.5 9B.');
++      const optedIn = renderToStaticMarkup(<ModelsReady c={both} pending={{}} failed={failed} startOn="cloud" onStartOn={vi.fn()} />);
++      expect(optedIn).not.toContain('пока не используется');
++      expect(optedIn).toContain('Подключено облако Claude.');
++    } finally {
++      language.mockRestore();
++    }
++  });
+   it('counts a model with no engine to run it as failed, until the engine is there', () => {
+     const done = job({ id: `model:${pick.repo}:${pick.quant}`, state: 'done', receivedBytes: 5, totalBytes: 5 });
+     const rows = (engineReady: boolean) => m.setupRows({ chosen: local, cloudIds: [], providers: [], jobs: [done], models: [], engineReady, serversSaved: [], failures: { engine: 'No engine for this computer.' } });
 diff --git a/apps/desktop/src/renderer/components/onboarding/onboarding.test.tsx b/apps/desktop/src/renderer/components/onboarding/onboarding.test.tsx
 index e70f0c0a7b0d6ca044749bbf615357728f8ccd93..6d48e43902b749387892133017d147baf923a70a 100644
 --- a/apps/desktop/src/renderer/components/onboarding/onboarding.test.tsx
