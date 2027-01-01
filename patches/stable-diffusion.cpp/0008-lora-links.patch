@@ -1,15 +1,12 @@
-From 605fbb5ed1a077f0cd727c71be3b1254fe1bd80e Mon Sep 17 00:00:00 2001
+From 8757b2dd579417913d6a1a88e950c16bb638f859 Mon Sep 17 00:00:00 2001
 From: "ivanov.alex.32" <ivanov.alex.32@localhost>
 Date: Wed, 30 Dec 2026 12:13:55 +0000
-Subject: [PATCH] fix: accept LoRA symlinks targeting files inside the model
- root
+Subject: [PATCH] Accept LoRA symlinks targeting files inside the model root
 
----
- examples/server/runtime.cpp | 20 ++++++++++++++------
- 1 file changed, 14 insertions(+), 6 deletions(-)
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/examples/server/runtime.cpp b/examples/server/runtime.cpp
-index 78232614..96107b34 100644
+index 78232614c4d8309a655bd64879d66a582342050b..96107b34c873c37c212ee0bcfb6903f27de2c76f 100644
 --- a/examples/server/runtime.cpp
 +++ b/examples/server/runtime.cpp
 @@ -397,10 +397,17 @@ std::string SDSvrParams::to_string() const {

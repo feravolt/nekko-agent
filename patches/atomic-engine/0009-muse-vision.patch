@@ -1,17 +1,13 @@
-From 03eaf55f80bae32e1d8f30b5ad4d59b34e0e6091 Mon Sep 17 00:00:00 2001
+From 043b90c523c3f47d43febe2d44d6235b8d30c7d5 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 20:09:34 +0600
-Subject: [PATCH 16/18] Pack Muse vision inputs once per K block and enable
- Haswell preprocessing
+Subject: [PATCH] Pack vision inputs once per K block and use physical Haswell
+ cores
 
----
- engine/src/glimmer/CMakeLists.txt     |  5 +++
- engine/src/glimmer/glimmer_vision.cpp | 46 +++++++++++++++------------
- terminal/tools/hip/gfx1031.py         |  2 +-
- 3 files changed, 32 insertions(+), 21 deletions(-)
+From atomic-engine on 398793e4e.
 
 diff --git a/engine/src/glimmer/CMakeLists.txt b/engine/src/glimmer/CMakeLists.txt
-index e9eb29345..17f8e5e95 100644
+index e9eb293450f2cea3249ac17da294ac878d282dea..17f8e5e95a018e349e6f3c6ef93e7975edd0e78e 100644
 --- a/engine/src/glimmer/CMakeLists.txt
 +++ b/engine/src/glimmer/CMakeLists.txt
 @@ -253,6 +253,11 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|x86|i686)$")
@@ -27,7 +23,7 @@ index e9eb29345..17f8e5e95 100644
      set_source_files_properties(glimmer_cpu_ffn_avx512.cpp glimmer_vision_avx512.cpp PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx2;-mfma;-mf16c;-ffp-contract=off")
    endif()
 diff --git a/engine/src/glimmer/glimmer_vision.cpp b/engine/src/glimmer/glimmer_vision.cpp
-index 37c7ec5c8..c80ba3152 100644
+index 37c7ec5c8b2ec7df3d05946a4f2a1bb3b22ba02f..c80ba3152ce51cc8f99b9f4709bb620a88637e4a 100644
 --- a/engine/src/glimmer/glimmer_vision.cpp
 +++ b/engine/src/glimmer/glimmer_vision.cpp
 @@ -735,6 +735,7 @@ inline uint16_t f32_to_bf16_rne_host(float v) noexcept {
@@ -108,8 +104,96 @@ index 37c7ec5c8..c80ba3152 100644
      } else {
          const int total_tiles = n_tiles_m * n_tiles_n;
          ctx.pool.parallel_for(total_tiles, [&](int wid, int task) {
+diff --git a/muse/terminal/serve/muse_kind.py b/muse/terminal/serve/muse_kind.py
+index bbaa18d40941c6d7b85f6965623092be9aa7aa57..6b55f0f4ec9b483f174a85df1f1b15429195be65 100644
+--- a/muse/terminal/serve/muse_kind.py
++++ b/muse/terminal/serve/muse_kind.py
+@@ -378,3 +378,50 @@ def write_images(sources, load, normalize, cancel=None) -> list[str]:
+     except BaseException:
+         _cleanup()
+         raise
++
++
++def physical_vision_cores(proc):
++    """Use one sibling per physical core for AVX2 image encoding on 8C Haswell-EP.
++    Only the serialized engine child is affected, until the first prefill or token.
++    Leave user affinity limits and other CPUs alone.
++    """
++    import os
++    if (os.name != "nt" or os.cpu_count() != 16 or
++            "Family 6 Model 63 " not in os.environ.get("PROCESSOR_IDENTIFIER", "") or
++            os.environ.get("NCXV_THREADS") or os.environ.get("NEKKO_VISION_AFFINITY") == "0"):
++        return None
++    import ctypes as c
++    try:
++        kernel = c.WinDLL("kernel32", use_last_error=True)
++        handle = c.c_void_p(int(proc._handle))
++        original, system = c.c_size_t(), c.c_size_t()
++        if not kernel.GetProcessAffinityMask(handle, c.byref(original), c.byref(system)):
++            return None
++        if original.value != system.value or c.sizeof(c.c_void_p) != 8:
++            return None
++
++        class Info(c.Structure):
++            _fields_ = [("mask", c.c_size_t), ("relation", c.c_uint32), ("data", c.c_uint64 * 2)]
++
++        size = c.c_uint32()
++        kernel.GetLogicalProcessorInformation(None, c.byref(size))
++        if not 0 < size.value <= 65536 or size.value % c.sizeof(Info):
++            return None
++        rows = (Info * (size.value // c.sizeof(Info)))()
++        if not kernel.GetLogicalProcessorInformation(rows, c.byref(size)):
++            return None
++        cores = [r.mask for r in rows if r.relation == 0]
++        if len(cores) != 8 or any(m.bit_count() != 2 for m in cores):
++            return None
++        physical = sum(m & -m for m in cores)
++        if not kernel.SetProcessAffinityMask(handle, c.c_size_t(physical)):
++            return None
++
++        def restore():
++            current = c.c_size_t()
++            if kernel.GetProcessAffinityMask(handle, c.byref(current), c.byref(system)) and current.value == physical:
++                kernel.SetProcessAffinityMask(handle, original)
++
++        return restore
++    except (AttributeError, OSError, TypeError, ValueError):
++        return None
+diff --git a/muse/terminal/serve/server.py b/muse/terminal/serve/server.py
+index 4275f6c000c11563e7d4e208ba68c11476e3c7dd..85ad05e359a29526779f4d5e19e8ac9627b2d244 100644
+--- a/muse/terminal/serve/server.py
++++ b/muse/terminal/serve/server.py
+@@ -3561,6 +3561,9 @@ class StrataEngine:
+         beat = heard
+         stall_s = ENGINE_STALL_S or 0.0
+         stall_state: dict = {}
++        restore_vision = None
++        if getattr(self, "muse_engine", False) and (sampling or {}).get("strata_hy4_images"):
++            restore_vision = muse_kind.physical_vision_cores(proc0)
+         try:
+             while True:
+                 wait = 10.0
+@@ -3593,6 +3596,9 @@ class StrataEngine:
+                 if line is None:
+                     done = True
+                     raise self._engine_died(proc0)
++                if restore_vision and line.startswith(("PP ", "T ")):
++                    restore_vision()
++                    restore_vision = None
+                 heard = time.monotonic()                  # any line is output: T, PP, RESUME, INFO ...
+                 beat = heard
+                 if stall_state:
+@@ -3646,6 +3652,8 @@ class StrataEngine:
+                     self._swallow_trailing_done(lines_q)  # an engine that ended the request on ERR may still print its DONE
+                     raise ValueError(self._err_message(line[4:].strip()))
+         finally:
++            if restore_vision:
++                restore_vision()
+             if not done:                                  # the consumer stopped early: stop the engine, drain to DONE
+                 # the engine can be ended or restarted on another thread meanwhile: Engine.close() closes stdin (a
+                 # write then raises ValueError) before it clears `proc` (None then) - the STOP has nobody to reach, and
 diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
-index 999a5ae76..a7b3b9f13 100644
+index 999a5ae7687c5cdb92ca1b2fa0d27cfda6b679d6..a7b3b9f13f17d3a78cd4aef085191c60592fb6d1 100644
 --- a/terminal/tools/hip/gfx1031.py
 +++ b/terminal/tools/hip/gfx1031.py
 @@ -66,7 +66,7 @@ def build(rocm: Path, jobs: int) -> None:

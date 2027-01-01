@@ -1,15 +1,12 @@
-From 93db62cb48d968448475707e308389ab5f67ec74 Mon Sep 17 00:00:00 2001
+From 6711b6ddccc27691591c1feb29555f801cf3727f Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Thu, 31 Dec 2026 18:16:30 +0600
 Subject: [PATCH] Normalize multiline T5 prompts in one UTF-8 safe pass
 
-Adapt the whitespace behavior of leejet/stable-diffusion.cpp#2794 without compiling a regex per prompt.
----
- src/tokenizers/t5_unigram_tokenizer.cpp | 17 +++++++++++++++--
- 1 file changed, 15 insertions(+), 2 deletions(-)
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/src/tokenizers/t5_unigram_tokenizer.cpp b/src/tokenizers/t5_unigram_tokenizer.cpp
-index 342dca1a..31680df8 100644
+index 342dca1a2d2d060b2e01cfea86d3f95e2895525d..31680df8c7405035a6542e32309c1322ea9dea53 100644
 --- a/src/tokenizers/t5_unigram_tokenizer.cpp
 +++ b/src/tokenizers/t5_unigram_tokenizer.cpp
 @@ -3,7 +3,6 @@

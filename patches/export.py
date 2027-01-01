@@ -51,6 +51,8 @@ for name, files in sorted(topics.items()):
     emit(name, git(ROOT, "diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--full-index", "--binary",
                    "--no-color", "--diff-algorithm=myers", BASE, "HEAD", "--", *files))
 series = sorted(topics)
+if opts.check and sorted(p.name for p in PATCHES.glob('*.patch')) != series:
+    raise SystemExit("Unexpected or missing Nekko topic patch")
 emit("series", "".join(n + "\n" for n in series).encode())
 replay(ROOT, BASE, [PATCHES / p for p in series], [exclude])
 engine = ROOT / "vendor/atomic-engine"
@@ -66,3 +68,6 @@ if (sd / ".git").exists():
     replay(sd, (PATCHES / "stable-diffusion.cpp/base-commit").read_text().strip(), diffusion)
     print("stable-diffusion.cpp replay OK")
 print("Nekko replay OK")
+tiny = sorted((PATCHES / "tinyasr").glob("*.patch"))
+emit("tinyasr/series", "".join(p.name + "\n" for p in tiny).encode())
+print(f"Patch inventory: Nekko {len(series)}, Atomic {len(atomic)}, SD {len(diffusion)}, TinyASR {len(tiny)}")

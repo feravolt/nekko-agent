@@ -1,15 +1,12 @@
-From 6cecd6f24b4c236640829e7e4f7a72691ab65162 Mon Sep 17 00:00:00 2001
+From 097f783b58e2364c04f1165bba8d880abfbb1de2 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Tue, 29 Dec 2026 20:49:22 +0600
-Subject: [PATCH 11/11] Keep BREAK inside Unicode words literal in multilingual
- prompts
+Subject: [PATCH] Preserve BREAK inside Unicode words
 
----
- src/core/util.cpp | 16 +++++++++++++++-
- 1 file changed, 15 insertions(+), 1 deletion(-)
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/src/core/util.cpp b/src/core/util.cpp
-index cfef3524..39969043 100644
+index cfef35246637222f0fbdad9c7ef595f0df652285..39969043ea70d12f901f05df55ce3fa4e1c1ef9d 100644
 --- a/src/core/util.cpp
 +++ b/src/core/util.cpp
 @@ -1,4 +1,5 @@
@@ -47,6 +44,3 @@ index cfef3524..39969043 100644
              res.push_back({"BREAK", -1.0f});
          } else {
              res.push_back({text, 1.0f});
--- 
-2.56.1.windows.2
-

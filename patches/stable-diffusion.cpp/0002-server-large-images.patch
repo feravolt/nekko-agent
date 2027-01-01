@@ -1,34 +1,12 @@
-From 3ee40e1efe91df1975f3e43d72b2dc372ffd9740 Mon Sep 17 00:00:00 2001
+From c6b7d1d359f5a7bf9c6c0f904434afb6646b6a7e Mon Sep 17 00:00:00 2001
 From: flnlx <210620153+flnlx@users.noreply.github.com>
 Date: Thu, 10 Dec 2026 21:39:44 +0800
-Subject: [PATCH] fix(server): avoid regex stack overflow when parsing
- sd_cpp_extra_args
+Subject: [PATCH] Parse large server image arguments without recursive regex
 
-extract_and_remove_sd_cpp_extra_args() used std::regex with "(.*?)"
-over the whole prompt. libstdc++ implements std::regex recursively, so
-the recursion depth grows with the matched text. A request that embeds
-an image as base64 inside <sd_cpp_extra_args> (about 600 KB of prompt)
-recurses roughly 600k levels and blows the 8 MB thread stack, crashing
-sd-server with SIGSEGV right after the request is parsed - before the
-image is even decoded and regardless of the model or backend used.
-
-Even when the stack survives, the old code was O(n^2): a 100 KB prompt
-took 179.6 s before any sampling started.
-
-Replace it with a plain std::string::find scan. Semantics are unchanged
-(first tag content is extracted, every tag span is removed) but it now
-runs in O(n) time with O(1) stack usage.
-
-Verified on Qwen-Image-2.1-Turbo (RTX 3070): 620 KB, 666 KB and
-1066 KB /v1/images/edits requests return HTTP 200 in 4-7 s, where the
-old binary segfaulted every time.
----
- examples/server/routes_openai.cpp | 25 ++++++++++++++++++++-----
- examples/server/routes_sdapi.cpp  | 25 ++++++++++++++++++++-----
- 2 files changed, 40 insertions(+), 10 deletions(-)
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/examples/server/routes_openai.cpp b/examples/server/routes_openai.cpp
-index 9754f46..5577591 100644
+index 9754f46d8f16faccb979ff354cb6c8d8d6fe8373..5577591925d54b9676e82dcdb159923f68188008 100644
 --- a/examples/server/routes_openai.cpp
 +++ b/examples/server/routes_openai.cpp
 @@ -8,14 +8,29 @@
@@ -67,7 +45,7 @@ index 9754f46..5577591 100644
      return extracted;
  }
 diff --git a/examples/server/routes_sdapi.cpp b/examples/server/routes_sdapi.cpp
-index 2993a63..14d31c6 100644
+index 2993a63305558e6af8d501867689bb5bc3d8bf2d..14d31c61a8d616e03e401c094c890e7f1c261b11 100644
 --- a/examples/server/routes_sdapi.cpp
 +++ b/examples/server/routes_sdapi.cpp
 @@ -17,14 +17,29 @@

@@ -1,19 +1,16 @@
-From 0bb4a34049520e64513949d084b37cabcee29218 Mon Sep 17 00:00:00 2001
+From 648197d6065a470e76a949af62c0b10c32048c75 Mon Sep 17 00:00:00 2001
 From: SuperUser-Dude <368160331+SuperUser-Dude@users.noreply.github.com>
-Date: Wed, 16 Dec 2026 19:57:04 +0100
-Subject: [PATCH 08/11] fix: assemble temporal VAE tiles once instead of
- concatenating per tile
+Date: Sat, 26 Dec 2026 14:56:35 +0100
+Subject: [PATCH] Assemble temporal VAE tiles with slice_assign and recoverable
+ errors
 
-(cherry picked from commit 368db6bb8587e2eb725bfd277b2b2fd4ed1d4717)
----
- src/model/vae/vae_tiling.hpp | 39 +++++++++++++++++++++++++++++++++---
- 1 file changed, 36 insertions(+), 3 deletions(-)
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/src/model/vae/vae_tiling.hpp b/src/model/vae/vae_tiling.hpp
-index d6b4a3f6..f4278daa 100644
+index d6b4a3f6fe23e6e423e24697b71e5feb3f707292..ce2168ce6279e83083f285773574c5da0e001398 100644
 --- a/src/model/vae/vae_tiling.hpp
 +++ b/src/model/vae/vae_tiling.hpp
-@@ -105,15 +105,48 @@ template <typename Fn>
+@@ -105,15 +105,41 @@ template <typename Fn>
  inline sd::Tensor<float> process_vae_temporal_tiles(const sd::Tensor<float>& input,
                                                      const VAETemporalTilePlan& plan,
                                                      Fn&& on_processing) {
@@ -38,33 +35,23 @@ index d6b4a3f6..f4278daa 100644
 +    if (tiles.size() == 1) {
 +        return std::move(tiles[0]);
 +    }
++    // Allocate the output once and write each tile at its running frame offset.
++    // slice_assign validates rank and shape and throws std::invalid_argument on mismatch.
 +    std::vector<int64_t> shape = tiles[0].shape();
-+    GGML_ASSERT(shape.size() >= 3);
-+    int64_t frames = 0;
++    int64_t frames             = 0;
 +    for (const auto& t : tiles) {
-+        GGML_ASSERT(t.dim() == tiles[0].dim());
-+        for (size_t i = 0; i < shape.size(); ++i) {
-+            GGML_ASSERT(i == 2 || t.shape()[i] == shape[i]);
++        if (t.dim() < 3) {
++            sd::tensor_throw_invalid_argument("VAE temporal tiles require rank >= 3: tile_shape=" +
++                                              sd::tensor_shape_to_string(t.shape()));
 +        }
 +        frames += t.shape()[2];
 +    }
-+    const int64_t inner = shape[0] * shape[1];
-+    int64_t outer       = 1;
-+    for (size_t i = 3; i < shape.size(); ++i) {
-+        outer *= shape[i];
-+    }
 +    shape[2] = frames;
 +    sd::Tensor<float> output(shape);
-+    for (int64_t o = 0; o < outer; ++o) {
-+        int64_t offset = o * frames * inner;
-+        for (const auto& t : tiles) {
-+            const int64_t chunk = t.shape()[2] * inner;
-+            std::copy_n(t.data() + o * chunk, chunk, output.data() + offset);
-+            offset += chunk;
-+        }
++    int64_t offset = 0;
++    for (const auto& t : tiles) {
++        sd::ops::slice_assign(&output, 2, offset, offset + t.shape()[2], t);
++        offset += t.shape()[2];
      }
      return output;
  }
--- 
-2.56.1.windows.2
-

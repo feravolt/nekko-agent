@@ -4,14 +4,18 @@
 
 # FeraVolt AIO
 
-**A local GPT-style agent for uncensored models, voice and media**<br>
+**A local AI agent for code, files, voice and media with support for uncensored models**<br>
 Windows x64 · 8–12 GB VRAM target · Radeon gfx1031 · English and Russian
 
-[**Download**](https://github.com/feravolt/nekko-agent/releases/latest) · [**Русский**](README.ru.md) · [Muse R3](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Model files](docs/aio-gpt.md) · [Measurements](#measurements) · [Build](patches/README.md)
+[**Download**](https://github.com/feravolt/nekko-agent/releases/latest) · [**Русский**](README.ru.md) · [Muse R3](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Model files](docs/aio-gpt.md) · [Measurements](#measurements) · [Build](docs/feravolt.md#сборка-и-проверка) · [Patches](patches/README.md)
 
 </div>
 
-Use one chat to work on a repository, ask a question by voice, edit a photo or turn it into a narrated clip. Run the models on your PC, choose a free cloud assistant, or allow a free online service to take over when a local media task fails.
+FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
+
+**Windows release** · [0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.1) · Muse R3 by default, Atomic r16, SD r16, TinyASR and Kokoro.
+
+**Current source** · [27 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The next build omits 240 development files from the Strata runtimes. The published installer still contains the previous set.
 
 **Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
 
@@ -37,7 +41,7 @@ For private work, select a local chat model, keep the swarm local, turn off sync
 | Chat | Choose reasoning depth on supported models. Keep Muse visible when switching to Kilo. View localized activity recaps with collapsed prompts, import Grok replies without inline search markers and keep your own examples intact. |
 | Kilo Free | Pick any of five free primary models with [individual sampling profiles](apps/desktop/src/atomic/kilo-sampling.json). [Build checks](scripts/refresh-kilo.py) probe availability and sort by Intelligence Index, then HLE for remaining places. |
 | Swarm | Ask up to five specialists to analyse, implement, review, research or test. Laya can pick three enabled peers. Local runs share one worker in sequence. Online peers run in parallel. Expand answers, see failures, or stop the run. |
-| Experience | Successful context compaction consolidates local decisions, mistakes and steps. Repeated test-backed methods become searchable hints. [How checks and deletion work](docs/feravolt.md#опыт-при-сжатии-контекста). |
+| Experience | Successful compaction consolidates local notes. A method verified across three replies can become a skill. Search with `/опыт` and a topic. [How it works](docs/feravolt.md#опыт-при-сжатии-контекста) |
 | RSI | Retrieve notes with E5 on CPU or keyword search. Inspect compact recall, save and update markers in the chat. Manage notes under Memory. Cloud peers receive only preset general rules from RSI. The chat request itself goes to the provider. |
 | Decisions | Run bilingual Laya on CPU for routing, the `decide` tool and `/v1/decisions`. Approval decisions stay with you. |
 
@@ -74,16 +78,15 @@ Synthetic examples. For a direct composite, ask “Keep the person from the firs
 
 ## Measurements
 
-One recent result per model or shared pipeline from the [test log](docs/perf-history.md#muse-r14), 26–31 December 2026. Xeon E5-1680 v3 and RX 6700 XT 12 GB. Rows span multiple releases and calibration profiles. The Wan timing includes the encoder, adapter, decoder and interpolation. Do not add component times to it. Muse throughput includes reasoning. Muse used short prompts. See [earlier tests at the context limit](docs/perf-history.md#muse-r12).
+These [measurements](docs/perf-history.md#muse-r16) span several builds and calibration profiles on a Xeon E5-1680 v3 and RX 6700 XT 12 GB. Muse throughput includes reasoning. Verify amounts and IDs against the original file, as long-context retrieval can select the wrong row. Wan timing includes encoding, decoding and interpolation.
 
 | Model or pipeline | Workload | Result |
 |---|---|---:|
-| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r14) | Atomic r14, 22 uncached tokens, median of 7 runs. Six Russian replies with a 128K window | **120.5 ms** down from 197.5 ms · **33.23 tokens/s** · **28.76 tokens/s** at 131,072 positions (5/6 lookups correct) |
+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r16) | Atomic r16, 130,880 input tokens, seven replies on each of two datasets | **30.49 and 30.54 tokens/s** pooled. Correct amounts for 5/7 and 4/7 orders |
 | Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |
 | TinyASR INT4 | One synthetic Russian command, median of 9 warm CPU runs including language detection | **56.2 ms** |
-| Whisper Large v3 Turbo Q8 | Earlier voice baseline, 3.425 s Russian clip, warm Vulkan | **0.244 s** |
 | Kokoro RU v2 | 3.725 s WAV after preload | **0.636 s** |
 | MOSS Qizhen V4 Q8 + Qwen3.5 9B TE + FLUX.2 VAE | 736 × 1104, 8 steps, streamed weights, CLI | **27.744 s** |
 | Wan 2.2 TI2V 5B + UMT5 XXL + Wan VAE + RIFE | Photo → 3 s MP4, calibration run | **79.062 s** |

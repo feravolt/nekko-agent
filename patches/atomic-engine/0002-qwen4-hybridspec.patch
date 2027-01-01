@@ -1,36 +1,16 @@
-From be5c2440ac83c3b1486ac2ec9034bb89361a8655 Mon Sep 17 00:00:00 2001
+From e0daebc1fd25d91d1550bb8c7913e0692d49df76 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:04:04 +0600
-Subject: [PATCH 04/18] Optimize Qwen4 HIP for gfx1031 with HybridSpec, IQ3_S
- cache and AVX2 experts
+Subject: [PATCH] Optimize Qwen4 with HybridSpec, IQ3_S caching and AVX2
+ experts
 
----
- docs/models/qwen4.md                       |  39 +++
- engine/cmake/strata_poly.cmake             |   3 +
- engine/include/strata/quant/iq3s_cache.hpp |  14 ++
- engine/include/strata/spec/hybridspec.hpp  | 237 ++++++++++++++++++
- engine/src/poly/cpu_experts.cpp            |  20 +-
- engine/src/poly/cpu_experts.hpp            |   1 +
- engine/src/poly/engine.cpp                 |  81 +++++-
- engine/src/poly/engine.hpp                 |   3 +
- engine/src/poly/main.cpp                   |  87 +++++--
- engine/src/poly/qwen4.cpp                  |  23 +-
- engine/src/quant/x86/dot_avx2.cpp          | 278 +++++++++++++++------
- engine/tests/core/hybridspec_test.cpp      | 135 ++++++++++
- engine/tests/quant/quant_selftest.cpp      |  10 +
- terminal/data/settings-register.json       |  56 +++++
- terminal/tools/hip/gfx1031.py              |  26 +-
- terminal/tools/vision/own/image_prep.cpp   |   6 +
- 16 files changed, 917 insertions(+), 102 deletions(-)
- create mode 100644 engine/include/strata/quant/iq3s_cache.hpp
- create mode 100644 engine/include/strata/spec/hybridspec.hpp
- create mode 100644 engine/tests/core/hybridspec_test.cpp
+From atomic-engine on 398793e4e.
 
 diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
-index 473e38f58..26dd76cc9 100644
+index 46236cfc6d1727eeb2a6b35546a4a555dd1c22d5..c9120fd314876145173db8ea3c2e2e1286a719e7 100644
 --- a/docs/models/qwen4.md
 +++ b/docs/models/qwen4.md
-@@ -33,6 +33,45 @@ Wait for `READY` and send `QUIT` on its own line to exit. The optional `--kv iq4
+@@ -31,6 +31,45 @@ Wait for `READY` and send `QUIT` on its own line to exit. The optional `--kv iq4
  quantizes both keys and values. It requires resident KV, a single sequence and no drafting.
  Attention also keeps expanded signed codes and scales in VRAM. Omit the flag for the usual FP16 cache.
  
@@ -77,7 +57,7 @@ index 473e38f58..26dd76cc9 100644
  
  The AtomicChat catalog keeps its existing names. For the other Qwen4 files use the matching family.
 diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
-index 17e2950df..ffe185329 100644
+index 17e2950dff04d576852dd9281909944d14b27231..ffe1853293c770ed4a029d55af08958146428ebd 100644
 --- a/engine/cmake/strata_poly.cmake
 +++ b/engine/cmake/strata_poly.cmake
 @@ -595,6 +595,9 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
@@ -92,7 +72,7 @@ index 17e2950df..ffe185329 100644
      target_link_libraries(poly_hip_iq4_nl_kv_test PRIVATE ${_strata_gpu_runtime_target})
 diff --git a/engine/include/strata/quant/iq3s_cache.hpp b/engine/include/strata/quant/iq3s_cache.hpp
 new file mode 100644
-index 000000000..728a5647c
+index 0000000000000000000000000000000000000000..728a5647c61d5a045823c0ecac19669fb892da6e
 --- /dev/null
 +++ b/engine/include/strata/quant/iq3s_cache.hpp
 @@ -0,0 +1,14 @@
@@ -112,7 +92,7 @@ index 000000000..728a5647c
 +}  // namespace strata::quant::avx2
 diff --git a/engine/include/strata/spec/hybridspec.hpp b/engine/include/strata/spec/hybridspec.hpp
 new file mode 100644
-index 000000000..98bab77c6
+index 0000000000000000000000000000000000000000..98bab77c65889398e77482dfed39fd98866c4fcb
 --- /dev/null
 +++ b/engine/include/strata/spec/hybridspec.hpp
 @@ -0,0 +1,237 @@
@@ -354,7 +334,7 @@ index 000000000..98bab77c6
 +
 +}  // namespace strata::spec
 diff --git a/engine/src/poly/cpu_experts.cpp b/engine/src/poly/cpu_experts.cpp
-index 30aa8922c..12d32ff1d 100644
+index 30aa8922ce8fa991b7d8706955459c0f000e9271..12d32ff1de7422be81c4ec03498b6a51227c5a13 100644
 --- a/engine/src/poly/cpu_experts.cpp
 +++ b/engine/src/poly/cpu_experts.cpp
 @@ -27,6 +27,7 @@
@@ -392,7 +372,7 @@ index 30aa8922c..12d32ff1d 100644
      const size_t au_bytes = tu.row(n_embd);
      const size_t h_bytes = td.row(n_ff);
 diff --git a/engine/src/poly/cpu_experts.hpp b/engine/src/poly/cpu_experts.hpp
-index dab3f356a..f5f579ae3 100644
+index dab3f356acfaa62ab92ba1b8ac88d0db0049e889..f5f579ae379aa2ab9777128fc4c8eb6270673249 100644
 --- a/engine/src/poly/cpu_experts.hpp
 +++ b/engine/src/poly/cpu_experts.hpp
 @@ -121,6 +121,7 @@ struct CpuExpert {
@@ -404,7 +384,7 @@ index dab3f356a..f5f579ae3 100644
  
  /// Checks that ggml-cpu has a dot product for both types.  Call once per layer format at load.
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index bd5ba167d..e295dcb79 100644
+index bd5ba167d993152237813769c761d0d3460223db..e295dcb791cfe85c7fa2d87435722a8ff5e7ecca 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
 @@ -3,6 +3,11 @@
@@ -524,7 +504,7 @@ index bd5ba167d..e295dcb79 100644
          clear_host_dropped(il, e);
      }
 diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
-index 0789e5f6e..a9e2b2fc8 100644
+index 0789e5f6ee83d63d7a281e48118728bc5651219d..a9e2b2fc872f7f1d90b097fa5702c376dbb0e399 100644
 --- a/engine/src/poly/engine.hpp
 +++ b/engine/src/poly/engine.hpp
 @@ -1796,6 +1796,9 @@ protected:
@@ -538,7 +518,7 @@ index 0789e5f6e..a9e2b2fc8 100644
          return mirror_of_.empty() ? nullptr : mirror_of_[(size_t) il * (size_t) n_expert_ + (size_t) e];
      }
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 81547c3de..141c4fdcd 100644
+index 81547c3de9955aa11dc5b9c22c7c5c7f9c486967..141c4fdcd75e52b87c430bff2b4a9f40a7c05fcd 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -11,6 +11,7 @@
@@ -774,7 +754,7 @@ index 81547c3de..141c4fdcd 100644
              ss.auto_target = dynamic_cast<strata::poly::Qwen4*>(&engine);
              if (!ss.auto_target || !ss.auto_target->has_dflash2() || ss.most <= 1)
 diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
-index 9d390e1e0..0c6951646 100644
+index 9d390e1e09795b6db608eb3a9c5bda502ab00eec..0c695164617e7ab3996ab3e6b1325153f74c0b1d 100644
 --- a/engine/src/poly/qwen4.cpp
 +++ b/engine/src/poly/qwen4.cpp
 @@ -6440,7 +6440,7 @@ void Qwen4::attn_rows(Block& B, CacheSlot& S, int, int n, bool store_only) {
@@ -829,7 +809,7 @@ index 9d390e1e0..0c6951646 100644
                                       path, st_);
          }
 diff --git a/engine/src/quant/x86/dot_avx2.cpp b/engine/src/quant/x86/dot_avx2.cpp
-index d2274c8fb..85d4a57d0 100644
+index d2274c8fbf389d9fe06bdf9d0f920c30b0fd518d..85d4a57d071130583e78e10ea88cfa67787e8274 100644
 --- a/engine/src/quant/x86/dot_avx2.cpp
 +++ b/engine/src/quant/x86/dot_avx2.cpp
 @@ -8,6 +8,7 @@
@@ -1199,7 +1179,7 @@ index d2274c8fb..85d4a57d0 100644
          __m256i sumi1[R], sumi2[R];
 diff --git a/engine/tests/core/hybridspec_test.cpp b/engine/tests/core/hybridspec_test.cpp
 new file mode 100644
-index 000000000..f85a8d1a4
+index 0000000000000000000000000000000000000000..f85a8d1a4458cca91d94b6ed1d6d92e10d509cbf
 --- /dev/null
 +++ b/engine/tests/core/hybridspec_test.cpp
 @@ -0,0 +1,135 @@
@@ -1339,7 +1319,7 @@ index 000000000..f85a8d1a4
 +    return 0;
 +}
 diff --git a/engine/tests/quant/quant_selftest.cpp b/engine/tests/quant/quant_selftest.cpp
-index eda663422..08319f485 100644
+index eda663422b1449b3b5013798c2f46628099fc412..08319f485a16de5489db09fc71dace24b3a85920 100644
 --- a/engine/tests/quant/quant_selftest.cpp
 +++ b/engine/tests/quant/quant_selftest.cpp
 @@ -8,6 +8,7 @@
@@ -1367,7 +1347,7 @@ index eda663422..08319f485 100644
                          k1->fn(n, &ref[r], wp, act_ptrs[r]);
                          differ += std::memcmp(&got[r], &ref[r], sizeof(float)) != 0;
 diff --git a/terminal/data/settings-register.json b/terminal/data/settings-register.json
-index 52d0b6091..043b803df 100644
+index 52d0b6091e561b702d9ebcaf14a8cfbaee7c9547..043b803df0485b842d6de9f5022332f9541b2c32 100644
 --- a/terminal/data/settings-register.json
 +++ b/terminal/data/settings-register.json
 @@ -17261,6 +17261,62 @@
@@ -1434,7 +1414,7 @@ index 52d0b6091..043b803df 100644
     "name": "STRATA_I8_BISECT",
     "backends": [
 diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
-index d62911799..007767f0c 100644
+index d6291179992150c922edede75bc084e2291c3c6b..007767f0ce6fc81daf8b94360b05fa14a91042f7 100644
 --- a/terminal/tools/hip/gfx1031.py
 +++ b/terminal/tools/hip/gfx1031.py
 @@ -15,7 +15,7 @@ from dll_closure import dll_closure, pe_imports
@@ -1503,7 +1483,7 @@ index d62911799..007767f0c 100644
      help_text = subprocess.run([BIN / "strata-poly.exe", "--help"], capture_output=True, timeout=60)
      usage = help_text.stderr + help_text.stdout
 diff --git a/terminal/tools/vision/own/image_prep.cpp b/terminal/tools/vision/own/image_prep.cpp
-index 0a8f9f488..e0fdb0879 100644
+index 0a8f9f4887916dbe07751fe83dd4b623c054187b..e0fdb087945aed288502314ab0f9b5c82ab38094 100644
 --- a/terminal/tools/vision/own/image_prep.cpp
 +++ b/terminal/tools/vision/own/image_prep.cpp
 @@ -21,6 +21,12 @@ namespace strata_vit {

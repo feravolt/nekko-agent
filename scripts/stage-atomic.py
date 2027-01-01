@@ -33,9 +33,18 @@ if not packages.exists():
     subprocess.run([sys.executable, "-m", "pip", "install", "--only-binary=:all:", "--no-compile",
                     "--target", str(packages), "-r", str(src / "terminal/requirements.txt")], check=True)
 shutil.copytree(packages, dest / "packages", dirs_exist_ok=True, ignore=shutil.ignore_patterns("bin", "__pycache__", "tests"))
+ignore_dev = shutil.ignore_patterns("test_*", "tests", "__pycache__", ".git", "*.gguf", "*.safetensors", "*.exe", "*.bin")
+
+
+def runtime_files(directory, names):
+    skip = ignore_dev(directory, names)
+    if Path(directory) == src / "terminal/tools/image":
+        skip.add("gate")  # Strata's image test harness. Nekko uses stable-diffusion.cpp.
+    return skip
+
+
 for sub in ("terminal/serve", "terminal/tools", "terminal/strata_control", "terminal/strata_cli", "terminal/data"):
-    shutil.copytree(src / sub, dest / sub, dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns("test_*", "tests", "__pycache__", ".git", "*.gguf", "*.safetensors", "*.exe", "*.bin"))
+    shutil.copytree(src / sub, dest / sub, dirs_exist_ok=True, ignore=runtime_files)
 shutil.copytree(build / "bin", dest / "bin", dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns("*test.exe", "*tests.exe", "*parity.exe", "hip_intrinsics.exe", "*bench.exe"))
 shutil.copytree(build / ".kpack", dest / ".kpack", dirs_exist_ok=True)

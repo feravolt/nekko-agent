@@ -1,15 +1,12 @@
-From b2acef7d2b368f96e60d71bb8143c9261431a587 Mon Sep 17 00:00:00 2001
+From 776d07462e1f2a067c0caf155aa1ed2673d35b16 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
-Date: Wed, 30 Dec 2026 23:07:12 +0600
-Subject: [PATCH 17/18] Adapt RDNA2 Muse prompt tiles to partial groups of 16
- and 96 tokens
+Date: Thu, 31 Dec 2026 18:31:18 +0600
+Subject: [PATCH] Adapt HIP tiles to short prompts and partial R3 projections
 
----
- engine/src/glimmer/hip/glimmer_rdna2_i8.cuh | 22 ++++++++++++++-------
- 1 file changed, 15 insertions(+), 7 deletions(-)
+From atomic-engine on 398793e4e.
 
 diff --git a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
-index cd4b0ecd7..8d014a2e9 100644
+index cd4b0ecd71c63619074c326c741ac129af18082c..8b270b1575ca5429872eadee02b2a2aabe1b0963 100644
 --- a/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
 +++ b/engine/src/glimmer/hip/glimmer_rdna2_i8.cuh
 @@ -164,9 +164,9 @@ template <int Q> __device__ __forceinline__ void expand(const uint8_t* b, int i,
@@ -20,7 +17,7 @@ index cd4b0ecd7..8d014a2e9 100644
 +__global__ void __launch_bounds__(Tile > 64 ? 256 : 128) project_i8(const uint8_t* __restrict__ w, const Q81Block* __restrict__ x,
                                                    float* __restrict__ y, int K, int N, int T) {
 -    static_assert(Tile == 32 || Tile == 64 || Tile == 128);
-+    static_assert(Tile == 16 || Tile == 32 || Tile == 64 || Tile == 96 || Tile == 128);
++    static_assert(Tile > 0 && Tile <= 128 && Tile % (Tile > 64 ? 16 : 8) == 0);
      constexpr int BS = []() {
          if constexpr (Q == 8) return 272;
          else if constexpr (Q == 42) return 72;
@@ -42,28 +39,80 @@ index cd4b0ecd7..8d014a2e9 100644
  #define DISPATCH_IQ(Q)                                                                                                 \
      case Q:                                                                                                            \
          project_i8<Q, Tile><<<grid, threads, 0, stream>>>(static_cast<const uint8_t*>(w),                              \
-@@ -325,13 +325,21 @@ inline void launch(int q, const void* w, const void* x, float* y, int K, int N,
+@@ -302,22 +302,26 @@ inline void launch_tiles(int q, const void* w, const void* x, float* y, int K, i
+         break
+     switch (q) {
+         DISPATCH_IQ(8);
+-        DISPATCH_IQ(10);
+-        DISPATCH_IQ(19);
+-        DISPATCH_IQ(29);
+         DISPATCH_IQ(14);
+-        DISPATCH_IQ(42);
+-        DISPATCH_IQ(11);
+-        DISPATCH_IQ(23);
+-        DISPATCH_IQ(51);
+-        DISPATCH_IQ(52);
+-        DISPATCH_IQ(53);
+-        DISPATCH_IQ(16);
+-        DISPATCH_IQ(17);
+         DISPATCH_IQ(18);
+         DISPATCH_IQ(21);
+         DISPATCH_IQ(22);
+     }
++    if constexpr (Tile == 16 || Tile == 32 || Tile == 64 || Tile == 96 || Tile == 128) {
++        switch (q) {
++            DISPATCH_IQ(10);
++            DISPATCH_IQ(19);
++            DISPATCH_IQ(29);
++            DISPATCH_IQ(42);
++            DISPATCH_IQ(11);
++            DISPATCH_IQ(23);
++            DISPATCH_IQ(51);
++            DISPATCH_IQ(52);
++            DISPATCH_IQ(53);
++            DISPATCH_IQ(16);
++            DISPATCH_IQ(17);
++        }
++    }
+ #undef DISPATCH_IQ
+ }
+ 
+@@ -325,13 +329,35 @@ inline void launch(int q, const void* w, const void* x, float* y, int K, int N,
      // Keep complete groups on the existing kernel. X is token-major in
      // units of Q8_1 blocks, while each token in Y contains N floats.
      const int tail = T % 128;
 -    if (tail && tail <= 64 && compact_tail()) {
-+    // The last partial group can take 2 or 6 accumulator rows per lane instead
-+    // of 4 or 8. Keep the weight order, dot products and reductions unchanged.
++    // Keep the weight order, dot products and reductions unchanged.
 +    static const bool adaptive = [] {
 +        const char* s = std::getenv("GLIMMER_ADAPTIVE_TILES");
 +        return s && s[0] == '1' && !s[1];
 +    }();
-+    if (tail && tail <= (adaptive ? 96 : 64) && compact_tail()) {
++    // Do not instantiate the extra kernels for formats absent from Muse R3.
++    // Each bit enables a measured partial group (8, 24, 48, 80 or 112 tokens).
++    static const unsigned mask = [] {
++        const char* s = std::getenv("GLIMMER_R3_TILES");
++        return s ? static_cast<unsigned>(std::strtoul(s, nullptr, 10)) : 0u;
++    }();
++    const bool r3 = adaptive && mask && (q == 8 || q == 14 || q == 18 || q == 21 || q == 22);
++    // For 97..112 tokens the narrow kernel wins only as a single launch.
++    // With a preceding full group, one 128-wide grid is faster on gfx1031.
++    const int limit = r3 && T <= 112 && (mask & 16) ? 112 : adaptive ? 96 : 64;
++    if (tail && tail <= limit && compact_tail()) {
          const int full = T - tail;
          if (full) launch_tiles<128>(q, w, x, y, K, N, full, stream);
          const auto* last_x = static_cast<const Q81Block*>(x) + static_cast<size_t>(full) * (K / 32);
          float* last_y = y + static_cast<size_t>(full) * N;
 -        if (tail <= 32) launch_tiles<32>(q, w, last_x, last_y, K, N, tail, stream);
 -        else launch_tiles<64>(q, w, last_x, last_y, K, N, tail, stream);
-+        if (adaptive && tail <= 16) launch_tiles<16>(q, w, last_x, last_y, K, N, tail, stream);
++        if (r3 && tail <= 8 && (mask & 1)) launch_tiles<8>(q, w, last_x, last_y, K, N, tail, stream);
++        else if (adaptive && tail <= 16) launch_tiles<16>(q, w, last_x, last_y, K, N, tail, stream);
++        else if (r3 && tail <= 24 && (mask & 2)) launch_tiles<24>(q, w, last_x, last_y, K, N, tail, stream);
 +        else if (tail <= 32) launch_tiles<32>(q, w, last_x, last_y, K, N, tail, stream);
++        else if (r3 && tail <= 48 && (mask & 4)) launch_tiles<48>(q, w, last_x, last_y, K, N, tail, stream);
 +        else if (tail <= 64) launch_tiles<64>(q, w, last_x, last_y, K, N, tail, stream);
-+        else launch_tiles<96>(q, w, last_x, last_y, K, N, tail, stream);
++        else if (r3 && tail <= 80 && (mask & 8)) launch_tiles<80>(q, w, last_x, last_y, K, N, tail, stream);
++        else if (tail <= 96) launch_tiles<96>(q, w, last_x, last_y, K, N, tail, stream);
++        else launch_tiles<112>(q, w, last_x, last_y, K, N, tail, stream);
      } else {
          launch_tiles<128>(q, w, x, y, K, N, T, stream);
      }

@@ -1,23 +1,12 @@
-From 87fbbe7f29b30c6da06316011ed761bd4690f719 Mon Sep 17 00:00:00 2001
+From a3a87243e93082e1992a8f04010ed8ed922221fd Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 19:40:55 +0600
-Subject: [PATCH] MOSS: cache middle transformer blocks between the requested
- Fn and Bn boundaries
+Subject: [PATCH] Cache middle MOSS blocks between Fn and Bn
 
----
- examples/common/common.cpp         |  8 +++-
- src/api/generation_program.cpp     |  2 -
- src/api/options.cpp                |  2 -
- src/dgl/bindings/registration.cpp  |  2 +
- src/dgl/bindings/values.cpp        |  4 ++
- src/dgl/models/dit.cpp             | 10 ++--
- src/model/diffusion/model.hpp      |  4 ++
- src/model/diffusion/moss_image.hpp | 74 ++++++++++++++++++++++++------
- src/runtime/sample-cache.cpp       |  6 +++
- 9 files changed, 90 insertions(+), 22 deletions(-)
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/examples/common/common.cpp b/examples/common/common.cpp
-index b0fb3ff..7e8da98 100644
+index b0fb3ffb625c45238b56f10ff310b128d56f7e87..7e8da98310f64f6d2e2257cabe4a702d54df5ba2 100644
 --- a/examples/common/common.cpp
 +++ b/examples/common/common.cpp
 @@ -2446,7 +2446,13 @@ bool SDGenerationParams::initialize_cache_params() {
@@ -36,7 +25,7 @@ index b0fb3ff..7e8da98 100644
                      if (cache_mode == "spectrum") {
                          cache_params.spectrum_warmup_steps = std::stoi(val);
 diff --git a/src/api/generation_program.cpp b/src/api/generation_program.cpp
-index cd5cff7..2886cf5 100644
+index cd5cff707e53a60ee5d5105f6f80c29b9247f14f..2886cf5408b626e6a4a7895f66ae4c6f2ae5f4d1 100644
 --- a/src/api/generation_program.cpp
 +++ b/src/api/generation_program.cpp
 @@ -111,8 +111,6 @@ namespace sd::api {
@@ -49,7 +38,7 @@ index cd5cff7..2886cf5 100644
          }
          const auto args = arguments(fields);
 diff --git a/src/api/options.cpp b/src/api/options.cpp
-index 15481c6..6bf73e5 100644
+index 15481c65d9e4ce7e1d5d142d7789096ad819c8d2..6bf73e5413758f30ad97f24926442c626fde51d9 100644
 --- a/src/api/options.cpp
 +++ b/src/api/options.cpp
 @@ -557,8 +557,6 @@ static sd_status_t store_value(sd_opt_t* params, const ParamSpec& spec, ParamVal
@@ -62,7 +51,7 @@ index 15481c6..6bf73e5 100644
  }
  
 diff --git a/src/dgl/bindings/registration.cpp b/src/dgl/bindings/registration.cpp
-index 601ea56..0c9babf 100644
+index 601ea565a98c43f828c01057bf114a2fb4eeb587..0c9babf5edf45fd3f8fbec5d9cb2509e0bd1a889 100644
 --- a/src/dgl/bindings/registration.cpp
 +++ b/src/dgl/bindings/registration.cpp
 @@ -126,6 +126,8 @@ namespace sd::dgl {
@@ -75,7 +64,7 @@ index 601ea56..0c9babf 100644
          cache_arg(integer("max_cached_steps", INT32_MIN, INT32_MAX));
          cache_arg(integer("max_continuous_cached_steps", INT32_MIN, INT32_MAX));
 diff --git a/src/dgl/bindings/values.cpp b/src/dgl/bindings/values.cpp
-index 542d235..a4828e1 100644
+index 542d235afb001809113d1e4f3b2c491558f750da..a4828e1ef790646f82dcf725ae8979a5cb06b9eb 100644
 --- a/src/dgl/bindings/values.cpp
 +++ b/src/dgl/bindings/values.cpp
 @@ -51,6 +51,10 @@ namespace sd::dgl {
@@ -90,10 +79,10 @@ index 542d235..a4828e1 100644
                  params.max_warmup_steps = value.get<int>();
              else if (key == "max_cached_steps")
 diff --git a/src/dgl/models/dit.cpp b/src/dgl/models/dit.cpp
-index 4787133..d33325c 100644
+index b9bccc61e6b9c598f349dad3a16265a223f355a0..3862d0a632e0ad4cb46741dc6e5471485bd36c57 100644
 --- a/src/dgl/models/dit.cpp
 +++ b/src/dgl/models/dit.cpp
-@@ -377,7 +377,11 @@ namespace sd::dgl::models {
+@@ -370,7 +370,11 @@ namespace sd::dgl::models {
          }
          const auto& input = scaled.empty() ? x : scaled;
          sd::Tensor<float> cached;
@@ -106,7 +95,7 @@ index 4787133..d33325c 100644
              return {std::move(cached), scaling[0], scaling[1]};
          }
          auto timesteps      = sd::Tensor<float>::from_vector(std::move(times));
-@@ -406,7 +410,7 @@ namespace sd::dgl::models {
+@@ -399,7 +403,7 @@ namespace sd::dgl::models {
              params.extra = UNetDiffusionExtra{-1, &unet_controls.residuals, unet_controls.strength,
                                                nullptr, 1.f, step.attn2_processor, step.unet_block_processor};
          } else if (sd_version_is_sd3(version()) || version() == VERSION_MOSS_IMAGE) {
@@ -115,7 +104,7 @@ index 4787133..d33325c 100644
          } else if (sd_version_is_flux(version()) || sd_version_is_flux2(version()) || sd_version_is_longcat(version()) || sd_version_is_sefi_image(version())) {
              params.extra = FluxDiffusionExtra{&guidance, present(options.skip_layers), nullptr, 1.f, step.flux_image_processor};
          } else if (version() == VERSION_FLUX3) {
-@@ -457,7 +461,7 @@ namespace sd::dgl::models {
+@@ -450,7 +454,7 @@ namespace sd::dgl::models {
              throw std::runtime_error("diffusion output shape " + sd::tensor_shape_to_string(result.shape()) +
                                       " does not match input " + sd::tensor_shape_to_string(shape));
          }
@@ -125,7 +114,7 @@ index 4787133..d33325c 100644
          }
          return {std::move(result), scaling[0], scaling[1]};
 diff --git a/src/model/diffusion/model.hpp b/src/model/diffusion/model.hpp
-index 79d22ed..67afd7c 100644
+index 79d22edd2092937880752a599eef87d70634e674..67afd7c782ffe104cd8334242c3e0165819feb73 100644
 --- a/src/model/diffusion/model.hpp
 +++ b/src/model/diffusion/model.hpp
 @@ -31,8 +31,12 @@ struct UNetDiffusionExtra {
@@ -142,7 +131,7 @@ index 79d22ed..67afd7c 100644
  
  struct FluxImageBlockProcessor {
 diff --git a/src/model/diffusion/moss_image.hpp b/src/model/diffusion/moss_image.hpp
-index 213cf06..684f808 100644
+index 213cf069bc76fe79a8889cde11c5e189d41253fe..684f808f7afa69e9c4786a23c42f86ec29176277 100644
 --- a/src/model/diffusion/moss_image.hpp
 +++ b/src/model/diffusion/moss_image.hpp
 @@ -6,6 +6,7 @@
@@ -268,7 +257,7 @@ index 213cf06..684f808 100644
          }
      };
 diff --git a/src/runtime/sample-cache.cpp b/src/runtime/sample-cache.cpp
-index f4998b2..686a9cb 100644
+index f4998b256e88aef8a8b80eec21c7f23c4a8c3f1e..686a9cb6000e861adb84e23f114fc8fcd489556c 100644
 --- a/src/runtime/sample-cache.cpp
 +++ b/src/runtime/sample-cache.cpp
 @@ -115,6 +115,12 @@ namespace sd_sample {

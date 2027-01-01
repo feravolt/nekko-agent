@@ -268,7 +268,7 @@ numbers and conditions here even when raw traces are linked elsewhere.
 <a id="muse-r16"></a>
 ### Windows · Atomic r16 · Muse R3 near 128K (2026-12-31)
 
-[Probe and settings](../scripts/muse/README.md#r16) · [Atomic patch 0020](../patches/atomic-engine/0020-Reuse-Muse-scratch-memory-and-pair-IQ2_S-projections.patch). Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, Atomic 398793e4e, Muse Glimmer 1.5 IQ2_S RU RDNA2 R3. HIP gfx1031, DIO, one slot, no draft, 512-token chunks, Q8_0 global and sliding caches, INT4 vision on CPU. Each process started without a warm-up. Each of seven requests supplied 130,880 tokens. The first and last asked for the same order. Decode includes reasoning, measured between first and last tokens, pooled over the seven streams. Temperature 1, top-k 64, top-p 0.95, seed 42. No CPU frequency or GPU clock lock. Some CPU builds overlapped early runs.
+[Probe and settings](../scripts/muse/README.md#r16) · [Atomic patch 0012](../patches/atomic-engine/0012-muse-history.patch). Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, Atomic 398793e4e, Muse Glimmer 1.5 IQ2_S RU RDNA2 R3. HIP gfx1031, DIO, one slot, no draft, 512-token chunks, Q8_0 global and sliding caches, INT4 vision on CPU. Each process started without a warm-up. Each of seven requests supplied 130,880 tokens. The first and last asked for the same order. Decode includes reasoning, measured between first and last tokens, pooled over the seven streams. Temperature 1, top-k 64, top-p 0.95, seed 42. No CPU frequency or GPU clock lock. Some CPU builds overlapped early runs.
 
 | Run | Initial prefill (ms) | Min stream (tok/s) | Pooled (tok/s) | Correct amounts |
 | --- | ---: | ---: | ---: | ---: |
@@ -298,7 +298,7 @@ The intermediate build copied all eight test rows verbatim at each of temperatur
 <a id="muse-r15"></a>
 ### Windows · Atomic r15 · Muse R3 on RX 6700 XT (2026-12-31)
 
-Area: HIP decode at the 131,072-token boundary. [Reproduction](../scripts/muse/README.md#r15) · [patch 0019](../patches/atomic-engine/0019-Batch-Muse-R3-projections-attention-and-KV-mappings.patch).
+Area: HIP decode at the 131,072-token boundary. [Reproduction](../scripts/muse/README.md#r15) · [Atomic patch 0011](../patches/atomic-engine/0011-muse-projections.patch).
 
 Windows x64, Radeon RX 6700 XT 12 GB, Xeon E5-1680 v3, [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e), Muse Glimmer 1.5 IQ2_S RU RDNA2 R3, DIO, Q8_0 global and sliding caches, 512-token chunks, CPU INT4 vision, one slot, no draft model. Installed r14 and local r15 ran sequentially with identical inputs. Each run built a Russian document, asked six questions, then extended the prefix to 130,880 prompt tokens for six more questions. Each boundary answer used all 192 tokens. Stream rates count the 191 intervals after the first token, including reasoning. Temperature 1, top-k 64, top-p 0.95, seed 42.
 
@@ -648,7 +648,7 @@ A local end-to-end smoke test produced one second of silent H.264 video in 56.5 
 
 #### Atomic worker
 
-[Worker benchmark](../scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
+[Worker benchmark](https://github.com/feravolt/nekko-agent/blob/v0.12.1031-feravolt.1/scripts/bench-qwen4.py) on the same PC, Swift Qwen4 GSQ-RCO-IQ3_S, 8 CPU threads, 131072 context, Q8_0 KV, T2, MTP 3, seed 42 and greedy settings. Run `--branches` for the previous profile, `--branches --slots` for ten slots and a lower threshold, or `--branches --prefix` for the selected configuration. The test sends an explicit boundary to workers with prefix support. Five 893-token requests have different 868-token prefixes. Each returns with a changed suffix after the other four.
 
 | Prompt processing | First five, ms | Return, ms | Tokens reused on each return |
 |---|---|---|---:|
@@ -673,7 +673,7 @@ Three Russian prompts of 128 output tokens per pass after a 48-token warmup. Dec
 | Ten slots alone, Heretic v3 | 53.364, 63.368, 65.987 |
 | Ten slots alone, Swift | 48.36, 59.602, 42.755 |
 
-With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](feravolt.md#кандидат-на-замену-swift).
+With reasoning disabled, each model scored 21/24 on the fixed bilingual four-choice set. On 36 short bilingual integer tasks, both had 0/36 exactly correct plain responses on both runs. Counting a correct integer alone on the first line, optionally in bold, gave 4/36 for Swift and 5/36 for Heretic v3 in the ten-slot comparison. This conservative scorer misses correct results embedded in explanations. It is a task and formatting check, not a general intelligence benchmark. The short warmed runs overlap and the 42.755 tokens/s pass shows substantial variability. Keep Swift. See [model cards and tested quantizations](https://github.com/feravolt/nekko-agent/blob/v0.12.1031-feravolt.1/docs/feravolt.md#архив-испытаний-swift-до-перехода-на-muse).
 
 ### FeraVolt Windows 0.12.1024 · Local speech readiness (2026-12-26)
 
@@ -1782,6 +1782,12 @@ Conditions: RTX 5090 32 GB, Ryzen 9 9950X3D, Windows 11 26300, driver 621.40; ll
 Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode 203.4 against 217.6 and Qwen 111.9 against 113.5; `-ub 2048 -b 2048` alone over plain llama-server, pp 3,399 to 3,813 (Qwen) and 20,078 to 24,100 (Gemma); MTP alone over plain, Qwen decode 72.7 to 117.9. Fixed-prompt decode with speculation is noisy (Gemma's old argv measured 602 ± 571) and is left out. Also seen: moving from the b11149 engine this machine had installed to b12658 took plain Gemma prompt processing from 14,040 to 20,078 tok/s, Ollama's level, which accounts for most of Ollama's lead on Gemma in the head-to-head (#3772).
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
+
+## Windows · Atomic package cleanup (2027-01-01)
+
+Compared the two staged terminal directories against the Atomic r16 Windows ZIP from [0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1031-feravolt.1). The file count fell from 1,097 to 857 and unpacked size from 22,318,238 to 19,433,915 bytes. All retained files matched by SHA-256. This excludes native binaries, model weights and the installer. The changes remove 201 files from the isolated Muse import and omit 39 image test files from the second worker.
+
+The consolidated SD series produced the same Git tree as before. On a Xeon E5-1680 v3 with Clang O3 and Haswell instructions, [the CPU regression test](../scripts/test-sd-cpu.py) measured scalar and vectorized INT8 at 2.093 and 0.695 ms, W4 at 25.772 and 0.715 ms, and original and patched Lanczos at 98.013 and 25.072 ms. Maximum absolute resize difference was 5.96046448e-08. These comparisons exercise existing kernels. Consolidation introduced no new kernel optimizations.
 
 ## TinyASR on Windows · upstream 82df8aaa (2027-01-01)
 

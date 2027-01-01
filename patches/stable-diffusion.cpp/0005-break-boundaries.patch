@@ -1,16 +1,12 @@
-From a149f7d5de840b1612287b16bcecb247cfaa93c4 Mon Sep 17 00:00:00 2001
+From 7dac932d313cab62191900ce754091ccf79d39e2 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Daniel=20Su=C3=A1rez=20Labena?= <alu0101040882@ull.edu.es>
 Date: Mon, 28 Dec 2026 13:43:12 +0000
-Subject: [PATCH 07/11] fix: preserve word boundaries when parsing BREAK in
- prompts
+Subject: [PATCH] Preserve word boundaries around BREAK
 
-(cherry picked from commit 417170394eeb99c138a6df5db8fe93388c417d00)
----
- src/core/util.cpp | 26 +++++++++++++-------------
- 1 file changed, 13 insertions(+), 13 deletions(-)
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/src/core/util.cpp b/src/core/util.cpp
-index 88260f9f..cfef3524 100644
+index 88260f9f9ea1462229070361173ae5b2dc28f450..cfef35246637222f0fbdad9c7ef595f0df652285 100644
 --- a/src/core/util.cpp
 +++ b/src/core/util.cpp
 @@ -863,7 +863,7 @@ sd::Tensor<float> clip_preprocess(const sd::Tensor<float>& image, int target_wid
@@ -80,6 +76,3 @@ index 88260f9f..cfef3524 100644
      }
  
      for (int pos : round_brackets) {
--- 
-2.56.1.windows.2
-

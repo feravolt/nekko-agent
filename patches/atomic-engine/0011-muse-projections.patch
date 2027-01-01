@@ -1,20 +1,13 @@
-From 931e8de5863699f6daf96216740ab8456a5fa016 Mon Sep 17 00:00:00 2001
+From 5a19ac56188b6fc2ffea01a382fc30b81d12598d Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Thu, 31 Dec 2026 19:44:48 +0600
-Subject: [PATCH] Batch Muse R3 projections, split attention reads and elastic
- KV mappings on RDNA2
+Subject: [PATCH] Batch R3 projections, split attention reads and align elastic
+ KV mappings
 
 Keep the K and V reduction order and select the mixed kernel only for the exact R3 shapes. Adapt the mapping strategy from Niko1221/Strata#11175 to ranges divisible by 2 MiB. Reuse the smallest mapped extent of all layers.
----
- engine/src/glimmer/hip/glimmer_hip_engine.cu  | 14 +++--
- .../hip/glimmer_hip_prompt_attn_rdna2.cuh     | 25 +++++++--
- engine/src/glimmer/hip/glimmer_hip_quant.cu   | 52 +++++++++++++++++++
- engine/src/glimmer/hip/glimmer_hip_quant.cuh  | 11 ++++
- engine/src/glimmer/hip/nc_elastic_hip.hpp     | 10 +++-
- 5 files changed, 101 insertions(+), 11 deletions(-)
 
 diff --git a/engine/src/glimmer/hip/glimmer_hip_engine.cu b/engine/src/glimmer/hip/glimmer_hip_engine.cu
-index 826c91b80..4991ecc4a 100644
+index 826c91b80c60a9d9df34e814416e1a08f3903b64..4991ecc4ac5507fc6c826b528603747a4df1da22 100644
 --- a/engine/src/glimmer/hip/glimmer_hip_engine.cu
 +++ b/engine/src/glimmer/hip/glimmer_hip_engine.cu
 @@ -72,10 +72,8 @@ struct VmmBuffer {
@@ -71,7 +64,7 @@ index 826c91b80..4991ecc4a 100644
  
      // ---- Penalties & Verification Helpers ----
 diff --git a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
-index 00ce74135..328dc8529 100644
+index 00ce7413597c0d7966f4a0540e742eea6e1e8ea3..328dc8529bfa9b8b8874ebcb6e3a7493f5ff0453 100644
 --- a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
 +++ b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
 @@ -289,12 +289,12 @@ __global__ void __launch_bounds__(256) k_pa_join(const float* __restrict__ part_
@@ -116,7 +109,7 @@ index 00ce74135..328dc8529 100644
          if (ws != 0.0f) v = fmaf(part_o[((base + s) * G + h) * HD + dim], ws, v);
      }
 diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cu b/engine/src/glimmer/hip/glimmer_hip_quant.cu
-index 4fd89f26b..17f25c6a6 100644
+index 4fd89f26bbd588a959ae1229fc61059151f16dbb..17f25c6a6b5a7b145f08723127a27a493465aeee 100644
 --- a/engine/src/glimmer/hip/glimmer_hip_quant.cu
 +++ b/engine/src/glimmer/hip/glimmer_hip_quant.cu
 @@ -5836,6 +5836,50 @@ __global__ void k_kq_bf16_to_q8_1_blk(const __nv_bfloat16* __restrict__ x,
@@ -186,7 +179,7 @@ index 4fd89f26b..17f25c6a6 100644
          const size_t rb = glimmer_qtype_row_bytes(qtype_q, K);
          NcQuantType qt = NcQuantType::UNKNOWN;
 diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cuh b/engine/src/glimmer/hip/glimmer_hip_quant.cuh
-index f88533e56..2d8b86dde 100644
+index f88533e56273fbf532a4eb8ca33bdde3ea39fa88..2d8b86ddeac1f1333744df4b1930466e4ecdc0c6 100644
 --- a/engine/src/glimmer/hip/glimmer_hip_quant.cuh
 +++ b/engine/src/glimmer/hip/glimmer_hip_quant.cuh
 @@ -6,9 +6,20 @@
@@ -211,7 +204,7 @@ index f88533e56..2d8b86dde 100644
  void glimmer_quantize_q8_1(const float* x_f32, void* x_q8_1, int K, int T, cudaStream_t stream);
  
 diff --git a/engine/src/glimmer/hip/nc_elastic_hip.hpp b/engine/src/glimmer/hip/nc_elastic_hip.hpp
-index 478a27ab0..d8c532567 100644
+index 478a27ab05371aa34df530b595bb064b82355ac1..d8c53256790f1f7a943e04d4b3bb9d6393cd312b 100644
 --- a/engine/src/glimmer/hip/nc_elastic_hip.hpp
 +++ b/engine/src/glimmer/hip/nc_elastic_hip.hpp
 @@ -4,6 +4,7 @@

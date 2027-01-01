@@ -1,35 +1,82 @@
-From 64a841e747d49705266c347808a253920d469d23 Mon Sep 17 00:00:00 2001
+From 2191767eed244b67896e4511b1a223e0461756e0 Mon Sep 17 00:00:00 2001
 From: feravolt <2546305+feravolt@users.noreply.github.com>
-Date: Sun, 20 Dec 2026 21:53:38 +0600
-Subject: [PATCH 01/18] Build Qwen4 for Windows gfx1031 and support opt-in
- IQ4_NL KV on HIP
+Date: Sun, 20 Dec 2026 21:57:34 +0600
+Subject: [PATCH] Build Qwen4 on gfx1031 and validate IQ4_NL cache modes
 
----
- engine/cmake/strata_poly.cmake        |   7 ++
- engine/src/poly/engine.cpp            |   9 +++
- engine/src/poly/engine.hpp            |   3 +-
- engine/src/poly/hip_iq4_nl_kv.cuh     |  87 ++++++++++++++++++++
- engine/src/poly/hip_iq4_nl_kv.hpp     |  13 +++
- engine/src/poly/hip_iq4_nl_kv_test.cu |  71 ++++++++++++++++
- engine/src/poly/kernels.cu            |   1 +
- engine/src/poly/main.cpp              |   4 +
- engine/src/poly/qwen4.cpp             |  45 ++++++++---
- engine/src/poly/qwen4.hpp             |   3 +-
- terminal/tools/hip/gfx1031.py         | 111 ++++++++++++++++++++++++++
- 11 files changed, 340 insertions(+), 14 deletions(-)
- create mode 100644 engine/src/poly/hip_iq4_nl_kv.cuh
- create mode 100644 engine/src/poly/hip_iq4_nl_kv.hpp
- create mode 100644 engine/src/poly/hip_iq4_nl_kv_test.cu
- create mode 100644 terminal/tools/hip/gfx1031.py
+From atomic-engine on 398793e4e.
 
+diff --git a/README.md b/README.md
+index bcce635c70aab00894afc0f2f05105e7398c3d7f..3cc05c82918eadaf7bd8192aa6dfc4d4ae5e15a4 100644
+--- a/README.md
++++ b/README.md
+@@ -351,7 +351,7 @@ The [native Qwen4 guide](docs/QWEN4_NATIVE.md) covers [CUDA](docs/QWEN4_NATIVE.m
+ 
+ - [Troubleshooting](docs/TROUBLESHOOTING.md) · [Client settings](docs/DETAILS.md#using-it) · [Integration guide](docs/DEVELOPER_INTEGRATION_HANDOFF.md)
+ - [Qwen4 settings](docs/QWEN4_POLY.md) · [Quantization](docs/QUANTS.md) · [Engine internals](docs/BACKENDS.md)
+-- [AMD HIP](docs/AMD_HIP.md) · [Intel Arc](docs/INTEL_ARC.md) · [Older GPUs](docs/OLDER_GPUS.md) · [Multi-GPU](docs/MULTI_GPU.md)
++- [AMD HIP](docs/AMD_HIP.md) · [Windows RX 6700 XT](docs/models/qwen4.md#windows-rx-6700-xt) · [Intel Arc](docs/INTEL_ARC.md) · [Older GPUs](docs/OLDER_GPUS.md) · [Multi-GPU](docs/MULTI_GPU.md)
+ 
+ Some guides and translations use upstream names and releases. For atomic-engine, use this checkout or the [atomic-engine releases](https://github.com/AtomicBot-ai/atomic-engine/releases/latest). The Qwen4 quick start covers single-device CUDA and Metal only.
+ 
+diff --git a/docs/AMD_HIP.md b/docs/AMD_HIP.md
+index af75f65d9df8244a71f5a7c0bc656f6c64191304..8d660a1ac8b32708fa775bbf7792195260b6859d 100644
+--- a/docs/AMD_HIP.md
++++ b/docs/AMD_HIP.md
+@@ -28,7 +28,8 @@ has both. Other AMD architectures and mixed AMD/NVIDIA runs are not supported.
+ | RX 9060 XT | gfx1200 | Validated by its owner |
+ | RX 7800 XT / 7700 XT | gfx1101 | Validated by its owner |
+ | RX 7600 XT | gfx1102 | Reported working, not validated |
+-| RX 6800 / 6900 series, RX 6700 XT | gfx1030, gfx1031 | Has a package, not tested on a real card ([RDNA2](#rdna2-gfx1030)) |
++| RX 6800 / 6900 series | gfx1030 | Has a package, not tested on a real card ([RDNA2](#rdna2-gfx1030)) |
++| RX 6700 XT | gfx1031 | Community-tested [Qwen4 source build on Windows](models/qwen4.md#windows-rx-6700-xt) |
+ | Ryzen AI Max (Strix Halo) | gfx1151 | [STRIX_HALO.md](STRIX_HALO.md) |
+ | Radeon 780M / 760M | gfx1103 | Linux, opt-in build: [RADEON_780M.md](RADEON_780M.md) |
+ | Instinct MI50 / MI60, Radeon VII | gfx906 | Source build, community-tested ([gfx906](#gfx906-instinct-mi50--mi60-radeon-vii-wave64-built-from-source)) |
+diff --git a/docs/models/qwen4.md b/docs/models/qwen4.md
+index e4b2156b4dd18e26dfc20d83e100dd0afdac63e0..46236cfc6d1727eeb2a6b35546a4a555dd1c22d5 100644
+--- a/docs/models/qwen4.md
++++ b/docs/models/qwen4.md
+@@ -5,6 +5,32 @@ For Windows with 8 GB VRAM and 16 GB RAM, follow the
+ The `qwen4-poly` family supports automatic MTP on single-GPU CUDA with an embedded draft block.
+ See [Poly engine settings](../QWEN4_POLY.md) for CUDA and Metal.
+ 
++## Windows RX 6700 XT
++
++The Windows HIP worker runs on one gfx1031 card.
++
++In an x64 Developer PowerShell with Python, CMake and Ninja on PATH, set `ROCM_PATH` to
++the Windows ROCm SDK root. The tested ROCm 10.2.0 install includes Clang, the libraries
++and the gfx1031 device package with `.kpack/blas_lib_gfx1031.kpack`. From the repo root run
++
++```powershell
++python -B terminal/tools/hip/gfx1031.py --jobs 4
++python -B terminal/tools/hip/gfx1031.py --check
++```
++
++The first command builds, stages the runtime and checks the GPU without a model.
++The second repeats the checks. Keep `bin/rocblas` and the sibling `.kpack` directory
++when moving the build. With `$env:GGUF` set to your model file, start the stdio worker with
++
++```powershell
++$env:HIP_VISIBLE_DEVICES = "0"
++& .\build\hip-gfx1031\bin\strata-poly.exe --serve --model $env:GGUF --max-context 16384 --threads 8 --no-draft --kv iq4_nl
++```
++
++Wait for `READY` and send `QUIT` on its own line to exit. The optional `--kv iq4_nl`
++quantizes both keys and values. It requires resident KV, a single sequence and no drafting.
++Attention also keeps expanded signed codes and scales in VRAM. Omit the flag for the usual FP16 cache.
++
+ ## Additional strata-poly downloads
+ 
+ The AtomicChat catalog keeps its existing names. For the other Qwen4 files use the matching family.
 diff --git a/engine/cmake/strata_poly.cmake b/engine/cmake/strata_poly.cmake
-index 87f503516..7b4295f2a 100644
+index 87f5035168da9637ea5308abbf7dd00bb6be74be..17e2950dff04d576852dd9281909944d14b27231 100644
 --- a/engine/cmake/strata_poly.cmake
 +++ b/engine/cmake/strata_poly.cmake
-@@ -595,6 +595,13 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+@@ -594,6 +594,13 @@ if(STRATA_BUILD_POLY AND STRATA_NATIVE_EXPERTS AND (STRATA_ENABLE_CUDA OR STRATA
+   target_include_directories(poly_merge_attn_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
                                                            ${_strata_gpu_include_directories})
    target_link_libraries(poly_merge_attn_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
-   add_executable(poly_hip_value_split_test src/poly/hip_value_split_test.cu src/poly/kernels.cu)
 +  if(STRATA_ENABLE_HIP)
 +    add_executable(poly_hip_iq4_nl_kv_test src/poly/hip_iq4_nl_kv_test.cu)
 +    target_include_directories(poly_hip_iq4_nl_kv_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -37,11 +84,11 @@ index 87f503516..7b4295f2a 100644
 +    add_test(NAME poly_hip_iq4_nl_kv_test COMMAND poly_hip_iq4_nl_kv_test)
 +    set_tests_properties(poly_hip_iq4_nl_kv_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
 +  endif()
+   add_executable(poly_hip_value_split_test src/poly/hip_value_split_test.cu src/poly/kernels.cu)
    target_include_directories(poly_hip_value_split_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
                              ${_strata_gpu_include_directories})
-   target_link_libraries(poly_hip_value_split_test PRIVATE ${_strata_gpu_blas_target} ${_strata_gpu_runtime_target})
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index 4c084fda4..a1417c39b 100644
+index 4c084fda45580a26005edfa2850ccba58ee9b6a5..bd5ba167d993152237813769c761d0d3460223db 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
 @@ -5109,6 +5109,15 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
@@ -50,8 +97,8 @@ index 4c084fda4..a1417c39b 100644
      const bool qwen4 = name == "qwen4exp";
 +    if (o.kv_format == KvFmt::kIq4Nl) {
 +#ifdef STRATA_USE_HIP
-+        if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv ||
-+            o.draft || o.spec_auto || !o.layer_split.empty())
++        if (!qwen4 || o.batch || o.kv_resident || o.kv_block_cache || o.basinkv || o.hybrid_kv || o.auto_kv ||
++            o.draft || !o.draft_model.empty() || o.spec_auto || !o.layer_split.empty())
 +            throw std::runtime_error("--kv iq4_nl requires Qwen4, --no-draft, one HIP device, one sequence and resident KV");
 +#else
 +        throw std::runtime_error("--kv iq4_nl requires HIP");
@@ -61,7 +108,7 @@ index 4c084fda4..a1417c39b 100644
          throw std::runtime_error("--ple-gguf is supported only for qwen4exp; this is a '" + name + "' model");
      if (o.kv_format == KvFmt::kQ8_0 && !qwen35 && !qwen4 && name != "kolibri1" && name != "flint" && name != "lfm2moe" &&
 diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
-index a49529ca5..0789e5f6e 100644
+index a49529ca5871461751014088d4a19a319e3217ec..0789e5f6ee83d63d7a281e48118728bc5651219d 100644
 --- a/engine/src/poly/engine.hpp
 +++ b/engine/src/poly/engine.hpp
 @@ -89,7 +89,7 @@ struct KvFull : std::runtime_error {
@@ -83,7 +130,7 @@ index a49529ca5..0789e5f6e 100644
          case KvFmt::kInt8K: return "int8k";
 diff --git a/engine/src/poly/hip_iq4_nl_kv.cuh b/engine/src/poly/hip_iq4_nl_kv.cuh
 new file mode 100644
-index 000000000..28ba4fb05
+index 0000000000000000000000000000000000000000..28ba4fb05a95110d990991d3b17dfa2b99e7b17e
 --- /dev/null
 +++ b/engine/src/poly/hip_iq4_nl_kv.cuh
 @@ -0,0 +1,87 @@
@@ -176,7 +223,7 @@ index 000000000..28ba4fb05
 +}  // namespace strata::poly
 diff --git a/engine/src/poly/hip_iq4_nl_kv.hpp b/engine/src/poly/hip_iq4_nl_kv.hpp
 new file mode 100644
-index 000000000..92027371f
+index 0000000000000000000000000000000000000000..92027371f8d2c74d10c8d6f7aee357cad2a3301d
 --- /dev/null
 +++ b/engine/src/poly/hip_iq4_nl_kv.hpp
 @@ -0,0 +1,13 @@
@@ -195,7 +242,7 @@ index 000000000..92027371f
 +}  // namespace strata::poly
 diff --git a/engine/src/poly/hip_iq4_nl_kv_test.cu b/engine/src/poly/hip_iq4_nl_kv_test.cu
 new file mode 100644
-index 000000000..a01f9f20e
+index 0000000000000000000000000000000000000000..a01f9f20e51e4e7ff0cc55fb977d2dcd5aab6190
 --- /dev/null
 +++ b/engine/src/poly/hip_iq4_nl_kv_test.cu
 @@ -0,0 +1,71 @@
@@ -271,7 +318,7 @@ index 000000000..a01f9f20e
 +    std::printf("IQ4_NL KV: %d values, host and device offsets and packed restore OK\n", n);
 +}
 diff --git a/engine/src/poly/kernels.cu b/engine/src/poly/kernels.cu
-index 015b7b8f3..8cc2660bc 100644
+index 015b7b8f3e6cc3bc664059516bc139046ab35848..8cc2660bc2c6940f4b78395c447e1a4d1c0f5d67 100644
 --- a/engine/src/poly/kernels.cu
 +++ b/engine/src/poly/kernels.cu
 @@ -22,6 +22,7 @@
@@ -283,7 +330,7 @@ index 015b7b8f3..8cc2660bc 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 90b698ffe..ba3df961e 100644
+index 90b698ffebc92ff740859ceaa1042358e19276a9..81547c3de9955aa11dc5b9c22c7c5c7f9c486967 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -7949,6 +7949,9 @@ void usage() {
@@ -296,7 +343,7 @@ index 90b698ffe..ba3df961e 100644
                   "  --draft-model PATH     external draft block (.gguf), Gemma 4 assistant (.gguf), or Qwen4 DFlash2\n"
                   "                         drafter (directory with config.json + model.safetensors, or .safetensors)\n"
                   "  --dflash2 PATH         alias for --draft-model PATH (Qwen4 DFlash2 speculative drafter)\n"
-@@ -9869,6 +9872,7 @@ int main(int argc, char** argv) {
+@@ -9869,12 +9872,17 @@ int main(int argc, char** argv) {
              if (o.auto_kv || fmt == "fp16") o.kv_format = KvFmt::kFp16;
              else if (fmt == "q8_0") o.kv_format = KvFmt::kQ8_0;
              else if (fmt == "q4_0") o.kv_format = KvFmt::kQ4_0;
@@ -304,8 +351,19 @@ index 90b698ffe..ba3df961e 100644
              else if (fmt == "int8") o.kv_format = KvFmt::kInt8;
              else if (fmt == "int8k") o.kv_format = KvFmt::kInt8K;
              else if (fmt == "fp8") o.kv_format = KvFmt::kFp8;
+             else if (fmt == "nvfp4" || fmt == "fp4") o.kv_format = KvFmt::kNvfp4;
+             else {
+-                std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, nvfp4, int8, int8k or fp8)\n",
++                std::fprintf(stderr, "strata-poly: --kv %s: unknown format (use fp16, q8_0, q4_0, "
++#ifdef STRATA_USE_HIP
++                                     "iq4_nl, "
++#endif
++                                     "nvfp4, int8, int8k or fp8)\n",
+                              fmt.c_str());
+                 std::exit(2);
+             }
 diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
-index 3bd4ac225..9d390e1e0 100644
+index 3bd4ac225854750e753326da37fae646ad0a5521..9d390e1e09795b6db608eb3a9c5bda502ab00eec 100644
 --- a/engine/src/poly/qwen4.cpp
 +++ b/engine/src/poly/qwen4.cpp
 @@ -1,6 +1,9 @@
@@ -432,7 +490,7 @@ index 3bd4ac225..9d390e1e0 100644
              }
          }
 diff --git a/engine/src/poly/qwen4.hpp b/engine/src/poly/qwen4.hpp
-index 660220c1e..020812506 100644
+index 660220c1e21a298c1419da0cdab13559597a7a13..020812506f59f21944cd0e292f48b563ac5a5650 100644
 --- a/engine/src/poly/qwen4.hpp
 +++ b/engine/src/poly/qwen4.hpp
 @@ -478,7 +478,8 @@ private:
@@ -447,10 +505,10 @@ index 660220c1e..020812506 100644
  
 diff --git a/terminal/tools/hip/gfx1031.py b/terminal/tools/hip/gfx1031.py
 new file mode 100644
-index 000000000..694b504a8
+index 0000000000000000000000000000000000000000..d6291179992150c922edede75bc084e2291c3c6b
 --- /dev/null
 +++ b/terminal/tools/hip/gfx1031.py
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,112 @@
 +"""Build Atomic Engine for one Windows RX 6700 XT and test HIP without a model.
 +
 +Use an x64 Developer PowerShell with CMake, Ninja and ROCM_PATH, or pass
@@ -533,7 +591,8 @@ index 000000000..694b504a8
 +        subprocess.run([BIN / f"{test}.exe"], check=True, timeout=120)
 +    # The worker returns usage status 2 for --help.
 +    help_text = subprocess.run([BIN / "strata-poly.exe", "--help"], capture_output=True, timeout=60)
-+    if help_text.returncode not in (0, 2) or b"usage: strata-poly" not in help_text.stderr + help_text.stdout:
++    usage = help_text.stderr + help_text.stdout
++    if help_text.returncode not in (0, 2) or b"usage: strata-poly" not in usage or b"--kv iq4_nl" not in usage:
 +        raise SystemExit(f"strata-poly --help failed ({help_text.returncode}): {help_text.stderr[:500]!r}")
 +    print("strata-poly, gfx1031 HIP and AVX2 checks passed without a model.")
 +

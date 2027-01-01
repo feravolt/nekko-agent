@@ -1,24 +1,12 @@
-From 8e036fdca56f99b0c5cf5dcb74a6ce675ff690ae Mon Sep 17 00:00:00 2001
+From c7c9714d0fea1d6bfa1af185c585c1cb4738db69 Mon Sep 17 00:00:00 2001
 From: FeraVolt <2546305+feravolt@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:14:39 +0600
-Subject: [PATCH 05/18] Add TurboQuant-MSE block KV for Qwen4 on HIP and verify
- packed restore
+Subject: [PATCH] Support TurboQuant-MSE KV and verify packed restore for Qwen4
 
----
- engine/src/poly/engine.cpp            |  8 +--
- engine/src/poly/engine.hpp            |  4 +-
- engine/src/poly/hip_iq4_nl_kv.hpp     |  3 +
- engine/src/poly/hip_iq4_nl_kv_test.cu | 24 ++++++++
- engine/src/poly/hip_turbo_kv.cuh      | 84 +++++++++++++++++++++++++++
- engine/src/poly/kernels.cu            |  1 +
- engine/src/poly/main.cpp              |  4 +-
- engine/src/poly/qwen4.cpp             | 18 +++---
- engine/src/poly/qwen4.hpp             |  2 +-
- 9 files changed, 132 insertions(+), 16 deletions(-)
- create mode 100644 engine/src/poly/hip_turbo_kv.cuh
+From atomic-engine on 398793e4e.
 
 diff --git a/engine/src/poly/engine.cpp b/engine/src/poly/engine.cpp
-index e295dcb79..a1ea1633a 100644
+index e295dcb791cfe85c7fa2d87435722a8ff5e7ecca..a1ea1633a709fa54a1ee3e80a29b22617581b7cf 100644
 --- a/engine/src/poly/engine.cpp
 +++ b/engine/src/poly/engine.cpp
 @@ -5114,13 +5114,13 @@ std::unique_ptr<Engine> Engine::open(const Options& given) {
@@ -48,7 +36,7 @@ index e295dcb79..a1ea1633a 100644
                          const int passes = opt_.loop_passes > 0 ? opt_.loop_passes : cfg.num_passes;
                          const char* factor = std::getenv("STRATA_Q4_LOOP_EXPERT_WEIGHT");
 diff --git a/engine/src/poly/engine.hpp b/engine/src/poly/engine.hpp
-index a9e2b2fc8..7e132c0ec 100644
+index a9e2b2fc872f7f1d90b097fa5702c376dbb0e399..7e132c0ec56aae588da8c891bf99950c95afef95 100644
 --- a/engine/src/poly/engine.hpp
 +++ b/engine/src/poly/engine.hpp
 @@ -89,7 +89,8 @@ struct KvFull : std::runtime_error {
@@ -70,7 +58,7 @@ index a9e2b2fc8..7e132c0ec 100644
          case KvFmt::kInt8: return "int8";
          case KvFmt::kInt8K: return "int8k";
 diff --git a/engine/src/poly/hip_iq4_nl_kv.hpp b/engine/src/poly/hip_iq4_nl_kv.hpp
-index 92027371f..c1466cc58 100644
+index 92027371f8d2c74d10c8d6f7aee357cad2a3301d..c1466cc58c1e1358173238ce684c77b241ae500e 100644
 --- a/engine/src/poly/hip_iq4_nl_kv.hpp
 +++ b/engine/src/poly/hip_iq4_nl_kv.hpp
 @@ -10,4 +10,7 @@ namespace strata::poly {
@@ -82,7 +70,7 @@ index 92027371f..c1466cc58 100644
 +
  }  // namespace strata::poly
 diff --git a/engine/src/poly/hip_iq4_nl_kv_test.cu b/engine/src/poly/hip_iq4_nl_kv_test.cu
-index a01f9f20e..4544d0aea 100644
+index a01f9f20e51e4e7ff0cc55fb977d2dcd5aab6190..4544d0aea2759392860f78f54cc88b5ec9a55bb3 100644
 --- a/engine/src/poly/hip_iq4_nl_kv_test.cu
 +++ b/engine/src/poly/hip_iq4_nl_kv_test.cu
 @@ -1,5 +1,6 @@
@@ -124,7 +112,7 @@ index a01f9f20e..4544d0aea 100644
  }
 diff --git a/engine/src/poly/hip_turbo_kv.cuh b/engine/src/poly/hip_turbo_kv.cuh
 new file mode 100644
-index 000000000..a1e91acef
+index 0000000000000000000000000000000000000000..a1e91acefcfd7345e0339c98ed76f67b01f8ed66
 --- /dev/null
 +++ b/engine/src/poly/hip_turbo_kv.cuh
 @@ -0,0 +1,84 @@
@@ -213,7 +201,7 @@ index 000000000..a1e91acef
 +}
 +} // namespace strata::poly
 diff --git a/engine/src/poly/kernels.cu b/engine/src/poly/kernels.cu
-index 8cc2660bc..1099a04e0 100644
+index 8cc2660bc2c6940f4b78395c447e1a4d1c0f5d67..1099a04e08a77ce5ff094f327e79fd0ac8f7d842 100644
 --- a/engine/src/poly/kernels.cu
 +++ b/engine/src/poly/kernels.cu
 @@ -23,6 +23,7 @@
@@ -225,7 +213,7 @@ index 8cc2660bc..1099a04e0 100644
  
  #include <algorithm>
 diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
-index 141c4fdcd..c45a3f66f 100644
+index 141c4fdcd75e52b87c430bff2b4a9f40a7c05fcd..c45a3f66ff0c72928fca8367bae4347dcd27e58c 100644
 --- a/engine/src/poly/main.cpp
 +++ b/engine/src/poly/main.cpp
 @@ -7989,6 +7989,7 @@ void usage() {
@@ -254,7 +242,7 @@ index 141c4fdcd..c45a3f66f 100644
                                       "nvfp4, int8, int8k or fp8)\n",
                               fmt.c_str());
 diff --git a/engine/src/poly/qwen4.cpp b/engine/src/poly/qwen4.cpp
-index 0c6951646..678cacdef 100644
+index 0c695164617e7ab3996ab3e6b1325153f74c0b1d..678cacdef97667ad3ad2025b6e29ff20924d182f 100644
 --- a/engine/src/poly/qwen4.cpp
 +++ b/engine/src/poly/qwen4.cpp
 @@ -3869,7 +3869,7 @@ void Qwen4::on_loaded() {
@@ -304,7 +292,7 @@ index 0c6951646..678cacdef 100644
              }
  #endif
 diff --git a/engine/src/poly/qwen4.hpp b/engine/src/poly/qwen4.hpp
-index 020812506..d5886d4ea 100644
+index 020812506f59f21944cd0e292f48b563ac5a5650..d5886d4ea19be986ef23e6c281cd227e599aab6b 100644
 --- a/engine/src/poly/qwen4.hpp
 +++ b/engine/src/poly/qwen4.hpp
 @@ -478,7 +478,7 @@ private:

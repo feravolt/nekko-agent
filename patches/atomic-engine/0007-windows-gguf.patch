@@ -1,16 +1,12 @@
-From fdb4e667b9005e3e5fa23200cf94708ce13c2194 Mon Sep 17 00:00:00 2001
+From 7566053ce0b013fb2687ca9bbc7114c9558451ec Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Sun, 27 Dec 2026 22:37:04 +0600
-Subject: [PATCH 11/18] Fall back to mapped GGUF files when Windows direct
- reads are unavailable
+Subject: [PATCH] Map GGUF files when Windows direct reads are unavailable
 
----
- engine/src/glimmer/glimmer_gguf.hpp | 16 +++++++++++-----
- engine/src/glimmer/glimmer_main.cpp |  7 ++++---
- 2 files changed, 15 insertions(+), 8 deletions(-)
+From atomic-engine on 398793e4e.
 
 diff --git a/engine/src/glimmer/glimmer_gguf.hpp b/engine/src/glimmer/glimmer_gguf.hpp
-index a2be32be8..9ac037ef6 100644
+index a2be32be8b56ee5b004cf3d000d90ccbb8f4c951..9ac037ef613944520c5ba60a06de0f7ecae6d093 100644
 --- a/engine/src/glimmer/glimmer_gguf.hpp
 +++ b/engine/src/glimmer/glimmer_gguf.hpp
 @@ -42,6 +42,7 @@
@@ -44,7 +40,7 @@ index a2be32be8..9ac037ef6 100644
  #endif
          const std::wstring wp = utf8_to_wide(path);
 diff --git a/engine/src/glimmer/glimmer_main.cpp b/engine/src/glimmer/glimmer_main.cpp
-index 19f505a1d..0218e9e5f 100644
+index 19f505a1de8407ec71699d810d9d1b8fe6e8b249..0218e9e5f9070eb118a0a73cc53ea2b368dba8b1 100644
 --- a/engine/src/glimmer/glimmer_main.cpp
 +++ b/engine/src/glimmer/glimmer_main.cpp
 @@ -1528,7 +1528,7 @@ void print_usage() {

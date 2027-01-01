@@ -1,21 +1,13 @@
-From 20c1df268f3941051f82fd5b4c03bbac2c160d40 Mon Sep 17 00:00:00 2001
+From 8dd79c90ccbeefb01597c687f8ba74529d104258 Mon Sep 17 00:00:00 2001
 From: Rogala <7437582+Rogala@users.noreply.github.com>
-Date: Sun, 27 Dec 2026 11:43:36 +0200
-Subject: [PATCH 03/11] perf: add AVX2 and AVX-VNNI kernels for INT8 and W4
- linear layers on CPU
+Date: Mon, 28 Dec 2026 14:02:27 +0200
+Subject: [PATCH] Use AVX2 and AVX-VNNI for INT8 and W4 with exact signed
+ products
 
-(cherry picked from commit b9508540d79c571190a126d734aadcd8f445e74a)
----
- src/core/cpu/int8.cpp      |  50 ++---
- src/core/cpu/int8_gemm.cpp | 391 +++++++++++++++++++++++++++++++++++++
- src/core/cpu/int8_gemm.h   |  29 +++
- src/core/cpu/w4.cpp        |  38 ++--
- 4 files changed, 453 insertions(+), 55 deletions(-)
- create mode 100644 src/core/cpu/int8_gemm.cpp
- create mode 100644 src/core/cpu/int8_gemm.h
+From stable-diffusion.cpp on 400a53052.
 
 diff --git a/src/core/cpu/int8.cpp b/src/core/cpu/int8.cpp
-index 1cba34dd..8f40dc24 100644
+index 1cba34dd695d1cdcfb43de3853242dba61b43e9f..8f40dc244df5a65aaa8134f257007980eea7d6f6 100644
 --- a/src/core/cpu/int8.cpp
 +++ b/src/core/cpu/int8.cpp
 @@ -1,3 +1,4 @@
@@ -88,10 +80,10 @@ index 1cba34dd..8f40dc24 100644
          if (!src)
 diff --git a/src/core/cpu/int8_gemm.cpp b/src/core/cpu/int8_gemm.cpp
 new file mode 100644
-index 00000000..d4dabb75
+index 0000000000000000000000000000000000000000..082836dcdfe865add146d0c038448efa202696c9
 --- /dev/null
 +++ b/src/core/cpu/int8_gemm.cpp
-@@ -0,0 +1,391 @@
+@@ -0,0 +1,393 @@
 +#include "core/cpu/int8_gemm.h"
 +#include "core/ggml_extensions.h"
 +
@@ -199,24 +191,26 @@ index 00000000..d4dabb75
 +        return _mm_cvtsi128_si32(sum);
 +    }
 +
-+    // maddubs needs an unsigned operand: |w| * (x with the sign of w). Weights may be -128, whose absolute value fits
-+    // uint8, while x is never -128. Two products are at most 2 * 128 * 127, so the int16 sums do not saturate.
++    SD_TARGET("avx2")
++    static inline __m256i load_i8_as_i16(const int8_t* src) {
++        return _mm256_cvtepi8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(src)));
++    }
++
++    // Widening to int16 keeps every product exact, also when x and w are both -128.
 +    SD_TARGET("avx2")
 +    static void tile_avx2(const int8_t* const* x, const int8_t* const* w, int64_t k, int32_t* sums) {
-+        const __m256i ones = _mm256_set1_epi16(1);
 +        __m256i acc[tile_input_rows][tile_weight_rows];
 +        for (auto& row : acc)
 +            for (auto& v : row)
 +                v = _mm256_setzero_si256();
-+        for (int64_t i = 0; i < k; i += sizeof(__m256i)) {
++        for (int64_t i = 0; i < k; i += sizeof(__m128i)) {
++            __m256i xv[tile_input_rows];
++            for (int r = 0; r < tile_input_rows; ++r)
++                xv[r] = load_i8_as_i16(x[r] + i);
 +            for (int c = 0; c < tile_weight_rows; ++c) {
-+                const __m256i wv    = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(w[c] + i));
-+                const __m256i w_abs = _mm256_abs_epi8(wv);
-+                for (int r = 0; r < tile_input_rows; ++r) {
-+                    const __m256i xv    = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(x[r] + i));
-+                    const __m256i pairs = _mm256_maddubs_epi16(w_abs, _mm256_sign_epi8(xv, wv));
-+                    acc[r][c]           = _mm256_add_epi32(acc[r][c], _mm256_madd_epi16(pairs, ones));
-+                }
++                const __m256i wv = load_i8_as_i16(w[c] + i);
++                for (int r = 0; r < tile_input_rows; ++r)
++                    acc[r][c] = _mm256_add_epi32(acc[r][c], _mm256_madd_epi16(xv[r], wv));
 +            }
 +        }
 +        for (int r = 0; r < tile_input_rows; ++r)
@@ -348,7 +342,7 @@ index 00000000..d4dabb75
 +                return {tile_avx_vnni, sizeof(__m256i), -INT8_MIN};
 +#endif
 +            case SIMDLevel::AVX2:
-+                return {tile_avx2, sizeof(__m256i), 0};
++                return {tile_avx2, sizeof(__m128i), 0};
 +            default:
 +                break;
 +        }
@@ -440,10 +434,10 @@ index 00000000..d4dabb75
 +                    weights[j] = static_cast<const int8_t*>(args.weight) + col * k;
 +                }
 +                if (kernel.input_shift) {
-+                    int32_t weight_sum = 0;
++                    uint32_t weight_sum = 0;
 +                    for (int64_t i = 0; i < k_tiled; ++i)
-+                        weight_sum += weights[j][i];
-+                    shift_sums[j] = uint32_t(kernel.input_shift) * uint32_t(weight_sum);
++                        weight_sum += uint32_t(int32_t(weights[j][i]));
++                    shift_sums[j] = uint32_t(kernel.input_shift) * weight_sum;
 +                }
 +            }
 +
@@ -485,7 +479,7 @@ index 00000000..d4dabb75
 +#endif
 diff --git a/src/core/cpu/int8_gemm.h b/src/core/cpu/int8_gemm.h
 new file mode 100644
-index 00000000..6ebcbf22
+index 0000000000000000000000000000000000000000..6ebcbf22608fd1d0c377d7ec82f5c02b8ea6ead1
 --- /dev/null
 +++ b/src/core/cpu/int8_gemm.h
 @@ -0,0 +1,29 @@
@@ -519,7 +513,7 @@ index 00000000..6ebcbf22
 +
 +#endif
 diff --git a/src/core/cpu/w4.cpp b/src/core/cpu/w4.cpp
-index 5f22f6aa..085804a0 100644
+index 5f22f6aa9377b8163c8f52533b3fb430c7459696..085804a0332934d33a1ba4363e2b217d65725d87 100644
 --- a/src/core/cpu/w4.cpp
 +++ b/src/core/cpu/w4.cpp
 @@ -1,3 +1,4 @@
@@ -571,6 +565,3 @@ index 5f22f6aa..085804a0 100644
      }
  
      static bool w4_supports(ggml_backend_dev_t, const ggml_tensor* node, void*) {
--- 
-2.56.1.windows.2
-

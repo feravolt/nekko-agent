@@ -1,17 +1,13 @@
-From 10040f8830f86ed1b1d71a64cadf68ee184e500d Mon Sep 17 00:00:00 2001
+From 989d89a217752e0fce08f700fb69919b8c132138 Mon Sep 17 00:00:00 2001
 From: FeraVolt <fera.volt@gmail.com>
 Date: Thu, 31 Dec 2026 21:03:13 +0600
-Subject: [PATCH] Reuse Muse scratch memory and pair IQ2_S projections on RDNA2
+Subject: [PATCH] Share scratch memory, retain more history and pair IQ2_S
+ projections
 
 Share the output arena with logits after the final layer. Retain a longer prefix for the 512-token R3 profile. Specialize single-chunk attention for its Q8 ring and alternate independent gate/up workgroups.
----
- engine/src/glimmer/hip/glimmer_hip_engine.cu  | 50 ++++++++++++++++---
- .../hip/glimmer_hip_prompt_attn_rdna2.cuh     | 21 +++++---
- engine/src/glimmer/hip/glimmer_hip_quant.cu   | 23 +++++++++
- 3 files changed, 79 insertions(+), 15 deletions(-)
 
 diff --git a/engine/src/glimmer/hip/glimmer_hip_engine.cu b/engine/src/glimmer/hip/glimmer_hip_engine.cu
-index 4991ecc4a..acdf5a435 100644
+index 4991ecc4ac5507fc6c826b528603747a4df1da22..acdf5a435e2b5b9e80519c0d3d163a833dd800cc 100644
 --- a/engine/src/glimmer/hip/glimmer_hip_engine.cu
 +++ b/engine/src/glimmer/hip/glimmer_hip_engine.cu
 @@ -1403,11 +1403,19 @@ struct GlimmerEngine::Impl {
@@ -110,7 +106,7 @@ index 4991ecc4a..acdf5a435 100644
                              hip_pa::launch(fmt, w.q, ck_ptr, cv_ptr, w.attn_out, w.d_pos, T, cfg.n_head, cfg.n_kv, cfg.head_dim, sw_win, kv_cap,
                                             attn_scale, w.pa_scratch, w.stream, linear)))
 diff --git a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
-index 328dc8529..f37eba127 100644
+index 328dc8529bfa9b8b8874ebcb6e3a7493f5ff0453..f37eba127d7df7f76beb6dcc79f10377e80a8c02 100644
 --- a/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
 +++ b/engine/src/glimmer/hip/glimmer_hip_prompt_attn_rdna2.cuh
 @@ -99,7 +99,7 @@ __global__ void __launch_bounds__(256) k_pa_q(const float* __restrict__ q, uint3
@@ -190,7 +186,7 @@ index 328dc8529..f37eba127 100644
      else k_pa_rdna2<false, true><<<gs, CH, 0, s>>>(qx, qs, k, v, part_o, d_pos, n_kv, sw_win, kv_cap, kv0, n_split, part_m, part_l);
      k_pa_join<<<dim3((unsigned) T, (unsigned) (kvn * G)), 256, 0, s>>>(part_o, part_m, part_l, out, n_split, d_pos, sw_win);
 diff --git a/engine/src/glimmer/hip/glimmer_hip_quant.cu b/engine/src/glimmer/hip/glimmer_hip_quant.cu
-index 17f25c6a6..75eb821ff 100644
+index 17f25c6a6b5a7b145f08723127a27a493465aeee..75eb821fff2966515d791419f1a4a5338b36ea6c 100644
 --- a/engine/src/glimmer/hip/glimmer_hip_quant.cu
 +++ b/engine/src/glimmer/hip/glimmer_hip_quant.cu
 @@ -5836,6 +5836,24 @@ __global__ void k_kq_bf16_to_q8_1_blk(const __nv_bfloat16* __restrict__ x,

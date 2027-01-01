@@ -70,7 +70,7 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '935aed0169fe6bcc8b5f54e9f93bb53268615d67'){throw 'Check the Atomic patch series'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '2091e41ead6c8cf8b0f217e22a0906892026412b'){throw 'Check the Atomic patch series'}
 if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne 'c45ebc0f7c8f0e51e5d9fe5a6bada14e12fae065'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
@@ -128,6 +128,21 @@ $env:CXXFLAGS=$env:CFLAGS
 $env:PYTHONUTF8="1"
 python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --jobs ([Environment]::ProcessorCount)
 python -B vendor/atomic-engine/terminal/tools/hip/gfx1031.py --tools $kit --check
+# Copying over a previous build would ship retired Strata files. Only prune
+# generated Python modules in the two staging trees, never an installed app.
+foreach ($base in 'target/release/atomic', 'apps/desktop/resources/bin/atomic') {
+    foreach ($part in 'muse/terminal', 'terminal/tools/image/gate') {
+        $folder = Join-Path $PWD "$base/$part"
+        if (!(Test-Path -LiteralPath $folder)) { continue }
+        for ($p = Get-Item -LiteralPath $folder; $p.FullName -ne $PWD.Path; $p = $p.Parent) {
+            if (!$p -or $p.LinkType) { throw "Unexpected staging path $folder" }
+        }
+        if (Get-ChildItem -LiteralPath $folder -Recurse -Force -Attributes ReparsePoint) {
+            throw "Unexpected staging link in $folder"
+        }
+        Remove-Item -LiteralPath $folder -Recurse
+    }
+}
 python -B scripts/stage-atomic.py
 $oldPath=$env:PATH
 $ErrorActionPreference="Stop"

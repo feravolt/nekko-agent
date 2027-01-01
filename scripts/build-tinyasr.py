@@ -31,6 +31,9 @@ def build():
             raise ValueError('Review the TinyASR license before building')
         for patch in (PATCHES / 'series').read_text(encoding='ascii').splitlines():
             git('apply', '--index', str(PATCHES / patch))
+        tree = subprocess.check_output(['git', 'write-tree'], cwd=repo, text=True).strip()
+        if tree != '8cfed6bbfa14c61f9dd6df65b26295565cbdb676':
+            raise ValueError('Check the TinyASR patch series')
         (repo / 'src/bin').mkdir(exist_ok=True)
         shutil.copyfile(ROOT / 'apps/desktop/diffusion/tinyasr.rs', repo / 'src/bin/nekko-tinyasr.rs')
         env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL='3', CARGO_PROFILE_RELEASE_LTO='fat',

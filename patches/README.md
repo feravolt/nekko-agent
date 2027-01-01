@@ -1,58 +1,78 @@
-# FeraVolt AIO · patch map
+# FeraVolt AIO · Патчи / Patches
 
-The fork keeps its own application and two independently replayable engine series. Use the source ZIPs for the exact patched engines, or start with the commits below. Engine checkouts and weights stay outside Git history.
+[Русский](../README.ru.md) · [English](../README.md) · [Сборка / Build](../docs/feravolt.md#сборка-и-проверка) · [Результаты / Measurements](../docs/perf-history.md#muse-r16)
 
-| Project | Upstream base | Ordered changes | Scope |
-|---|---|---|---|
-| Nekko | [revision](base-commit) | [four topics](series) | Russian UI, runtimes, swarm and RSI, Windows build and docs |
-| Atomic Engine | [revision](atomic-engine/base-commit) | [nineteen patches](atomic-engine/series) | Windows HIP, Muse Glimmer 1.5 on RDNA2, Qwen4, MTP, HybridSpec, IQ3_S, TurboQuant experiments, ThinLTO, AVX2 vision, adaptive prompt tiles and mixed R3 projections |
-| stable-diffusion.cpp | [revision](stable-diffusion.cpp/base-commit) | [thirteen patches](stable-diffusion.cpp/series) | MOSS Cache-DiT and [large embedded images](https://github.com/leejet/stable-diffusion.cpp/pull/2576), AVX2 INT8/W4, image resize, temporal VAE assembly, multilingual prompts and LoRA links within the model directory |
-| TinyASR | [revision](tinyasr/base-commit) | [two patches](tinyasr/series) | Reuse the filter bank and VAD buffers on CPU and share speech scores for completed clips |
+В ветке `main` 27 патчей. Порядок задают файлы `series`. Для повторения опубликованной сборки откройте её тег. В [версии 0.12.1031-feravolt.1](https://github.com/feravolt/nekko-agent/tree/v0.12.1031-feravolt.1/patches) действовала предыдущая нумерация.
 
-For the earlier 0.12.1024 tag, the correct patched diffusion tree for base `b8d5494a8` is `472b601d9ed8f99a358de761095513f777d82946`. Its build script retained the preceding tree check. Use that corrected tree ID when reproducing that archived version.
+The four series on `main` contain 27 patches. Use the order in each `series` file. For a published build, use the series from the matching tag. The inventory includes optional features and build tools.
 
-For local voice, [install the TinyASR pack](../docs/aio-gpt.md#kokoro--tinyasr--sa3). The worker is built from pinned Rust sources and the three model files stay outside Git and the installer.
+| Компонент / Component | База / Base | Серия / Series |
+|---|---|---|
+| Nekko Agent | [c1867f23a](https://github.com/nekko-labs/nekko-agent/commit/c1867f23a79249183eece12941f8eb779703db9f) | [4](series) |
+| Atomic Engine | [398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4ea42e7e068aea5916affc718f1f2ea1f) | [12](atomic-engine/series) |
+| stable-diffusion.cpp | [400a53052](https://github.com/leejet/stable-diffusion.cpp/commit/400a53052b71177602590abfb33f8a39829d7d0a) | [9](stable-diffusion.cpp/series) |
+| TinyASR | [82df8aaa2](https://github.com/dkaraush/tinyasr/commit/82df8aaa266baacd80f54f80459028dd24e55b31) | [2](tinyasr/series) |
 
-## Reproduce 0.12.1028-feravolt.1
+[stdio.patch](../vendor/agent-browser/stdio.patch) уже есть в исходной Неко. Это отдельный адаптер браузера. The upstream browser adapter is outside the four fork series.
 
-Start from the [release tag](https://github.com/feravolt/nekko-agent/tree/v0.12.1028-feravolt.1). Check out the tag with a clean working tree. Use `-Pinned` only to reproduce that exact release. A new release must include the reviewed Nekko main commit in its history and rebuild both engines.
+## Nekko Agent
 
-See the [build environment](../docs/feravolt.md) for prerequisites. The Windows build initialises missing checkouts under `vendor/`, checks the expected Git trees, and archives each runtime and its patched source separately.
+| Патч / Patch | Что меняет | Scope |
+|---|---|---|
+| [01](0001-russian.patch) | Русский интерфейс, размеры элементов, перевод и проверки | Russian UI, layout and localization tests |
+| [02](0002-local-runtimes.patch) | Движки, выбор моделей, медиа, голос, защита запуска и API | Engines, model selection, media, speech, startup and API access |
+| [03](0003-swarm-rsi-kilo.patch) | Kilo, рой, память RSI и интеграция с чатом | Kilo peers, swarm, RSI and chat integration |
+| [04](0004-build-and-docs.patch) | Сборка, калибровка, тесты, документация и выпуск | Build, calibration, tests, docs and release tooling |
+
+## Atomic Engine
+
+[Профиль Muse R3](../apps/desktop/atomic/launch.py) использует Q8_0 для глобального и скользящего внимания, проектор INT4 на ЦП и окно до 131 072 токенов. Для глобального внимания доступен Q4_0. Muse работает без черновой модели. TurboQuant, MTP и HybridSpec относятся к совместимым конфигурациям Qwen4.
+
+Muse R3 defaults to Q8_0 KV, INT4 CPU vision and no draft. Choosing Q4_0 changes only the global cache. Qwen4 features have separate compatibility requirements.
+
+| Патч / Patch | Что меняет | Scope |
+|---|---|---|
+| [01](atomic-engine/0001-qwen4-windows-hip.patch) | HIP для Windows, проверка ограничений IQ4_NL | Qwen4 on gfx1031 and IQ4_NL compatibility checks |
+| [02](atomic-engine/0002-qwen4-hybridspec.patch) | HybridSpec, кэш IQ3_S и эксперты на AVX2 | Qwen4 HybridSpec, IQ3_S caching and CPU experts |
+| [03](atomic-engine/0003-qwen4-turboquant.patch) | TurboQuant-MSE для KV и проверка восстановления | Qwen4 packed KV and restore checks |
+| [04](atomic-engine/0004-haswell-thinlto.patch) | ThinLTO для Haswell и потоковой передачи | Host optimizations and streaming extension |
+| [05](atomic-engine/0005-muse-glimmer.patch) | Движок Glimmer, отдельный токенизатор и сервер Muse | Glimmer worker and isolated [Strata runtime](https://github.com/Niko1221/Strata/commit/464a7bde8c67caf98a65a971fa8bc9856720941c) |
+| [06](atomic-engine/0006-rdna2-quant.patch) | Загрузка таблиц квантования и расчёт проекций на RDNA2 | RDNA2 codebooks, projections and prompt formats |
+| [07](atomic-engine/0007-windows-gguf.patch) | Загрузка GGUF через mmap, когда DIO недоступен | Windows direct read fallback |
+| [08](atomic-engine/0008-muse-rdna2.patch) | Обработка IQ2_S, IQ3_S, внимания Q8 и выбор top-k | Quantized kernels, Q8 attention and top-k |
+| [09](atomic-engine/0009-muse-vision.patch) | Проектор на физических ядрах Haswell, переиспользование упакованных данных | AVX2 vision preprocessing and input reuse |
+| [10](atomic-engine/0010-muse-prefill.patch) | Адаптивный размер блоков при обработке запроса | Short and partial prefill tiles |
+| [11](atomic-engine/0011-muse-projections.patch) | Группировка проекций, раздельное чтение внимания, разметка KV по 2 МиБ | R3 projections and elastic KV mappings adapted from [Strata #11175](https://github.com/Niko1221/Strata/pull/11175) |
+| [12](atomic-engine/0012-muse-history.patch) | Общий временный буфер, повторное использование истории и парные проекции IQ2_S | R16 scratch sharing, prefix reuse and paired projections |
+
+## stable-diffusion.cpp
+
+| Патч / Patch | Что меняет | Scope |
+|---|---|---|
+| [01](stable-diffusion.cpp/0001-moss-cache-dit.patch) | Кэширование промежуточных блоков MOSS между Fn и Bn | MOSS Cache-DiT boundaries |
+| [02](stable-diffusion.cpp/0002-server-large-images.patch) | Разбор крупных изображений без переполнения стека | Large image arguments in sd-server |
+| [03](stable-diffusion.cpp/0003-int8-w4.patch) | INT8 и W4 на AVX2, точный расчёт для −128 | AVX2 and optional AVX-VNNI with signed input handling |
+| [04](stable-diffusion.cpp/0004-resize.patch) | Масштабирование за два прохода | Two-pass resize and row filtering |
+| [05](stable-diffusion.cpp/0005-break-boundaries.patch) | Разбор BREAK на границах слов | BREAK token boundaries |
+| [06](stable-diffusion.cpp/0006-temporal-vae.patch) | Однократная сборка фрагментов видео в VAE и обработка ошибок | Temporal VAE tile assembly with slice_assign |
+| [07](stable-diffusion.cpp/0007-unicode-break.patch) | BREAK внутри слов на разных языках | Unicode word handling |
+| [08](stable-diffusion.cpp/0008-lora-links.patch) | Ссылки LoRA с проверкой пути внутри каталога моделей | LoRA symlinks limited to the model root |
+| [09](stable-diffusion.cpp/0009-t5-prompts.patch) | Обработка многострочных запросов T5 и UMT5 за один проход | UTF-8 prompt normalization |
+
+## TinyASR
+
+| Патч / Patch | Что меняет | Scope |
+|---|---|---|
+| [01](tinyasr/0001-cache-filter-bank-and-reuse-vad-scratch.patch) | Повторное использование банка фильтров и буферов детектора речи | Cached filter bank and VAD scratch reuse |
+| [02](tinyasr/0002-share-silero-scores-for-finished-clips.patch) | Повторное использование оценок Silero в пределах одной записи | Shared speech scores per completed clip |
+
+## Проверка / Verification
 
 ```powershell
-pwsh -File scripts/build-gfx1031.ps1 -Tools $env:NEKKO_BUILD_TOOLS -Version 0.12.1028-feravolt.1 -Pinned
 python -B patches/export.py --check
+node --test apps/desktop/scripts/russian-copy.node-test.mjs
 ```
 
-## Reviewed changes for 0.12.1028-feravolt.1
-
-- [Nekko fa373c6fc](https://github.com/nekko-labs/nekko-agent/commit/fa373c6fc) includes remote task status updates. The Windows adaptation of [#6267](https://github.com/nekko-labs/nekko-agent/pull/6267) hands off a pending first message to the existing swarm and media paths. An unconfirmed draft remains recoverable.
-- [Atomic 398793e4e](https://github.com/AtomicBot-ai/atomic-engine/commit/398793e4e) updates DeepSeek. [Patch 0018](../docs/perf-history.md#muse-r14) tunes prompt tiles. [Patch 0019](../docs/perf-history.md#muse-r15) batches mixed R3 projections and split attention loads. It adapts [Strata #11175](https://github.com/Niko1221/Strata/pull/11175) to 2 MiB-aligned KV extents. [Patch 0020](../docs/perf-history.md#muse-r16) shares temporary buffers across disjoint phases, batches IQ2_S gate/up and retains more of the R3 conversation. [Reproduce the measurements](../scripts/muse/README.md#r16).
-- [SD #2794](https://github.com/leejet/stable-diffusion.cpp/pull/2794) informed the single-pass whitespace normalization in patch 0013 for T5 and UMT5 prompts. The CPU path preserves UTF-8 bytes.
-- TinyASR patch 0002 shares Silero scores within one completed clip. It builds on the CPU work inspired by [#123](https://github.com/dkaraush/tinyasr/pull/123). The [paired worker check](../scripts/test-tinyasr-pair.py) takes a model directory, two worker executables and 16 kHz mono signed 16-bit PCM clips.
-
-## Reviewed changes for 0.12.1025-feravolt.1
-
-- [Atomic 06df01ef3](https://github.com/AtomicBot-ai/atomic-engine/commit/06df01ef3) updates DeepSeek context sizing. The Windows fork keeps its HybridSpec path alongside upstream Qwen4 round selection. Patch 0017 handles partial prompt blocks on RDNA2. [Measurements](../docs/perf-history.md#muse-r13).
-- [SD #2787](https://github.com/leejet/stable-diffusion.cpp/pull/2787) permits LoRA symlinks to files inside the model directory. A link outside that directory still fails the path check.
-- [TinyASR #123](https://github.com/dkaraush/tinyasr/pull/123) informed the CPU buffer changes. The fork retains the original search and language detection. Build the Windows worker with `python -B scripts/build-tinyasr.py`.
-- [Nekko #6161](https://github.com/nekko-labs/nekko-agent/pull/6161) moves the context popover outside the chat scroll area. The Russian labels fit narrow windows.
-
-## Reviewed backports for 0.12.1023-feravolt.6
-
-- [Nekko #4214](https://github.com/nekko-labs/nekko-agent/pull/4214) removes inline Grok search markers. The fork limits this to recognized citation cards in assistant messages.
-- [SD #2774](https://github.com/leejet/stable-diffusion.cpp/pull/2774) includes the correction for signed −128. This dispatch targets the CPU INT8 and packed W4 linear paths. Ordinary GGUF Q8_0 and Q3_K inference on HIP uses different kernels.
-- [SD #2779](https://github.com/leejet/stable-diffusion.cpp/pull/2779) separates the two filter axes and skips unused input columns. [SD #2628](https://github.com/leejet/stable-diffusion.cpp/pull/2628) assembles temporal VAE tiles once. The ONNX LightVAE decoder and RIFE file interface are separate.
-- [SD #2775](https://github.com/leejet/stable-diffusion.cpp/pull/2775) keeps DAYBREAK intact. Patch 0011 also checks Unicode neighbours using SD’s existing utf8proc.
-- Atomic [#18](https://github.com/AtomicBot-ai/atomic-engine/pull/18) is already represented in the HIP series. [#26](https://github.com/AtomicBot-ai/atomic-engine/pull/26) targets DeepSeek on CUDA. [#35](https://github.com/AtomicBot-ai/atomic-engine/pull/35) adds Qwen4 adapters to strata-poly. Neither targets Muse Glimmer on gfx1031.
-
-Run `python -B scripts/test-sd-cpu.py` in the build environment with ROCm clang on PATH. The pinned upstream tensor header supplies the reference resize loop. Run `target/release/atomic/python/python.exe -I -B -X utf8 scripts/benchmark-media-onnx.py` with the optional weights installed for DirectML timings.
-
-## Move to a new base
-
-1. Fetch and review all three upstream branches and relevant open pull requests. Use a fresh worktree to merge the new application base. Resolve conflicts in source files first.
-2. For each engine, use a clean checkout at its new base and apply the patches in `series` order. Drop changes already upstream. Retest and export any revised engine patches with `git format-patch`. Update its `base-commit`, the expected commit and tree in [build-gfx1031.ps1](../scripts/build-gfx1031.ps1), and the archive revision in [archive-gfx1031.py](../scripts/archive-gfx1031.py).
-3. Update [base-commit](base-commit) and commit the application changes. Run `python -B patches/export.py --write`. Export reads committed content. Review and commit the refreshed diffs and series. Run `python -B patches/export.py --check` with both engine checkouts present. Expect three successful replay messages. Replay uses temporary Git indexes.
-4. Run the application, hardware and model checks in the [guide](../docs/feravolt.md). An ordinary build refreshes the Kilo roster. Pin only when reproducing a known release. Verify hashes of the uploaded assets against the staged files.
-
-A clean replay proves the source trees match. Each new base still needs runtime tests. The [release channel](https://github.com/feravolt/nekko-agent/releases) belongs to this fork.
+- Run in a full checkout with the two patched engines under `vendor/`. The export check compares committed application changes with the four topic diffs and replays the engine series where a local engine checkout exists. It checks TinyASR file order. [The TinyASR build](../scripts/build-tinyasr.py) applies both patches to the pinned source and verifies the resulting tree.
+- For a new base, review upstream commits and open PRs, drop changes that landed upstream and replay the remaining engine patches with `git am --keep-cr`. Update the pins, tree checks and [archive names](../scripts/archive-gfx1031.py). Keep the required licences. Run the [CPU SD check](../scripts/test-sd-cpu.py), [Muse test](../scripts/test-muse.py) and [Windows checks](../docs/feravolt.md#сборка-и-проверка).
+- Commit application edits first. Run `python -B patches/export.py --write`, inspect the regenerated files, commit them and run `--check`. Use `-Pinned` only in a clean checkout of an existing release tag. New builds refresh the Kilo roster.
