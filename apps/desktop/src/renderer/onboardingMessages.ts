@@ -93,6 +93,16 @@ export const onboardingMessages = {
   doneButton: text('Done', 'Listo', 'Terminer', 'Fertig', 'Concluir', '完了', '完成', "Готово"),
   firstYes: text('Yes', 'Sí', 'Oui', 'Ja', 'Sim', 'はい', '是', "Да"),
   firstNo: text('No', 'No', 'Non', 'Nein', 'Não', 'いいえ', '否', "Нет"),
+  saveFailed: text(
+    'Nekko couldn’t save your setup. Try again.',
+    'Nekko no pudo guardar tu configuración. Inténtalo de nuevo.',
+    'Nekko n’a pas pu enregistrer votre configuration. Réessayez.',
+    'Nekko konnte deine Einrichtung nicht speichern. Versuch es noch einmal.',
+    'O Nekko não conseguiu salvar sua configuração. Tente de novo.',
+    'セットアップを保存できませんでした。もう一度お試しください。',
+    'Nekko 无法保存你的设置。请重试。',
+    'Не удалось сохранить настройки. Попробуйте ещё раз.',
+  ),
 } as const;
 
 export type OnboardingKey = keyof typeof onboardingMessages;
