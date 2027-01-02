@@ -3772,7 +3772,7 @@ index 773e4eb057fbbf40ed977f8767561d57d64fc69f..c84c1ceda2e8a8851e33ffb7770382ff
          const left = a.slice(1).split('.').map(Number);
          const right = b.slice(1).split('.').map(Number);
 diff --git a/apps/desktop/src/main/engine-process.ts b/apps/desktop/src/main/engine-process.ts
-index c073c5aaf12381f1e1f5231a6c3d19cdcd96ad3d..e614327e058d5f5fd7404c503bcedcf291e73e24 100644
+index c1f00450b6284f9fd616a42be4e1ddd4187b3b53..b0b6b2487d6132424615a2a92038b77f5e9b973f 100644
 --- a/apps/desktop/src/main/engine-process.ts
 +++ b/apps/desktop/src/main/engine-process.ts
 @@ -208,7 +208,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
@@ -7542,7 +7542,7 @@ index 9663c608441386288af834bb30b6b3b4b4aba428..5ee7cfa24ebbecbddeaf81426f8d840f
      const props = { expanded: true, open: true, providers: [{ id: 'p', kind: 'openai' as const, label: 'Provider', enabled: true, baseUrl: 'http://localhost' }], providerId: 'p', modelId: 'm', models: [{ id: 'm', providerId: 'p', name: 'Model' }], onOpenChange: () => {}, onProvider: () => {}, onModel: () => {} };
      expect(renderToStaticMarkup(<ModelPicker {...props} />)).toContain('Star Model');
 diff --git a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
-index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492ae20ee5cd 100644
+index b232a87e9ca8167800af7f547603b79d58bc53a3..98bd3b3a15770b4a073b4a394bfe3a84a82e8131 100644
 --- a/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 +++ b/apps/desktop/src/renderer/components/agent-console/ModelPicker.tsx
 @@ -1,5 +1,8 @@
@@ -7624,7 +7624,7 @@ index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492a
    const refreshList = async (pid: string) => {
      const list = await window.nekko.listModels(pid).catch(() => null);
      if (list) setByProvider((prev) => ({ ...prev, [pid]: list }));
-@@ -452,7 +461,7 @@ export function ModelPicker({
+@@ -456,7 +465,7 @@ export function ModelPicker({
      const detail = blocked ? why : local ? [held, draftText].filter(Boolean).join(' · ') || undefined : label.sub;
      const planNote = plan ? claudePlanNote(m.id, plan, now) : null;
      const planLabel = onCredits ? 'Uses usage credits' : planNote?.label ?? null;
@@ -7633,7 +7633,7 @@ index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492a
      const tip = p.kind === 'claude-code'
        ? [claudeVersion ? tx('Currently {version} · Claude Code chooses the version', { version: claudeVersion }) : tx('Claude Code chooses the version when the chat starts'), onCredits ? planUsage?.text : planNote?.detail].filter(Boolean).join('\n')
        : [label.name, detail ?? meta].filter(Boolean).join(' · ');
-@@ -492,7 +501,7 @@ export function ModelPicker({
+@@ -496,7 +505,7 @@ export function ModelPicker({
          data-picked={picked === key || undefined}
          data-load-state={local ? state : undefined}
        >
@@ -7642,7 +7642,7 @@ index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492a
          {canLoad && <button type="button" data-row-control="load" aria-disabled={state === 'loading' || state === 'unloading' || undefined}
            className={`btn btn-ghost shrink-0 px-2! text-xs ${state === 'idle' ? 'text-ink-faint hover:text-ink' : ''}`}
            aria-label={state === 'loaded' ? tx('Unload {name}', { name: label.name }) : tx('Load {name}', { name: label.name })}
-@@ -545,8 +554,11 @@ export function ModelPicker({
+@@ -549,8 +558,11 @@ export function ModelPicker({
      if (defaultProvider?.id === p.id && defaultModel) keepIds.add(defaultModel.id);
      // Quick-access copies never replace the original under its provider.
      for (const m of matches) if (favSet.has(`${p.id}::${m.id}`)) keepIds.add(m.id);
@@ -7656,7 +7656,7 @@ index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492a
        : curateProviderModels(matches, { keepIds });
      const openMore = showMore.has(p.id);
      const missingDefault = defaultProvider?.id === p.id && !defaultModel && !q;
-@@ -680,7 +692,7 @@ export function ModelPicker({
+@@ -684,7 +696,7 @@ export function ModelPicker({
        <h3 className="sticky top-0 z-10 bg-surface pb-1">
          <button type="button" className="quiet-row w-full text-base" style={{ background: `color-mix(in srgb, ${PART_TONE[id]} 12%, var(--surface))` }} aria-expanded={open} onClick={() => fold(id)} data-model-part-toggle>
            <ChevronIcon className={`size-3.5 shrink-0 text-ink-faint transition-transform duration-(--dur-med) ease-(--ease-out) motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -7665,7 +7665,7 @@ index f1d847eaa14cc33de6adfd8c89cbd8f3851b6f51..a88d8b708eba56f86529ee753005492a
            <span className="shrink-0 font-semibold text-ink">{id === 'local' ? tx('Local') : tx('Cloud')}</span>
            {!open && <span className="min-w-0 truncate text-2xs text-ink-faint" data-model-part-summary>{summary}</span>}
          </button>
-@@ -872,14 +884,14 @@ export function ModelPicker({
+@@ -877,14 +889,14 @@ export function ModelPicker({
              ['all', msg('All'), msg('All models')], ['local', msg('Local'), msg('Local models')], ['cloud', msg('Cloud'), msg('Cloud models')],
            ] as const).map(([value, label, title]) => (
              <button key={value} type="button" aria-pressed={scope === value} title={tx(title)} onClick={() => setScope(value)} className="quiet-tab items-center">
@@ -14701,7 +14701,7 @@ index 66006018b724830ad8719e5bf45c1a006ad1dea1..e5b07076db978640372bd0d685d71a86
      "generate_video"
     ]
 diff --git a/crates/nekkod/src/admission.rs b/crates/nekkod/src/admission.rs
-index 5b66bd42ddb634740e5d65afd63e640ecc8b94e9..d97729df1c05786b4a65bc35991f806af8f85c21 100644
+index b0c7ca15a47b54f6f15a2a3ed61cd59c1f7f1fb3..571dce45b483f431e638200f3e6e2295aa29de5c 100644
 --- a/crates/nekkod/src/admission.rs
 +++ b/crates/nekkod/src/admission.rs
 @@ -281,6 +281,9 @@ pub(crate) fn host_provider_config(ctx: &Ctx, config: &Value) -> Value {
@@ -14714,7 +14714,7 @@ index 5b66bd42ddb634740e5d65afd63e640ecc8b94e9..d97729df1c05786b4a65bc35991f806a
      }
      Value::Object(out)
  }
-@@ -631,10 +634,12 @@ async fn admit(
+@@ -635,10 +638,12 @@ async fn admit(
          .get("disabledTools")
          .and_then(Value::as_array)
          .is_some_and(|d| d.iter().any(|t| t.as_str() == Some("decide")));
@@ -14728,7 +14728,7 @@ index 5b66bd42ddb634740e5d65afd63e640ecc8b94e9..d97729df1c05786b4a65bc35991f806a
      } else if nekko_js::truthy(settings.get("typesafeApiKey"))
          || std::env::var("TYPESAFE_API_KEY").is_ok_and(|k| !k.is_empty())
      {
-@@ -776,7 +781,12 @@ async fn admit(
+@@ -780,7 +785,12 @@ async fn admit(
      facts.insert("connectorSnippets".into(), connector_snippets);
      facts.insert("indexSnippets".into(), index_snippets);
      facts.insert("platform".into(), json!(platform()));
@@ -14742,7 +14742,7 @@ index 5b66bd42ddb634740e5d65afd63e640ecc8b94e9..d97729df1c05786b4a65bc35991f806a
      // Execution and reply stats must describe the same resolved choice.
      facts.insert("effort".into(), json!(effort_name(&stats_effort)));
      facts.insert("statsEffort".into(), json!(effort_name(&stats_effort)));
-@@ -843,6 +853,18 @@ async fn admit(
+@@ -847,6 +857,18 @@ async fn admit(
      if session.get("orchestrationMode").is_some() {
          spec_settings["orchestration"]["strategy"] = json!(orchestration);
      }
@@ -16333,10 +16333,10 @@ index 0000000000000000000000000000000000000000..75900c517872708ee26ed2fc476cc033
 +    join_pieces(&pieces)
 +}
 diff --git a/crates/nekkod/src/workspace.rs b/crates/nekkod/src/workspace.rs
-index 4c6c083d5f50e5102ba5110cbcdf8e10f3dc1e5b..c2c38fdab3e97b38c57ffac0c3b60613ecc4aea0 100644
+index 857e2759bd99fb352bb86c912d0ceb0b2faf1608..350f6fd0deda203a0580431c85eb4fb6d142b637 100644
 --- a/crates/nekkod/src/workspace.rs
 +++ b/crates/nekkod/src/workspace.rs
-@@ -1298,6 +1298,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
+@@ -1318,6 +1318,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
      match channel {
          "skills:installed" => {
              skills::migrate_catalog_installs(dir)?;

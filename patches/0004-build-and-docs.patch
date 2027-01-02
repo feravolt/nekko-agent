@@ -8889,7 +8889,7 @@ index 3847683dab3641088f35ec3168555a5d7bbe4f5e..d5c3112d3077898847694cbc70cfc994
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index f5a24890b9fbea7c78a17e90da54d9765f750299..e5cd577fb6c3781f6be2dd7a86455a2f8aa74f04 100644
+index 73b6fc1e647831eb93338934f52725eab8fa39c9..22eca6ade758c3190eafdda3c1b63caa2109abbb 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 @@ -41,13 +41,21 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
