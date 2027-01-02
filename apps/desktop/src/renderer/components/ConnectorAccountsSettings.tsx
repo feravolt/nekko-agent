@@ -22,7 +22,7 @@ export function ConnectorAccountsSettings({ active }: { active: boolean }) {
       <div className="@container mt-(--q-group)">{opened && <ConnectorGrid />}</div>
       <p className="mt-(--q-section) text-xs text-ink-faint">
         Messaging and Gateways are in{' '}
-        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>Plugins › Connectors</button>.
+        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>Plugins › Apps</button>.
       </p>
     </SettingsSection>
   );

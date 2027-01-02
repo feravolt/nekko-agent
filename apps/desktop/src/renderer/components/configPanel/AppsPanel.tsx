@@ -2,7 +2,7 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { CONNECTOR_CATALOG, CONNECTOR_GROUPS, type AppSettings, type McpServerConfig, type McpServerStatus, type PluginMcpConnector, type Session } from '@nekko-agent/shared';
 import { ConnectorIcon } from '../../connectorIcons.js';
 import { LockIcon, PlugIcon, PlusIcon, ServerIcon, TrashIcon } from '../../icons.js';
-import { openSettingsGroup } from '../../settingsIndex.js';
+import { openMcpApps } from '../../openMcpApps.js';
 import { useStore } from '../../store.js';
 import { msg, tx } from '../../texts.js';
 import { ConfirmButton, Find, Group, Switch } from './parts.js';
@@ -78,7 +78,7 @@ const trouble = (app: ChatApp, status: McpServerStatus[] | null) => {
 };
 
 const addApp = () => useStore.getState().setView('connectors');
-const addOwn = () => openSettingsGroup('mcp-servers');
+const addOwn = openMcpApps;
 
 export function AppsPanel({ session, apps, sandbox, status, onSet, onOpen, openApp, elsewhere }: {
   session: Session; apps: readonly ChatApp[]; sandbox: boolean; status: McpServerStatus[] | null; onSet: (app: ChatApp, on: boolean) => void; onOpen: (id: string) => void; openApp?: string; /** Where to add or remove apps instead, when this chat's are not managed here. */ elsewhere?: string;
@@ -99,7 +99,7 @@ export function AppsPanel({ session, apps, sandbox, status, onSet, onOpen, openA
           <span className="cfg-mark">{a.icon}</span>
           <button type="button" className="cfg-hit is-text" onClick={() => onOpen(a.id)}>
             <span className="cfg-t">{a.name}</span>
-            <span className={`cfg-s ${problem ? 'text-warning-text' : ''}`}>{a.offEverywhere ? tx('Off in Settings for every chat') : problem ? tx('Not connected') : tx(a.type)}</span>
+            <span className={`cfg-s ${problem ? 'text-warning-text' : ''}`}>{a.offEverywhere ? tx('Off in Apps for every chat') : problem ? tx('Not connected') : tx(a.type)}</span>
           </button>
           <Switch on={appOn(session, a, sandbox)} label={a.name} disabled={locked || a.offEverywhere} onClick={() => onSet(a, !appOn(session, a, sandbox))} />
         </div>
@@ -121,7 +121,7 @@ export function AppDetail({ session, app, sandbox, status, elsewhere, onSet, onS
   const on = appOn(session, app, sandbox);
   return <div data-app-detail={app.id}>
     <div className="cfg-row"><span className="cfg-mark">{app.icon}</span><span className="cfg-g"><span className="cfg-t">{tx('Use in this chat')}</span>
-      {locked && <span className="cfg-s">{app.offEverywhere ? tx('Off in Settings for every chat') : sandbox ? tx('A sandbox uses no apps.') : tx('Off while this chat is offline.')}</span>}</span>
+      {locked && <span className="cfg-s">{app.offEverywhere ? tx('Off in Apps for every chat') : sandbox ? tx('A sandbox uses no apps.') : tx('Off while this chat is offline.')}</span>}</span>
       <Switch on={on} label={tx('Use in this chat')} disabled={locked} onClick={() => onSet(app, !on)} /></div>
     <p className="cfg-lab is-gap">{tx('Connection type')}</p>
     <div className="cfg-row"><span className="cfg-ic">{mcp ? <ServerIcon /> : <LockIcon />}</span>

@@ -56,7 +56,7 @@ describe('profiles', () => {
       expect(moveSessions).toHaveBeenCalledWith(['a'], 'p_work');
       expect(refreshSessions).toHaveBeenCalled();
       const [kind, words, opts] = pushToast.mock.calls[0] as unknown as [string, string, { action: { label: string } }];
-      expect([kind, words, opts.action.label]).toEqual(['info', 'Moved the chat to Work. Add its folders and connectors again there.', 'Undo']);
+      expect([kind, words, opts.action.label]).toEqual(['info', 'Moved the chat to Work. Add its folders and apps again there.', 'Undo']);
       await undoMove(moved);
       expect(moveSessions).toHaveBeenLastCalledWith(['a', 'b'], 'p_personal', { restore: { a: { workspaceId: 'w1' }, b: {} } });
       moveSessions.mockRejectedValueOnce(new Error('Stop the chat before moving it to another profile.'));

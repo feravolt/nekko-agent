@@ -57,7 +57,7 @@ export interface HypergateInfo {
   agent?: string;
 }
 
-/** The Connectors page's Hypergate check: on this computer, and up? */
+/** The Apps page's Hypergate check: on this computer, and up? */
 /** Hypergate's answer to a sign-in request (`requestHypergateLogin`). */
 export interface HypergateLoginResult {
   /** A request is open in Hypergate (new, or one already waiting). */

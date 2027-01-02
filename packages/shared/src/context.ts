@@ -52,7 +52,7 @@ const CONTEXT_SOURCE_LABELS: Record<ContextSource, string> = {
   'attached-file': 'Attached files',
   guideline: 'Guidelines',
   memory: 'Memory',
-  connector: 'Connectors',
+  connector: 'Apps',
   'index-snippet': 'Project index',
   system: 'System prompt',
   conversation: 'Conversation',

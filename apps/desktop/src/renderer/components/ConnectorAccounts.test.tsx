@@ -99,7 +99,7 @@ async function mountWizard(nekko: ReturnType<typeof makeApi>, start?: WizardStar
   await flush();
 }
 
-describe('the accounts on the Connectors page', () => {
+describe('the accounts on the Apps page', () => {
   const accounts = [
     acct({ id: 'g1', account: 'mika@nekkolabs.com', workspace: 'Nekko Labs', products: { gmail: { on: true }, gdrive: { on: true }, gcal: { on: true } } }),
     acct({ id: 'g2', account: 'mika.tanaka@gmail.com', workspace: 'Personal', products: { gmail: { on: true }, gcal: { on: true } } }),

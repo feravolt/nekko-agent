@@ -21,7 +21,7 @@ describe('code splitting of the non-default views', () => {
 
   it('keeps every split view out of the entry imports', () => {
     const app = readFileSync(here('./App.tsx'), 'utf8');
-    for (const v of ['Artifacts', 'Skills', 'Training', 'Workflows', 'DesignBoard', 'ModelsWorkspace', 'Connectors', 'Memory', 'Settings', 'Onboarding']) {
+    for (const v of ['Artifacts', 'Skills', 'Training', 'Workflows', 'DesignBoard', 'ModelsWorkspace', 'Apps', 'Memory', 'Settings', 'Onboarding']) {
       expect(app, v).not.toMatch(new RegExp(`from '\\./views/${v}\\w*\\.js'`));
     }
     expect(app).toMatch(/from '\.\/lazyViews\.js'/);

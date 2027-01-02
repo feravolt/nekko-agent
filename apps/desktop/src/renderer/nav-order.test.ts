@@ -35,7 +35,7 @@ describe('remembered rail', () => {
 });
 
 describe('hiding rail items', () => {
-  it('shows every item, Skills and Connectors included, until it is hidden', () => {
+  it('shows every item, Skills and Apps included, until it is hidden', () => {
     expect(railItemVisible('skills')).toBe(true);
     expect(railItemVisible('connectors', {})).toBe(true);
     expect(railItemVisible('code', { skills: true })).toBe(true);
@@ -84,7 +84,7 @@ describe('the Code group', () => {
     expect(upgradeNavOrder(v1, 1)).toEqual(placeRailGroups(placeGitUnderLibrary(v1)));
     expect(upgradeNavOrder(['git', 'artifacts', 'settings'], 2)).toEqual(['git', 'artifacts', 'code', 'settings']);
   });
-  it('puts Plugins right after Connectors in an order saved before it (navOrderVersion 4)', () => {
+  it('puts Plugins right after Apps in an order saved before it (navOrderVersion 4)', () => {
     const saved = navOrder(['more', 'skills', 'connectors', 'fleet', 'memory', 'plugins', 'settings'], ['more', 'skills', 'connectors', 'fleet', 'memory', 'settings']);
     expect(saved).toEqual(['more', 'skills', 'connectors', 'fleet', 'memory', 'settings', 'plugins']);
     expect(placeAfter(saved, 'plugins', 'connectors')).toEqual(['more', 'skills', 'connectors', 'plugins', 'fleet', 'memory', 'settings']);

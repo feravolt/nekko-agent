@@ -39,7 +39,7 @@ export const FIRST_VISITS: FirstVisit[] = [
   page('library', 'Library', 'artifacts'),
   page('plugins', 'Plugins', 'plugins'),
   page('skills', 'Skills', 'skills'),
-  page('connectors', 'Connectors', 'connectors'),
+  page('connectors', 'Apps', 'connectors'),
   page('design', 'Design', 'design'),
   page('memory', 'Memory', 'memory'),
   { id: 'fleet', title: 'Fleet', view: 'fleet', seen: () => fleet().setupSeen, setSeen: (seen) => fleet().markSetup(seen) },
