@@ -1725,7 +1725,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
 +in both builds. This is a regression check, not a word error rate evaluation.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..27b5f64cce1c0354dcd550668b40bb027830f3a7
+index 0000000000000000000000000000000000000000..437234ba5e30846e6ed73090a115fe61f9ecd9ac
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1743,7 +1743,7 @@ index 0000000000000000000000000000000000000000..27b5f64cce1c0354dcd550668b40bb02
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "3742a223c-r20", "stable-diffusion.cpp": "46b35a917-r20"}
++names = {"atomic-engine": "3742a223c-r20", "stable-diffusion.cpp": "cf692c31b-r20"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1958,7 +1958,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e039a3cb0f
+index 0000000000000000000000000000000000000000..a11bf2a3def7d01df379917d9d94ac272664aee4
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,207 @@
@@ -2003,7 +2003,7 @@ index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e0
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='3742a223cf4f7c395b17acf443d020e41f303ba5'
-+$sdPin='46b35a91792ea73ba31313020ab2fbc63a20a4f9'
++$sdPin='cf692c31b0e1b3a4c2a537c61260ba2ed516c0b7'
 +if ($Pinned) {
 +    $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
 +    if ($release -ne (git rev-parse HEAD) -or (git status --porcelain --untracked-files=no)) {
@@ -2039,7 +2039,7 @@ index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e0
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
 +if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '955f9b14fa9723ea3bd75540f2703be0f343e2ca'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a'){throw 'Check the diffusion checkout'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '17af63c4031e3ef651a1e2efb5544c3eb57e69ee'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -6362,7 +6362,7 @@ index 0000000000000000000000000000000000000000..38834009f71d9fffbe07b109673f846a
 +(dest / "version.txt").write_text("3742a223c-gfx1031.20\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..fc1938b9bd412c4a4d3c57d8106ce9f98a6cbb18
+index 0000000000000000000000000000000000000000..7f03caebbb17efa7b1cfea3ca0c7021001e30a84
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,65 @@
@@ -6430,7 +6430,7 @@ index 0000000000000000000000000000000000000000..fc1938b9bd412c4a4d3c57d8106ce9f9
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("46b35a917-gfx1031.20\n", encoding="ascii")
++(output / "version.txt").write_text("cf692c31b-gfx1031.20\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecb99960e5c7a1f1bf4a2ec3eeb4bb63ad800757
