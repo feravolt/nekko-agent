@@ -1973,10 +1973,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..874bf45c874ea812d18a730e374c14416c1e5eb6
+index 0000000000000000000000000000000000000000..980ebe39836af4f026d9f96f6a50164a6dbf5006
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,208 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -2096,6 +2096,7 @@ index 0000000000000000000000000000000000000000..874bf45c874ea812d18a730e374c1441
 +npm.cmd run build --workspace=apps/cli
 +npm.cmd run build:app --prefix apps/cli
 +npm.cmd run typecheck -w @nekko-agent/desktop
++npm.cmd exec -w @nekko-agent/desktop -- vitest run src/shellTexts.test.ts src/renderer/texts.test.ts
 +npm.cmd run build -w @nekko-agent/desktop
 +node scripts/third-party.mjs notices
 +$oldStrip=$env:CARGO_PROFILE_RELEASE_STRIP
