@@ -84,11 +84,11 @@ Synthetic examples. For a direct composite, ask “Keep the person from the firs
 
 ## Measurements
 
-These [measurements](docs/perf-history.md#muse-r17) span several builds and calibration profiles on a Xeon E5-1680 v3 and RX 6700 XT 12 GB. Muse throughput includes reasoning. Verify amounts and IDs against the original file, as long-context retrieval can select the wrong row. Wan timing includes encoding, decoding and interpolation.
+These [measurements](docs/perf-history.md#muse-r20) span several builds and calibration profiles on a Xeon E5-1680 v3 and RX 6700 XT 12 GB. Muse throughput includes reasoning. Verify amounts and IDs against the original file, as long-context retrieval can select the wrong row. Wan timing includes encoding, decoding and interpolation.
 
 | Model or pipeline | Workload | Result |
 |---|---|---:|
-| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r17) | Atomic r17, 130,880 input tokens, seven replies | **30.54 tokens/s** at 256 tokens per block, **30.69** at 512. Correct amounts 5/7 on both. Exact copies 15/16 and 16/16 |
+| [Muse Glimmer 1.5 30B R3](docs/perf-history.md#muse-r20) | Atomic r20, 130,880 input tokens, seven replies | **30.60 tokens/s** overall, minimum **30.55**. 5/7 amounts correct and 15/16 exact row copies |
 | Muse R3 + INT4 mmproj | First reply about a 512 × 512 icon, CPU vision | **15.829 s** |
 | Multilingual E5 Small R1 | Single embedding via daemon, CPU | **6.14 ms** |
 | Laya multilingual R1 | Russian routing request over local HTTP, CPU | **55.36 ms** |

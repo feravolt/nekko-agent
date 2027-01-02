@@ -1792,6 +1792,8 @@ Area: Atomic 3742a223c on Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. One
 
 **Long prompts.** The synthetic orders suite used 130880 prompt tokens and seven 192-token generations with temperature 1, top-k 64, top-p 0.95 and seed 42. An initial run overlapping several full builds yielded 7.344240324513943 tokens/s. The same previous worker outside the parallel compile burst reached 30.53880718466149 tokens/s, minimum 30.451342302337995. It recovered 5 of 7 amounts and copied 15 of 16 rows. A Rust build was still running. The performance difference between these two runs is not the effect of the scheduling patch.
 
+**Release worker.** With normal single-token sampling restored, the seven streams reached 30.60162401422511 tokens/s overall and 30.548456593607032 at minimum. Cold prefill took 474504.1 ms, compared with 479531.0 ms on the earlier worker. Different background CPU load during prefill limits this comparison. Both runs recovered 5 of 7 amounts and 15 of 16 rows. Both wrong answers in the release run used the value for order 3333 instead of 3133. One run per build cannot establish an improvement on an idle system or equivalent quality across tasks. The 35 tokens/s target remains unmet.
+
 **Rejected experiment.** Verifying up to three suffix proposals with the ordinary sampler after five matching tokens gave 29.7832666340749 tokens/s, minimum 29.13214545561621. It recovered 5 of 7 amounts and 15 of 16 rows. Both passed 24 of 24 arithmetic checks. Median prefill for three fresh 2048-token prompts was 5229.3 ms before and 5230.8 ms with the experiment. The three short Russian streams fell from 34.541 to 33.697 tokens/s with matching token hashes. The suffix change was removed.
 
 <a id="muse-r17"></a>
