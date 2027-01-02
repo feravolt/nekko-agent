@@ -62,4 +62,4 @@ for runtime in (atomic, output):
             shutil.copy2(license_file, dest)
     if not (notices / "rocblas").is_dir():
         raise RuntimeError("The SDK's ROCm notices are missing")
-(output / "version.txt").write_text("46b35a917-gfx1031.20\n", encoding="ascii")
+(output / "version.txt").write_text("cf692c31b-gfx1031.20\n", encoding="ascii")
