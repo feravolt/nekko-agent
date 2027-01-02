@@ -1725,7 +1725,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
 +in both builds. This is a regression check, not a word error rate evaluation.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..471cb8eb63c5895a50c2be09ea17c4caf90af374
+index 0000000000000000000000000000000000000000..27b5f64cce1c0354dcd550668b40bb027830f3a7
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1743,7 +1743,7 @@ index 0000000000000000000000000000000000000000..471cb8eb63c5895a50c2be09ea17c4ca
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "3742a223c-r19", "stable-diffusion.cpp": "46b35a917-r19"}
++names = {"atomic-engine": "3742a223c-r20", "stable-diffusion.cpp": "46b35a917-r20"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -5967,86 +5967,6 @@ index 0000000000000000000000000000000000000000..37b4f77900617ae7349f2573c3f6f92f
 +    parser.add_argument("--runs", type=int, choices=range(1, 101), default=3, metavar="COUNT")
 +    with tempfile.TemporaryDirectory(prefix="muse-vision-") as folder:
 +        compare(parser.parse_args(), Path(folder))
-diff --git a/scripts/nekko-fix-pr.mjs b/scripts/nekko-fix-pr.mjs
-index 065f3da5e027010db153cfef014b458a0113ecf8..342c4f9c105d7a63d05c9eaaa4e5fd5ad62da437 100644
---- a/scripts/nekko-fix-pr.mjs
-+++ b/scripts/nekko-fix-pr.mjs
-@@ -168,7 +168,8 @@ export function spentOf({ durationMs, usage, toolCalls }, { provider, model } =
-     ...(Number.isFinite(durationMs) ? { seconds: Math.round(durationMs / 1000) } : {}),
-     ...(Array.isArray(toolCalls) ? { toolCalls: toolCalls.length } : {}),
-     ...(usage?.calls ? {
--      calls: usage.calls, inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens ?? 0, outputTokens: usage.outputTokens,
-+      calls: usage.calls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
-+      cacheReadTokens: usage.cacheReadTokens ?? 0, cacheWriteTokens: usage.cacheWriteTokens ?? 0,
-     } : {}),
-   };
- }
-@@ -187,7 +188,7 @@ export function recordSpent(entry, file = USAGE_LOG) {
- /** "4 min, 1.2M tokens in (90% cached), 8k out", as much of it as is known. */
- export function spentText(spent = {}) {
-   const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
--  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0);
-+  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0) + (spent.cacheWriteTokens ?? 0);
-   return [
-     spent.seconds === undefined ? '' : spent.seconds < 90 ? `${spent.seconds} s` : `${Math.round(spent.seconds / 60)} min`,
-     spent.calls ? `${short(input)} tokens in${input ? ` (${Math.round((100 * (spent.cacheReadTokens ?? 0)) / input)}% cached)` : ''}, ${short(spent.outputTokens)} out` : '',
-diff --git a/scripts/nekko-fix-pr.test.mjs b/scripts/nekko-fix-pr.test.mjs
-index b6a80e84d2c8688a43211abcf0ee22a6e5d23aad..7c8a1896fd4fb80d0c93ca3e234a15aafcb0f2c6 100644
---- a/scripts/nekko-fix-pr.test.mjs
-+++ b/scripts/nekko-fix-pr.test.mjs
-@@ -143,10 +143,10 @@ test('cleaning up a worktree unlinks a linked node_modules and keeps what it poi
- });
- 
- test('a chat records what it took, and leaves out tokens an older CLI undercounts', (t) => {
--  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 0, outputTokens: 7, calls: 3 };
-+  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7, calls: 3 };
-   const spent = spentOf({ durationMs: 61_400, usage, toolCalls: [{}, {}] }, { provider: 'p', model: 'm' });
--  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, outputTokens: 7 });
--  assert.equal(spentText(spent), '61 s, 100 tokens in (95% cached), 7 out');
-+  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 });
-+  assert.equal(spentText(spent), '61 s, 125 tokens in (76% cached), 7 out');
-   const old = spentOf({ durationMs: 1000, usage: { inputTokens: 5, outputTokens: 7 } });
-   assert.equal('inputTokens' in old, false);
-   assert.equal(spentText(old), '1 s');
-@@ -157,5 +157,7 @@ test('a chat records what it took, and leaves out tokens an older CLI undercount
-   const file = path.join(dir, 'state', 'usage.jsonl');
-   recordSpent({ pr: 7, ...spent }, file);
-   recordSpent({ pr: 8 }, file);
--  assert.deepEqual(fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l).pr), [7, 8]);
-+  const entries = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-+  assert.deepEqual(entries.map((entry) => entry.pr), [7, 8]);
-+  assert.equal(entries[0].cacheWriteTokens, 25);
- });
-diff --git a/scripts/nekko-review-pr.mjs b/scripts/nekko-review-pr.mjs
-index 4a32776b1d70e22e9faaeab8dea93107e1c40007..511d4f240ec5eed2afa6af4b902412449ca9629c 100644
---- a/scripts/nekko-review-pr.mjs
-+++ b/scripts/nekko-review-pr.mjs
-@@ -349,7 +349,8 @@ export function usageSummary(entries) {
-     const mid = (field, of = es) => middle(of.map((e) => e[field]).filter(Number.isFinite));
-     const typical = spentText({
-       seconds: mid('seconds'), calls: mid('calls', counted),
--      inputTokens: mid('inputTokens', counted), cacheReadTokens: mid('cacheReadTokens', counted), outputTokens: mid('outputTokens', counted),
-+      inputTokens: mid('inputTokens', counted), outputTokens: mid('outputTokens', counted),
-+      cacheReadTokens: mid('cacheReadTokens', counted), cacheWriteTokens: mid('cacheWriteTokens', counted),
-     });
-     return `${key}: ${es.length} on ${new Set(es.map((e) => e.pr)).size} PRs; a typical one took ${typical || 'an unknown time'}`;
-   });
-diff --git a/scripts/nekko-review-pr.test.mjs b/scripts/nekko-review-pr.test.mjs
-index 7f1dd90b3c2dd81f966a2ad6c246d41ecbc19851..dd043c5ed75dfc8f61fbafd2102b912948850ce1 100644
---- a/scripts/nekko-review-pr.test.mjs
-+++ b/scripts/nekko-review-pr.test.mjs
-@@ -128,9 +128,11 @@ test('the usage summary groups by work and model, and skips tokens nobody counte
-   const e = (over) => ({ what: 'review', model: 'm', pr: 1, seconds: 300, ...over });
-   assert.deepEqual(usageSummary([
-     e({ calls: 20, inputTokens: 100_000, cacheReadTokens: 900_000, outputTokens: 8000 }), e({ pr: 2 }), e({ what: 'fix-ci', seconds: 60 }),
-+    e({ what: 'fix-review', calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 }),
-   ]), [
-     'review, m: 2 on 2 PRs; a typical one took 5 min, 1.0M tokens in (90% cached), 8k out',
-     'fix-ci, m: 1 on 1 PRs; a typical one took 60 s',
-+    'fix-review, m: 1 on 1 PRs; a typical one took 5 min, 125 tokens in (76% cached), 7 out',
-   ]);
-   assert.deepEqual(usageSummary([]), []);
- });
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd2ebd2a27
@@ -6374,7 +6294,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c47789e9c9c9a60ffcd60b5857db7470ac3de817
+index 0000000000000000000000000000000000000000..38834009f71d9fffbe07b109673f846af420ab37
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,62 @@
@@ -6439,10 +6359,10 @@ index 0000000000000000000000000000000000000000..c47789e9c9c9a60ffcd60b5857db7470
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("3742a223c-gfx1031.19\n", encoding="ascii")
++(dest / "version.txt").write_text("3742a223c-gfx1031.20\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d619e51aaea35b396d5d8fc3e13d0369109d4f1f
+index 0000000000000000000000000000000000000000..fc1938b9bd412c4a4d3c57d8106ce9f98a6cbb18
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,65 @@
@@ -6510,7 +6430,7 @@ index 0000000000000000000000000000000000000000..d619e51aaea35b396d5d8fc3e13d0369
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("46b35a917-gfx1031.19\n", encoding="ascii")
++(output / "version.txt").write_text("46b35a917-gfx1031.20\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecb99960e5c7a1f1bf4a2ec3eeb4bb63ad800757
@@ -8805,21 +8725,6 @@ index 8772ed3c11c31beced5c0fd9a579068c6fd27812..401e8c3eea09cbc711a2d1e0ddd68538
 +## Windows fork 0.12.1025
 +
 +Russian settings distinguish provider charges, estimates, local GPU power and subscription use. Show the limit action and cloud synchronization scope in Russian. Amounts stay in USD. No live organization credentials or billing data are needed to inspect this page.
-diff --git a/spec/automation/nekko-github-app-and-cloud-automations.md b/spec/automation/nekko-github-app-and-cloud-automations.md
-index ff2564c55d7c4a7cfde63c3035b1d4aa6b4a6db0..06dd58c431442a63cdcba7dcf1c0bff5d2ceea26 100644
---- a/spec/automation/nekko-github-app-and-cloud-automations.md
-+++ b/spec/automation/nekko-github-app-and-cloud-automations.md
-@@ -22,6 +22,10 @@ Nekko does work around your repositories: it keeps ready PRs merging, fixes the
- - **Updates keep arriving.** When an engine runtime Nekko ships releases a new version, Cloud notices and starts the update workflow, which opens a PR as the bot.
- - **One place to see it.** The Automations tab lists Cloud rules and their runs beside scheduled tasks and CI runners, on the desktop and the phones. `[planned, phase 5]`
- 
-+## Review and fix usage
-+
-+To see what reviews and fixes used, run `node scripts/nekko-review-pr.mjs --usage` on the worker. Its local `usage.jsonl` records cache reads and writes separately. Both count toward total input; only reads count as cache hits. Older records without cache-write counts are not backfilled. This accounting is covered by local worker tests.
-+
- ## Private repair instructions
- 
- The polling repair implementation builds the prompt on the worker from the repair kind, the PR, and optional private local instructions. The worker uses only a matching head and known kind from the configured App; it does not turn comment text into instructions. GitHub publishes status and commit identifiers, never the prompt, raw reply or worker diagnostics. Details stay in the Nekko chat and are subject to the worker’s model and chat settings. Local fixture tests cover the hand-off and outcome bodies; live automated repair is not yet verified with this change.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
 index 135a3608225b6fb184415d9834c046f67c451f07..8a2808726cc2a3fca9e6cf44c0dcb82a98092a35 100644
 --- a/spec/brand/first-run-setup.md
@@ -8966,10 +8871,10 @@ index cf4230a1facdbe55a2ad93508aad67e6b5216bd3..c413547b9374bf42c26183e26e05e8c3
 +
 +Settings → Agents → Your instructions lets the owner edit or reset a concise common rule set. Keep the server request wrapper, additional instructions and the three profile previews distinct. Ordinary chat, child agents with personal settings and swarm consultations reuse the common rules. Isolated sandboxes ignore the personal replacement. Preserve tool permissions and context boundaries. Warn that cloud participants can receive the rules. The desktop check covers save and restore. A local Swift chat also followed a custom rule in a temporary profile.
 diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
-index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f6944306895 100644
+index 3847683dab3641088f35ec3168555a5d7bbe4f5e..d5c3112d3077898847694cbc70cfc994c1f8fd80 100644
 --- a/spec/desktop/library-and-first-visit-guide.md
 +++ b/spec/desktop/library-and-first-visit-guide.md
-@@ -196,3 +196,13 @@ The guide uses original inline artwork and reads no files or external resources.
+@@ -197,3 +197,13 @@ The guide uses original inline artwork and reads no files or external resources.
  - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
  - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
  - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.

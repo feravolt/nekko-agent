@@ -82,7 +82,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..bf2dfca5b52399e822d24800405dcf13
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..1bd47b10c7cd1ac4e7fdfce095baaa633056274d 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..f3df1874d69106bde7ca1db58bed13bb576cc383 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -126,7 +126,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..1bd47b10c7cd1ac4e7fdfce095baaa63
 +FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
  
 -## Install
-+**Windows release** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 by default, Atomic r19, SD r19, TinyASR and Tiny Vanya F1.
++**Windows release** · [0.12.1035-feravolt.3](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.3) · Muse R3 by default, Atomic r20, SD r20, TinyASR and Tiny Vanya F1.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
 +**Current source** · [29 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
@@ -278,7 +278,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..1bd47b10c7cd1ac4e7fdfce095baaa63
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..edb0b2936f219020564e262cd3240689bbc19340
+index 0000000000000000000000000000000000000000..e1b3f671bbe7582c2a9afb4b0db6c8d207bdd53b
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,132 @@
@@ -303,7 +303,7 @@ index 0000000000000000000000000000000000000000..edb0b2936f219020564e262cd3240689
 +
 +FeraVolt AIO объединяет инструменты [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с локальными моделями для Windows. В одном чате можно исправить код, обсудить проект голосом, отредактировать фото или сделать из него ролик с озвучкой. Для чата можно выбрать бесплатную облачную модель. Для медиа доступен переход к онлайн-сервисам с Вашего разрешения.
 +
-+**Готовая сборка** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 по умолчанию, Atomic r19, SD r19, TinyASR и Tiny Vanya F1.
++**Готовая сборка** · [0.12.1035-feravolt.3](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.3) · Muse R3 по умолчанию, Atomic r20, SD r20, TinyASR и Tiny Vanya F1.
 +
 +**Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 +
@@ -3772,10 +3772,10 @@ index 773e4eb057fbbf40ed977f8767561d57d64fc69f..c84c1ceda2e8a8851e33ffb7770382ff
          const left = a.slice(1).split('.').map(Number);
          const right = b.slice(1).split('.').map(Number);
 diff --git a/apps/desktop/src/main/engine-process.ts b/apps/desktop/src/main/engine-process.ts
-index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874d0008630 100644
+index c073c5aaf12381f1e1f5231a6c3d19cdcd96ad3d..e614327e058d5f5fd7404c503bcedcf291e73e24 100644
 --- a/apps/desktop/src/main/engine-process.ts
 +++ b/apps/desktop/src/main/engine-process.ts
-@@ -201,7 +201,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
+@@ -208,7 +208,14 @@ export function copyWindowsDevDaemon(build: string, path: string): { path: strin
    mkdirSync(runtime, { recursive: true });
    const dispose = () => {
      try {
@@ -3791,7 +3791,7 @@ index 49a2aee386cf57ab91b4a0dc3b64742b5639c8cd..0d1b7f8d41c5df81e6d4d17032f26874
      } catch (err) {
        console.warn('engine: could not remove the Windows dev daemon copy:', err);
      }
-@@ -334,7 +341,7 @@ export class EngineProcess {
+@@ -341,7 +348,7 @@ export class EngineProcess {
      // process of the same user (`ps eww`), the agent's commands included.
      // Stdin then stays open; closing it is the shutdown signal.
      const child = spawn(runtime?.path ?? daemon, ['--config-stdin'], {
@@ -9629,7 +9629,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index 3c0302522f46431eb49503085f2611d8a7ee5fbb..1c3646e9d95a809ed11be4f43ce9b7c279f87a07 100644
+index a99b692ff75f8cfbe3b015988376f0544052ef09..86c96f2f82053cc46d3932aec88f73567867539c 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9671,7 +9671,7 @@ index 3c0302522f46431eb49503085f2611d8a7ee5fbb..1c3646e9d95a809ed11be4f43ce9b7c2
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5279,5 +5297,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
    "Trying again…": "Neuer Versuch…",
@@ -9684,7 +9684,7 @@ index 3c0302522f46431eb49503085f2611d8a7ee5fbb..1c3646e9d95a809ed11be4f43ce9b7c2
    "Jump to": "Springen zu"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index 37ea6590c465a5f7d019b573d2181210ec3456df..5e1cddb5d3c000d7118d9f575ceb505e95d4868d 100644
+index e77340ef09850a0b91f48b94324484f2eb46c8a2..6d735f8a2e514263848c8b747be9873f89526c13 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9726,7 +9726,7 @@ index 37ea6590c465a5f7d019b573d2181210ec3456df..5e1cddb5d3c000d7118d9f575ceb505e
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5279,5 +5297,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
    "Trying again…": "Reintentando…",
@@ -9739,7 +9739,7 @@ index 37ea6590c465a5f7d019b573d2181210ec3456df..5e1cddb5d3c000d7118d9f575ceb505e
    "Jump to": "Ir a"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 004e533d4d4be337e956ac85259dc4ddc6edfa50..e88c749065d5bdc044ccce6a37eae3efea00e931 100644
+index 5c3b7858081af92bb5b322acd10e07c63de86650..a7ae9a9cc384056497faf9f48beb7e67d9354f38 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9781,7 +9781,7 @@ index 004e533d4d4be337e956ac85259dc4ddc6edfa50..e88c749065d5bdc044ccce6a37eae3ef
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5279,5 +5297,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
    "Trying again…": "Nouvel essai…",
@@ -9794,7 +9794,7 @@ index 004e533d4d4be337e956ac85259dc4ddc6edfa50..e88c749065d5bdc044ccce6a37eae3ef
    "Jump to": "Aller à"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 5f8056a89e41aeeca7b41d424810ccd9c1c26151..b9760a21fc4e81eedb75b65c02170ed7bdbc19c1 100644
+index 9b6caf180c512a6110cd516a7d98c124b55fca10..caf63ac6d8db8707d1a4449d8d454db18745a1a5 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9836,7 +9836,7 @@ index 5f8056a89e41aeeca7b41d424810ccd9c1c26151..b9760a21fc4e81eedb75b65c02170ed7
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5279,5 +5297,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
    "Trying again…": "再試行中…",
@@ -9849,7 +9849,7 @@ index 5f8056a89e41aeeca7b41d424810ccd9c1c26151..b9760a21fc4e81eedb75b65c02170ed7
    "Jump to": "移動先"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index 0bd380ca7ff146b01958ce03656fd53076727204..2ac3e74f563dad065acf0b01759ba909db041e32 100644
+index dae584884c63736f6067923996f372b007e0faaa..52272e36d425fd67c7145c7d99c5fccc76516c8c 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9891,7 +9891,7 @@ index 0bd380ca7ff146b01958ce03656fd53076727204..2ac3e74f563dad065acf0b01759ba909
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5279,5 +5297,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
    "Trying again…": "Tentando de novo…",
@@ -9904,7 +9904,7 @@ index 0bd380ca7ff146b01958ce03656fd53076727204..2ac3e74f563dad065acf0b01759ba909
    "Jump to": "Ir para"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 336a69a150338fd2dadc32b6a2e36ab8028e1306..0e13a34ec3283fbe230e3d0792926e141f025cff 100644
+index 41aefe63cdfda1385a4297fc3eead57dc1862585..fb60358a9daa7d4e957ab642f49703aa19bbfc9c 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9946,7 +9946,7 @@ index 336a69a150338fd2dadc32b6a2e36ab8028e1306..0e13a34ec3283fbe230e3d0792926e14
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5279,5 +5297,11 @@
+@@ -5288,5 +5306,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",
    "Trying again…": "正在重试…",
@@ -11369,10 +11369,10 @@ index 8a69bdfa52c273a5e74819dfac6a0d7eb3812898..7da06cdfebff2548a536b57a40bad67a
      });
      std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
 diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
-index 7af9c2877d94de0e990af099efbf6429dc7e03b7..15d4f49136006ae3702c214d9ab716497b88525c 100644
+index 44d33c89dea7050f693bbdbf6e39b95bb28327f5..5ab9a2dc70769989d2ecf957200c98ea4638d02f 100644
 --- a/crates/nekko-cloud/src/lib.rs
 +++ b/crates/nekko-cloud/src/lib.rs
-@@ -1124,7 +1124,7 @@ impl Cloud {
+@@ -1128,7 +1128,7 @@ impl Cloud {
          // What syncs on this computer, kind by kind (#3089).
          let mut kinds = json!({ "chats": s.kind_on("chats"), "library": s.kind_on("library") });
          if self.reusable.get().is_some() {
@@ -14701,7 +14701,7 @@ index 66006018b724830ad8719e5bf45c1a006ad1dea1..e5b07076db978640372bd0d685d71a86
      "generate_video"
     ]
 diff --git a/crates/nekkod/src/admission.rs b/crates/nekkod/src/admission.rs
-index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..27a9b9c31460751dee95f2fb7957f8ab19d50113 100644
+index 5b66bd42ddb634740e5d65afd63e640ecc8b94e9..d97729df1c05786b4a65bc35991f806af8f85c21 100644
 --- a/crates/nekkod/src/admission.rs
 +++ b/crates/nekkod/src/admission.rs
 @@ -281,6 +281,9 @@ pub(crate) fn host_provider_config(ctx: &Ctx, config: &Value) -> Value {
@@ -14714,7 +14714,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..27a9b9c31460751dee95f2fb7957f8ab
      }
      Value::Object(out)
  }
-@@ -630,10 +633,12 @@ async fn admit(
+@@ -631,10 +634,12 @@ async fn admit(
          .get("disabledTools")
          .and_then(Value::as_array)
          .is_some_and(|d| d.iter().any(|t| t.as_str() == Some("decide")));
@@ -14728,7 +14728,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..27a9b9c31460751dee95f2fb7957f8ab
      } else if nekko_js::truthy(settings.get("typesafeApiKey"))
          || std::env::var("TYPESAFE_API_KEY").is_ok_and(|k| !k.is_empty())
      {
-@@ -775,7 +780,12 @@ async fn admit(
+@@ -776,7 +781,12 @@ async fn admit(
      facts.insert("connectorSnippets".into(), connector_snippets);
      facts.insert("indexSnippets".into(), index_snippets);
      facts.insert("platform".into(), json!(platform()));
@@ -14742,7 +14742,7 @@ index ff710f6c4815c8ad919fd1a01b985564fcc7c0c0..27a9b9c31460751dee95f2fb7957f8ab
      // Execution and reply stats must describe the same resolved choice.
      facts.insert("effort".into(), json!(effort_name(&stats_effort)));
      facts.insert("statsEffort".into(), json!(effort_name(&stats_effort)));
-@@ -842,6 +852,18 @@ async fn admit(
+@@ -843,6 +853,18 @@ async fn admit(
      if session.get("orchestrationMode").is_some() {
          spec_settings["orchestration"]["strategy"] = json!(orchestration);
      }
@@ -15116,10 +15116,10 @@ index 57541734d65a9247235f68552ff9b610d003f829..e421468a583fc6c4ff20061f5a12bcdd
      summary_value(&crate::small_services::app_info(&ctx.app.facts), &profile, &live, &gpu, &engine, uptime_ms())
  }
 diff --git a/crates/nekkod/src/main.rs b/crates/nekkod/src/main.rs
-index ac62ddf2061dc3680ff5341ebfb4654911a4363b..062de6eafe7f9a5f3448769ea8088bea3f9cbfdd 100644
+index 9529da6622d62b3c1fece72b20f4eb3209395b97..95f9791b3e0d67e7c154121d8788ff16045a2b20 100644
 --- a/crates/nekkod/src/main.rs
 +++ b/crates/nekkod/src/main.rs
-@@ -102,11 +102,13 @@ mod model_feed;
+@@ -103,11 +103,13 @@ mod model_feed;
  mod model_server;
  mod model_setup;
  mod model_tunnel;
@@ -16333,10 +16333,10 @@ index 0000000000000000000000000000000000000000..75900c517872708ee26ed2fc476cc033
 +    join_pieces(&pieces)
 +}
 diff --git a/crates/nekkod/src/workspace.rs b/crates/nekkod/src/workspace.rs
-index 947672eae1f70e72a7b757221bf97f85be208c01..351df479a1d05ebbeddcadb50036ac30add73aad 100644
+index 4c6c083d5f50e5102ba5110cbcdf8e10f3dc1e5b..c2c38fdab3e97b38c57ffac0c3b60613ecc4aea0 100644
 --- a/crates/nekkod/src/workspace.rs
 +++ b/crates/nekkod/src/workspace.rs
-@@ -1214,6 +1214,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
+@@ -1298,6 +1298,29 @@ fn skills_route(dir: &std::path::Path, channel: &str, args: &[Value], roots: &[S
      match channel {
          "skills:installed" => {
              skills::migrate_catalog_installs(dir)?;
