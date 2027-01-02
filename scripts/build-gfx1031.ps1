@@ -117,6 +117,7 @@ npm.cmd run build:core
 npm.cmd run build --workspace=apps/cli
 npm.cmd run build:app --prefix apps/cli
 npm.cmd run typecheck -w @nekko-agent/desktop
+npm.cmd exec -w @nekko-agent/desktop -- vitest run src/shellTexts.test.ts src/renderer/texts.test.ts
 npm.cmd run build -w @nekko-agent/desktop
 node scripts/third-party.mjs notices
 $oldStrip=$env:CARGO_PROFILE_RELEASE_STRIP

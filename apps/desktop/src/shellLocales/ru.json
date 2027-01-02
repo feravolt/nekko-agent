@@ -80,5 +80,10 @@
   "{name} needs your yes": "«{name}» ждёт подтверждения",
   "It stopped before it was done.": "Работа прервана до завершения.",
   "It failed {n} times in a row.": "Ошибок подряд — {n}.",
-  "{name} paused itself": "«{name}» приостановлено автоматически"
+  "{name} paused itself": "«{name}» приостановлено автоматически",
+  "macOS will ask to use your Keychain": "macOS запросит доступ к связке ключей",
+  "Your API keys, sign-ins and encryption keys are kept in your Mac’s Keychain. They were saved by another copy of Nekko Agent, or the Keychain is locked, so macOS checks with you first.": "Ключи API, данные для входа и ключи шифрования хранятся в связке ключей Mac. Их сохранила другая копия Nekko Agent или связка ключей заблокирована, поэтому macOS запросит подтверждение.",
+  "Enter your Mac login password and choose Always Allow, and it won’t ask this copy again. Nekko Agent never sees the password.": "Введите пароль для входа в Mac и выберите «Разрешать всегда», чтобы macOS больше не запрашивала доступ для этой копии приложения. Nekko Agent не получает Ваш пароль.",
+  "Continue": "Продолжить",
+  "Quit": "Выйти"
 }
