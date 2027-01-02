@@ -21,7 +21,7 @@ FeraVolt AIO объединяет инструменты [Nekko Agent](https://g
 
 **Готовая сборка** · [0.12.1035-feravolt.3](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.3) · Muse R3 по умолчанию, Atomic r20, SD r20, TinyASR и Tiny Vanya F1.
 
-**Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
+**Исходники** · [30 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 
 **Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 

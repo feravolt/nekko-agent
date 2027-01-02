@@ -1783,6 +1783,17 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
 
 Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
 
+<a id="muse-r20"></a>
+## Windows · Muse R3 under CPU load (2027-01-03)
+
+Area: Atomic 3742a223c on Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. One R3 IQ2_S worker, mmap, 512-token blocks, Q8_0 for both caches, 131072 slots. No draft model. Rates include hidden tokens and exclude the first token. Each rate divides total intervals by elapsed stream time.
+
+**Scheduling.** With all 16 logical processors busy, four paired short prompts went from 15.561567332125325 to 25.9429489218336 tokens/s. After warm-up, the same process alternated normal and above-normal priority in AB, BA, BA, AB order. Sixteen background processes repeatedly computed CRC32 over 32 KiB each. Each stream had 64 intervals. The priority change affects just the automatic R3 worker. Token hashes varied across some repeated prompts with different prefix reuse. This test measures contention and cannot establish quality parity.
+
+**Long prompts.** The synthetic orders suite used 130880 prompt tokens and seven 192-token generations with temperature 1, top-k 64, top-p 0.95 and seed 42. An initial run overlapping several full builds yielded 7.344240324513943 tokens/s. The same previous worker outside the parallel compile burst reached 30.53880718466149 tokens/s, minimum 30.451342302337995. It recovered 5 of 7 amounts and copied 15 of 16 rows. A Rust build was still running. The performance difference between these two runs is not the effect of the scheduling patch.
+
+**Rejected experiment.** Verifying up to three suffix proposals with the ordinary sampler after five matching tokens gave 29.7832666340749 tokens/s, minimum 29.13214545561621. It recovered 5 of 7 amounts and 15 of 16 rows. Both passed 24 of 24 arithmetic checks. Median prefill for three fresh 2048-token prompts was 5229.3 ms before and 5230.8 ms with the experiment. The three short Russian streams fell from 34.541 to 33.697 tokens/s with matching token hashes. The suffix change was removed.
+
 <a id="muse-r17"></a>
 ## Windows · Muse R3 on RX 6700 XT (2027-01-02)
 

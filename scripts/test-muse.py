@@ -28,6 +28,14 @@ with tempfile.TemporaryDirectory() as temp:
         r3_file.write_bytes(b"test")
         with patch.object(launcher, "available_ram", return_value=7):
             assert launcher.muse_read_mode(r3_file) == "auto"
+        with patch.dict("os.environ", NEKKO_MUSE_PRIORITY="1"):
+            def priority(cpu):
+                cfg = launcher.muse_config(r3_file, "muse", 131072, path, cpu_ffn=cpu)
+                return cfg["env"].get("NEKKO_MUSE_PRIORITY")
+            assert priority("auto") == "above-normal"
+            assert priority(1) is None
+            with patch.dict("os.environ", NEKKO_MUSE_PRIORITY="0"):
+                assert priority("auto") is None
         with patch.object(launcher, "available_ram", return_value=8):
             assert launcher.muse_read_mode(r3_file) == "mmap"
             assert launcher.muse_read_mode(path / "other.gguf") == "auto"

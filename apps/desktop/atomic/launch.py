@@ -119,6 +119,8 @@ def muse_config(model, name, context, work, pressure=False, kv="q8_0", cpu_ffn="
         env["GLIMMER_R3_QKVG"] = os.environ.get("GLIMMER_R3_QKVG", "1")
         env["GLIMMER_R3_HISTORY"] = os.environ.get("GLIMMER_R3_HISTORY", "1")
         env["GLIMMER_KV_MAP_2M"] = os.environ.get("GLIMMER_KV_MAP_2M", "1")
+        if str(cpu_ffn) == "auto" and os.environ.get("NEKKO_MUSE_PRIORITY") != "0":
+            env["NEKKO_MUSE_PRIORITY"] = "above-normal"
     if "_xs-r1" in model.name.lower():
         env["GLIMMER_IQ_REPACK"] = "0"
     return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),

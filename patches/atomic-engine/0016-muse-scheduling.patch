@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: FeraVolt <feravolt@users.noreply.github.com>
+Date: Sun, 3 Jan 2027 00:23:21 +0600
+Subject: [PATCH] Muse: keep HIP submissions responsive during CPU contention
+ on Windows
+
+Give only the automatic R3 worker above-normal scheduling. Keep the web server and vision encoder at normal priority and allow NEKKO_MUSE_PRIORITY=0 to opt out.
+
+diff --git a/muse/terminal/serve/server.py b/muse/terminal/serve/server.py
+index 85ad05e359a29526779f4d5e19e8ac9627b2d244..1dd6c2362a63cf7a85410c12e4bbe55f3afd45aa 100644
+--- a/muse/terminal/serve/server.py
++++ b/muse/terminal/serve/server.py
+@@ -1099,6 +1099,11 @@ class StrataEngine:
+                 pass
+         self.max_context = 0                             # before the new process is visible: never its predecessor's
+         pin = {}
++        # Keep HIP submissions responsive during CPU contention. Leave the
++        # HTTP server, image encoder and manual offload profiles alone.
++        if (os.name == "nt" and (env or {}).get("NEKKO_MUSE_PRIORITY") == "above-normal"
++                and os.path.basename(exe).lower() == "strata-glimmer.exe"):
++            pin["creationflags"] = subprocess.CREATE_NO_WINDOW | subprocess.ABOVE_NORMAL_PRIORITY_CLASS
+         if cpus and hasattr(os, "sched_setaffinity"):    # replicas: this engine's own physical cores (serve/replicas.py)
+             pin["preexec_fn"] = lambda: os.sched_setaffinity(0, cpus)
+         nice = engine_nice(env)                          # Linux with built-in Radeon graphics: the desktop keeps its share of the CPU
