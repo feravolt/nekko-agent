@@ -2307,6 +2307,7 @@ impl Cloud {
                 PageEnd::Applied => {}
             }
             if page["more"].as_bool() != Some(true) || objects.is_empty() {
+                self.recover_library_copies(token, &account_id).await?;
                 return Ok(true);
             }
         }
@@ -2314,8 +2315,8 @@ impl Cloud {
 
     /// Open and apply one pulled object. Only records under the epoch this
     /// device holds count: an older epoch's are what a revoked device could
-    /// still write. Anything that doesn't open, or isn't newer than a revision
-    /// seen before (a rollback), is ignored.
+    /// still write. Older revisions are ignored (except for content-addressed
+    /// pictures). An equal Library revision can only repair a missing copy.
     fn apply(&self, account_id: &str, o: &Value) -> Result<(), String> {
         if o["collection"] == previews::COLLECTION {
             return self.note_preview(o);
@@ -2332,8 +2333,17 @@ impl Cloud {
         let key_id = self.key_id();
         // A picture is checked against its own name, so an older revision of one is no rollback:
         // it is opened again when a chat here still wants it (fetched one by one).
-        let seen_before = lock(&self.state).revisions.get(oid).is_some_and(|seen| *seen >= rev);
-        if kid != key_id || (seen_before && collection != records::PICTURE) {
+        let (seen_before, repair_copy) = {
+            let s = lock(&self.state);
+            let seen = s.revisions.get(oid).copied();
+            (
+                seen.is_some_and(|seen| seen >= rev),
+                collection == LIBRARY
+                    && seen == Some(rev)
+                    && s.library_remote.get(oid).is_some_and(library::copy_missing),
+            )
+        };
+        if kid != key_id || (seen_before && collection != records::PICTURE && !repair_copy) {
             return Ok(());
         }
         let Some(keyring) = self.keyring(kid) else { return Ok(()) };
@@ -2570,6 +2580,58 @@ impl Cloud {
         .await
     }
 
+    /// Retry unresolved copies after the feed has applied any newer files or tombstones.
+    /// Look in the current profile first, then ask for just the missing objects,
+    /// since the feed cursor may already be past their current revisions.
+    async fn recover_library_copies(&self, token: &str, account_id: &str) -> Result<(), String> {
+        if !self.library_available() {
+            return Ok(());
+        }
+        let root = self.library_dir();
+        let (mut found, mut missing) = (Vec::new(), Vec::new());
+        {
+            let s = lock(&self.state);
+            if s.skips_collection(LIBRARY) {
+                return Ok(());
+            }
+            for (id, file) in s.library_remote.iter().filter(|(_, f)| library::copy_missing(f)) {
+                let copy = library::copy_path(&root, file);
+                if copy.is_file() {
+                    found.push((id.clone(), copy.to_string_lossy().into_owned()));
+                } else {
+                    missing.push(id.clone());
+                }
+            }
+        }
+        if !found.is_empty() {
+            self.edit(|s| {
+                for (id, copy) in found {
+                    if let Some(file) = s.library_remote.get_mut(&id).filter(|f| library::copy_missing(f)) {
+                        file.copy = copy;
+                    }
+                }
+            })?;
+        }
+        let still_missing = |id: &str| {
+            let s = lock(&self.state);
+            !s.skips_collection(LIBRARY) && s.library_remote.get(id).is_some_and(library::copy_missing)
+        };
+        for id in missing {
+            if !still_missing(&id) {
+                continue;
+            }
+            match self.api.get(token, &format!("/v1/sync/objects/{LIBRARY}/{id}")).await {
+                Ok(o) if o["collection"] == LIBRARY && o["objectId"] == id && still_missing(&id) => {
+                    self.apply(account_id, &o)?;
+                }
+                Ok(_) => {}
+                Err(err) if err.status == 404 => {}
+                Err(_) => break, // Leave the rest for the next pass if Nekko Cloud is unavailable.
+            }
+        }
+        Ok(())
+    }
+
     /// Another computer's Library file: a read-only copy under `<data>/cloud/library/<folder key>/`,
     /// replaced by each newer revision and removed by its tombstone. This computer's own records only
     /// move the revision on. A record that doesn't open, or isn't the one filed under its own
@@ -2600,7 +2662,9 @@ impl Cloud {
             });
         }
         // The copy this record replaces, if any, goes first (and its folder, once empty).
-        if let Some(old) = lock(&self.state).library_remote.get(oid).map(|f| PathBuf::from(&f.copy)) {
+        if let Some(old) =
+            lock(&self.state).library_remote.get(oid).filter(|f| !f.copy.is_empty()).map(|f| PathBuf::from(&f.copy))
+        {
             let _ = std::fs::remove_file(&old);
             if let Some(dir) = old.parent() {
                 let _ = std::fs::remove_dir(dir);
@@ -2620,19 +2684,24 @@ impl Cloud {
                 }
                 // Files from one folder on one computer share a folder here, so a design's
                 // numbered versions still read as one design.
-                let folder = self.library_dir().join(library::folder_key(&f.device_id, &f.path));
-                let copy = folder.join(library::safe_name(&f.path));
-                let written = std::fs::create_dir_all(&folder).and_then(|_| std::fs::write(&copy, &data)).is_ok();
+                let copy = library::copy_path(&self.library_dir(), &f);
+                // A failed write must not leave a partial file for a later retry to reuse.
+                let opts = nekko_js::fs::AtomicWrite { create_dir: true, ..Default::default() };
+                let written = nekko_js::fs::atomic_write(&copy, &data, opts).is_ok();
                 if written {
                     f.copy = copy.to_string_lossy().into_owned();
                     lock(&self.live).pulled += 1;
                 }
                 self.edit(|s| {
-                    s.preview_revisions.remove(oid);
-                    s.revisions.insert(oid.into(), rev);
-                    if written {
+                    // Repairing the same revision does not invalidate its deferred preview.
+                    if s.revisions.insert(oid.into(), rev) != Some(rev) {
+                        s.preview_revisions.remove(oid);
+                    }
+                    if written || s.library_remote.get(oid).is_some_and(library::copy_missing) {
                         s.library_remote.insert(oid.into(), f);
                     } else {
+                        // A failed replacement can leave the old bytes on disk. Don't
+                        // rediscover them as a copy of the new revision.
                         s.library_remote.remove(oid);
                     }
                 })
