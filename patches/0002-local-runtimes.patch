@@ -82,7 +82,7 @@ index 8d5e970104fe7a6cdc3d3fc776e619c8ea42f73a..bf2dfca5b52399e822d24800405dcf13
  ]
  
 diff --git a/README.md b/README.md
-index a960694dfa765b520d92b5d921743ffe9d3946db..f3df1874d69106bde7ca1db58bed13bb576cc383 100644
+index a960694dfa765b520d92b5d921743ffe9d3946db..cc918d45ff38d693a99ce78f3ec9aea36c49c8c0 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,91 +1,131 @@
@@ -129,7 +129,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..f3df1874d69106bde7ca1db58bed13bb
 +**Windows release** · [0.12.1035-feravolt.3](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.3) · Muse R3 by default, Atomic r20, SD r20, TinyASR and Tiny Vanya F1.
  
 -Download the latest build for Windows, Apple-silicon macOS or Linux from the [GitHub releases page](https://github.com/nekko-labs/nekko-agent/releases/latest). macOS builds are signed and notarized when release signing is configured. Windows builds are currently unsigned. See [signing and verification](docs/signing.md) before trusting a build.
-+**Current source** · [29 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
++**Current source** · [30 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
  
 -### Install from npm
 +**Hardware.** The Windows package targets Haswell AVX2 and Radeon RX 6700 XT (gfx1031). Tested with 12 GB VRAM and 64 GB RAM. The 8 GB calibration target applies to selected media workloads. Muse R3 with a 128K window can exceed it. Memory use varies with the model, driver and other apps. Other GPUs may need a different build.
@@ -278,7 +278,7 @@ index a960694dfa765b520d92b5d921743ffe9d3946db..f3df1874d69106bde7ca1db58bed13bb
  
 diff --git a/README.ru.md b/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e1b3f671bbe7582c2a9afb4b0db6c8d207bdd53b
+index 0000000000000000000000000000000000000000..4f7e62531b431b8b55bd51ac0dabce245dec60f0
 --- /dev/null
 +++ b/README.ru.md
 @@ -0,0 +1,132 @@
@@ -305,7 +305,7 @@ index 0000000000000000000000000000000000000000..e1b3f671bbe7582c2a9afb4b0db6c8d2
 +
 +**Готовая сборка** · [0.12.1035-feravolt.3](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.3) · Muse R3 по умолчанию, Atomic r20, SD r20, TinyASR и Tiny Vanya F1.
 +
-+**Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
++**Исходники** · [30 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 +
 +**Оборудование.** Готовая сборка рассчитана на Haswell с AVX2 и Radeon RX 6700 XT (gfx1031). Испытана с 12 ГБ видеопамяти и 64 ГБ ОЗУ. При калибровке отдельных медиамоделей ориентировались на 8 ГБ. Muse R3 с окном 128К может потребовать больше. Расход памяти зависит от модели, драйвера и других программ. Для других видеокарт может потребоваться отдельная сборка.
 +
@@ -428,10 +428,10 @@ index ac92d2a5d465c8498ad653119fb75b61a87dd698..9ca6422ef3fead18408c3bf6ff838af3
        count: { type: 'number', description: 'How many variations, 1 to 4 (default 1).' },
 diff --git a/apps/desktop/atomic/launch.py b/apps/desktop/atomic/launch.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..19f50559b318dd16b5f0f3b99556f9340c37597f
+index 0000000000000000000000000000000000000000..9ad807a10fae9b4dd4856220f247329b90adcbfc
 --- /dev/null
 +++ b/apps/desktop/atomic/launch.py
-@@ -0,0 +1,272 @@
+@@ -0,0 +1,274 @@
 +"""Run one local Atomic Engine behind Nekko's per-model HTTP supervisor."""
 +import argparse
 +import hashlib
@@ -553,6 +553,8 @@ index 0000000000000000000000000000000000000000..19f50559b318dd16b5f0f3b99556f934
 +        env["GLIMMER_R3_QKVG"] = os.environ.get("GLIMMER_R3_QKVG", "1")
 +        env["GLIMMER_R3_HISTORY"] = os.environ.get("GLIMMER_R3_HISTORY", "1")
 +        env["GLIMMER_KV_MAP_2M"] = os.environ.get("GLIMMER_KV_MAP_2M", "1")
++        if str(cpu_ffn) == "auto" and os.environ.get("NEKKO_MUSE_PRIORITY") != "0":
++            env["NEKKO_MUSE_PRIORITY"] = "above-normal"
 +    if "_xs-r1" in model.name.lower():
 +        env["GLIMMER_IQ_REPACK"] = "0"
 +    return dict(exe=str(ROOT / "bin" / "strata-glimmer.exe"), args=args, cwd=str(ROOT / "bin"),

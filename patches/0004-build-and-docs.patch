@@ -633,10 +633,10 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..d60a66e0e217b84b1ca60ad2b449761b1ff5e692
+index 0000000000000000000000000000000000000000..286596b0dfd3a020cce7e23fa9522a6274a6b7aa
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,313 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -734,6 +734,8 @@ index 0000000000000000000000000000000000000000..d60a66e0e217b84b1ca60ad2b449761b
 +В новом профиле включена тема Nord. Изменить её можно в настройках оформления. В поле ввода сразу помещаются две строки. Для длинных сообщений оно расширяется по высоте. Кнопки под текстом остаются в одном ряду. В узком окне часть подписей заменяют значки с подсказками. «Рой» и выбор модели объединены в одну группу с двумя кнопками. В раскрытом меню видны роли и состав команды. В режиме «На ПК» одна модель выполняет роли последовательно. «Kilo Free» показывает имена облачных моделей и их роли. При автовыборе Laya число отмеченных моделей показывает доступный состав команды.
 +
 +## Локальный запуск
++
++При автоматическом распределении нагрузки Неко запускает процесс Muse R3 с приоритетом «Выше среднего». Это помогает, пока процессор занят другими программами. Настройка действует только в Windows. Чтобы вернуть обычный приоритет, задайте переменную среды NEKKO_MUSE_PRIORITY=0 и полностью перезапустите Неко.
 +
 +В новом профиле Неко выбирает [Muse Glimmer](aio-gpt.md#muse-glimmer), если на ПК есть её веса. Сначала Неко ищет R3, затем GSQ и R2. Обычно Atomic читает R3 блоками по 512 токенов. Если перед запуском занято от 1024 МиБ видеопамяти, блок уменьшается до 256 токенов. Профиль работает в Atomic без MTP и DFlash. При смене основной модели вручную Ваш выбор сохраняется.
 +
@@ -1003,7 +1005,7 @@ index 07b9a2c5f108b86d56f5b3f7cd66567c1d10ab60..f442538fcae526c6e5e67aad94be2e35
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866fba0126e 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..66433b7cb0ec890c5d091e1d4ed11a09451f133f 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1494,10 +1496,21 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1783,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +1783,136 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
++<a id="muse-r20"></a>
++## Windows · Muse R3 under CPU load (2027-01-03)
++
++Area: Atomic 3742a223c on Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. One R3 IQ2_S worker, mmap, 512-token blocks, Q8_0 for both caches, 131072 slots. No draft model. Rates include hidden tokens and exclude the first token. Each rate divides total intervals by elapsed stream time.
++
++**Scheduling.** With all 16 logical processors busy, four paired short prompts went from 15.561567332125325 to 25.9429489218336 tokens/s. After warm-up, the same process alternated normal and above-normal priority in AB, BA, BA, AB order. Sixteen background processes repeatedly computed CRC32 over 32 KiB each. Each stream had 64 intervals. The priority change affects just the automatic R3 worker. Token hashes varied across some repeated prompts with different prefix reuse. This test measures contention and cannot establish quality parity.
++
++**Long prompts.** The synthetic orders suite used 130880 prompt tokens and seven 192-token generations with temperature 1, top-k 64, top-p 0.95 and seed 42. An initial run overlapping several full builds yielded 7.344240324513943 tokens/s. The same previous worker outside the parallel compile burst reached 30.53880718466149 tokens/s, minimum 30.451342302337995. It recovered 5 of 7 amounts and copied 15 of 16 rows. A Rust build was still running. The performance difference between these two runs is not the effect of the scheduling patch.
++
++**Rejected experiment.** Verifying up to three suffix proposals with the ordinary sampler after five matching tokens gave 29.7832666340749 tokens/s, minimum 29.13214545561621. It recovered 5 of 7 amounts and 15 of 16 rows. Both passed 24 of 24 arithmetic checks. Median prefill for three fresh 2048-token prompts was 5229.3 ms before and 5230.8 ms with the experiment. The three short Russian streams fell from 34.541 to 33.697 tokens/s with matching token hashes. The suffix change was removed.
++
 +<a id="muse-r17"></a>
 +## Windows · Muse R3 on RX 6700 XT (2027-01-02)
 +
@@ -1620,7 +1633,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -3222,6 +3822,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3833,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1630,7 +1643,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4047,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1958,7 +1971,7 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..a11bf2a3def7d01df379917d9d94ac272664aee4
+index 0000000000000000000000000000000000000000..874bf45c874ea812d18a730e374c14416c1e5eb6
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
 @@ -0,0 +1,207 @@
@@ -2038,7 +2051,7 @@ index 0000000000000000000000000000000000000000..a11bf2a3def7d01df379917d9d94ac27
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '955f9b14fa9723ea3bd75540f2703be0f343e2ca'){throw 'Check the Atomic patch series'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'c47bcad71b5454daf17fc9e1b1bc6b6b1e50e72b'){throw 'Check the Atomic patch series'}
 +if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '17af63c4031e3ef651a1e2efb5544c3eb57e69ee'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
@@ -2949,10 +2962,10 @@ index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d
 +!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..7dbc2d5fe8e9f1b12b70851e67d78db69572ff18
+index 0000000000000000000000000000000000000000..3c6a83bea46631b94a23bb0933791a978475cd7f
 --- /dev/null
 +++ b/scripts/muse/README.md
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,210 @@
 +# Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 +
 +[Готовая R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Установка в Неко](../../docs/aio-gpt.md#muse-glimmer)
@@ -3145,6 +3158,13 @@ index 0000000000000000000000000000000000000000..7dbc2d5fe8e9f1b12b70851e67d78db6
 +
 +Для отдельной проверки с моделью запустите `orders-index` вместо `orders`. В этом тесте поиск по точному номеру выбирает одну строку из тех же 6 931 записей. Мьюз получает только эту строку и вопрос. Сравнение показывает, что меняется при сокращении входа. Оно не оценивает способность модели самостоятельно найти запись в длинном документе. Поиск не включается автоматически в чат.
 +
++<a id="r20"></a>
++### Приоритет процесса Muse в Windows
++
++В автоматическом режиме R3 фоновые вычисления могут задерживать отправку команд на видеокарту. Сравните два запуска profile с одинаковой нагрузкой на ЦП. Первый запуск с NEKKO_MUSE_PRIORITY=0 использует обычный приоритет. Перед вторым удалите переменную в тестовой сессии. Для ручного распределения слоёв приоритет не меняется. В диспетчере задач проверьте приоритет именно strata-glimmer.exe. Отдельно запустите orders на свободном ПК, чтобы измерить скорость при заполненном окне.
++
++[Условия и результаты](../../docs/perf-history.md#muse-r20)
++
 +<a id="r17"></a>
 +### Профиль R3 для RX 6700 XT
 +
@@ -3158,10 +3178,10 @@ index 0000000000000000000000000000000000000000..7dbc2d5fe8e9f1b12b70851e67d78db6
 +- Перепроверьте полное окно через `orders` и точность вычислений через `checks` и `scripts/test-muse-prompt.py` с флагом `--r3`. [Результаты](../../docs/perf-history.md#muse-r17).
 diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..85f22aa3e14f753103858aff36fad7f04e3975cb
+index 0000000000000000000000000000000000000000..9954df9987e6b1ad9cd724e9e1ddc9cefe1b0778
 --- /dev/null
 +++ b/scripts/muse/benchmark.py
-@@ -0,0 +1,268 @@
+@@ -0,0 +1,271 @@
 +"""Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
 +import argparse
 +import hashlib
@@ -3292,9 +3312,12 @@ index 0000000000000000000000000000000000000000..85f22aa3e14f753103858aff36fad7f0
 +    emit(model=model.name, engine=exe.name, engine_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), context=131072,
 +         chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
 +    started = perf_counter()
++    flags = subprocess.CREATE_NO_WINDOW
++    if plan["env"].get("NEKKO_MUSE_PRIORITY") == "above-normal":
++        flags |= subprocess.ABOVE_NORMAL_PRIORITY_CLASS
 +    with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
 +                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
-+                          creationflags=subprocess.CREATE_NO_WINDOW) as worker:
++                          creationflags=flags) as worker:
 +        timeout = threading.Timer(2700, worker.kill)
 +        timeout.start()
 +        try:
@@ -7592,10 +7615,10 @@ index 0000000000000000000000000000000000000000..9f8c361c0f9a96bf38049bee5ff2f027
 +    check(args.model, args.r3)
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d2be8244a0800364947e4b7c51fb7cc060def8d8
+index 0000000000000000000000000000000000000000..f15848d2d3012ed5f1504147ce7ce4d950f66046
 --- /dev/null
 +++ b/scripts/test-muse.py
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,115 @@
 +"""Check Muse tool history with the local GGUF template, without exporting user data."""
 +from pathlib import Path
 +import importlib.util
@@ -7626,6 +7649,14 @@ index 0000000000000000000000000000000000000000..d2be8244a0800364947e4b7c51fb7cc0
 +        r3_file.write_bytes(b"test")
 +        with patch.object(launcher, "available_ram", return_value=7):
 +            assert launcher.muse_read_mode(r3_file) == "auto"
++        with patch.dict("os.environ", NEKKO_MUSE_PRIORITY="1"):
++            def priority(cpu):
++                cfg = launcher.muse_config(r3_file, "muse", 131072, path, cpu_ffn=cpu)
++                return cfg["env"].get("NEKKO_MUSE_PRIORITY")
++            assert priority("auto") == "above-normal"
++            assert priority(1) is None
++            with patch.dict("os.environ", NEKKO_MUSE_PRIORITY="0"):
++                assert priority("auto") is None
 +        with patch.object(launcher, "available_ram", return_value=8):
 +            assert launcher.muse_read_mode(r3_file) == "mmap"
 +            assert launcher.muse_read_mode(path / "other.gguf") == "auto"
@@ -8264,10 +8295,10 @@ index 0000000000000000000000000000000000000000..8494be1391950412f3becc2fa13c6c95
 +    compare(args.home, args.workers, args.clips, args.runs)
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..ae94a885f11c054022db2a4971eb4f03224a26c8
+index 0000000000000000000000000000000000000000..49bebac8d392d27608d397624861b5f61603a7d1
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,92 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -8286,6 +8317,10 @@ index 0000000000000000000000000000000000000000..ae94a885f11c054022db2a4971eb4f03
 +Show a collapsed memory marker on the specific assistant reply only when the local review reports recalled, added or revised notes. Look up both chat and answer IDs in the active profile and scope. Move enable, delete and clear controls to Memory. Never include personal note text in the swarm's cloud rules. Keep private, remote, imported and child sessions excluded. Test profile isolation, reload and clearing. Earlier version notes below describe historical behavior.
 +
 +Preload TinyASR and Kokoro on CPU without opening a microphone. Use a private pipe. Only an allowed online service can retry a failed local dictation in Auto. Never invoke a second local recognizer. Explicit online mode skips local warmup. Tested with synthetic Russian and English recordings, pending physical microphone verification.
++
++## Windows worker scheduling
++
++Keep local Muse R3 responsive while other programs use the CPU. On Windows with automatic CPU offload, launch only the Glimmer worker at above-normal priority. Manual offload, the HTTP server and the standalone image encoder keep their usual priorities. Setting NEKKO_MUSE_PRIORITY=0 before starting Nekko restores normal scheduling. This changes no model files, sampling options, context size or network permissions. Check both launch modes and measure generation under load separately from long-context throughput.
 +
 +## Selection
 +
