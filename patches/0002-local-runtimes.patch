@@ -11370,7 +11370,7 @@ index 8a69bdfa52c273a5e74819dfac6a0d7eb3812898..7da06cdfebff2548a536b57a40bad67a
      });
      std::fs::write(cloud_dir.join("state.json"), state.to_string()).unwrap();
 diff --git a/crates/nekko-cloud/src/lib.rs b/crates/nekko-cloud/src/lib.rs
-index 44d33c89dea7050f693bbdbf6e39b95bb28327f5..5ab9a2dc70769989d2ecf957200c98ea4638d02f 100644
+index 5b9bbec01a259791dcb9deeb5eec2065c8fecc96..b0d95aab236bb712fa5663405cc3d02fc2920b83 100644
 --- a/crates/nekko-cloud/src/lib.rs
 +++ b/crates/nekko-cloud/src/lib.rs
 @@ -1128,7 +1128,7 @@ impl Cloud {

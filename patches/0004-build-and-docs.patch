@@ -962,7 +962,7 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287ca7e3bf44 100644
+index 12b2b3055ead80aae1009735f6ff7cd9e64a39e0..6b923a41afde062e106a2305667078137bead075 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,14 @@ This is a capability guide, not a promise that every provider, platform or insta
