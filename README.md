@@ -19,7 +19,7 @@ The [downloader](docs/aio-gpt.md) gets 41 files from this collection and [five f
 
 FeraVolt AIO brings [Nekko Agent](https://github.com/nekko-labs/nekko-agent) and local Windows models into one chat. Fix code, discuss a project by voice, edit a photo or turn it into a narrated clip. Pick a free cloud model for chat or opt into online fallback for media.
 
-**Windows release** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 by default, Atomic r19, SD r19, TinyASR and Tiny Vanya F1.
+**Windows release** · [0.12.1035-feravolt.3](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.3) · Muse R3 by default, Atomic r20, SD r20, TinyASR and Tiny Vanya F1.
 
 **Current source** · [29 patches](patches/README.md) across Nekko, Atomic, SD and TinyASR. The Strata runtimes omit 240 development files. For [Windows builds](docs/feravolt.md#сборка-и-проверка), run `git config --local nekko.buildInRepo true` to keep build caches and temporary files in the primary checkout’s `.scratch/build`.
 

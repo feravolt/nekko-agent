@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / "target/artifacts"
 out.mkdir(exist_ok=True, parents=True)
 runtime = root / "target/release"
-names = {"atomic-engine": "3742a223c-r19", "stable-diffusion.cpp": "46b35a917-r19"}
+names = {"atomic-engine": "3742a223c-r20", "stable-diffusion.cpp": "46b35a917-r20"}
 banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 def git(repo, *args):
     return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")

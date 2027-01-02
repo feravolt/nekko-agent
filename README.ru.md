@@ -19,7 +19,7 @@ Windows x64 · Ориентир 8–12 ГБ видеопамяти · Radeon gfx
 
 FeraVolt AIO объединяет инструменты [Nekko Agent](https://github.com/nekko-labs/nekko-agent) с локальными моделями для Windows. В одном чате можно исправить код, обсудить проект голосом, отредактировать фото или сделать из него ролик с озвучкой. Для чата можно выбрать бесплатную облачную модель. Для медиа доступен переход к онлайн-сервисам с Вашего разрешения.
 
-**Готовая сборка** · [0.12.1035-feravolt.2](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.2) · Muse R3 по умолчанию, Atomic r19, SD r19, TinyASR и Tiny Vanya F1.
+**Готовая сборка** · [0.12.1035-feravolt.3](https://github.com/feravolt/nekko-agent/releases/tag/v0.12.1035-feravolt.3) · Muse R3 по умолчанию, Atomic r20, SD r20, TinyASR и Tiny Vanya F1.
 
 **Исходники** · [29 патчей](patches/README.md) для Неко, Atomic, SD и TinyASR. В комплекте Strata стало на 240 вспомогательных файлов меньше. Чтобы [собирать проект](docs/feravolt.md#сборка-и-проверка) с кэшами и временными файлами в `.scratch/build` основного клона, выполните `git config --local nekko.buildInRepo true`.
 
