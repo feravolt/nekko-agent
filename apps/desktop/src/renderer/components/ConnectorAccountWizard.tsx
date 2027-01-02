@@ -323,7 +323,7 @@ export function ConnectorAccountWizard({
                 );
               })}
             </div>
-            <Foot left={<span className="text-xs text-ink-faint">GitHub, GitLab and others are in Settings › Connectors and tools</span>} />
+            <Foot left={<span className="text-xs text-ink-faint">GitHub, GitLab and others are in Settings › Apps and tools</span>} />
           </>
         )}
 

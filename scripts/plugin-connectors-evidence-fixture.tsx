@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { InstalledPlugin, McpServerStatus, PluginContribution, PluginInspection } from '@nekko-agent/shared';
 import { useStore } from '../apps/desktop/src/renderer/store';
 import { ConsentSheet, PluginsSettings } from '../apps/desktop/src/renderer/components/PluginsSettings';
-import { McpSection } from '../apps/desktop/src/renderer/views/SettingsView';
+import { McpSection } from '../apps/desktop/src/renderer/components/McpSection';
 import { McpServerList } from '../apps/desktop/src/renderer/components/ChatControls';
 import '../apps/desktop/src/renderer/styles.css';
 
@@ -59,7 +59,7 @@ function Fixture() {
     <main className="bg-paper" style={{ minHeight: '100vh', padding: 24 }}>
       <div data-evidence="page" className="mx-auto" style={{ maxWidth: 760 }}>
         {view === 'plugins' && <><h2 className="settings-group-title">Plugins</h2><PluginsSettings /></>}
-        {view === 'mcp' && <McpSection settings={settings as any} update={() => {}} reload={async () => {}} />}
+        {view === 'mcp' && <McpSection settings={settings as any} update={() => {}} />}
         {view === 'menu' && (
           <div className="card p-2 shadow-(--shadow-float)" style={{ width: 288 }} role="menu" aria-label="MCP servers" data-mcp-menu>
             <McpServerList />

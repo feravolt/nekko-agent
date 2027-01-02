@@ -121,7 +121,7 @@ export const DESIGN_GUIDE: PageGuide = {
 
 export const CONNECTORS_GUIDE: PageGuide = {
   page: 'connectors',
-  name: msg('Connectors'),
+  name: msg('Apps'),
   eyebrow: msg('Bring your other apps in'),
   lead: msg('Connect the apps where your work lives, then browse their resources when you need them.'),
   steps: [
@@ -130,7 +130,7 @@ export const CONNECTORS_GUIDE: PageGuide = {
     [msg('Chat from a messaging app'), 'Messaging channels let you talk to an agent from an app like Telegram. Only chats you allow can reach it.'],
   ],
   tryThis: msg('Connect an app you use every day, then browse its resources and preview a snapshot.'),
-  cta: msg('Explore Connectors'),
+  cta: msg('Explore Apps'),
 };
 
 export const MEMORY_GUIDE: PageGuide = {

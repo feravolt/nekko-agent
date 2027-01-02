@@ -21,7 +21,7 @@ export const CATEGORY: Record<PluginCategory, { label: string; one: string; many
   languages: { label: msg('Languages'), one: msg('1 language'), many: msg('{n} languages'), Icon: GlobeIcon },
   panels: { label: msg('Panels & commands'), one: msg('1 panel or command'), many: msg('{n} panels and commands'), Icon: PanelIcon },
   skills: { label: msg('Skills'), one: msg('1 skill'), many: msg('{n} skills'), Icon: DocTextIcon },
-  connectors: { label: msg('Connectors'), one: msg('1 connector'), many: msg('{n} connectors'), Icon: PlugIcon },
+  connectors: { label: msg('Apps'), one: msg('1 app'), many: msg('{n} apps'), Icon: PlugIcon },
   layouts: { label: msg('Layouts'), one: msg('1 layout'), many: msg('{n} layouts'), Icon: LayoutIcon },
 };
 const isCategory = (c: string): c is PluginCategory => (PLUGIN_CATEGORIES as readonly string[]).includes(c);

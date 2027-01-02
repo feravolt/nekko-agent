@@ -35,7 +35,7 @@ export const SOURCE_META: Record<ContextItem['source'] | 'draft' | 'reply' | 'cl
     explain: 'Files you attached to this chat. Included in full on every reply.',
   },
   connector: {
-    label: msg('Connectors'),
+    label: msg('Apps'),
     color: CONTEXT_SOURCE.connector,
     explain: 'Content pulled from your connected tools and integrations that is relevant to this prompt.',
   },

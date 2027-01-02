@@ -34,7 +34,7 @@ export const PHONE_PROMPT_VIEW = ['body', 'id', 'name'] as const;
  */
 export const PHONE_MCP_SERVER_VIEW = ['enabled', 'id', 'name'] as const;
 
-/** The computer's connectors, for Configurations > Connectors: the connected ones by kind, never an account or token. */
+/** The computer's connectors, for Configurations > Apps: the connected ones by kind, never an account or token. */
 export const PHONE_CONNECTOR_VIEW = ['connected', 'kind'] as const;
 
 /** A task (`tasks:list`): its schedule and how it last went, never its instruction or folder. */

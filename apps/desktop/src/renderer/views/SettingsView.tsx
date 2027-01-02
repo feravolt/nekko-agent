@@ -1,6 +1,7 @@
 import localWrapper from '../../../../../crates/nekkod/src/local-wrapper.txt?raw';
 import localInstructions from '../../../../../crates/nekkod/src/local-assistant.txt?raw';
 import { russian } from '../russian.js';
+import { openMcpApps } from '../openMcpApps.js';
 import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { PrimaryModel } from '../components/PrimaryModel.js';
@@ -11,7 +12,7 @@ import { allowModeChange } from '../components/YoloWarning.js';
 import { UsageSettings } from './UsageSettings.js';
 import { GfGaugeIcon, CHAT_MODE_ICON, GfIcon, GfServerIcon, SettingsIcon } from '../gentleface-icons.js';
 import { CHAT_MODE_LABEL, AUTO_ARCHIVE_CHOICES, AUTO_ARCHIVE_DEFAULT_DAYS, autoArchiveDays, DEFAULT_GUARDRAILS, keepSecrets, RUN_POLICY_OPTIONS, withoutSecrets } from '@nekko-agent/shared';
-import type { AppSettings, AutomationRunPolicy, ShellOption, ChatMode, ChatWorktreeInfo, GuardrailRule, GuardrailAction, HookEvent, HookRule, McpServerStatus, SandboxMode, UpdateCheckSettings } from '@nekko-agent/shared';
+import type { AppSettings, AutomationRunPolicy, ShellOption, ChatMode, ChatWorktreeInfo, GuardrailRule, GuardrailAction, HookEvent, HookRule, SandboxMode, UpdateCheckSettings } from '@nekko-agent/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../store.js';
 import { PromptProfilesSettings } from '../components/PromptProfilesSettings.js';
@@ -54,7 +55,7 @@ import { ProjectManagementToggles, PullRequestToggles } from '../components/Work
 import { DesktopBehaviorSection } from './DesktopBehaviorSections.js';
 import { formatBytes } from '../components/StorageSettings.js';
 import { SETTINGS_PAGE_EVENT, openSettingsPage, takePendingSettingsPage } from '../settingsPage.js';
-import { usePluginConnectors, usePluginHooks } from '../components/pluginConnectors.js';
+import { usePluginHooks } from '../components/pluginConnectors.js';
 import { DeleteEverythingDialog, startFresh, wipeEverything } from '../components/DeleteEverythingDialog.js';
 import { forwardWheelToContent } from '../railWheel.js';
 import { AgentServerSection } from '../components/server/AgentServerSection.js';
@@ -100,7 +101,7 @@ export const SETTINGS_GROUPS = [
   { id: 'customize', label: msg('Look and layout'), icon: SlidersIcon, section: msg('Nekko Agent') },
   { id: 'agents', label: msg('Agents'), icon: RobotIcon, section: msg('Nekko Agent') },
   { id: 'git', label: msg('Git'), icon: ({ className }: { className: string }) => <GfIcon name="git-merge" className={className} />, section: msg('Nekko Agent') },
-  { id: 'connectors', label: msg('Connectors and tools'), icon: PlugIcon, section: msg('Nekko Agent') },
+  { id: 'connectors', label: msg('Apps and tools'), icon: PlugIcon, section: msg('Nekko Agent') },
   { id: 'safety', label: msg('Safety'), icon: ShieldIcon, section: msg('Privacy and devices') },
   { id: 'phone', label: msg('Phone and computers'), icon: PhoneIcon, section: msg('Privacy and devices') },
   { id: 'system', label: msg('System'), icon: SettingsIcon, section: msg('Privacy and devices') },
@@ -472,10 +473,10 @@ export function SettingsView() {
             <SettingsGroup id="connectors">
               <div className="settings-panels">
                 <SettingsPanel id="accounts" title={tx('Accounts')} Icon={PlugIcon} openByDefault>
-                  <ErrorBoundary label="Connectors"><ConnectorAccountsSettings active={active === 'connectors'} /></ErrorBoundary>
+                  <ErrorBoundary label="Apps"><ConnectorAccountsSettings active={active === 'connectors'} /></ErrorBoundary>
                 </SettingsPanel>
                 <SettingsPanel id="mcp" title={tx('MCP servers')} Icon={WrenchIcon} line={mcpOn ? tx('{n} on', { n: mcpOn }) : tx('None')}>
-                  <ErrorBoundary label="MCP servers"><McpSection settings={settings} update={update} reload={reload} /></ErrorBoundary>
+                  <button id="mcp-servers" type="button" className="btn" onClick={openMcpApps}>{tx('Apps')}</button>
                 </SettingsPanel>
                 <SettingsPanel id="server" title={tx('Agent server')} Icon={GfServerIcon}>
                   <ErrorBoundary label="Agent server"><AgentServerSection /></ErrorBoundary>
@@ -796,186 +797,6 @@ function DataSection({ onSettings }: { onSettings: (s: AppSettings) => void }) {
         control={<button className="btn btn-quiet-danger" disabled={busy} data-wipe onClick={() => setWiping(true)}>Delete everything</button>}
       />
       {wiping && <DeleteEverythingDialog busy={busy} onCancel={() => setWiping(false)} onConfirm={(models) => void wipe(models)} />}
-    </SettingsSection>
-  );
-}
-
-export function McpSection({
-  settings, update, reload,
-}: {
-  settings: AppSettings;
-  update: (patch: Partial<AppSettings>) => void;
-  reload: () => Promise<void>;
-}) {
-  const { pushToast } = useStore(useShallow((s) => ({ pushToast: s.pushToast })));
-  const servers = settings.mcpServers ?? [];
-  const fromPlugins = usePluginConnectors();
-  const [status, setStatus] = useState<McpServerStatus[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [linking, setLinking] = useState(false);
-  // The local Hypergate daemon, if one is running: undefined while probing,
-  // null when nothing answered. Lives in the store because the pairing is
-  // app-wide (the tab, the palette, and the deep link all read it).
-  const hypergate = useStore((s) => s.hypergate);
-  const refreshHypergate = useStore((s) => s.refreshHypergate);
-  const connectHypergate = useStore((s) => s.connectHypergate);
-  const openHypergatePane = useStore((s) => s.openHypergatePane);
-  useEffect(() => { void refreshHypergate(); }, [refreshHypergate]);
-  // The gateway keeps a fixed id, so "is it connected" is a lookup rather than
-  // something to track.
-  const connected = servers.some((s) => s.id === 'hypergate');
-  /** One click: claim a token, save the entry, connect it, open the tab. */
-  const link = async () => {
-    setLinking(true);
-    if (await connectHypergate(hypergate?.port)) await reload();
-    setLinking(false);
-  };
-  const setServers = (next: typeof servers) => update({ mcpServers: next });
-  const add = () =>
-    setServers([
-      ...servers,
-      { id: `m_${Date.now().toString(36)}`, name: 'filesystem', command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem', '.'], enabled: false },
-    ]);
-  const addUrl = () =>
-    setServers([
-      ...servers,
-      { id: `m_${Date.now().toString(36)}`, name: 'http server', command: '', args: [], url: 'http://localhost:7777/mcp', token: '', enabled: false },
-    ]);
-  const edit = (id: string, patch: Partial<(typeof servers)[number]>) =>
-    setServers(servers.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-  const remove = (id: string) => setServers(servers.filter((s) => s.id !== id));
-  const connect = async () => {
-    setBusy(true);
-    try {
-      const st = await window.nekko.getMcpStatus();
-      setStatus(st);
-      const tools = st.reduce((n, s) => n + s.tools.length, 0);
-      pushToast('success', `Connected ${st.filter((s) => s.connected).length}/${st.length} server(s), ${tools} tool(s).`);
-    } catch (e) {
-      pushToast('error', (e as Error).message);
-    }
-    setBusy(false);
-  };
-  const stOf = (id: string) => status.find((s) => s.id === id);
-
-  return (
-    <SettingsSection
-      id="mcp-servers"
-      title={tx('MCP servers')}
-      help="Extra tools for the agent. Enabled servers' tools are offered in every chat."
-      actions={<>
-        <button className="btn btn-ghost py-1 text-xs" onClick={connect} disabled={busy || servers.length + fromPlugins.length === 0}>
-          {busy ? 'Connecting…' : 'Connect & refresh'}
-        </button>
-        <button className="btn btn-ghost py-1 text-xs" onClick={add}>+ Add</button>
-        <button className="btn btn-ghost py-1 text-xs" onClick={addUrl} title="A streamable-HTTP MCP endpoint (URL + optional bearer token)">+ Add URL</button>
-      </>}
-    >
-      {hypergate && (
-        <div className="mt-(--q-group)">
-          <div className="flex items-center gap-4">
-            {/* min-w-0 so the prose is what gives way when the row narrows;
-                without it the buttons are squeezed and their labels wrap. */}
-            <div className="min-w-0">
-              <p className="text-sm font-medium">
-                Hypergate detected{' '}
-                <span className="text-xs font-normal text-ink-faint">
-                  · v{hypergate.version} · {hypergate.servers} managed server{hypergate.servers === 1 ? '' : 's'} · port {hypergate.port}
-                </span>
-              </p>
-              <p className="mt-(--q-tight) text-xs text-ink-faint">
-                {connected
-                  ? `Connected${hypergate.agent ? ` as ${hypergate.agent}` : ''}. Every server it manages is one entry here, and its tools are in every chat.`
-                  : 'One click registers Nekko Agent with it, adds the gateway below, and opens Hypergate as a tab in this window.'}
-              </p>
-            </div>
-            <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
-              {connected && (
-                <button className="btn btn-ghost py-1 text-xs" onClick={() => openHypergatePane()}>Open tab</button>
-              )}
-              <button className="btn btn-primary py-1 text-xs" disabled={linking} onClick={() => void link()}>
-                {linking ? 'Connecting…' : connected ? 'Reconnect' : 'Connect Hypergate'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {hypergate === null && (
-        <div className="mt-(--q-inline) flex items-center gap-2">
-          <p className="min-w-0 text-xs text-ink-faint">
-            Optional: <span className="font-medium text-ink-soft">Hypergate</span> runs and supervises local MCP servers behind one
-            endpoint. Start its daemon and a one-click Connect appears here{connected ? ' (the saved gateway reconnects on its own)' : ''}.
-          </p>
-          <button
-            className="btn btn-ghost ml-auto shrink-0 py-1 text-xs text-accent"
-            onClick={() => window.nekko.openPath('https://hypergate.app')}
-          >
-            Get Hypergate ↗
-          </button>
-        </div>
-      )}
-      <div className="mt-(--q-group)">
-        {servers.length === 0 && <p className="text-xs text-ink-faint">No MCP servers. Add one (e.g. <code>npx -y @modelcontextprotocol/server-filesystem .</code>).</p>}
-        {servers.map((s) => {
-          const st = stOf(s.id);
-          return (
-            <div key={s.id} className="mt-(--q-group) first:mt-0" data-quiet-row>
-              <div className="flex items-center gap-2">
-                <input className={`quiet-field py-1 text-sm font-medium ${s.enabled ? '' : 'text-ink-faint'}`} style={{ maxWidth: 160 }} aria-label="MCP server name" value={s.name} onChange={(e) => edit(s.id, { name: e.target.value })} />
-                <span className="text-xs text-ink-faint">{s.url != null ? 'http' : 'stdio'}</span>
-                {st && (
-                  <span className={`inline-flex items-center gap-1.5 text-xs ${st.connected ? 'text-ink-soft' : 'text-danger-text'}`} title={st.error}>
-                    <StatusDot tone={st.connected ? 'success' : 'danger'} size={7} />
-                    {st.connected ? `${st.tools.length} tools` : 'offline'}
-                  </span>
-                )}
-                <div className="ml-auto flex items-center gap-2">
-                  <button className="btn btn-quiet-danger" onClick={() => remove(s.id)}>Remove</button>
-                  <Toggle aria-label={`MCP server ${s.name}`} on={s.enabled} onChange={(v) => edit(s.id, { enabled: v })} />
-                </div>
-              </div>
-              {s.url != null ? (
-                <div className="mt-(--q-inline) flex gap-2">
-                  <input className="quiet-field py-1 font-mono text-xs" value={s.url} onChange={(e) => edit(s.id, { url: e.target.value })} placeholder="http://localhost:7777/mcp" />
-                  <input className="quiet-field py-1 font-mono text-xs" style={{ maxWidth: 200 }} type="password" value={s.token ?? ''} onChange={(e) => edit(s.id, { token: e.target.value })} placeholder="bearer token (optional)" />
-                </div>
-              ) : (
-                <div className="mt-(--q-inline) flex gap-2">
-                  <input className="quiet-field py-1 font-mono text-xs" style={{ maxWidth: 110 }} value={s.command} onChange={(e) => edit(s.id, { command: e.target.value })} placeholder="npx" />
-                  <input className="quiet-field py-1 font-mono text-xs" value={s.args.join(' ')} onChange={(e) => edit(s.id, { args: e.target.value.split(/\s+/).filter(Boolean) })} placeholder="-y @modelcontextprotocol/server-filesystem ." />
-                </div>
-              )}
-              {st?.error && <p className="mt-(--q-tight) text-xs text-danger-text">{st.error}</p>}
-            </div>
-          );
-        })}
-      </div>
-      {fromPlugins.length > 0 && (
-        <div data-plugin-connectors>
-          <SettingsLabel>From plugins</SettingsLabel>
-          {fromPlugins.map((c) => {
-            const st = stOf(c.serverId);
-            return (
-              <SettingRow
-                key={c.id}
-                title={c.name}
-                detail={<>From {c.pluginName} · <span className="font-mono">{c.where}</span></>}
-                control={<>
-                  {st && (
-                    <span className={`inline-flex items-center gap-1.5 text-xs ${st.connected ? 'text-ink-soft' : 'text-danger-text'}`} title={st.error}>
-                      <StatusDot tone={st.connected ? 'success' : 'danger'} size={7} />
-                      {st.connected ? `${st.tools.length} tools` : 'offline'}
-                    </span>
-                  )}
-                  <button className="btn btn-ghost quiet-row-action py-1 text-xs" onClick={() => useStore.getState().openPlugins('installed')}>
-                    Manage
-                  </button>
-                </>}
-              />
-            );
-          })}
-        </div>
-      )}
     </SettingsSection>
   );
 }

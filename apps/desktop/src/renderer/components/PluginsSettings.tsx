@@ -427,7 +427,7 @@ function RemoveSheet({ plugin, busy, onCancel, onRemove }: { plugin: InstalledPl
       <h2 id="plugin-remove-title" className="text-base font-semibold">{tx('Remove {name}?', { name: plugin.name })}</h2>
       <p className="mt-(--q-inline) text-sm text-ink-soft">
         {plugin.connectors?.length
-          ? tx('Everything it adds goes with it, its connectors too, and its files are deleted.')
+          ? tx('Everything it adds goes with it, its apps too, and its files are deleted.')
           : tx('Everything it adds goes with it, and its files are deleted.')}
       </p>
       <div className="mt-(--q-group) flex justify-end gap-2">

@@ -48,6 +48,7 @@ describe('the Hypergate row', () => {
     expect(html).toContain('Connected · v1.30.0 · 3 servers');
     expect(html).toContain('>Open<');
     expect(html).toContain('>Disconnect<');
+    expect(html).toContain('>Reconnect<');
     expect(row('idle', true, { ...INFO, servers: 1 })).toContain('1 server<');
   });
 

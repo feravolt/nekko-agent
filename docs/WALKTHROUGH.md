@@ -10,7 +10,7 @@ are from the running app.
 - [5. Guardrails & sandbox](#5-guardrails--sandbox)
 - [6. Projects & the codebase index](#6-projects--the-codebase-index)
 - [7. Memory](#7-memory)
-- [8. Connectors](#8-connectors)
+- [8. Apps](#8-apps)
 - [9. The mascot](#9-the-mascot)
 
 ---
@@ -111,9 +111,9 @@ Choosing a model in a chat or in **Add window** remembers that model and its pro
 
 Successful changes to **Mode** settings, including **Effort**, **Permissions**, **Execution** and **Offline**, are remembered for new chats and windows, including windows opened on another screen. New chats keep their own snapshot; changing a default afterwards does not change their choices. Older chats that never saved an effort or approvals choice keep their existing app-default fallback. Folders and task content are never part of these defaults. **Incognito** and **Orchestrate** apply only to the current chat and start off in new chats. Incognito shows in the warning colour while it is on. It keeps the chat out of Nekko's and Claude Code's saved history, but a cloud model's provider still keeps what you send under its own rules; pick a local model to avoid that. Changing folders or the Claude account in an incognito Claude Agent chat can make Claude forget the conversation so far.
 
-The **Mode** button opens the Mode panel. Saved modes run down its left side; the settings sit in three columns: **Environment** (run on your machine or in a Sandbox, whether edits go to a separate worktree, the chat's folders, its memory, and under **Run with every chat** the skills and saved prompts it always carries), **Privacy** (Incognito, Read other chats, internet access, approvals, tools, MCP servers and connectors) and **Approach** (orchestration and code mode). **Tools**, **MCP servers**, **Connectors** and **Skills** open a list out the panel's side.
+The **Mode** button opens the Mode panel. Saved modes run down its left side; the settings sit in three columns: **Environment** (run on your machine or in a Sandbox, whether edits go to a separate worktree, the chat's folders, its memory, and under **Run with every chat** the skills and saved prompts it always carries), **Privacy** (Incognito, Read other chats, internet access, approvals, tools, MCP servers and connectors) and **Approach** (orchestration and code mode). **Tools**, **MCP servers**, **Apps** and **Skills** open a list out the panel's side.
 
-The **MCP servers** and **Connectors** lists switch each one on or off for this chat and remember the selection for new chats. A server switched off here keeps running for your other chats, and a connector switched off here is simply not read for this chat's context. Neither list can turn on a server that is off in Settings or a service that is not connected; links at the bottom go to those pages. Sub-agents a chat starts inherit its effort, servers and connectors.
+The **MCP servers** and **Apps** lists switch each one on or off for this chat and remember the selection for new chats. A server switched off here keeps running for your other chats, and a connector switched off here is simply not read for this chat's context. Neither list can turn on a server that is off in Settings or a service that is not connected; links at the bottom go to those pages. Sub-agents a chat starts inherit its effort, servers and connectors.
 
 Click a saved mode to apply all of its settings to the chat at once. Change a saved-mode setting afterwards and the panel offers **Revert** or **Update** for that mode, or **Save mode** to keep the combination under a new name. Click the star beside a mode to start every new chat in it; click it again to return to the baseline app defaults. Starring or unstarring clears remembered manual Mode overrides; later changes are remembered again. A mode also remembers the chat's effort, MCP servers, connectors, project rules and memory. You start with four modes:
 
@@ -374,7 +374,7 @@ where it came from:
   (see Project rules above)
 - **Files**: anything you've attached
 - **Memory**: global / per-project notes, as the chat's Memory setting allows
-- **Connectors**: issues, messages, or docs pulled in from Linear/Slack/etc.
+- **Apps**: issues, messages, or docs pulled in from Linear/Slack/etc.
 
 Each item shows a **token estimate**, can be **toggled off** to exclude it, or
 **pinned** to always include it. The bar at the top shows how much of the model's
@@ -486,9 +486,9 @@ reads none.
 
 ---
 
-## 8. Connectors
+## 8. Apps
 
-The **Connectors** tab links external sources so their content can be pulled into
+The **Apps** tab links external sources so their content can be pulled into
 context. Watch the status under the service name during setup. **Waiting for you**
 means the next step needs your input. For a connected service, open **Details**
 to see the connection method and any recent check. **Check connection** tries a

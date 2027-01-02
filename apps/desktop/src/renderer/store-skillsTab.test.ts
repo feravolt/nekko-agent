@@ -22,7 +22,7 @@ describe('the Skills page tab', () => {
     expect(useStore.getState().skillsTab).toBe('library');
   });
 
-  it('opens Skills and Connectors as sections of Plugins, and Plugins itself on All', () => {
+  it('opens Skills and Apps as sections of Plugins, and Plugins itself on All', () => {
     useStore.getState().setView('connectors');
     expect(useStore.getState()).toMatchObject({ view: 'plugins', pluginSection: 'connectors' });
     useStore.getState().setPluginSection('themes');

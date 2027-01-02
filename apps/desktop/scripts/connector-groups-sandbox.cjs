@@ -30,6 +30,8 @@ app.whenReady().then(async () => {
     await run('document.getAnimations().forEach(a => { try { a.finish(); } catch {} })');
     let rect;
     if (selector) {
+      await run(`document.querySelector(${js(selector)}).scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      await sleep(50);
       const r = await run(`(() => { const r = document.querySelector(${js(selector)}).getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; })()`);
       rect = { x: Math.max(0, Math.floor(r.x - 16)), y: Math.max(0, Math.floor(r.y - 12)), width: Math.ceil(r.width + 32), height: Math.ceil(r.height + 24) };
     }
@@ -72,14 +74,15 @@ app.whenReady().then(async () => {
     await run(`layoutFixture.store.getState().setView('connectors')`);
     await sleep(1200);
     // The first-visit guide covers the page; close it as a first-time visitor would.
-    await run(`document.querySelector('[aria-label="Close Connectors guide"]')?.click()`);
+    await run(`document.querySelector('[aria-label="Close Apps guide"], [aria-label="Close Connectors guide"]')?.click()`);
     await sleep(500);
     await shot(baseline ? 'connectors-before' : 'connectors-after');
     if (baseline) return;
 
-    await check('groups in order', `[...document.querySelectorAll('[data-connector-group]')].map(g => g.dataset.connectorGroup).join() === 'git,projects,chat,docs,gateways,messaging'`);
+    report.groups = await run(`[...document.querySelectorAll('[data-connector-group]')].map(g => g.dataset.connectorGroup)`);
+    await check('groups in order', `[...document.querySelectorAll('[data-connector-group]')].map(g => g.dataset.connectorGroup).join() === 'accounts,git,projects,chat,docs,messaging,gateways,request'`);
     await check('every catalog connector shows once', `['github','gitlab','linear','slack','discord','jira','teams','gmail','gdrive','trello','asana','todoist','clickup','tasksfile','floop'].every(k => document.querySelectorAll('[data-connector=' + k + ']').length === 1)`);
-    await check('MCP servers group lists Settings servers, no secrets', `(() => { const t = document.querySelector('.view-title, main')?.ownerDocument.body.textContent; return t.includes('filesystem') && t.includes('Turned off in Settings') && !t.includes('secret-token') && !t.includes('server-filesystem'); })()`);
+    await check('MCP servers group lists Settings servers, no secrets', `(() => { const t = document.querySelector('.view-title, main')?.ownerDocument.body.textContent; return t.includes('filesystem') && t.includes('Off') && !t.includes('secret-token') && !t.includes('server-filesystem'); })()`);
 
     // Not installed: Connect checks, then offers Get Hypergate.
     await click('Connect'); await sleep(80);
@@ -102,11 +105,15 @@ app.whenReady().then(async () => {
     await check('shows connected with version and servers', `${hg}.textContent.includes('Connected · v1.31.0 · 4 servers') && ${hg}.textContent.includes('Disconnect')`);
     await check('the gateway is not listed again under MCP servers', `!document.querySelector('[data-connector-group=gateways] + section')?.textContent.includes('Hypergate')`);
     await shot('hypergate-connected', '[data-connector-group=gateways]');
+    await click('Details'); await sleep(300);
+    await shot('pairing-details', '[data-connector-group=gateways]');
 
     win.setContentSize(390, 2000); await sleep(500);
     await run(`document.querySelector('[data-connector-group=gateways]').scrollIntoView({ block: 'start' })`); await sleep(300);
     await shot('connectors-narrow');
     await check('narrow width does not overflow', 'document.documentElement.scrollWidth <= innerWidth');
+    await click('Reconnect'); await sleep(1100);
+    await check('reconnect checks and refreshes the existing pairing', `window.calls.slice(-2).join() === 'check,connect' && layoutFixture.settings.mcpServers.filter(s => s.id === 'hypergate').length === 1`);
   } catch (e) {
     report.errors.push(String((e && e.stack) || e));
   } finally {

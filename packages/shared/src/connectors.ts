@@ -12,11 +12,11 @@ export interface ConnectorMeta {
   kind: ConnectorKind;
   label: string;
   auth: ConnectorAuthKind;
-  /** Short description shown in the Connectors UI. */
+  /** Short description shown in the Apps UI. */
   description: string;
-  /** Where the Connectors page lists it. Project management feeds the Agent Monitor's Tasks section. */
+  /** Where the Apps page lists it. Project management feeds the Agent Monitor's Tasks section. */
   group: ConnectorGroup;
-  /** A Nekko Labs product: the Connectors page marks it "Nekko Labs". Set by hand, never inferred from the name. */
+  /** A Nekko Labs product: the Apps page marks it "Nekko Labs". Set by hand, never inferred from the name. */
   nekkoLabs?: boolean;
   /**
    * A personal to-do or notes app: Next up shows what it reads in its To-dos or
@@ -27,7 +27,7 @@ export interface ConnectorMeta {
   platform?: 'mac';
 }
 
-/** A heading on the Connectors page (`CONNECTOR_GROUPS` holds the order and labels). */
+/** A heading on the Apps page (`CONNECTOR_GROUPS` holds the order and labels). */
 export type ConnectorGroup = 'git' | 'projects' | 'chat' | 'docs';
 
 export interface ConnectorConfig {
@@ -147,7 +147,7 @@ export function connectorOnPlatform(kind: ConnectorKind, platform: string | unde
   return CONNECTOR_CATALOG.find((c) => c.kind === kind)?.platform !== 'mac' || platform === 'darwin';
 }
 
-/** The catalog's groups, in the order the Connectors page shows them. */
+/** The catalog's groups, in the order the Apps page shows them. */
 export const CONNECTOR_GROUPS: { id: ConnectorGroup; label: string }[] = [
   { id: 'git', label: 'Git providers' },
   { id: 'projects', label: 'Project management' },

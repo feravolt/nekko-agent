@@ -69,7 +69,7 @@ export const KEY_SOURCE: Record<ConnectorKind, KeySource> = {
   slack: { action: 'Get a token from your Slack app', hint: 'A bot token (xoxb-) posts as your app. Give it chat:write, channels:read and channels:history.', url: at('https://api.slack.com/apps') },
   discord: { action: 'Get a bot token from Discord', hint: 'Developer Portal, your app, Bot, Reset Token.', url: at('https://discord.com/developers/applications') },
   jira: { action: 'Create a Jira API token', hint: 'id.atlassian.com, Security, Create and manage API tokens.', url: at('https://id.atlassian.com/manage-profile/security/api-tokens') },
-  teams: { action: 'Add an incoming webhook in Teams', hint: 'Channel, Manage channel, Connectors, Incoming Webhook. A Graph token is optional and enables reads.', url: at('https://learn.microsoft.com/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook') },
+  teams: { action: 'Add an incoming webhook in Teams', hint: 'Channel, Manage channel, Apps, Incoming Webhook. A Graph token is optional and enables reads.', url: at('https://learn.microsoft.com/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook') },
   gmail: { action: 'Get an access token', hint: 'An OAuth token with gmail.readonly, from the OAuth Playground for now.', url: at('https://developers.google.com/oauthplayground') },
   gdrive: { action: 'Get an access token', hint: 'An OAuth token with drive.readonly, from the OAuth Playground for now.', url: at('https://developers.google.com/oauthplayground') },
   trello: { action: 'Get a Trello key and token', hint: 'Create a Power-Up for the API key, then generate a token on its page.', url: at('https://trello.com/power-ups/admin') },
@@ -121,10 +121,10 @@ const EXTRA_FIELDS: Partial<Record<ConnectorKind, ConnectorField[]>> = {
   floop: [{ key: 'url', label: 'Server URL', placeholder: 'https://your-team.fly.dev' }],
 };
 
-/** Connectors whose repositories the user can choose (#2562). */
+/** Apps whose repositories the user can choose (#2562). */
 const GIT_KINDS: ReadonlySet<ConnectorKind> = new Set(['github', 'gitlab']);
 
-/** Connectors that need no secret at all: there is no key step. */
+/** Apps that need no secret at all: there is no key step. */
 const NO_TOKEN: ReadonlySet<ConnectorKind> = new Set(['tasksfile', 'applenotes', 'applereminders']);
 
 const TOKEN_LABEL: Partial<Record<ConnectorKind, string>> = {
