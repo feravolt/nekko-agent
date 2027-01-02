@@ -981,7 +981,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287c
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index e13b4ab4a9136499cf9e68ce26bd2a45734e0c1a..25348d5d0379d3983a2fcc01e1657ca7bd4d06ce 100644
+index 07b9a2c5f108b86d56f5b3f7cd66567c1d10ab60..f442538fcae526c6e5e67aad94be2e35decdbc12 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -9003,7 +9003,7 @@ index b28f273f4370b0f76df0906027c2285a0e8362fb..ab44ceac648b0a73f416def97e42b178
  
  Both: JVM or Linux unit tests only; neither app's screens have been looked at on a device or emulator yet.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
-index 58f55ee445650596d2e60c7af16531a24772ae23..97dac9f3ed33225f0a87a97b4ef8f6833b8dd76a 100644
+index 2bb77ff1358e4ec5c8850bd919a806a2e3623e5a..4aafba7c7309d867417a36d4c75d1247b2882e16 100644
 --- a/spec/platform/plugins.md
 +++ b/spec/platform/plugins.md
 @@ -285,6 +285,7 @@ MCP servers are **Connectors**, next to the built-in connectors (GitHub, Slack,

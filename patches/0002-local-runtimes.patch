@@ -3424,7 +3424,7 @@ index 7b1fda5dcf4dc31a1d896d2ffea0d9d329a824a6..5ba4f7f137158b5179cefca28b83ed2c
  
  const banners = [
 diff --git a/apps/desktop/scripts/layout-evidence-fixture.tsx b/apps/desktop/scripts/layout-evidence-fixture.tsx
-index 8950290fb6ea2a65763d8aab2b1ef9862a3fcbff..d017e256704378b31a96e9fc9dd0c94af16d1db6 100644
+index fee2f185ad69b1ce346fb4b36e8813859e4f17d8..07da987e2828052da3a329245c2dd79b66e86f5f 100644
 --- a/apps/desktop/scripts/layout-evidence-fixture.tsx
 +++ b/apps/desktop/scripts/layout-evidence-fixture.tsx
 @@ -27,6 +27,8 @@ const bridge: any = {
@@ -3442,7 +3442,7 @@ index 8950290fb6ea2a65763d8aab2b1ef9862a3fcbff..d017e256704378b31a96e9fc9dd0c94a
    listTerminals: async () => [], listRunners: async () => [],
 -  listSkillSources: async () => [], skillTargets: async () => [],
 +  listDir: async () => [], listSkillSources: async () => [], skillTargets: async () => [],
-   listConnectors: async () => [], getMessagingStatus: async () => ({}),
+   listConnectorAccounts: async () => [], connectorAccountProviders: async () => [], listConnectors: async () => [], getMessagingStatus: async () => ({}),
    // A sandbox can seed agent states (localStorage 'fixture.pending' / 'fixture.running') before a reload.
    hasOldMergedWorktrees: async () => localStorage.getItem('fixture.merged') === 'true',
 @@ -65,7 +67,10 @@ import('@nekko-agent/shared').then(async ({ summarizeSession }) => {
@@ -5109,10 +5109,10 @@ index b2223f32d0a1a8c986f083e606d9add7b3c7918a..1d52109b9105652455d255d910a3ab4e
 +  });
  }
 diff --git a/apps/desktop/src/renderer/clickLabels.json b/apps/desktop/src/renderer/clickLabels.json
-index a7082f6a11e9bd7f43b0a4ce9e977513fea9526f..45809d63f255428752fddef56cd1120314425238 100644
+index d7b058514261e73b1cf0ec523d0ceca0f8ebc1e4..58fdc6f9e6ca09c351a3a520e79e43836ae5bd04 100644
 --- a/apps/desktop/src/renderer/clickLabels.json
 +++ b/apps/desktop/src/renderer/clickLabels.json
-@@ -386,7 +386,6 @@
+@@ -387,7 +387,6 @@
    "Starting the preview server",
    "Status bar",
    "Stop",
@@ -5120,7 +5120,7 @@ index a7082f6a11e9bd7f43b0a4ce9e977513fea9526f..45809d63f255428752fddef56cd11203
    "Stopped on an error",
    "Strategy",
    "Sub-agents",
-@@ -396,7 +395,6 @@
+@@ -397,7 +396,6 @@
    "Switch profile",
    "Sync",
    "Tag name",
@@ -5128,7 +5128,7 @@ index a7082f6a11e9bd7f43b0a4ce9e977513fea9526f..45809d63f255428752fddef56cd11203
    "Telegram bot token",
    "Test card",
    "Text size",
-@@ -419,7 +417,6 @@
+@@ -420,7 +418,6 @@
    "Variant to set up",
    "View",
    "Voice",
@@ -5136,7 +5136,7 @@ index a7082f6a11e9bd7f43b0a4ce9e977513fea9526f..45809d63f255428752fddef56cd11203
    "Voice name",
    "Voice settings",
    "Waiting",
-@@ -731,5 +728,7 @@
+@@ -732,5 +729,7 @@
    "update-whats-new",
    "waitlist-email",
    "waitlist-join",
@@ -5485,15 +5485,15 @@ index 16976b3591cffcfa2ee1634a6dffdfc5564a504c..643c73645cb32feaab45a28fbff10d11
        aria-label={title}
        aria-hidden={title ? undefined : true}
 diff --git a/apps/desktop/src/renderer/components/ChatControls.tsx b/apps/desktop/src/renderer/components/ChatControls.tsx
-index 1d7149460eb499664d29f8f4f6cbf2c2eb93f848..7d8b2bafb2cf89afb479b21a7c1fd5e397c8b3cf 100644
+index 42a717840fc893173462b0088a6178060a4dbedf..63a8a648d0bc4c1bd3c141828463217435907160 100644
 --- a/apps/desktop/src/renderer/components/ChatControls.tsx
 +++ b/apps/desktop/src/renderer/components/ChatControls.tsx
 @@ -1,3 +1,4 @@
 +import { composerMenuAnchor } from './composerMenu.js';
+ import { openMcpApps } from '../openMcpApps.js';
  import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
  import { createPortal } from 'react-dom';
- import type { ChatMode, McpServerStatus, Session } from '@nekko-agent/shared';
-@@ -482,7 +483,7 @@ export function ChatControls({
+@@ -483,7 +484,7 @@ export function ChatControls({
    useLayoutEffect(() => {
      if (!modeOpen) return;
      const position = () => {
@@ -5680,7 +5680,7 @@ index 1f686957206654564ddc561abc1e38c80f04629d..6061115b42410f3cbd3230009849350c
    );
  }
 diff --git a/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx b/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
-index 538d10192ad71ca04229d7618b263656a3451eba..e2ea599618c5a3aba2052f43080ef6509b2aa333 100644
+index 29bc7787fb467036532b958dc663bb22e1eba978..bc8512c531bf92aa928a522692f4f6ea13c46db6 100644
 --- a/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
 +++ b/apps/desktop/src/renderer/components/ConnectorAccountWizard.tsx
 @@ -1,3 +1,4 @@
@@ -5716,7 +5716,7 @@ index f3cea8eae068777d2439f5a979b9a492bcace7a8..42a92cba6a4a37b4f23b2ef9a3ab0ecd
              />
            ))}
 diff --git a/apps/desktop/src/renderer/components/ConnectorAccountsSettings.tsx b/apps/desktop/src/renderer/components/ConnectorAccountsSettings.tsx
-index dca64d11596871861d687b008151becd3b71b249..d16c0d4b339d730ccb426a0fa65b46eb930181b5 100644
+index f9b89189df53873564ae61616b3c7d9cb4080e7b..8d7cd086b15797ed7eb64db3ce4616a4c6881fa2 100644
 --- a/apps/desktop/src/renderer/components/ConnectorAccountsSettings.tsx
 +++ b/apps/desktop/src/renderer/components/ConnectorAccountsSettings.tsx
 @@ -1,3 +1,4 @@
@@ -5729,14 +5729,14 @@ index dca64d11596871861d687b008151becd3b71b249..d16c0d4b339d730ccb426a0fa65b46eb
        <div className="@container mt-(--q-group)">{opened && <ConnectorGrid />}</div>
        <p className="mt-(--q-section) text-xs text-ink-faint">
 -        Messaging and Gateways are in{' '}
--        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>Plugins › Connectors</button>.
+-        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>Plugins › Apps</button>.
 +        {russian ? 'Мессенджеры и шлюзы доступны в разделе ' : 'Messaging and Gateways are in '}
-+        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>{russian ? 'Плагины → Подключения' : 'Plugins › Connectors'}</button>.
++        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>{russian ? 'Плагины → Приложения' : 'Plugins › Apps'}</button>.
        </p>
      </SettingsSection>
    );
 diff --git a/apps/desktop/src/renderer/components/ConnectorGrid.tsx b/apps/desktop/src/renderer/components/ConnectorGrid.tsx
-index 600bfa71f17b44f68ec37832df8fb9ac78681031..7711f1e557e4a35f0665d35ef0c4bcf06d45cce7 100644
+index b1f9ddc04fa0c4b3e05b32cf36f23114d052b276..6d057542d056f5fdd09506cf269b6d8ce42654e4 100644
 --- a/apps/desktop/src/renderer/components/ConnectorGrid.tsx
 +++ b/apps/desktop/src/renderer/components/ConnectorGrid.tsx
 @@ -1,3 +1,4 @@
@@ -9629,7 +9629,7 @@ index 0000000000000000000000000000000000000000..e8bb7564e904ca9c5c6338978e314f4b
 +  return true;
 +}
 diff --git a/apps/desktop/src/renderer/locales/de.json b/apps/desktop/src/renderer/locales/de.json
-index a99b692ff75f8cfbe3b015988376f0544052ef09..86c96f2f82053cc46d3932aec88f73567867539c 100644
+index 8aeb6e08d15339a9fb3ee59c8de649dd6329cb49..7c9c7eaca215117cf1579f56ec519b5680d9cc8c 100644
 --- a/apps/desktop/src/renderer/locales/de.json
 +++ b/apps/desktop/src/renderer/locales/de.json
 @@ -1,4 +1,21 @@
@@ -9654,7 +9654,7 @@ index a99b692ff75f8cfbe3b015988376f0544052ef09..86c96f2f82053cc46d3932aec88f7356
    " (estimated)": " (geschätzt)",
    " (model max)": " (Modellmaximum)",
    " (optional)": " (optional)",
-@@ -955,6 +972,7 @@
+@@ -954,6 +971,7 @@
    "Copy link": "Link kopieren",
    "Copy Mermaid source": "Mermaid-Quelltext kopieren",
    "Copy message": "Nachricht kopieren",
@@ -9662,7 +9662,7 @@ index a99b692ff75f8cfbe3b015988376f0544052ef09..86c96f2f82053cc46d3932aec88f7356
    "Copy path": "Pfad kopieren",
    "Copy prompt": "Prompt kopieren",
    "Copy selection (or the whole file)": "Auswahl (oder ganze Datei) kopieren",
-@@ -3897,7 +3915,7 @@
+@@ -3896,7 +3914,7 @@
    "Version {n}": "Version {n}",
    "Video": "Video",
    "Video generation": "Videoerzeugung",
@@ -9671,7 +9671,7 @@ index a99b692ff75f8cfbe3b015988376f0544052ef09..86c96f2f82053cc46d3932aec88f7356
    "videos as files": "Videos als Dateien",
    "View comment": "Kommentar ansehen",
    "View on the web": "Im Web ansehen",
-@@ -5288,5 +5306,11 @@
+@@ -5287,5 +5305,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
    "The plugin couldn't be downloaded": "Das Plugin konnte nicht heruntergeladen werden",
    "Trying again…": "Neuer Versuch…",
@@ -9684,7 +9684,7 @@ index a99b692ff75f8cfbe3b015988376f0544052ef09..86c96f2f82053cc46d3932aec88f7356
    "Jump to": "Springen zu"
  }
 diff --git a/apps/desktop/src/renderer/locales/es.json b/apps/desktop/src/renderer/locales/es.json
-index e77340ef09850a0b91f48b94324484f2eb46c8a2..6d735f8a2e514263848c8b747be9873f89526c13 100644
+index 03361ffc483dee7bc215a330e5e5c8f28d372fde..238fc2b06581e5e0cb93d4025c06e5e2299a08f3 100644
 --- a/apps/desktop/src/renderer/locales/es.json
 +++ b/apps/desktop/src/renderer/locales/es.json
 @@ -1,4 +1,21 @@
@@ -9709,7 +9709,7 @@ index e77340ef09850a0b91f48b94324484f2eb46c8a2..6d735f8a2e514263848c8b747be9873f
    " (estimated)": " (estimado)",
    " (model max)": " (máx. del modelo)",
    " (optional)": " (opcional)",
-@@ -955,6 +972,7 @@
+@@ -954,6 +971,7 @@
    "Copy link": "Copiar enlace",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensaje",
@@ -9717,7 +9717,7 @@ index e77340ef09850a0b91f48b94324484f2eb46c8a2..6d735f8a2e514263848c8b747be9873f
    "Copy path": "Copiar ruta",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar la selección (o el archivo entero)",
-@@ -3897,7 +3915,7 @@
+@@ -3896,7 +3914,7 @@
    "Version {n}": "Versión {n}",
    "Video": "Vídeo",
    "Video generation": "Generación de vídeo",
@@ -9726,7 +9726,7 @@ index e77340ef09850a0b91f48b94324484f2eb46c8a2..6d735f8a2e514263848c8b747be9873f
    "videos as files": "vídeos como archivos",
    "View comment": "Ver comentario",
    "View on the web": "Ver en la web",
-@@ -5288,5 +5306,11 @@
+@@ -5287,5 +5305,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub no responde en este momento. Vuelve a intentarlo en unos minutos.",
    "The plugin couldn't be downloaded": "No se pudo descargar el plugin",
    "Trying again…": "Reintentando…",
@@ -9739,7 +9739,7 @@ index e77340ef09850a0b91f48b94324484f2eb46c8a2..6d735f8a2e514263848c8b747be9873f
    "Jump to": "Ir a"
  }
 diff --git a/apps/desktop/src/renderer/locales/fr.json b/apps/desktop/src/renderer/locales/fr.json
-index 5c3b7858081af92bb5b322acd10e07c63de86650..a7ae9a9cc384056497faf9f48beb7e67d9354f38 100644
+index c08fce10c72f321fc78c8bc0c48c141d87e06a4e..79b0a74b11353228df789bc2e700750bc719900e 100644
 --- a/apps/desktop/src/renderer/locales/fr.json
 +++ b/apps/desktop/src/renderer/locales/fr.json
 @@ -1,4 +1,21 @@
@@ -9764,7 +9764,7 @@ index 5c3b7858081af92bb5b322acd10e07c63de86650..a7ae9a9cc384056497faf9f48beb7e67
    " (estimated)": " (estimé)",
    " (model max)": " (max du modèle)",
    " (optional)": " (facultatif)",
-@@ -955,6 +972,7 @@
+@@ -954,6 +971,7 @@
    "Copy link": "Copier le lien",
    "Copy Mermaid source": "Copier la source Mermaid",
    "Copy message": "Copier le message",
@@ -9772,7 +9772,7 @@ index 5c3b7858081af92bb5b322acd10e07c63de86650..a7ae9a9cc384056497faf9f48beb7e67
    "Copy path": "Copier le chemin",
    "Copy prompt": "Copier le prompt",
    "Copy selection (or the whole file)": "Copier la sélection (ou tout le fichier)",
-@@ -3897,7 +3915,7 @@
+@@ -3896,7 +3914,7 @@
    "Version {n}": "Version {n}",
    "Video": "Vidéo",
    "Video generation": "Génération de vidéos",
@@ -9781,7 +9781,7 @@ index 5c3b7858081af92bb5b322acd10e07c63de86650..a7ae9a9cc384056497faf9f48beb7e67
    "videos as files": "les vidéos comme fichiers",
    "View comment": "Voir le commentaire",
    "View on the web": "Consulter sur le web",
-@@ -5288,5 +5306,11 @@
+@@ -5287,5 +5305,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub ne répond pas pour le moment. Réessayez dans quelques minutes.",
    "The plugin couldn't be downloaded": "Le plugin n'a pas pu être téléchargé",
    "Trying again…": "Nouvel essai…",
@@ -9794,7 +9794,7 @@ index 5c3b7858081af92bb5b322acd10e07c63de86650..a7ae9a9cc384056497faf9f48beb7e67
    "Jump to": "Aller à"
  }
 diff --git a/apps/desktop/src/renderer/locales/ja.json b/apps/desktop/src/renderer/locales/ja.json
-index 9b6caf180c512a6110cd516a7d98c124b55fca10..caf63ac6d8db8707d1a4449d8d454db18745a1a5 100644
+index 0cc05d28ff17873f0e2fc8398b499df7bb965559..7954a77490e4896fb602eb22c48d7b39ebe7cf9d 100644
 --- a/apps/desktop/src/renderer/locales/ja.json
 +++ b/apps/desktop/src/renderer/locales/ja.json
 @@ -1,4 +1,21 @@
@@ -9819,7 +9819,7 @@ index 9b6caf180c512a6110cd516a7d98c124b55fca10..caf63ac6d8db8707d1a4449d8d454db1
    " (estimated)": " (推定)",
    " (model max)": " (モデルの上限)",
    " (optional)": " (任意)",
-@@ -955,6 +972,7 @@
+@@ -954,6 +971,7 @@
    "Copy link": "リンクをコピー",
    "Copy Mermaid source": "Mermaid ソースをコピー",
    "Copy message": "メッセージをコピー",
@@ -9827,7 +9827,7 @@ index 9b6caf180c512a6110cd516a7d98c124b55fca10..caf63ac6d8db8707d1a4449d8d454db1
    "Copy path": "パスをコピー",
    "Copy prompt": "プロンプトをコピー",
    "Copy selection (or the whole file)": "選択範囲(またはファイル全体)をコピー",
-@@ -3897,7 +3915,7 @@
+@@ -3896,7 +3914,7 @@
    "Version {n}": "バージョン {n}",
    "Video": "動画",
    "Video generation": "動画生成",
@@ -9836,7 +9836,7 @@ index 9b6caf180c512a6110cd516a7d98c124b55fca10..caf63ac6d8db8707d1a4449d8d454db1
    "videos as files": "動画はファイルとして",
    "View comment": "コメントを表示",
    "View on the web": "ウェブで見る",
-@@ -5288,5 +5306,11 @@
+@@ -5287,5 +5305,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub が応答していません。数分後にもう一度お試しください。",
    "The plugin couldn't be downloaded": "プラグインをダウンロードできませんでした",
    "Trying again…": "再試行中…",
@@ -9849,7 +9849,7 @@ index 9b6caf180c512a6110cd516a7d98c124b55fca10..caf63ac6d8db8707d1a4449d8d454db1
    "Jump to": "移動先"
  }
 diff --git a/apps/desktop/src/renderer/locales/pt.json b/apps/desktop/src/renderer/locales/pt.json
-index dae584884c63736f6067923996f372b007e0faaa..52272e36d425fd67c7145c7d99c5fccc76516c8c 100644
+index 78833c145834d263a8ac611ce487313a1c74f6b8..79bb72c1ed21b6f7c85929bdf7f82e08440ccc0b 100644
 --- a/apps/desktop/src/renderer/locales/pt.json
 +++ b/apps/desktop/src/renderer/locales/pt.json
 @@ -1,4 +1,21 @@
@@ -9874,7 +9874,7 @@ index dae584884c63736f6067923996f372b007e0faaa..52272e36d425fd67c7145c7d99c5fccc
    " (estimated)": " (estimado)",
    " (model max)": " (máx. do modelo)",
    " (optional)": " (opcional)",
-@@ -955,6 +972,7 @@
+@@ -954,6 +971,7 @@
    "Copy link": "Copiar link",
    "Copy Mermaid source": "Copiar código Mermaid",
    "Copy message": "Copiar mensagem",
@@ -9882,7 +9882,7 @@ index dae584884c63736f6067923996f372b007e0faaa..52272e36d425fd67c7145c7d99c5fccc
    "Copy path": "Copiar caminho",
    "Copy prompt": "Copiar prompt",
    "Copy selection (or the whole file)": "Copiar a seleção (ou o arquivo inteiro)",
-@@ -3897,7 +3915,7 @@
+@@ -3896,7 +3914,7 @@
    "Version {n}": "Versão {n}",
    "Video": "Vídeo",
    "Video generation": "Geração de vídeo",
@@ -9891,7 +9891,7 @@ index dae584884c63736f6067923996f372b007e0faaa..52272e36d425fd67c7145c7d99c5fccc
    "videos as files": "vídeos como arquivos",
    "View comment": "Ver comentário",
    "View on the web": "Ver na web",
-@@ -5288,5 +5306,11 @@
+@@ -5287,5 +5305,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
    "The plugin couldn't be downloaded": "Não foi possível baixar o plugin",
    "Trying again…": "Tentando de novo…",
@@ -9904,7 +9904,7 @@ index dae584884c63736f6067923996f372b007e0faaa..52272e36d425fd67c7145c7d99c5fccc
    "Jump to": "Ir para"
  }
 diff --git a/apps/desktop/src/renderer/locales/zh.json b/apps/desktop/src/renderer/locales/zh.json
-index 41aefe63cdfda1385a4297fc3eead57dc1862585..fb60358a9daa7d4e957ab642f49703aa19bbfc9c 100644
+index 05b4a4cd2b05580f7c011ebf8cd2a6be7724fb80..498150fe46ecfe2d27fdfe2e5426da74eac69c62 100644
 --- a/apps/desktop/src/renderer/locales/zh.json
 +++ b/apps/desktop/src/renderer/locales/zh.json
 @@ -1,4 +1,21 @@
@@ -9929,7 +9929,7 @@ index 41aefe63cdfda1385a4297fc3eead57dc1862585..fb60358a9daa7d4e957ab642f49703aa
    " (estimated)": " （估算）",
    " (model max)": " （模型上限）",
    " (optional)": " （可选）",
-@@ -955,6 +972,7 @@
+@@ -954,6 +971,7 @@
    "Copy link": "复制链接",
    "Copy Mermaid source": "复制 Mermaid 源码",
    "Copy message": "复制消息",
@@ -9937,7 +9937,7 @@ index 41aefe63cdfda1385a4297fc3eead57dc1862585..fb60358a9daa7d4e957ab642f49703aa
    "Copy path": "复制路径",
    "Copy prompt": "复制提示词",
    "Copy selection (or the whole file)": "复制所选内容（或整个文件）",
-@@ -3897,7 +3915,7 @@
+@@ -3896,7 +3914,7 @@
    "Version {n}": "版本 {n}",
    "Video": "视频",
    "Video generation": "视频生成",
@@ -9946,7 +9946,7 @@ index 41aefe63cdfda1385a4297fc3eead57dc1862585..fb60358a9daa7d4e957ab642f49703aa
    "videos as files": "视频作为文件",
    "View comment": "查看评论",
    "View on the web": "在网页上查看",
-@@ -5288,5 +5306,11 @@
+@@ -5287,5 +5305,11 @@
    "GitHub isn't answering right now. Try again in a few minutes.": "GitHub 目前没有响应。请几分钟后重试。",
    "The plugin couldn't be downloaded": "无法下载此插件",
    "Trying again…": "正在重试…",
@@ -10129,7 +10129,7 @@ index 0000000000000000000000000000000000000000..6e5fb27605589f93dea3ce7069f91f9a
 +export const productName = localArt ? 'Nekko Agent' : 'FeraVolt AIO';
 +export const mascotHead = localArt?.face ?? 'M5 12L9 8H15V5H14V3H18V5H17V8H23L27 12V14H29V20H27V22L24 25H8L5 22V20H3V14H5Z';
 diff --git a/apps/desktop/src/renderer/settingsIndex.ts b/apps/desktop/src/renderer/settingsIndex.ts
-index 2c31abd52a2b1d5536daa29ab766538a01ee318c..4b3c951a1f5c5334f5894aa9e94e4f102ea43260 100644
+index 86de30699c9327982546ca4d58c248efb613acbd..c439de4ecd526021d133a4b4c6b3ceabfb05af5d 100644
 --- a/apps/desktop/src/renderer/settingsIndex.ts
 +++ b/apps/desktop/src/renderer/settingsIndex.ts
 @@ -106,8 +106,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
@@ -10561,10 +10561,10 @@ index 39d4a13a91f126a15f2a75dff34334be1f70e7ac..ac55275001e3c7e8c7839f49886896fb
              <div key={m.id} className="card cursor-pointer p-3" onClick={() => setEditing(m)}>
                <div className="flex items-center justify-between">
 diff --git a/apps/desktop/src/renderer/views/PluginsView.test.tsx b/apps/desktop/src/renderer/views/PluginsView.test.tsx
-index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd785212be9 100644
+index 05722ecad5760babf9785282e12c6c37ba3c4615..e0dcf65455d181736cb27ae518a3c4de7bc8a3e4 100644
 --- a/apps/desktop/src/renderer/views/PluginsView.test.tsx
 +++ b/apps/desktop/src/renderer/views/PluginsView.test.tsx
-@@ -92,7 +92,7 @@ describe('the Plugins page (#5461)', () => {
+@@ -93,7 +93,7 @@ describe('the Plugins page (#5461)', () => {
      act(() => takeLanguagePacks([{ plugin: 'nekko.italiano', name: 'Italiano', id: 'it', label: 'Italiano', texts: { Languages: 'Lingue' } }]));
      await show(() => useStore.getState().openPlugins('languages'));
      const rows = () => [...host.querySelectorAll('[data-language-option]')].map((e) => e.getAttribute('data-language-option'));
@@ -10574,13 +10574,14 @@ index 44229d475715861b11f6886341d007816ccad7f0..b718e6305ebfb893196cba515d2efcd7
      await click(host.querySelector('#language-it'));
      expect(saved).toHaveBeenCalledWith({ language: 'it' });
 diff --git a/apps/desktop/src/renderer/views/SettingsView.tsx b/apps/desktop/src/renderer/views/SettingsView.tsx
-index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986da81181da 100644
+index 616b8ca2f5cb35bb8e30b9a5bdce980044a85c29..a4d4b197ad2f8a823fa4e495b8edcdff0b5d8c5b 100644
 --- a/apps/desktop/src/renderer/views/SettingsView.tsx
 +++ b/apps/desktop/src/renderer/views/SettingsView.tsx
-@@ -1,5 +1,11 @@
+@@ -1,6 +1,12 @@
 +import localWrapper from '../../../../../crates/nekkod/src/local-wrapper.txt?raw';
 +import localInstructions from '../../../../../crates/nekkod/src/local-assistant.txt?raw';
 +import { russian } from '../russian.js';
+ import { openMcpApps } from '../openMcpApps.js';
  import { TrustedFoldersSection } from '../components/claude/FolderTrust.js';
  import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 +import { PrimaryModel } from '../components/PrimaryModel.js';
@@ -10589,7 +10590,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
  import { ImportChatsSection } from '../components/ImportChatsSection.js';
  import { allowModeChange } from '../components/YoloWarning.js';
  import { UsageSettings } from './UsageSettings.js';
-@@ -14,12 +20,13 @@ import { QuietTabs, StatusDot } from '../components/primitives/index.js';
+@@ -15,12 +21,13 @@ import { QuietTabs, StatusDot } from '../components/primitives/index.js';
  import { UpdateProgress, useUpdater } from '../components/UpdateBanner.js';
  import { openWhatsNew } from '../whatsNew.js';
  import { hasNotices, OpenSourceLicenses } from '../components/OpenSourceLicenses.js';
@@ -10604,7 +10605,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
  import { SecuritySettings } from '../components/security/SecuritySettings.js';
  import { LookPage } from '../components/look/LookPage.js';
  import { NotificationsPage } from '../components/look/NotificationsPage.js';
-@@ -74,9 +81,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
+@@ -75,9 +82,9 @@ const SANDBOX_OPTS: Array<{ value: SandboxMode; label: string; desc: string }> =
  const ACTION_TEXT: Record<GuardrailAction, string> = { allow: 'text-success-text', ask: 'text-warning-text', deny: 'text-danger-text' };
  
  const CHAT_MODES: Array<{ value: ChatMode; label: string; desc: string }> = [
@@ -10617,7 +10618,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
  ];
  
  /**
-@@ -335,6 +342,16 @@ export function SettingsView() {
+@@ -336,6 +343,16 @@ export function SettingsView() {
                  <SettingsPanel id="window" title={tx('Window and memory')} Icon={LaptopIcon} line={settings.desktopCloseBehavior === 'shutdown' ? tx('Shut down Nekko') : tx('Keep running in tray')}>
                    <ErrorBoundary label="Desktop behavior"><DesktopBehaviorSection settings={settings} update={update} /></ErrorBoundary>
                  </SettingsPanel>
@@ -10634,7 +10635,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
                  <SettingsPanel id="help" title={tr('settings.languageAndHelp')} Icon={GlobeIcon}>
                    <SettingsSection id="language-and-help" title={tr('settings.languageAndHelp')}>
                      <SettingRow
-@@ -350,8 +367,12 @@ export function SettingsView() {
+@@ -351,8 +368,12 @@ export function SettingsView() {
                        detail={tr('settings.setupWizardHint')}
                        control={<button className="btn btn-ghost py-1 text-xs" onClick={() => void replaySetup()}>{tr('settings.replaySetup')}</button>}
                      />
@@ -10647,7 +10648,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
                  <SettingsPanel id="voice" title={tx('Voice')} Icon={WaveformIcon}>
                    <ErrorBoundary label="Voice settings"><VoiceSettings /></ErrorBoundary>
                    <ErrorBoundary label="Voice downloads"><VoicePacksSection /></ErrorBoundary>
-@@ -366,7 +387,7 @@ export function SettingsView() {
+@@ -367,7 +388,7 @@ export function SettingsView() {
              </SettingsGroup>
              <SettingsGroup id="agents">
                <div className="settings-panels">
@@ -10656,7 +10657,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
                    <SystemPromptSection settings={settings} update={update} />
                  </SettingsPanel>
                  <SettingsPanel id="how-agents-work" title={tx('How agents work')} Icon={RouteIcon}>
-@@ -494,7 +515,7 @@ export function SettingsView() {
+@@ -495,7 +516,7 @@ export function SettingsView() {
                  </SettingsPanel>
                  <SettingsPanel id="security" title={tx('Security')} Icon={LockIcon}>
                    {/* Hardware keys and step-up (SK-4) */}
@@ -10665,7 +10666,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
                  </SettingsPanel>
                  <SettingsPanel id="connections" title={tx('Connections')} Icon={GlobeIcon} line={settings.connections?.allOff ? tx('All connections off') : tx('On')} attention={settings.connections?.allOff === true}>
                    <ErrorBoundary label="Connections"><ConnectionsSettings settings={settings} update={update} /></ErrorBoundary>
-@@ -1132,6 +1153,20 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
+@@ -953,6 +974,20 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
    useFreshInstructions();
    return (
      <SettingsSection id="customization" title={tx('System prompt')} help={tx('Additional standing instructions for how Nekko should work with you.')}>
@@ -10686,7 +10687,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
        <PromptField label={tx('System prompt')} value={settings.systemInstructions ?? ''} save={(systemInstructions) => update({ systemInstructions })} />
        <p className="mt-(--q-inline) text-xs text-ink-faint">{tx('Sent to the selected provider on every chat turn, so leave secrets out. Edits save when you leave a field.')}</p>
      </SettingsSection>
-@@ -1141,10 +1176,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
+@@ -962,10 +997,10 @@ function SystemPromptSection({ settings, update }: { settings: AppSettings; upda
  function PromptWrapperSection({ settings, update }: { settings: AppSettings; update: (patch: Partial<AppSettings>) => void }) {
    return (
      <SettingsSection id="turn-wrapper" title={tx('Server prompt wrapper')} help={tx('Applied server-side to each user turn without altering the saved user message. Titles and plans use app tools when available.')}>
@@ -10700,7 +10701,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
        </div>
      </SettingsSection>
    );
-@@ -1205,7 +1240,7 @@ function GuardrailsSection({
+@@ -1026,7 +1061,7 @@ function GuardrailsSection({
      <SettingsSection
        id="guardrails"
        title={tx('Guardrails')}
@@ -10709,7 +10710,7 @@ index fe0dcf371db166b9f694de215a838127bda5d3c0..147d17ecd97159a5f37a898ba25e986d
        actions={<button className="btn btn-ghost py-1 text-xs" onClick={() => (jsonMode ? setJsonMode(false) : openJson())}>{jsonMode ? 'Visual editor' : 'Edit as JSON'}</button>}
      >
  
-@@ -1254,7 +1289,7 @@ function GuardrailsSection({
+@@ -1075,7 +1110,7 @@ function GuardrailsSection({
  
        <div className="mt-(--q-inline) flex items-center justify-between gap-4">
          <p className="text-xs text-ink-faint">
