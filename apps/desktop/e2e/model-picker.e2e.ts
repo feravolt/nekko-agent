@@ -170,7 +170,15 @@ test('model picker', async ({ scenario, shot }) => {
 
   await test.step('picking confirms the row, closes, and opens again on the new model', async () => {
     const picked = page.locator('[data-row-key="list|openai::gpt-5.5"]');
-    await picked.locator('[role="option"]').click();
+    // Reduced motion keeps the fade, or the picker would be unseen and still take clicks.
+    await page.evaluate(() => { document.documentElement.dataset.reduceMotion = 'always'; });
+    const fade = await picked.locator('[role="option"]').evaluate(async (el: HTMLElement) => {
+      el.click();
+      await new Promise((r) => setTimeout(r, 50));
+      return getComputedStyle(document.querySelector('[data-model-picker]')!).transitionDuration;
+    });
+    expect(fade).toBe('0.14s');
+    await page.evaluate(() => { delete document.documentElement.dataset.reduceMotion; });
     await expect(page.locator('[data-model-picker]')).toHaveCount(0);
     await page.locator('[data-model-trigger]').click();
     await expect(picked.locator('[role="option"]')).toHaveAttribute('aria-selected', 'true');
