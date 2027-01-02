@@ -1005,7 +1005,7 @@ index 07b9a2c5f108b86d56f5b3f7cd66567c1d10ab60..f442538fcae526c6e5e67aad94be2e35
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..66433b7cb0ec890c5d091e1d4ed11a09451f133f 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..ffe5db48f712e363525792625786e1c812130d07 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1496,7 +1496,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..66433b7cb0ec890c5d091e1d4ed11a09
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1783,136 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +1783,138 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
@@ -1508,6 +1508,8 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..66433b7cb0ec890c5d091e1d4ed11a09
 +**Scheduling.** With all 16 logical processors busy, four paired short prompts went from 15.561567332125325 to 25.9429489218336 tokens/s. After warm-up, the same process alternated normal and above-normal priority in AB, BA, BA, AB order. Sixteen background processes repeatedly computed CRC32 over 32 KiB each. Each stream had 64 intervals. The priority change affects just the automatic R3 worker. Token hashes varied across some repeated prompts with different prefix reuse. This test measures contention and cannot establish quality parity.
 +
 +**Long prompts.** The synthetic orders suite used 130880 prompt tokens and seven 192-token generations with temperature 1, top-k 64, top-p 0.95 and seed 42. An initial run overlapping several full builds yielded 7.344240324513943 tokens/s. The same previous worker outside the parallel compile burst reached 30.53880718466149 tokens/s, minimum 30.451342302337995. It recovered 5 of 7 amounts and copied 15 of 16 rows. A Rust build was still running. The performance difference between these two runs is not the effect of the scheduling patch.
++
++**Release worker.** With normal single-token sampling restored, the seven streams reached 30.60162401422511 tokens/s overall and 30.548456593607032 at minimum. Cold prefill took 474504.1 ms, compared with 479531.0 ms on the earlier worker. Different background CPU load during prefill limits this comparison. Both runs recovered 5 of 7 amounts and 15 of 16 rows. Both wrong answers in the release run used the value for order 3333 instead of 3133. One run per build cannot establish an improvement on an idle system or equivalent quality across tasks. The 35 tokens/s target remains unmet.
 +
 +**Rejected experiment.** Verifying up to three suffix proposals with the ordinary sampler after five matching tokens gave 29.7832666340749 tokens/s, minimum 29.13214545561621. It recovered 5 of 7 amounts and 15 of 16 rows. Both passed 24 of 24 arithmetic checks. Median prefill for three fresh 2048-token prompts was 5229.3 ms before and 5230.8 ms with the experiment. The three short Russian streams fell from 34.541 to 33.697 tokens/s with matching token hashes. The suffix change was removed.
 +
@@ -1633,7 +1635,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..66433b7cb0ec890c5d091e1d4ed11a09
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -3222,6 +3833,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3835,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1643,7 +1645,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..66433b7cb0ec890c5d091e1d4ed11a09
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4047,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4049,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
