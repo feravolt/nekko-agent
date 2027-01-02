@@ -413,7 +413,6 @@ async fn send_with(ctx: &Ctx, adm: &Arc<Admission>, opts: Value, queued: Option<
         return Err(nekko_store::IMPORTED_READ_ONLY.into());
     }
     let pending = adm.begin(&session_id)?;
-    crate::workspace::chat_folder_used(ctx, &session_id).await;
     let attended = !crate::claude_policy::is_unattended(&opts);
     let _attended = attended.then(|| adm.begin_attended());
     let _attended_local = if attended {
@@ -435,6 +434,11 @@ async fn send_with(ctx: &Ctx, adm: &Arc<Admission>, opts: Value, queued: Option<
         Admit::Ended => return Ok(Value::Null),
         Admit::Spec(spec) => spec,
     };
+    // Only a message a person sent is using the folder: a scheduled turn or a resumed one never
+    // undoes a Not now.
+    if attended && !nekko_js::truthy(opts.get("resume")) && !nekko_js::truthy(opts.get("autoContinue")) {
+        crate::workspace::chat_folder_used(ctx, &session_id).await;
+    }
     ctx.turns.watch(&session_id);
     let result = drive_chain(ctx, spec).await;
     ctx.turns.unwatch(&session_id);

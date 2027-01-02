@@ -338,7 +338,8 @@ fn title_folders(scope: &std::path::Path, title: &str, anywhere: bool) -> Vec<Pa
         })
         .collect();
     names.sort_by_key(|n| std::cmp::Reverse(n.len()));
-    names.into_iter().map(|name| scope.join(name)).collect()
+    let folders = names.into_iter().map(|name| scope.join(name));
+    folders.filter(|f| crate::network_ask::folder_held(f).is_none()).collect()
 }
 
 /// Stable IDs describe a repository, not its display name, clone path, or branch.
@@ -426,6 +427,9 @@ const FOLDER_WAITS: &str = "macOS has to ask about this folder first.";
 /// The folder macOS would ask about before this chat can work, while it is still to be explained
 /// (`network_ask.rs`). Its source folders count too: a worktree elsewhere still reads their `.git`.
 pub(crate) async fn chat_folder_held(ctx: &Ctx, sid: &str) -> Option<&'static str> {
+    if !crate::network_ask::folders_wait() {
+        return None;
+    }
     let meta = session_meta(ctx, sid).await;
     chat_held(&meta, &folders(ctx).await)
 }
@@ -436,14 +440,6 @@ fn chat_held(meta: &Value, saved: &[Value]) -> Option<&'static str> {
 
 fn path_held(path: &str) -> Option<&'static str> {
     crate::network_ask::folder_held(std::path::Path::new(path))
-}
-
-/// [`chat_folder_held`] for a saved folder's id or `session:<id>`.
-async fn id_held(ctx: &Ctx, id: &str) -> Option<&'static str> {
-    match id.strip_prefix("session:") {
-        Some(sid) => chat_folder_held(ctx, sid).await,
-        None => path_held(&folder_path(&folders(ctx).await, id)?),
-    }
 }
 
 /// The person asked for something in this folder: explain it first while it waits.
@@ -519,7 +515,14 @@ async fn chat_project(ctx: &Ctx, sid: String) -> Option<Value> {
     }
     // A background lookup never makes macOS ask about a folder: keep what the chat already knows.
     let known = || meta.get("chatProject").cloned().filter(|p| !p.is_null());
-    if chat_held(&meta, &folders(ctx).await).is_some() {
+    let primary = meta["workspaceId"].as_str();
+    if crate::network_ask::folders_wait()
+        && let Some(path) = match primary {
+            Some(id) => folder_path(&folders(ctx).await, id),
+            None => None,
+        }
+        && path_held(&path).is_some()
+    {
         return known();
     }
     let Ok(mut found) = resolve_chat_project(ctx, &meta, sid.clone()).await else { return known() };
@@ -565,18 +568,24 @@ async fn resolve_nested_checkout(
     let Some(scope) = meta["workspaceId"].as_str().and_then(|id| folder_path(saved, id)) else { return Ok(None) };
     let store = ctx.sessions_of(&sid);
     let title = meta["title"].as_str().unwrap_or_default().to_string();
-    let Some((scope, cwd, source)) = blocking(move || {
-        let scope = PathBuf::from(scope).canonicalize().ok()?;
-        let chat = store.get_refs(&sid)?;
+    let found = blocking(move || {
+        let saved_scope = PathBuf::from(scope);
+        let Some(chat) = store.get_refs(&sid) else { return Ok(None) };
+        // By name only, before any of them is looked at on disk.
+        if crate::network_ask::folders_wait()
+            && chat_command_cwds(&chat)
+                .into_iter()
+                .any(|c| crate::network_ask::folder_held(&saved_scope.join(native_path(c).as_ref())).is_some())
+        {
+            return Err(FolderWaits);
+        }
+        let Ok(scope) = saved_scope.canonicalize() else { return Ok(None) };
         // The commands it ran win; failing those, the project its title names.
-        let (cwd, source) = chat_folder(&scope, &chat, &title)?;
-        (cwd != scope && cwd.starts_with(&scope) && cwd.is_dir()).then_some((scope, cwd, source))
+        let Some((cwd, source)) = chat_folder(&scope, &chat, &title) else { return Ok(None) };
+        Ok((cwd != scope && cwd.starts_with(&scope) && cwd.is_dir()).then_some((scope, cwd, source)))
     })
-    .await
-    .ok()
-    .flatten() else {
-        return Ok(None);
-    };
+    .await;
+    let Some((scope, cwd, source)) = found.unwrap_or(Ok(None))? else { return Ok(None) };
     let Some(cwd_text) = cwd.to_str() else { return Ok(None) };
     if path_held(cwd_text).is_some() {
         return Err(FolderWaits);
@@ -719,10 +728,10 @@ fn session_workspace_ids(session: &Value) -> Vec<String> {
 /// `session:<id>` the chat's first checkout (its worktree when isolated).
 /// None when there is nothing to read, including an isolated chat whose
 /// worktree is not made yet (the source checkout is not its branch).
-async fn git_folder(ctx: &Ctx, id: &str) -> Option<String> {
+async fn git_folder(ctx: &Ctx, id: &str) -> Option<GitFolder> {
     let settings = settings(ctx).await;
     let saved = settings.get("workspaces").and_then(Value::as_array).cloned().unwrap_or_default();
-    let Some(sid) = id.strip_prefix("session:") else { return folder_path(&saved, id) };
+    let Some(sid) = id.strip_prefix("session:") else { return folder_path(&saved, id).map(GitFolder::saved) };
     let s = session_meta(ctx, sid).await;
     if s.is_null() {
         return None;
@@ -734,16 +743,26 @@ async fn git_folder(ctx: &Ctx, id: &str) -> Option<String> {
     let (wid, path) =
         session_workspace_ids(&s).into_iter().find_map(|wid| folder_path(&saved, &wid).map(|p| (wid, p)))?;
     if s.get("gitIsolation") == Some(&json!(false)) {
-        return Some(path);
+        return Some(GitFolder::saved(path));
     }
-    Some(
-        worktrees
-            .and_then(|w| w.get(&wid))
-            .and_then(|w| w.get("path"))
-            .filter(|p| !p.is_null())
-            .map(nekko_js::display)
-            .unwrap_or(path),
-    )
+    let worktree = worktrees.and_then(|w| w.get(&wid)).and_then(|w| w.get("path")).filter(|p| !p.is_null());
+    Some(GitFolder { dir: worktree.map(nekko_js::display).unwrap_or_else(|| path.clone()), source: path })
+}
+
+/// Where a git call works, and the saved folder it belongs to: a worktree's git data is in there.
+struct GitFolder {
+    dir: String,
+    source: String,
+}
+
+impl GitFolder {
+    fn saved(path: String) -> Self {
+        Self { dir: path.clone(), source: path }
+    }
+
+    fn held(&self) -> Option<&'static str> {
+        path_held(&self.dir).or_else(|| path_held(&self.source))
+    }
 }
 
 /// The folder a scoped file call (`files:*`, IO-33 FA-1) works in, from
@@ -766,7 +785,6 @@ pub(crate) async fn scoped_root(ctx: &Ctx, root: Option<&Value>) -> Result<PathB
     if s.is_null() {
         return Err("not-found: no such chat".into());
     }
-    explain_first(chat_held(&s, &saved))?;
     let ids = session_workspace_ids(&s);
     let wid = match wid {
         Some(w) if ids.contains(&w) => w,
@@ -777,6 +795,8 @@ pub(crate) async fn scoped_root(ctx: &Ctx, root: Option<&Value>) -> Result<PathB
             .cloned()
             .ok_or_else(|| "no-folder: this chat has no folder".to_string())?,
     };
+    // Only the folder asked for: another of the chat's folders may wait meanwhile.
+    explain_first(folder_path(&saved, &wid).and_then(|p| path_held(&p)))?;
     if s.get("gitIsolation") != Some(&json!(false))
         && let Some(p) = s.get("gitWorktrees").and_then(|w| w.get(&wid)).and_then(|w| w.get("path"))
         && let Some(p) = p.as_str().filter(|p| std::path::Path::new(p).is_dir())
@@ -927,10 +947,10 @@ async fn route_inner(ctx: &Ctx, channel: &str, args: &[Value]) -> Result<Value, 
         }
         "workspace:index" => {
             let id = text(&args, 0);
-            explain_first(id_held(ctx, &id).await)?;
             let Some(root) = folder_path(&folders(ctx).await, &id) else {
                 return Err("Workspace not found".into());
             };
+            explain_first(path_held(&root))?;
             index_now(ws.index.clone(), ctx.hub.clone(), id, root).await
         }
         "workspace:search" => {
@@ -954,12 +974,12 @@ async fn route_inner(ctx: &Ctx, channel: &str, args: &[Value]) -> Result<Value, 
         }
         "workspace:gitStatus" => {
             let id = text(&args, 0);
+            let folder = git_folder(ctx, &id).await;
             // Every card asks this in the background.
-            if id_held(ctx, &id).await.is_some() {
+            if folder.as_ref().is_some_and(|f| f.held().is_some()) {
                 return Ok(nekko_workspace::git::not_a_repo(&id));
             }
-            let folder = git_folder(ctx, &id).await;
-            Ok(ws.git.status(&id, folder.as_deref(), nekko_js::truthy(arg(&args, 1))).await)
+            Ok(ws.git.status(&id, folder.as_ref().map(|f| f.dir.as_str()), nekko_js::truthy(arg(&args, 1))).await)
         }
         "workspace:icon" => {
             let Some(root) = folder_path(&folders(ctx).await, &text(&args, 0)) else { return Ok(Value::Null) };
@@ -1361,10 +1381,11 @@ async fn build_spec(ctx: &Ctx, args: Vec<Value>) -> Result<Value, String> {
 /// chat's checkout). A change drops the folder's cached `workspace:gitStatus`.
 async fn git_route(ctx: &Ctx, channel: &str, args: &[Value]) -> Result<Value, String> {
     let id = text(args, 0);
-    explain_first(id_held(ctx, &id).await)?;
-    let Some(dir) = git_folder(ctx, &id).await.filter(|p| !p.is_empty()) else {
+    let Some(folder) = git_folder(ctx, &id).await.filter(|f| !f.dir.is_empty()) else {
         return Err("This workspace has no folder to run git in.".into());
     };
+    explain_first(folder.held())?;
+    let dir = folder.dir;
     let ops = &active(ctx).ops;
     let paths = || -> Result<Vec<String>, String> {
         let list = arg(args, 1).and_then(Value::as_array).ok_or("Pass the paths as a list.")?;

@@ -4957,6 +4957,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
               <SubagentWaitNotice sessionId={sessionId} onOpen={commandCenter ? (id) => useStore.getState().focusChatOnWall(id, { keepLayout: true }) : (id) => useStore.getState().openChatPane(id)} />
             )}
 
+            {cleanStart && folderWaits && <FolderAskNote folder={folderWaits} />}
             {!cleanStart && <ScreenAccessCard sessionId={sessionId} />}
             {chatLong && (
               <div className="chat-long-note" role="status" data-chat-long>

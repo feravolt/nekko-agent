@@ -20,6 +20,16 @@ interface NetworkAsk {
 
 export const useNetworkAsk = create<NetworkAsk>(() => ({ mac: false, waiting: [], later: [], review: false }));
 
+const folderListeners = new Set<() => void>();
+/** Told when a folder stops waiting: what was not read in it meanwhile (project, icon) can be read now. */
+export const onFolderOpened = (listener: () => void): (() => void) => {
+  folderListeners.add(listener);
+  return () => { folderListeners.delete(listener); };
+};
+useNetworkAsk.subscribe((now, before) => {
+  if (before.waiting.some((id) => id.startsWith('folder-') && !now.waiting.includes(id))) for (const l of folderListeners) l();
+});
+
 export const setNetworkAsk = (s: NetworkAskStatus | null | undefined): void =>
   useNetworkAsk.setState((now) => ({ mac: s?.system === 'macos', waiting: s?.waiting ?? [], later: s?.later ?? [], review: now.review && !!s?.waiting?.length }));
 

@@ -402,7 +402,18 @@ export class EngineProcess {
         return;
       }
       if (line.startsWith(DAEMON_ASK)) {
-        void Promise.resolve(this.opts.onKeychainAsk?.()).catch(() => {}).then(() => { if (this.child === child && !this.stopping) child.stdin?.write('\n'); });
+        void Promise.resolve(this.opts.onKeychainAsk?.()).then(
+          () => { if (this.child === child && !this.stopping) child.stdin?.write('\n'); },
+          // It could not be explained, so macOS is not let ask: nekkod leaves as its stdin closes.
+          () => {
+            if (this.child !== child || this.stopping) return;
+            clearTimeout(readyTimer);
+            this.waitingOn = null;
+            this.child = null;
+            child.stdin?.end();
+            this.fail('macOS has to ask before Nekko Agent can read your saved keys, and the window that says so could not open. Restart Nekko service from the tray to try again.');
+          },
+        );
         return;
       }
       const at = line.indexOf(marker);
