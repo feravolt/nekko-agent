@@ -55,6 +55,11 @@ fn protected_in(home: &Path, path: &Path) -> Option<&'static str> {
     FOLDERS.iter().find(|(name, _)| first.as_os_str().eq_ignore_ascii_case(name)).map(|(_, id)| *id)
 }
 
+/// Whether any folder is still to be explained. Never on Windows and Linux.
+pub fn folders_wait() -> bool {
+    FOLDERS.iter().any(|(_, id)| ask::held(id))
+}
+
 /// The folder still to be explained before anything reads `path`, if there is one.
 pub fn folder_held(path: &Path) -> Option<&'static str> {
     protected_in(&nekko_js::host::home_dir()?, path).filter(|id| ask::held(id))

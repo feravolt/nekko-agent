@@ -125,6 +125,32 @@ it('stays open for a model\'s settings, and when one is reached for right after 
   expect(onOpenChange).not.toHaveBeenCalled();
 });
 
+it('stays open when the keyboard moves on after a pick, and gives focus back when it closes', async () => {
+  const onOpenChange = vi.fn();
+  const box = await show({ onOpenChange });
+  const option = rowOf(box, 'Local two').querySelector<HTMLElement>('[role="option"]')!;
+  option.focus();
+  act(() => option.click());
+  act(() => { option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); });
+  await wait(450);
+  expect(onOpenChange).not.toHaveBeenCalled();
+  act(() => option.click());
+  await wait(450);
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(document.activeElement?.hasAttribute('data-model-trigger')).toBe(true);
+});
+
+it('confirms in the details too, which are all a narrow window shows', async () => {
+  vi.stubGlobal('innerWidth', 390);
+  const box = await show();
+  act(() => box.querySelector<HTMLElement>('[data-row-key="list|nekko-engine::two"] [data-row-control="details"]')!.click());
+  await vi.waitFor(async () => { await settle(); expect(box.querySelector('[data-pane-use]')).not.toBeNull(); });
+  expect(box.querySelector('[data-model-list]')).toBeNull();
+  act(() => box.querySelector<HTMLElement>('[data-pane-use]')!.click());
+  expect(box.querySelector('[data-pane-in-use]')).not.toBeNull();
+  vi.stubGlobal('innerWidth', 1200);
+});
+
 it('folds Local and Cloud, says what is inside, and stays folded', async () => {
   resident = ['two'];
   const box = await show();

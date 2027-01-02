@@ -50,7 +50,8 @@ The Permissions page in the [v9 setup design](../brand/first-run-setup.md) is no
 
 - **Looking things up never asks.** Until a folder is explained, a saved folder inside it is left alone: no project name lookup, icon, git state or skills scan. A chat keeps the project name it already had.
 - **Opening a chat there explains it first**, in the same window: **macOS may ask about your Downloads folder**. An app cannot read whether it was already allowed, so the window says macOS won't ask again in that case. Continue is remembered for that folder only. If the local network is waiting too, one window explains both.
-- **Not now** leaves the folder alone. The chat says that files and git are off, with **Review**. Sending a message there, or adding a folder there by hand, counts as using it, so nothing is held after that.
+- **Not now** leaves the folder alone. The chat says that files and git are off, with **Review**. Sending a message there, or adding a folder there by hand, counts as using it, so nothing is held after that. A scheduled or resumed turn does not.
+- **Only the folder that is needed.** A chat whose own folder is elsewhere keeps its files and git while a supporting folder waits.
 
 ## The Keychain on a Mac
 

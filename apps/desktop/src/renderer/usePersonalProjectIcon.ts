@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { onFolderOpened } from './networkAsk.js';
 import type { NekkoApi, PersonalProjectIcons, PersonalProjectIconScope } from '@nekko-agent/shared';
 
 type Api = Pick<NekkoApi, 'cloudStatus' | 'onCloudStatus' | 'getPersonalProjectIcons' | 'setPersonalProjectIcon' | 'getWorkspaceProjectKey'>;
@@ -77,6 +78,8 @@ const readNoKey = () => undefined;
 export function usePersonalProjectIcon(projectKey?: string | null, localWorkspaceId?: string) {
   const state = useSyncExternalStore(store.subscribe, store.read, readEmpty);
   const localKey = useSyncExternalStore(subscribeKeys, () => localWorkspaceId ? keys.get(localWorkspaceId) : undefined, readNoKey);
+  const [opened, setOpened] = useState(0);
+  useEffect(() => onFolderOpened(() => setOpened((n) => n + 1)), []);
   useEffect(() => {
     if (projectKey || !localWorkspaceId || !state.scope || keys.has(localWorkspaceId) || pendingKeys.has(localWorkspaceId)) return;
     const bridge = api();
@@ -86,7 +89,7 @@ export function usePersonalProjectIcon(projectKey?: string | null, localWorkspac
       if (key) keys.set(localWorkspaceId, key);
       for (const listener of keyListeners) listener();
     }).catch(() => {}).finally(() => { pendingKeys.delete(localWorkspaceId); });
-  }, [projectKey, localWorkspaceId, state.scope?.accountId]);
+  }, [projectKey, localWorkspaceId, state.scope?.accountId, opened]);
   const key = projectKey ?? localKey;
   const account = state.scope?.accountId;
   return {

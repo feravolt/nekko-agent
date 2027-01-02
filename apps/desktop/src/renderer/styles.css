@@ -613,8 +613,8 @@ html[data-app-inactive] :is(.settings-nested, .settings-hub-home, .notice, .bann
 [data-picker-leaving] { opacity: 0; transition: opacity 0.14s var(--ease-out) 0.24s; }
 @keyframes picked-wash { from { opacity: 0; transform: scaleX(0.96); } }
 @keyframes picked-check { from { opacity: 0; transform: scale(0.6); } }
-@media (prefers-reduced-motion: reduce) { [data-picked]::before, [data-picked] [data-picked-check] { animation-name: picked-fade; } }
-@keyframes picked-fade { from { opacity: 0; } }
+/* The fade is opacity only, so reduced motion keeps it: cut to nothing, the picker would sit there unseen and still take clicks. */
+:root [data-model-picker][data-picker-leaving] { transition-duration: 0.14s !important; }
 @utility quiet-rule {
   height: 1px;
   border: 0;

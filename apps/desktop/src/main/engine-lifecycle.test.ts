@@ -266,6 +266,21 @@ describe('a daemon that never comes up', () => {
     const final = engine.stop(); first.emit('exit', 0, null); await final;
   });
 
+  it('does not let macOS ask when it could not be explained', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const first = child(); mocked.spawn.mockReturnValue(first);
+    const write = vi.spyOn(first.stdin, 'write'); const end = vi.spyOn(first.stdin, 'end');
+    const engine = new EngineProcess({ ...options, onKeychainAsk: () => Promise.reject(new Error('no window')) });
+    engine.start();
+    const waiting = expect(engine.endpoint()).rejects.toThrow('saved keys');
+    first.stdout.write('NEKKOD_ASK {"on":"keychain"}\n');
+    await waiting;
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalled();
+    first.emit('exit', 0, null);
+    expect(mocked.spawn).toHaveBeenCalledTimes(1);
+  });
+
   it('does not have nekkod check the Keychain when nothing explains it', async () => {
     const first = child(); mocked.spawn.mockReturnValue(first);
     const write = vi.spyOn(first.stdin, 'write');

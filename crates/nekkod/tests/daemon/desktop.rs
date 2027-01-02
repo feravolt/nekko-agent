@@ -680,10 +680,24 @@ async fn a_folder_in_downloads_is_not_touched_until_it_is_explained() {
     for args in [&["init", "-q"][..], &["remote", "add", "origin", "git@github.com:sam/app.git"]] {
         assert!(Command::new("git").args(args).current_dir(&repo).status().unwrap().success());
     }
-    desk.settings(json!({ "workspaces": [{ "id": "w1", "name": "app", "path": repo }] }));
+    let site = desk.home.join("code/site");
+    std::fs::create_dir_all(&site).unwrap();
+    assert!(Command::new("git").args(["init", "-q"]).current_dir(&site).status().unwrap().success());
+    desk.settings(json!({ "workspaces": [
+        { "id": "w1", "name": "app", "path": repo },
+        { "id": "w2", "name": "site", "path": site },
+        { "id": "w3", "name": "home", "path": desk.home },
+    ] }));
     let kept = json!({ "name": "app", "workspaceId": "w1", "projectKey": "repo:github:sam/app" });
     let chat = json!({ "id": "s1", "title": "Chat", "workspaceId": "w1", "createdAt": 1, "updatedAt": 2, "messages": [], "chatProject": kept });
     std::fs::write(desk.data.join("sessions/s1.json"), chat.to_string()).unwrap();
+    let both = json!({ "id": "s2", "title": "Chat", "workspaceId": "w2", "supportingWorkspaceIds": ["w1"], "createdAt": 1, "updatedAt": 2, "messages": [] });
+    std::fs::write(desk.data.join("sessions/s2.json"), both.to_string()).unwrap();
+    let home = json!({ "id": "s3", "title": "Chat", "workspaceId": "w3", "createdAt": 1, "updatedAt": 2, "chatProject": kept, "messages": [
+        { "id": "a", "role": "assistant", "content": "", "createdAt": 1, "toolCalls": [{ "id": "c", "name": "bash", "input": { "cwd": "Downloads/app", "command": "ls" } }] },
+        { "id": "r", "role": "tool", "content": "", "createdAt": 2, "toolResult": { "toolCallId": "c", "output": "ok" } },
+    ] });
+    std::fs::write(desk.data.join("sessions/s3.json"), home.to_string()).unwrap();
     let call = async |d: &Daemon, channel: &str, args: Value| post(d.port, channel, args, Some(TOKEN)).await.1;
 
     let d = desk.start(&[]);
@@ -692,6 +706,14 @@ async fn a_folder_in_downloads_is_not_touched_until_it_is_explained() {
     assert_eq!(call(&d, "workspace:chatProject", json!(["s1"])).await, kept, "what the chat already knew");
     assert_eq!(call(&d, "workspace:gitStatus", json!(["session:s1"])).await["repo"], false);
     assert_eq!(call(&d, "networkAsk:status", json!([])).await["waiting"], json!([]), "nothing was asked for");
+
+    // Another folder of a chat waiting doesn't hold up the one it works in.
+    let root = json!({ "sessionId": "s2" });
+    assert!(call(&d, "files:list", json!([root, ""])).await["error"].is_null());
+    assert_eq!(call(&d, "workspace:gitStatus", json!(["session:s2"])).await["repo"], true);
+    // A chat of the whole home folder that once ran a command in there keeps what it knew.
+    assert_eq!(call(&d, "workspace:chatProject", json!(["s3"])).await, kept);
+    assert_eq!(call(&d, "networkAsk:status", json!([])).await["waiting"], json!([]));
 
     // The chat is opened: its folder waits, and a call that needs it says so.
     assert_eq!(call(&d, "networkAsk:status", json!(["s1"])).await["waiting"], json!(["folder-downloads"]));
