@@ -247,7 +247,7 @@ const api: NekkoApi = {
   networkVisibilityStatus: () => inv(IpcChannels.networkVisibilityStatus),
   networkVisibilityStart: () => inv(IpcChannels.networkVisibilityStart),
   networkVisibilityStop: () => inv(IpcChannels.networkVisibilityStop),
-  networkAskStatus: () => inv(IpcChannels.networkAskStatus),
+  networkAskStatus: (openedChat) => inv(IpcChannels.networkAskStatus, openedChat),
   networkAskAnswer: (ok) => inv(IpcChannels.networkAskAnswer, ok),
   onNetworkAsk: (cb) => {
     const listener = (_: unknown, s: import('@nekko-agent/shared').NetworkAskStatus) => cb(s);

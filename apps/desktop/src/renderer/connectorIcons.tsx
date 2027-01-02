@@ -317,7 +317,7 @@ function GenericMark({ shape, size }: { shape: 'microsoft' | 'outlook' | 'outloo
   );
 }
 
-/** A provider's mark for the Connectors page and the wizard: its own logo, or its main product's. */
+/** A provider's mark for the Apps page and the wizard: its own logo, or its main product's. */
 export function AccountProviderIcon({ provider, size = 20 }: { provider: AccountProvider; size?: number }) {
   if (provider === 'google') return <GoogleMark size={size} />;
   if (provider === 'microsoft') return <GenericMark shape="microsoft" size={size} />;

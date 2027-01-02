@@ -384,7 +384,11 @@ export function ModelPicker({
   };
   useEffect(() => {
     if (!picked || !open) return;
-    const t = setTimeout(() => setOpen(false), PICKED_MS);
+    const t = setTimeout(() => {
+      // Focus inside would be lost with the picker.
+      if (popupRef.current?.contains(document.activeElement)) ref.current?.querySelector<HTMLElement>('[data-model-trigger]')?.focus();
+      setOpen(false);
+    }, PICKED_MS);
     return () => clearTimeout(t);
   }, [picked, open]);
   // However it closed, the next opening starts clean.
@@ -816,7 +820,8 @@ export function ModelPicker({
     const availability = availabilityOf(p, m);
     const onCredits = availability.reason === 'rate-limited' && claudeSpentRunsOnCredits({ modelId: m.id, subscriptionType: plan, limits: limitsOf(p), now });
     const blocked = availability.status === 'blocked' && !onCredits;
-    const use = selected
+    // As on the row: the click shows before the chat has saved it. In a narrow window this is all there is to see.
+    const use = (picked ? picked === shownKey : selected)
       ? <span className="inline-flex min-h-7 items-center gap-1 text-xs text-accent" data-pane-in-use><CheckIcon className="size-3.5" aria-hidden="true" />{tx('In use in this chat')}</span>
       : <button type="button" className="btn btn-primary" disabled={blocked} onClick={() => pick(p.id, m.id)} data-pane-use>{tx('Use in this chat')}</button>;
     const at = serverOf(p);
@@ -923,6 +928,7 @@ export function ModelPicker({
         className={expanded ? 'flex h-full min-h-0 w-full flex-col text-left' : 'quiet-popover fixed z-50 flex flex-col overflow-hidden overscroll-contain p-2'} data-model-picker data-picker-leaving={picked ? true : undefined}
         // Reaching for something else in the picker (a setting, another row) keeps it open.
         onPointerDownCapture={picked ? () => setPicked(null) : undefined}
+        onKeyDownCapture={picked ? (e) => { if (!e.repeat) setPicked(null); } : undefined}
         data-model-layout={details ? (narrow ? 'details' : 'both') : 'list'}>
         <div className="flex min-h-0 flex-1">
           {listShown && list}

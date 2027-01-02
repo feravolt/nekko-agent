@@ -80,5 +80,10 @@
   "{name} finished": "{name} 已完成",
   "Let {name} change automations?": "允许 {name} 更改自动化吗？",
   "your phone": "你的手机",
-  "It can’t until you say yes on this computer": "在你于此电脑上同意之前，它无法更改"
+  "It can’t until you say yes on this computer": "在你于此电脑上同意之前，它无法更改",
+  "macOS will ask to use your Keychain": "macOS 将请求使用你的钥匙串",
+  "Your API keys, sign-ins and encryption keys are kept in your Mac’s Keychain. They were saved by another copy of Nekko Agent, or the Keychain is locked, so macOS checks with you first.": "你的 API 密钥、登录信息和加密密钥保存在 Mac 的钥匙串中。它们由另一份 Nekko Agent 保存，或者钥匙串已锁定，因此 macOS 会先向你确认。",
+  "Enter your Mac login password and choose Always Allow, and it won’t ask this copy again. Nekko Agent never sees the password.": "输入 Mac 登录密码并选择“始终允许”，之后就不会再为这份应用询问。Nekko Agent 看不到密码。",
+  "Continue": "继续",
+  "Quit": "退出"
 }

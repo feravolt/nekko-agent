@@ -114,7 +114,7 @@ Every action answers with motion: short, decelerating, never bouncing. One curve
 | Expand, add a row | Height opens, content fades in | 200ms |
 | Remove a row | Fades, then the gap closes | 160ms |
 | Popover, menu | Fades in, rises 4px, scales from 0.98 at its anchor | 200ms in, 150ms out |
-| Model picked (desktop) | The row's accent wash and check come in and rest a beat, then the picker fades and closes. Reduced motion keeps the fades | 200ms in, closed by 380ms |
+| Model picked (desktop) | The row's accent wash and check come in and rest a beat, then the picker fades and closes. Reduced motion shows the mark at once and keeps the fade | 200ms in, closed by 380ms |
 | Tooltip | Fades in, moves 4px out from its anchor, scales from 0.98; none when sliding between tips | 200ms in, gone at once |
 | Status change | Word crossfades, glyph changes | 200ms |
 | Fleet's opening | Twelve computers hold 1.3s, then shrink into the whole fleet as the rest fade in from the middle out. Beside it Nekko hands a task to a second computer, whose progress bar fills. Once per visit. Reduced motion shows the end | About 3s |

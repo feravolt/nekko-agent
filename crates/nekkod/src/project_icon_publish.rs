@@ -46,7 +46,7 @@ async fn resolve(ctx: &Ctx, req: &Request) -> Result<(PathBuf, Option<&'static s
         Target::Chat { id } => {
             let meta = session_meta(ctx, id).await;
             let (path, read_origin, _) =
-                resolve_nested_checkout(ctx, &meta, id.clone(), &saved).await.ok_or(NO_CHECKOUT)?;
+                resolve_nested_checkout(ctx, &meta, id.clone(), &saved).await.ok().flatten().ok_or(NO_CHECKOUT)?;
             let checkout = path.clone();
             let repo = blocking(move || {
                 saved

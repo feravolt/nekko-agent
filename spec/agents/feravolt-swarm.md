@@ -17,6 +17,10 @@ Show a collapsed memory marker on the specific assistant reply only when the loc
 
 Preload TinyASR and Kokoro on CPU without opening a microphone. Use a private pipe. Only an allowed online service can retry a failed local dictation in Auto. Never invoke a second local recognizer. Explicit online mode skips local warmup. Tested with synthetic Russian and English recordings, pending physical microphone verification.
 
+## Windows worker scheduling
+
+Keep local Muse R3 responsive while other programs use the CPU. On Windows with automatic CPU offload, launch only the Glimmer worker at above-normal priority. Manual offload, the HTTP server and the standalone image encoder keep their usual priorities. Setting NEKKO_MUSE_PRIORITY=0 before starting Nekko restores normal scheduling. This changes no model files, sampling options, context size or network permissions. Check both launch modes and measure generation under load separately from long-context throughput.
+
 ## Selection
 
 Pick up to five roles per plain-text question. The selected local Muse worker executes them sequentially. Explicit cloud mode runs selected free Kilo participants concurrently and shows a training-policy warning. The cloud peers receive the current question and any enabled generic advice, without attachments or raw local notes. Offline chats keep cloud participants unavailable. Keep successful replies when another participant fails.

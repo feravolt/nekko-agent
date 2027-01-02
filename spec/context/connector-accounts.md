@@ -61,3 +61,7 @@ Design: [connector-accounts-wizard-design.html](https://github.com/nekko-labs/ne
 - Google app verification for the restricted Gmail and Drive scopes (until then: up to 100 test users, and Google ends refresh tokens after 7 days).
 - A registered Slack app (`NEKKO_SLACK_CLIENT_ID`; release builds already read it from the repository variable of that name) and a live check of it. Until it is a Marketplace app, Slack limits workspaces other than its own to one channel read a minute and 15 messages each, which slows Slack triggers.
 - A Nekko-run Discord bot. Confluence, SharePoint sites as their own product, and write actions other than Gmail drafts and sending and Slack posts. A live check of the Gmail permission needs a registered Google OAuth client (`NEKKO_GOOGLE_CLIENT_ID`), which does not exist yet.
+
+## Apps and connection types
+
+Plugins > Apps groups service accounts, MCP servers, messaging and gateways. Settings retains account and key management and links back to Apps for MCP. Open a server to edit it; credentials and arguments never appear in the summary. New local and URL servers start off. The shortcut focuses Add, even on an empty list. New server IDs are short so the default filesystem tool names fit the 64-character direct-tool limit. A running Hypergate pairing can reconnect from Details without being deleted. Live pairing and provider calls remain unverified. Plugin servers point to their owner. Connection IDs, stored configuration and per-chat access remain unchanged.

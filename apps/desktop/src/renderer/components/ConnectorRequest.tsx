@@ -20,12 +20,12 @@ export const CONNECTOR_NEEDS: ReadonlyArray<{ id: string; label: string }> = [
  */
 export function connectorRequestPrompt(): string {
   return [
-    'Help me request a new connector for Nekko Agent.',
+    'Help me request a new app for Nekko Agent.',
     '',
     'First ask me, one or two questions at a time: which service or app it is, what Nekko should read from it (tasks, notes, documents, messages…), whether it should also create or change things there, and which account or plan I use.',
     'Then look up how it can be reached: its official API (or, for an app on this computer such as Apple Notes, how other apps can read it), how sign-in works (OAuth, an API key, or nothing), the calls that cover what I described, and any limits or costs.',
     '',
-    'Finish with a short request I can paste into Connectors > Request a connector > Fill in a form, in this shape:',
+    'Finish with a short request I can paste into Apps > Request an app > Fill in a form, in this shape:',
     'Service:',
     'What it should do:',
     'Sign-in:',
@@ -40,7 +40,7 @@ export function connectorRequestPrompt(): string {
 export function connectorRequestNote(service: string, needs: string[], details: string, contact: { name?: string; email?: string }): string {
   const what = CONNECTOR_NEEDS.filter((n) => needs.includes(n.id)).map((n) => n.label);
   const body = [what.length ? `What it should do: ${what.join('; ')}` : '', details.trim()].filter(Boolean).join('\n\n');
-  return feedbackNote('improve', `Connector request: ${service.trim()}`, body, contact);
+  return feedbackNote('improve', `App request: ${service.trim()}`, body, contact);
 }
 
 /** Open a new chat with `prompt` waiting in its message box; nothing is sent. */
@@ -55,7 +55,7 @@ async function startChatWith(prompt: string): Promise<boolean> {
   }
   const { activeSessionId } = useStore.getState();
   if (!activeSessionId || activeSessionId === before) {
-    pushToast('info', 'Set up a model first, or fill in the form on the Connectors page.');
+    pushToast('info', 'Set up a model first, or fill in the form on the Apps page.');
     return false;
   }
   seedComposer(activeSessionId, prompt, []);
@@ -101,14 +101,14 @@ export function ConnectorRequest() {
   return <Group title="Don’t see yours?" data-connector-group="request">
     <div className="connector-request" data-connector-request>
       {state === 'sent' ? <p className="text-sm text-ink-soft" role="status">Thanks! Your request for {service.trim()} is on its way. We read every one.</p> : <>
-        <p className="text-xs text-ink-soft">Ask for a connector. An agent can help you work out what it should do and how the service is reached, so your request is ready to build.</p>
+        <p className="text-xs text-ink-soft">Request an app. An agent can help you work out what it should do and how the service is reached, so your request is ready to build.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className="btn btn-primary text-xs" data-testid="connector-request-agent" onClick={() => void ask()}>Ask an agent to help</button>
           <span className="text-2xs text-ink-faint">Recommended</span>
           <button type="button" className="btn btn-ghost text-xs" data-testid="connector-request-form" aria-expanded={open} onClick={() => { if (!open) track('connector_request', 'opened', 'form'); setOpen(!open); }}>Fill in a form</button>
           <button type="button" className="btn btn-ghost text-xs" data-testid="connector-request-copy" onClick={copy}>Copy the prompt</button>
         </div>
-        {open && <form className="connector-request__form mt-3 flex max-w-xl flex-col gap-3" aria-label="Request a connector" onSubmit={(e) => { e.preventDefault(); if (service.trim()) void send(); }}>
+        {open && <form className="connector-request__form mt-3 flex max-w-xl flex-col gap-3" aria-label="Request an app" onSubmit={(e) => { e.preventDefault(); if (service.trim()) void send(); }}>
           <label className="flex flex-col gap-1 text-xs font-medium">Service or app
             <input className="input text-sm" required maxLength={120} placeholder="TickTick, Apple Notes, Notion…" value={service} onChange={(e) => setService(e.target.value)} />
           </label>

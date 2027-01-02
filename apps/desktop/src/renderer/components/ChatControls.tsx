@@ -1,4 +1,5 @@
 import { composerMenuAnchor } from './composerMenu.js';
+import { openMcpApps } from '../openMcpApps.js';
 import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChatMode, McpServerStatus, Session } from '@nekko-agent/shared';
@@ -152,7 +153,7 @@ export function McpServerList({ onLeave }: { onLeave?: () => void }) {
             </div>
           )}
           {fromPlugins.length > 0 && (
-            <div className="max-h-40 overflow-y-auto" aria-label={tx('Connectors from plugins')}>
+            <div className="max-h-40 overflow-y-auto" aria-label={tx('Apps from plugins')}>
               {fromPlugins.map((c) => {
                 const st = statusOf(c.serverId);
                 const dot = st ? (st.connected ? 'var(--success)' : 'var(--danger)') : 'var(--warning)';
@@ -179,7 +180,7 @@ export function McpServerList({ onLeave }: { onLeave?: () => void }) {
             <button
               role="menuitem"
               className="flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-xs text-accent hover:bg-surface-2"
-              onClick={() => { onLeave?.(); useStore.getState().setView('settings'); }}
+              onClick={() => { onLeave?.(); openMcpApps(); }}
             >
               <PlusIcon className="h-3.5 w-3.5" /> {tx('Add MCP server')}
             </button>

@@ -80,5 +80,10 @@
   "{name} finished": "{name} ist fertig",
   "Let {name} change automations?": "{name} Automatisierungen ändern lassen?",
   "your phone": "dein Smartphone",
-  "It can’t until you say yes on this computer": "Erst möglich, wenn du an diesem Computer zustimmst"
+  "It can’t until you say yes on this computer": "Erst möglich, wenn du an diesem Computer zustimmst",
+  "macOS will ask to use your Keychain": "macOS fragt gleich nach deinem Schlüsselbund",
+  "Your API keys, sign-ins and encryption keys are kept in your Mac’s Keychain. They were saved by another copy of Nekko Agent, or the Keychain is locked, so macOS checks with you first.": "Deine API-Schlüssel, Anmeldungen und Verschlüsselungsschlüssel liegen im Schlüsselbund deines Mac. Eine andere Kopie von Nekko Agent hat sie gesichert oder der Schlüsselbund ist gesperrt, deshalb fragt macOS dich zuerst.",
+  "Enter your Mac login password and choose Always Allow, and it won’t ask this copy again. Nekko Agent never sees the password.": "Gib dein Mac-Anmeldepasswort ein und wähle „Immer erlauben“, dann fragt es diese Kopie nicht noch einmal. Nekko Agent sieht das Passwort nie.",
+  "Continue": "Weiter",
+  "Quit": "Beenden"
 }

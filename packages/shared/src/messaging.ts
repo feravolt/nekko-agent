@@ -27,7 +27,7 @@ export interface MessagingSettings {
   telegram?: TelegramMessagingConfig;
 }
 
-/** Live per-channel state, for the Connectors card. */
+/** Live per-channel state, for the Apps card. */
 export interface MessagingStatus {
   telegram?: {
     /** The poll loop is alive (token valid, enabled). */

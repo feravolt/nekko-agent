@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { NetworkAskListener } from '@nekko-agent/shared';
 import { useStore } from '../store.js';
 import { tx, useTexts } from '../texts.js';
-import { answerNetworkAsk, networkAskDue, setNetworkAsk, useNetworkAsk } from '../networkAsk.js';
+import { answerNetworkAsk, askFolders, folderName, networkAskDue, setNetworkAsk, useNetworkAsk } from '../networkAsk.js';
 import { updatesOfferDue } from './onboarding/UpdatesOffer.js';
 import { Modal } from './primitives/Modal.js';
 
@@ -20,6 +20,10 @@ export function networkAskRows(waiting: readonly NetworkAskListener[], mac = fal
         ...(has('runner-router') ? [tx('Lets CI runners ask your router for its public address, so jobs can be kept away from it.')] : []),
       ],
     },
+    ...askFolders(waiting).map((id) => ({
+      name: tx('{folder} folder', { folder: folderName(id) }),
+      uses: [tx('This chat works in a folder inside it. Nekko Agent shows its git status and files, and the agent works there when you ask.')],
+    })),
   ].filter((row) => row.uses.length > 0);
 }
 
@@ -27,13 +31,18 @@ export function NetworkAskView({ waiting, mac = false, busy, onAnswer }: { waiti
   useTexts();
   const go = useRef<HTMLButtonElement>(null);
   const rows = networkAskRows(waiting, mac);
-  const title = mac ? tx('macOS will ask about your local network') : tx('Windows will ask about network access');
+  const folders = mac ? askFolders(waiting) : [];
+  const onlyFolders = folders.length > 0 && folders.length === waiting.length;
+  const title = !mac ? tx('Windows will ask about network access')
+    : folders.length === 0 ? tx('macOS will ask about your local network')
+    : waiting.length === 1 ? tx('macOS may ask about your {folder} folder', { folder: folderName(folders[0]!) })
+    : tx('macOS will ask for permission');
   return (
     <Modal title={title} labelledBy={TITLE_ID} initialFocus={go} closeOnScrimClick={false} onClose={() => onAnswer(false)} className="card mx-4 w-full max-w-md p-6">
       <div data-network-ask>
         <h2 id={TITLE_ID} className="text-lg font-semibold">{title}</h2>
         <p className="mt-2 text-sm text-ink-soft">
-          {rows.length === 1 ? tx('It asks once, after you continue. This is what it’s for:') : tx('It asks twice, after you continue. This is what each one is for:')}
+          {rows.length === 1 ? tx('It asks once, after you continue. This is what it’s for:') : mac ? tx('It asks once for each, after you continue. This is what they’re for:') : tx('It asks twice, after you continue. This is what each one is for:')}
         </p>
         <dl className="mt-5 flex flex-col gap-4 text-sm">
           {rows.map((row) => (
@@ -43,7 +52,11 @@ export function NetworkAskView({ waiting, mac = false, busy, onAnswer }: { waiti
             </div>
           ))}
         </dl>
-        <p className="mt-5 text-sm text-ink-soft">{mac
+        <p className="mt-5 text-sm text-ink-soft">{onlyFolders
+          ? tx('Choose Allow to work there. If you already allowed it, macOS won’t ask again. You can change it later in System Settings › Privacy & Security › Files & Folders.')
+          : folders.length > 0
+          ? tx('Choose Allow to use these. Without them, everything else still works. You can change them later in System Settings › Privacy & Security.')
+          : mac
           ? tx('Choose Allow to use this. Without it, everything else still works. You can change it later in System Settings › Privacy & Security › Local Network.')
           : tx('Choose Allow to use this. Private networks are enough, unless Windows lists your Wi-Fi as public. Without it, everything else still works.')}</p>
         <div className="mt-6 flex justify-end gap-2">

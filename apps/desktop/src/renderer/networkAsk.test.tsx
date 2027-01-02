@@ -43,6 +43,11 @@ describe('before Windows asks about network access', () => {
     expect(useNetworkAsk.getState().mac).toBe(true);
   });
 
+  it('gives each folder macOS asks about its own row, after the network', () => {
+    expect(networkAskRows(['folder-downloads', 'network-visibility', 'folder-desktop'], true).map((r) => r.name)).toEqual(['Nekko Agent', 'Downloads folder', 'Desktop folder']);
+    expect(networkAskRows(['folder-documents'], true).map((r) => r.name)).toEqual(['Documents folder']);
+  });
+
   it('starts the relay once the person goes on, even after an earlier Not now', async () => {
     host = { waiting: ['local-relay'], later: ['local-relay'] };
     const started = startLocalRelay();

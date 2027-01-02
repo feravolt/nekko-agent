@@ -437,6 +437,11 @@ async fn send_with(ctx: &Ctx, adm: &Arc<Admission>, opts: Value, queued: Option<
         Admit::Ended => return Ok(Value::Null),
         Admit::Spec(spec) => spec,
     };
+    // Only a message a person sent is using the folder: a scheduled turn or a resumed one never
+    // undoes a Not now.
+    if attended && !nekko_js::truthy(opts.get("resume")) && !nekko_js::truthy(opts.get("autoContinue")) {
+        crate::workspace::chat_folder_used(ctx, &session_id).await;
+    }
     ctx.turns.watch(&session_id);
     let result = drive_chain(ctx, spec).await;
     ctx.turns.unwatch(&session_id);

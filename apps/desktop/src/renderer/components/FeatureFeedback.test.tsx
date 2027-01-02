@@ -130,7 +130,7 @@ describe('usage', () => {
   });
 });
 
-describe('Request a connector', () => {
+describe('Request an app', () => {
   it('offers the agent first, and the form sends the request by Send feedback', async () => {
     await render(<ConnectorRequest />);
     const buttons = [...host.querySelectorAll('button')].map((b) => b.textContent);
@@ -144,15 +144,16 @@ describe('Request a connector', () => {
     const tasks = [...host.querySelectorAll('label')].find((l) => l.textContent === 'Read my tasks or to-dos')!.querySelector('input')!;
     await act(async () => { tasks.click(); });
     await act(async () => { button('Send request').click(); });
-    expect(nekko.feedbackSend).toHaveBeenCalledWith(expect.stringContaining('Needs improvement: Connector request: TickTick'), false, [], { source: 'connectors', feature: 'connector_request', details: { kind: 'improve', reasons: ['tasks'] } });
+    expect(nekko.feedbackSend).toHaveBeenCalledWith(expect.stringContaining('Needs improvement: App request: TickTick'), false, [], { source: 'connectors', feature: 'connector_request', details: { kind: 'improve', reasons: ['tasks'] } });
     expect(nekko.feedbackSend.mock.calls[0][0]).toContain('What it should do: Read my tasks or to-dos');
     expect(nekko.feedbackSend.mock.calls[0][0]).toContain('Email (optional, feedback replies only): sam@example.com');
     expect(host.textContent).toContain('Your request for TickTick is on its way');
   });
 
   it('writes the agent a prompt that fills the form in, and a note without contact when switched off', () => {
+    expect(connectorRequestPrompt()).toContain('request a new app');
     expect(connectorRequestPrompt()).toContain('Service:\nWhat it should do:\nSign-in:\nAPI docs:');
     expect(connectorRequestPrompt()).toContain('Do not send it anywhere yourself.');
-    expect(connectorRequestNote('Evernote', ['notes'], '', {})).toBe('Needs improvement: Connector request: Evernote\n\nWhat it should do: Read my notes or documents');
+    expect(connectorRequestNote('Evernote', ['notes'], '', {})).toBe('Needs improvement: App request: Evernote\n\nWhat it should do: Read my notes or documents');
   });
 });

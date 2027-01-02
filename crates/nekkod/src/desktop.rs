@@ -294,11 +294,23 @@ impl Desktop {
             "networkVisibility:status" => Ok(self.visibility.status()),
             "networkVisibility:start" => Ok(self.visibility.start().await),
             "networkVisibility:stop" => Ok(self.visibility.stop().await),
-            "networkAsk:status" => Ok(self.ask.status()),
+            // With a chat's id, that chat was just opened: the folder it works in is wanted now.
+            "networkAsk:status" => {
+                if let Some(id) = args.first().and_then(Value::as_str)
+                    && let Some(folder) = crate::workspace::chat_folder_held(ctx, id).await
+                {
+                    nekko_net::ask::wait_for_ok(folder);
+                }
+                Ok(self.ask.status())
+            }
             "networkAsk:answer" => {
                 if args.first() == Some(&Value::Bool(true)) {
                     let opened = self.ask.go_on();
                     self.connections_changed(ctx).await;
+                    if opened.iter().any(|id| id.starts_with("folder-")) {
+                        // What was not read while the folder waited is read now.
+                        ctx.hub.publish("git:changed", json!({}), false);
+                    }
                     if opened.iter().any(|id| id == "model-server-lan") && ctx.server.model.is_running() {
                         ctx.server.model.reconfigure().await;
                     }
@@ -309,6 +321,13 @@ impl Desktop {
                 Ok(self.ask.status())
             }
             other => Err(format!("{other} is not a desktop channel")),
+        }
+    }
+
+    /// The person is working in this folder now ([`NetworkAsk::use_folder`]).
+    pub fn use_folder(&self, hub: &crate::hub::Hub, id: &str) {
+        if self.ask.use_folder(id) {
+            hub.publish(network_ask::EVENT, self.ask.status(), false);
         }
     }
 

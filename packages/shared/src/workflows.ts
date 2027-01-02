@@ -342,7 +342,7 @@ export const WORKFLOW_ACTIONS: WorkflowActionSpec[] = [
     op: 'gmail.createDraft',
     group: 'Gmail',
     label: 'Save an email as a draft',
-    hint: 'Leaves a draft in Gmail for you to look over. Needs "Save drafts and send email" turned on for the account under Connectors. The step\'s result is the draft id.',
+    hint: 'Leaves a draft in Gmail for you to look over. Needs "Save drafts and send email" turned on for the account under Apps. The step\'s result is the draft id.',
     params: [
       { key: 'account', label: 'Account', placeholder: 'me@example.com (optional when one account can save drafts)' },
       { key: 'to', label: 'To', required: true, placeholder: 'a@example.com, b@example.com' },

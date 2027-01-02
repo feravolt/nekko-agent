@@ -4,7 +4,8 @@
 //! first line of its stdin (see `config.rs`). Prints one line,
 //! `NEKKOD_READY {"port":N,"pid":P}`, once it is listening, and before that
 //! `NEKKOD_WAITING {"on":"keychain"|null}` while the OS keystore holds its
-//! startup up (`report_keychain_waits`); everything else goes to stderr. Shuts down when its stdin closes or on SIGTERM, SIGHUP or
+//! startup up (`report_keychain_waits`), and `NEKKOD_ASK {"on":"keychain"}` when the app
+//! has to say why first (`explain_keychain`); everything else goes to stderr. Shuts down when its stdin closes or on SIGTERM, SIGHUP or
 //! Ctrl-C, ending everything it started (`procgroup.rs`). One daemon per data
 //! directory (`datalock.rs`): a second exits with code 3. A data folder in a
 //! newer layout than this build knows (`layout.rs`) exits with code 4.
@@ -267,6 +268,9 @@ fn main() -> std::process::ExitCode {
     // Before the move below: its secrets step reads the keychain, and a
     // consent dialog then must hold the app's ready timeout, not trip it.
     report_keychain_waits();
+    if cfg.native.as_ref().is_some_and(|n| n.explains_keychain) {
+        nekko_vault::explain::with(explain_keychain);
+    }
     // Experimental > Profiles: the flat folder moves into a folder per
     // profile, still under the lock and before any store opens (profiles/migrate.rs).
     let layout = match migrate_to_profiles(&machine_dir, layout) {
@@ -910,6 +914,9 @@ async fn run(cfg: config::Config, layout_version: u64) -> anyhow::Result<()> {
     let app = wire::App { ctx, token: cfg.token.clone().into(), origins: Arc::new(cfg.allowed_origins.clone()) };
     let router = wire::router(app);
 
+    // From here stdin is only the shutdown signal. Before the stdout lock: a question still on the
+    // screen is waited for, and its wait keeps being reported.
+    nekko_vault::explain::done();
     {
         let mut out = std::io::stdout().lock();
         READY.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1040,6 +1047,22 @@ fn report_keychain_waits() {
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
     });
+}
+
+/// The Keychain is about to ask for the person's password: have the app say why, and wait for the
+/// line it writes back. Nothing else reads stdin before `NEKKOD_READY`.
+fn explain_keychain() {
+    {
+        let mut out = std::io::stdout().lock();
+        let _ = writeln!(out, "NEKKOD_ASK {}", serde_json::json!({ "on": "keychain" }));
+        let _ = out.flush();
+    }
+    logs::note("nekkod: the keychain would ask; the app is saying why first");
+    let mut line = String::new();
+    if !matches!(std::io::stdin().read_line(&mut line), Ok(n) if n > 0) {
+        // The app went away: don't leave its question on the screen.
+        std::process::exit(0);
+    }
 }
 
 /// The signals that stop the daemon: Ctrl-C everywhere, SIGTERM and SIGHUP on Unix.

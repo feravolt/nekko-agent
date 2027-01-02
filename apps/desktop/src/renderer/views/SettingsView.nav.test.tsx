@@ -30,7 +30,7 @@ describe('Settings section nav', () => {
 
   it('files the rest under Nekko Agent, then Privacy and devices', () => {
     const under = (label: string) => SETTINGS_GROUPS.filter((g) => groupSection(g) === label).map((g) => g.label);
-    expect(under('Nekko Agent')).toEqual(['General', 'Notifications', 'Look and layout', 'Agents', 'Git', 'Connectors and tools']);
+    expect(under('Nekko Agent')).toEqual(['General', 'Notifications', 'Look and layout', 'Agents', 'Git', 'Apps and tools']);
     expect(under('Privacy and devices')).toEqual(['Safety', 'Phone and computers', 'System', 'Developer']);
     // Each label's groups sit together, so the rail draws each label once.
     const sections = SETTINGS_GROUPS.map(groupSection).filter(Boolean);

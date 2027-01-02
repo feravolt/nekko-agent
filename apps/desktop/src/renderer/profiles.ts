@@ -191,8 +191,8 @@ export async function moveChatsToProfile(ids: readonly string[], profileId: stri
     const name = profileOfChat(profilesOf(useStore.getState().settings), profileId).name;
     const top = moved.moved.filter((m) => ids.includes(m.id)).length;
     pushToast('info', top === 1
-      ? tx('Moved the chat to {name}. Add its folders and connectors again there.', { name })
-      : tx('Moved {n} chats to {name}. Add its folders and connectors again there.', { n: top, name }), {
+      ? tx('Moved the chat to {name}. Add its folders and apps again there.', { name })
+      : tx('Moved {n} chats to {name}. Add its folders and apps again there.', { n: top, name }), {
       action: { label: tx('Undo'), run: () => void undoMove(moved) },
     });
   }

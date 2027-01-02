@@ -25,7 +25,7 @@ export const en = {
   'nav.workflows': 'Automations',
   'nav.models': 'Models',
   'nav.modelserver': 'Model Server',
-  'nav.connectors': 'Connectors',
+  'nav.connectors': 'Apps',
   'nav.plugins': 'Plugins',
   'nav.git': 'Git',
   'nav.memory': 'Memory',

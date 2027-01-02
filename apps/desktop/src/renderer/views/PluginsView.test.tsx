@@ -4,7 +4,8 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { takeLanguagePacks } from '../languagePacks';
 import { useStore } from '../store';
-import { takePendingSettingsPage } from '../settingsPage';
+import { openMcpApps } from '../openMcpApps';
+import { takeSettingsTarget } from '../settingsIndex';
 import { PluginPageView } from '../components/PluginPage';
 import { PluginsView } from './PluginsView';
 
@@ -57,7 +58,7 @@ const tabs = () => [...host.querySelectorAll('[role="tab"]')].map((t) => t.textC
 describe('the Plugins page (#5461)', () => {
   it('opens on All, with every section beside it, Featured and Newly added', async () => {
     await show(() => useStore.getState().setView('plugins'));
-    expect([...host.querySelectorAll('[data-plugin-section]')].map((b) => b.textContent)).toEqual(['All', 'Skills', 'Connectors', 'Themes', 'Languages', 'Panels & commands', 'Layouts']);
+    expect([...host.querySelectorAll('[data-plugin-section]')].map((b) => b.textContent)).toEqual(['All', 'Skills', 'Apps', 'Themes', 'Languages', 'Panels & commands', 'Layouts']);
     expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('All');
     expect(host.textContent).toContain('Featured');
     expect(host.textContent).toContain('Newly added');
@@ -121,15 +122,50 @@ describe('the Plugins page (#5461)', () => {
     expect(host.querySelector('#plugins-browse')).toBeNull();
   });
 
-  it('opens Connectors with MCP servers, Messaging and Gateways', async () => {
+  it('adds both kinds of server without secure-context UUIDs and pauses a gateway without unpairing it', async () => {
+    const gateway = { id: 'hypergate', name: 'Gateway', command: '', args: [], token: 'fixture', enabled: true };
+    useStore.setState({ settings: { ...useStore.getState().settings!, mcpServers: [gateway] } });
+    const save = vi.fn(async (patch) => ({ ...useStore.getState().settings, ...patch }));
+    Object.assign(window.nekko, { updateSettings: save });
     await show(() => useStore.getState().setView('connectors'));
-    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Connectors');
+    const toggle = host.querySelector('[data-connector="hypergate"] [role="switch"]');
+    await click(toggle);
+    expect(useStore.getState().settings?.mcpServers).toEqual([{ ...gateway, enabled: false }]);
+    expect(host.querySelector('[data-stage="paused"] [role="status"]')?.textContent).toBe('Off');
+    await click(toggle);
+    expect(useStore.getState().settings?.mcpServers).toEqual([gateway]);
+    const getRandomValues = crypto.getRandomValues.bind(crypto);
+    vi.stubGlobal('crypto', { getRandomValues });
+    try {
+      await click(byText('+ Add'));
+      await click(byText('+ Add URL'));
+      const servers = useStore.getState().settings!.mcpServers!;
+      expect(servers).toHaveLength(3);
+      expect(servers[1].id).not.toBe(servers[2].id);
+      expect(servers.slice(1).every((server) => !server.enabled)).toBe(true);
+      // nekkod's MCP prefix is passed unchanged to the direct OpenAI tool list.
+      for (const server of servers.slice(1)) {
+        const name = 'mcp__' + server.id + '__list_directory_with_sizes';
+        expect(name).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
+      }
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('moves focus to Add when the first server is opened from a shortcut', async () => {
+    await show(openMcpApps);
+    expect(document.activeElement).toBe(byText('+ Add'));
+  });
+
+  it('opens Apps with MCP servers, Messaging and Gateways', async () => {
+    await show(() => useStore.getState().setView('connectors'));
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Apps');
     for (const group of ['accounts', 'messaging', 'gateways']) expect(host.querySelector(`[data-connector-group="${group}"]`)).not.toBeNull();
-    // The accounts themselves are in Settings (#5464).
-    expect(host.querySelector('[data-connector="github"]')).toBeNull();
+    // Services and server management share one page.
+    expect(host.querySelector('[data-connector="github"]')).not.toBeNull();
+    expect(host.querySelector('#apps-mcp-servers')?.textContent).toContain('Add URL');
     await click(host.querySelector('[data-connector-accounts-open]'));
     expect(useStore.getState().view).toBe('settings');
-    expect(takePendingSettingsPage()).toBe('connectors');
+    expect(takeSettingsTarget()).toBe('connector-accounts');
   });
 });
 

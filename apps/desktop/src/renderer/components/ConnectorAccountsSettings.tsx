@@ -23,7 +23,7 @@ export function ConnectorAccountsSettings({ active }: { active: boolean }) {
       <div className="@container mt-(--q-group)">{opened && <ConnectorGrid />}</div>
       <p className="mt-(--q-section) text-xs text-ink-faint">
         {russian ? 'Мессенджеры и шлюзы доступны в разделе ' : 'Messaging and Gateways are in '}
-        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>{russian ? 'Плагины → Подключения' : 'Plugins › Connectors'}</button>.
+        <button type="button" className="text-accent hover:underline" onClick={() => useStore.getState().setView('connectors')}>{russian ? 'Плагины → Приложения' : 'Plugins › Apps'}</button>.
       </p>
     </SettingsSection>
   );

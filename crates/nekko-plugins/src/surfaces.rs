@@ -100,7 +100,7 @@ pub const OFFICIAL: &[Official] = &[
     s("view.git", "view", "Git", "Repositories, branches and pull requests", RAIL, D),
     // Skills and Connectors are sections of Plugins (#5461, #5464): going to one opens that page there.
     s("view.skills", "view", "Skills", "Installed skills and the skill catalog", &["main"], D),
-    s("view.connectors", "view", "Connectors", "MCP servers and app integrations", &["main"], D),
+    s("view.connectors", "view", "Apps", "MCP servers and app integrations", &["main"], D),
     s("view.plugins", "view", "Plugins", "Skills, connectors, themes and everything else you can add", RAIL, D),
     s("view.fleet", "view", "Fleet", "Every connected machine and what it is running", RAIL, D),
     s("view.training", "view", "Training", "Fine-tune models on your own data", RAIL, DP),
@@ -190,7 +190,7 @@ pub const OFFICIAL: &[Official] = &[
         PALETTE,
         D,
     ),
-    s("command.go-connectors", "command", "Go to Connectors", "MCP servers and app integrations", PALETTE, D),
+    s("command.go-connectors", "command", "Go to Apps", "MCP servers and app integrations", PALETTE, D),
     s("command.go-plugins", "command", "Go to Plugins", "Installed plugins and their access", PALETTE, D),
     s("command.go-memory", "command", "Go to Memory", "Global and per-project memory", PALETTE, D),
     s("command.go-fleet", "command", "Go to Fleet", "Every connected machine and what it is running", PALETTE, D),

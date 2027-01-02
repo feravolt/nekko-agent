@@ -1,27 +1,25 @@
+import { McpSection } from '../components/McpSection.js';
+import { ConnectorGrid } from '../components/ConnectorGrid.js';
+import { useStore } from '../store.js';
+import { openSettingsGroup, saveSettings } from '../settingsIndex.js';
 import React from 'react';
 import { connectorGridClass } from '../components/ConnectorGrid.js';
-import { openConnectorAccounts } from '../components/ConnectorAccountsSettings.js';
-import { ConfiguredMcpServers, HypergateConnector } from '../components/HypergateConnector.js';
+import { HypergateConnector } from '../components/HypergateConnector.js';
 import { MessagingChannels } from '../components/MessagingChannels.js';
 import { ConnectorRequest } from '../components/ConnectorRequest.js';
 import { Group, Row } from '../components/primitives/index.js';
 import { CONNECTORS_GUIDE, PageGuideButton, PageIntro, usePageIntro } from '../components/PageIntro.js';
 
-/**
- * Plugins › Connectors (#5464): what connects Nekko to other apps. The MCP
- * servers configured in Settings, the messaging channels (Telegram) that drive
- * chats, Gateways (Hypergate), a way to the accounts, which are in Settings ›
- * Connectors, and "Don't see yours?" to request a connector. The page around it
- * scrolls. `onAccounts` replaces the way to Settings where something is open over it.
- */
-export function ConnectorsSection({ onAccounts = openConnectorAccounts }: { onAccounts?: () => void }) {
+/** Apps groups services, personal servers and the apps supplied by plugins. */
+export function ConnectorsSection({ onAccounts = () => openSettingsGroup('connector-accounts') }: { onAccounts?: () => void }) {
+  const settings = useStore((s) => s.settings);
   const intro = usePageIntro('connectors');
   return (
     <div className="@container min-w-0" data-connectors-section>
       {intro.show && <PageIntro guide={CONNECTORS_GUIDE} onClose={intro.close} />}
       <div className="flex min-w-0 items-center gap-2">
-        <h2 className="min-w-0 flex-1 text-xl font-semibold">Connectors</h2>
-        <PageGuideButton name="Connectors" onClick={intro.open} />
+        <h2 className="min-w-0 flex-1 text-xl font-semibold">Apps</h2>
+        <PageGuideButton name="Apps" onClick={intro.open} />
       </div>
       <p className="mt-(--q-tight) text-xs text-ink-soft">Anything that connects Nekko to another app.</p>
       <div className="mt-5 flex min-w-0 flex-col">
@@ -35,7 +33,8 @@ export function ConnectorsSection({ onAccounts = openConnectorAccounts }: { onAc
             />
           </div>
         </Group>
-        <ConfiguredMcpServers />
+        {settings && <McpSection settings={settings} update={saveSettings} />}
+        <ConnectorGrid />
         <Group title="Messaging" data-connector-group="messaging">
           <p className="text-xs text-ink-faint">
             Drive a chat from a messaging app. Only the chats you list can reach it.

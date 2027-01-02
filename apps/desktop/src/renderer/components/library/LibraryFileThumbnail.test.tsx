@@ -75,3 +75,21 @@ it('shares the same revision between row and HTML tile, and ignores stale result
   expect([...host.querySelectorAll('img')].map((img) => img.src)).toEqual([png, png]);
   expect(serve).not.toHaveBeenCalled();
 });
+
+it('drops waiting HTML captures on navigation and reuses the completed revision', async () => {
+  let finish!: (data: string) => void;
+  const capture = vi.fn(() => new Promise<string>(resolve => { finish = resolve; }));
+  const serve = vi.fn(async (path: string) => ({ id: path, url: 'http://127.0.0.1:3000/' }));
+  const release = vi.fn(async () => {});
+  vi.stubGlobal('nekko', { serveHtmlPreview: serve, releaseHtmlPreview: release, libraryThumbCapture: capture });
+  const tile = (i: number) => <TilePreview key={i} kind="design" path={'/burst-' + i + '.html'} ext="html" revision={7} enabled offlineCopy />;
+  await act(async () => root.render(Array.from({ length: 100 }, (_, i) => tile(i))));
+  expect(capture).toHaveBeenCalledTimes(1);
+  await act(async () => root.render(<textarea />));
+  await act(async () => finish(png));
+  expect(serve).toHaveBeenCalledTimes(1);
+  expect(release).toHaveBeenCalledTimes(1);
+  await act(async () => root.render(tile(0)));
+  expect(host.querySelector('img')?.src).toBe(png);
+  expect(capture).toHaveBeenCalledTimes(1);
+});

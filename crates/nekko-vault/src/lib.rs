@@ -196,6 +196,39 @@ pub mod waits {
     }
 }
 
+/// Say why before macOS's Keychain dialog comes up. Whoever starts the process installs what
+/// explains it ([`explain::with`]); without one, nothing is checked and macOS just asks.
+pub mod explain {
+    use std::sync::Mutex;
+
+    type Explain = Box<dyn FnOnce() + Send>;
+    static EXPLAIN: Mutex<Option<Explain>> = Mutex::new(None);
+
+    /// Call `f` once, before the first read that would bring up a dialog. The read waits for it.
+    pub fn with(f: impl FnOnce() + Send + 'static) {
+        *EXPLAIN.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(f));
+    }
+
+    /// Nothing to explain any more.
+    pub fn done() {
+        EXPLAIN.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
+
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub(crate) fn wanted() -> bool {
+        EXPLAIN.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+    }
+
+    /// Explain, and come back when the person goes on. Another read that would ask waits too.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub(crate) fn now() {
+        let mut explain = EXPLAIN.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(f) = explain.take() {
+            f();
+        }
+    }
+}
+
 #[cfg(any(target_os = "macos", windows))]
 pub struct KeychainVault {
     service: String,

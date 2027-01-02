@@ -17,6 +17,7 @@
 use crate::state::{LibraryFile, RemoteFile};
 use nekko_sync::{b64_decode, b64_encode};
 use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
 
 pub const LIBRARY: &str = "library";
 
@@ -57,6 +58,23 @@ pub fn local_id(device_id: &str, path: &str) -> String {
 pub fn folder_key(device_id: &str, path: &str) -> String {
     let parent = path.rfind(['/', '\\']).map_or("", |i| &path[..i]);
     crate::records::digest(format!("{device_id}\n{parent}").as_bytes())
+}
+
+pub(crate) fn copy_path(root: &Path, file: &RemoteFile) -> PathBuf {
+    root.join(folder_key(&file.device_id, &file.path)).join(safe_name(&file.path))
+}
+
+/// A moved profile keeps its Library tree, not the absolute prefix in state.json.
+/// An empty copy path is unresolved, not a reason to skip looking for it again.
+pub fn restore_copy(root: &Path, file: &mut RemoteFile) {
+    if !file.thumb_only {
+        let copy = copy_path(root, file);
+        file.copy = if copy.is_file() { copy.to_string_lossy().into_owned() } else { String::new() };
+    }
+}
+
+pub(crate) fn copy_missing(file: &RemoteFile) -> bool {
+    !file.thumb_only && file.copy.is_empty()
 }
 
 /// The files the app reported, cleaned: a known kind, an absolute path, short text. Anything else is dropped.
@@ -238,6 +256,32 @@ pub fn safe_name(path: &str) -> String {
     name
 }
 
+#[test]
+fn moved_library_uses_the_current_profile_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut file = RemoteFile { path: "/remote/a.html".into(), copy: "/old/a.html".into(), ..Default::default() };
+    let folder = dir.path().join(folder_key("", &file.path));
+    std::fs::create_dir(&folder).unwrap();
+    let copy = folder.join("a.html");
+    std::fs::write(&copy, "test").unwrap();
+    restore_copy(dir.path(), &mut file);
+    assert_eq!(std::path::Path::new(&file.copy), copy);
+    file.copy = "/other/a.html".into();
+    std::fs::remove_file(&copy).unwrap();
+    restore_copy(dir.path(), &mut file);
+    assert!(file.copy.is_empty());
+
+    // The unresolved entry can be saved and loaded before its file comes back.
+    let mut state = crate::State::default();
+    state.library_remote.insert("id".into(), file);
+    state.save(dir.path()).unwrap();
+    let mut state = crate::State::load(dir.path());
+    let file = state.library_remote.get_mut("id").unwrap();
+    std::fs::write(&copy, "test").unwrap();
+    restore_copy(dir.path(), file);
+    assert_eq!(std::path::Path::new(&file.copy), copy);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -251,6 +295,105 @@ mod tests {
             thumbnail_revision: None,
             thumbnail_data: String::new(),
         }
+    }
+
+    #[tokio::test]
+    async fn pull_recovers_missing_library_copies_without_replaying_the_feed() {
+        use crate::vault::{FileVault, Vault};
+        use crate::{Cloud, Keyring, Options, SessionStore, State, object_id, seal_record};
+        use std::sync::{
+            Arc,
+            atomic::{AtomicUsize, Ordering},
+        };
+
+        let dir = tempfile::tempdir().unwrap();
+        let ring = Keyring::generate();
+        let source = file("/remote/cloud.html");
+        let oid = object_id(&ring, LIBRARY, &local_id("other", &source.path)).unwrap();
+        let plain = file_plaintext("other", "Laptop", &source, 1.0, b"current copy");
+        let LibraryRecord::File(remote, _) = parse(&plain).unwrap() else { panic!("not a file") };
+        let mut state: State = serde_json::from_value(json!({
+            "account": { "id": "u1", "canSync": true, "libraryCloud": true },
+            "enabled": true, "deviceId": "here", "keyId": 1, "cursor": 20, "allKindsOnOnce": true
+        }))
+        .unwrap();
+        state.library_remote.insert(oid.clone(), remote.clone());
+        state.library_remote.insert("local".into(), RemoteFile { path: "/remote/local.html".into(), ..remote.clone() });
+        state.library_remote.insert(
+            "thumb".into(),
+            RemoteFile { path: "/remote/large.html".into(), thumb_only: true, ..remote.clone() },
+        );
+        state.revisions.insert(oid.clone(), 2);
+        state.preview_revisions.insert(oid.clone(), 3);
+        state.save(dir.path()).unwrap();
+        let vault = FileVault::new(dir.path().join("secrets.json"));
+        vault.set("keyring:1", &b64_encode(&ring.to_bytes())).unwrap();
+
+        let object = |revision, bytes: &[u8]| {
+            let plain = file_plaintext("other", "Laptop", &source, 1.0, bytes);
+            let blob = seal_record(&ring, "u1", 1, LIBRARY, &oid, revision, &plain).unwrap();
+            json!({ "collection": LIBRARY, "objectId": oid, "keyId": 1, "revision": revision, "blob": blob })
+        };
+        let older = object(1, b"outdated copy");
+        let current = object(2, b"current copy");
+        let requests = Arc::new(AtomicUsize::new(0));
+        let app = axum::Router::new()
+            .route(
+                "/v1/sync/pull",
+                axum::routing::get(|uri: axum::http::Uri| async move {
+                    assert!(uri.query().unwrap().starts_with("since=20&"));
+                    axum::Json(json!({ "objects": [], "next": 20, "more": false }))
+                }),
+            )
+            .route(
+                "/v1/sync/objects/{collection}/{id}",
+                axum::routing::get({
+                    let requests = requests.clone();
+                    let oid = oid.clone();
+                    move |axum::extract::Path((collection, id)): axum::extract::Path<(String, String)>| async move {
+                        let attempt = requests.fetch_add(1, Ordering::SeqCst);
+                        assert_eq!(collection, LIBRARY);
+                        assert_eq!(id, oid);
+                        axum::Json(if attempt == 0 { older } else { current })
+                    }
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let api_url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let cloud = Cloud::new(Options {
+            dir: dir.path().to_owned(),
+            api_url,
+            device_label: "Here".into(),
+            sessions: Arc::new(SessionStore::new(dir.path())),
+            vault: Box::new(vault),
+            publish: Arc::new(|_| {}),
+            busy: Arc::new(|_| false),
+        });
+        // The local copy comes back after startup and needs no Cloud request.
+        let local = copy_path(&cloud.library_dir(), &state.library_remote["local"]);
+        std::fs::create_dir_all(local.parent().unwrap()).unwrap();
+        std::fs::write(&local, b"local copy").unwrap();
+        let copy = copy_path(&cloud.library_dir(), &remote);
+        cloud.pull("nk_test").await.unwrap();
+        assert!(!copy.exists(), "an older revision must not restore a copy");
+        let saved = State::load(dir.path());
+        assert!(copy_missing(&saved.library_remote[&oid]));
+        assert_eq!(Path::new(&saved.library_remote["local"].copy), local);
+
+        // If the current revision arrives while the destination is blocked, try again later.
+        std::fs::create_dir(&copy).unwrap();
+        cloud.pull("nk_test").await.unwrap();
+        assert!(copy_missing(&State::load(dir.path()).library_remote[&oid]));
+        std::fs::remove_dir(&copy).unwrap();
+
+        cloud.pull("nk_test").await.unwrap();
+        assert_eq!(std::fs::read(&copy).unwrap(), b"current copy");
+        let saved = State::load(dir.path());
+        assert_eq!(Path::new(&saved.library_remote[&oid].copy), copy);
+        assert_eq!((saved.cursor, saved.revisions[&oid], saved.preview_revisions[&oid]), (20, 2, 3));
+        cloud.pull("nk_test").await.unwrap();
+        assert_eq!(requests.load(Ordering::SeqCst), 3, "a restored copy needs no more downloads");
     }
 
     #[test]

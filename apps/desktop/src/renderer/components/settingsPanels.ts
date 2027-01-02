@@ -96,5 +96,5 @@ const PANEL_PAGES: Record<string, string> = {
   fonts: 'customize',
 };
 export const isPanelPage = (id: string): boolean => Object.hasOwn(PANEL_PAGES, id);
-/** The page that answers to `id`. Tools was split; its MCP servers and terminal are on Connectors and tools. */
+/** The page that answers to `id`. Tools was split; its MCP servers and terminal are on Apps and tools. */
 export const settingsPageOf = (id: string): string => (isPanelPage(id) ? PANEL_PAGES[id] : id === 'tools' ? 'connectors' : id === 'notify' ? 'notifications' : id);

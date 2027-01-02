@@ -29,7 +29,7 @@ Tracked by [#6201](https://github.com/nekko-labs/nekko-agent/issues/6201). Desig
 - A script in a file, an app named by a shell variable, or a program that sends Apple events itself is not seen: macOS still asks unannounced. `[planned]` say in the chat which command probably caused it.
 - A Claude Agent chat whose own Claude Code settings always allow `osascript` runs it without asking Nekko, so it is not held.
 - System Events also needs Accessibility to press keys, which this does not ask about.
-- `[planned]` Screen Recording (its own card today), Accessibility and protected folders on this card.
+- `[planned]` Screen Recording (its own card today), Accessibility, and an agent's command reaching into a protected folder, on this card. A chat that works in one is explained when it opens ([folders on a Mac](../platform/network-access-prompts.md#folders-on-a-mac)).
 
 ## Acceptance
 

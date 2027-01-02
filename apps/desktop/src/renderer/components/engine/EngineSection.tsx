@@ -192,7 +192,7 @@ export function EngineSection({
   return (
     <section className="min-w-0 space-y-8">
       {error && <ServiceLoadState label={tx('model server')} error={error} retry={refresh} />}
-      {/* The agent server is in Settings > Connectors and tools: this page is about models. */}
+      {/* The agent server is in Settings > Apps and tools: this page is about models. */}
       {/* One raised panel, like Engines and System models above it: the
           header, the server's settings behind Configure, and the models in
           memory, open by default. */}

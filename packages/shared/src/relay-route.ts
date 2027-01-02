@@ -132,8 +132,11 @@ export interface NetworkVisibilityStatus {
   error?: string;
 }
 
-/** A feature that can make Windows or macOS ask about network access. */
-export type NetworkAskListener = 'local-relay' | 'network-visibility' | 'api-server-lan' | 'model-server-lan' | 'runner-router';
+/** A folder macOS asks about the first time an app reads inside it. */
+export type ProtectedFolder = 'folder-downloads' | 'folder-desktop' | 'folder-documents';
+
+/** A feature that can make Windows or macOS ask about network access, or a folder that makes macOS ask. */
+export type NetworkAskListener = 'local-relay' | 'network-visibility' | 'api-server-lan' | 'model-server-lan' | 'runner-router' | ProtectedFolder;
 
 /** Features held back until the person has read why the system is about to ask (`networkAsk:status`). */
 export interface NetworkAskStatus {

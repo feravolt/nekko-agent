@@ -3,7 +3,8 @@ import { NekkoLabsTag } from './NekkoLabsTag.js';
 import type { HypergateInfo, McpServerConfig } from '@nekko-agent/shared';
 import { HypergateIcon } from '../connectorIcons.js';
 import { PlugIcon } from '../icons.js';
-import { openSettingsGroup } from '../settingsIndex.js';
+import { openSettingsGroup, saveSettings } from '../settingsIndex.js';
+import { tx } from '../texts.js';
 import { useStore } from '../store.js';
 import { Group, StatusDot } from './primitives/index.js';
 
@@ -32,11 +33,13 @@ const servers = (n: number) => `${n} server${n === 1 ? '' : 's'}`;
  * (with Get Hypergate). Presentational, so each state renders in a test.
  */
 export function HypergateRow({
-  phase, saved, info, error, onCheck, onStart, onOpen, onDisconnect,
+  phase, saved, enabled = true, onEnabled, info, error, onCheck, onStart, onOpen, onDisconnect,
 }: {
   phase: HypergatePhase;
   /** The gateway is saved as an MCP entry, so this install is connected to it. */
   saved: boolean;
+  enabled?: boolean;
+  onEnabled?: (enabled: boolean) => void;
   /** The running daemon: undefined while probing, null when nothing answered. */
   info: HypergateInfo | null | undefined;
   error?: string;
@@ -54,7 +57,8 @@ export function HypergateRow({
     </span>
   );
   const detail: React.ReactNode =
-    phase === 'checking' ? 'Looking for Hypergate on this computer…'
+    saved && !enabled ? status('neutral', tx('Off'))
+    : phase === 'checking' ? 'Looking for Hypergate on this computer…'
     : phase === 'starting' ? 'Starting Hypergate…'
     : phase === 'connecting' ? 'Connecting to Hypergate…'
     : phase === 'missing' ? status('neutral', 'Not installed on this computer')
@@ -81,6 +85,7 @@ export function HypergateRow({
   ) : saved ? (
     <>
       {info && <button className="btn btn-ghost py-1 text-xs" onClick={onOpen}>Open</button>}
+      {info && enabled && <button className="btn btn-ghost py-1 text-xs" onClick={onCheck}>{tx('Reconnect')}</button>}
       <button className="btn btn-ghost py-1 text-xs" onClick={onDisconnect}>Disconnect</button>
     </>
   ) : (
@@ -88,7 +93,7 @@ export function HypergateRow({
   );
 
   return (
-    <div className="min-w-0 py-1" data-connector="hypergate" data-stage={saved && phase === 'idle' ? 'connected' : phase}>
+    <div className="min-w-0 py-1" data-connector="hypergate" data-stage={saved && !enabled ? 'paused' : saved && phase === 'idle' ? 'connected' : phase}>
       <div className="flex min-w-0 items-center gap-3 py-2">
         <span className="grid h-9 w-9 shrink-0 place-items-center">
           <HypergateIcon size={20} />
@@ -102,6 +107,11 @@ export function HypergateRow({
             {detail}
           </span>
         </span>
+        {saved && onEnabled && (
+          <button type="button" role="switch" aria-label="Hypergate" aria-checked={enabled} className="btn btn-ghost py-1 text-xs" disabled={!!busy} onClick={() => onEnabled(!enabled)}>
+            {enabled ? tx('On') : tx('Off')}
+          </button>
+        )}
         {saved && info && !busy && (
           <button className="btn btn-ghost py-1 text-xs" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Details</button>
         )}
@@ -111,7 +121,7 @@ export function HypergateRow({
         <div className={`collapse-wrap ${expanded ? '' : 'collapsed'}`} inert={!expanded} aria-hidden={!expanded}>
           <div className="min-h-0 overflow-hidden pl-12 text-xs text-ink-soft">
             <p>Local port {info.port}{info.agent && ` · ${info.agent}`}</p>
-            <div className="flex gap-2 py-2">{actions}</div>
+            <div className="flex flex-wrap gap-2 py-2">{actions}</div>
           </div>
         </div>
       )}
@@ -127,7 +137,11 @@ export function HypergateRow({
 /** The Hypergate row wired to the daemon and the app-wide pairing in the store. */
 export function HypergateConnector() {
   const info = useStore((s) => s.hypergate);
-  const saved = useStore((s) => (s.settings?.mcpServers ?? []).some((m) => m.id === HYPERGATE_ENTRY_ID));
+  const entry = useStore((s) => s.settings?.mcpServers?.find((m) => m.id === HYPERGATE_ENTRY_ID));
+  const setEnabled = (enabled: boolean) => {
+    const list = useStore.getState().settings?.mcpServers ?? [];
+    void saveSettings({ mcpServers: list.map((m) => m.id === HYPERGATE_ENTRY_ID ? { ...m, enabled } : m) });
+  };
   const [phase, setPhase] = useState<HypergatePhase>('idle');
   const [error, setError] = useState('');
 
@@ -186,7 +200,9 @@ export function HypergateConnector() {
   return (
     <HypergateRow
       phase={phase}
-      saved={saved}
+      saved={!!entry}
+      enabled={entry?.enabled}
+      onEnabled={setEnabled}
       info={info}
       error={error}
       onCheck={() => void check()}

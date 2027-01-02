@@ -193,7 +193,7 @@ export function WorkflowEditor({
   useTexts();
   const settings = useStore((s) => s.settings);
   const setView = useStore((s) => s.setView);
-  /** Connectors with stored credentials, so an action step can grey out ops it can't run. */
+  /** Apps with stored credentials, so an action step can grey out ops it can't run. */
   const connectedKinds = useMemo(
     () => new Set<ConnectorKind>((settings?.connectors ?? []).filter((c) => c.connected).map((c) => c.kind)),
     [settings?.connectors],
@@ -419,7 +419,7 @@ export function WorkflowEditor({
             <RunPolicyField
               value={draft.runPolicy}
               local={runsLocally}
-              note={tx('Pull request, push, Slack, connector and webhook events, and the Run button, never wait.')}
+              note={tx('Pull request, push, Slack, app and webhook events, and the Run button, never wait.')}
               onChange={(v) => set('runPolicy', v)}
             />
             <label className="flex items-start gap-2 sm:col-span-2">
@@ -644,7 +644,7 @@ function StepEditor({
   workflows: Workflow[];
   skills: SkillDef[];
   unreachable: boolean;
-  /** Connectors with stored credentials (action steps need them to run). */
+  /** Apps with stored credentials (action steps need them to run). */
   connectedKinds: Set<ConnectorKind>;
   onGoConnectors: () => void;
   onPatch: (patch: Partial<WorkflowStep>) => void;
@@ -1010,7 +1010,7 @@ function ConnectorTriggerFields({
           value={trigger.connector ?? ''}
           onChange={(e) => onPatch({ connector: e.target.value as ConnectorKind, event: undefined, channel: undefined, repo: undefined, action: undefined, actor: undefined })}
         >
-          <option value="">{tx('Pick a connector…')}</option>
+          <option value="">{tx('Pick an app…')}</option>
           {POLLABLE_CONNECTORS.map((k) => (
             <option key={k} value={k}>{connectorLabel(k)}</option>
           ))}
@@ -1109,7 +1109,7 @@ function ConnectorTriggerFields({
         />
       </label>
       <p className="text-2xs text-ink-faint sm:col-span-2">
-        {tx('The connector must be connected under Connectors. Nekko Agent polls it on the interval and starts a run for each new matching event.')}
+        {tx('Connect the app under Apps. Nekko Agent polls it on the interval and starts a run for each new matching event.')}
       </p>
     </div>
   );

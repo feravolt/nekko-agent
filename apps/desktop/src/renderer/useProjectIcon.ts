@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { WorkspaceIcon } from '@nekko-agent/shared';
+import { onFolderOpened } from './networkAsk.js';
 
 /**
  * A project's icon from its repo (`workspace:icon`), shared by every row that
@@ -33,7 +34,8 @@ export function useProjectIcon(projectId: string | undefined): WorkspaceIcon | n
     const l = () => bump((n) => n + 1);
     listeners.add(l);
     load(projectId);
-    return () => { listeners.delete(l); };
+    const off = onFolderOpened(() => { if (!cache.get(projectId)?.icon) refreshProjectIcon(projectId); });
+    return () => { listeners.delete(l); off(); };
   }, [projectId]);
   return projectId ? cache.get(projectId)?.icon ?? null : null;
 }

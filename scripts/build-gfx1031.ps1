@@ -39,7 +39,7 @@ function Get-UpstreamSnapshot {
 $atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 $sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 $atomicPin='3742a223cf4f7c395b17acf443d020e41f303ba5'
-$sdPin='46b35a91792ea73ba31313020ab2fbc63a20a4f9'
+$sdPin='cf692c31b0e1b3a4c2a537c61260ba2ed516c0b7'
 if ($Pinned) {
     $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
     if ($release -ne (git rev-parse HEAD) -or (git status --porcelain --untracked-files=no)) {
@@ -74,8 +74,8 @@ function Initialize-EngineSource([string]$name, [string]$url, [string]$pin) {
 }
 Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '955f9b14fa9723ea3bd75540f2703be0f343e2ca'){throw 'Check the Atomic patch series'}
-if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a'){throw 'Check the diffusion checkout'}
+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'c47bcad71b5454daf17fc9e1b1bc6b6b1e50e72b'){throw 'Check the Atomic patch series'}
+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '17af63c4031e3ef651a1e2efb5544c3eb57e69ee'){throw 'Check the diffusion checkout'}
 $vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 $sdk="$kit\sdk\c"
 $inc="$sdk\Include\10.0.26100.0"
@@ -117,6 +117,7 @@ npm.cmd run build:core
 npm.cmd run build --workspace=apps/cli
 npm.cmd run build:app --prefix apps/cli
 npm.cmd run typecheck -w @nekko-agent/desktop
+npm.cmd exec -w @nekko-agent/desktop -- vitest run src/shellTexts.test.ts src/renderer/texts.test.ts
 npm.cmd run build -w @nekko-agent/desktop
 node scripts/third-party.mjs notices
 $oldStrip=$env:CARGO_PROFILE_RELEASE_STRIP

@@ -128,9 +128,12 @@ def bench(model, suite, work, projector=None, prefill_chunk=None, worker_path=No
     emit(model=model.name, engine=exe.name, engine_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), context=131072,
          chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
     started = perf_counter()
+    flags = subprocess.CREATE_NO_WINDOW
+    if plan["env"].get("NEKKO_MUSE_PRIORITY") == "above-normal":
+        flags |= subprocess.ABOVE_NORMAL_PRIORITY_CLASS
     with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
-                          creationflags=subprocess.CREATE_NO_WINDOW) as worker:
+                          creationflags=flags) as worker:
         timeout = threading.Timer(2700, worker.kill)
         timeout.start()
         try:

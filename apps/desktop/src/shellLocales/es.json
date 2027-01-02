@@ -80,5 +80,10 @@
   "{name} finished": "{name} ha terminado",
   "Let {name} change automations?": "¿Permitir que {name} cambie automatizaciones?",
   "your phone": "tu teléfono",
-  "It can’t until you say yes on this computer": "No podrá hasta que lo aceptes en este ordenador"
+  "It can’t until you say yes on this computer": "No podrá hasta que lo aceptes en este ordenador",
+  "macOS will ask to use your Keychain": "macOS te pedirá usar tu llavero",
+  "Your API keys, sign-ins and encryption keys are kept in your Mac’s Keychain. They were saved by another copy of Nekko Agent, or the Keychain is locked, so macOS checks with you first.": "Tus claves de API, inicios de sesión y claves de cifrado se guardan en el llavero de tu Mac. Las guardó otra copia de Nekko Agent, o el llavero está bloqueado, así que macOS te consulta primero.",
+  "Enter your Mac login password and choose Always Allow, and it won’t ask this copy again. Nekko Agent never sees the password.": "Escribe la contraseña de inicio de sesión de tu Mac y elige Permitir siempre, y no volverá a preguntar a esta copia. Nekko Agent nunca ve la contraseña.",
+  "Continue": "Continuar",
+  "Quit": "Salir"
 }

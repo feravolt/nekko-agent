@@ -633,10 +633,10 @@ index 8f87e0ff1491d884ad2da3ef42f279147169baa5..0b861a6cc9bb6a17d6eb2dd000424ee6
  | Control | What it does | What it does not do |
 diff --git a/docs/feravolt.md b/docs/feravolt.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..d60a66e0e217b84b1ca60ad2b449761b1ff5e692
+index 0000000000000000000000000000000000000000..286596b0dfd3a020cce7e23fa9522a6274a6b7aa
 --- /dev/null
 +++ b/docs/feravolt.md
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,313 @@
 +# FeraVolt AIO для RX 6700 XT
 +
 +Сборка FeraVolt для Windows x64 рассчитана на Haswell с AVX2 и Radeon gfx1031. Стандартная установка содержит оба движка. Установщик и файлы обновления публикуются в [релизах форка](https://github.com/feravolt/nekko-agent/releases/latest). В меню «Модели» раскройте блок движков, чтобы изменить параметры и проверить обновления. Встроенные движки обновляются вместе с приложением. Отдельные ZIP можно распаковать рядом с nekkod.exe при ручной сборке. Сохраните папки .kpack.
@@ -734,6 +734,8 @@ index 0000000000000000000000000000000000000000..d60a66e0e217b84b1ca60ad2b449761b
 +В новом профиле включена тема Nord. Изменить её можно в настройках оформления. В поле ввода сразу помещаются две строки. Для длинных сообщений оно расширяется по высоте. Кнопки под текстом остаются в одном ряду. В узком окне часть подписей заменяют значки с подсказками. «Рой» и выбор модели объединены в одну группу с двумя кнопками. В раскрытом меню видны роли и состав команды. В режиме «На ПК» одна модель выполняет роли последовательно. «Kilo Free» показывает имена облачных моделей и их роли. При автовыборе Laya число отмеченных моделей показывает доступный состав команды.
 +
 +## Локальный запуск
++
++При автоматическом распределении нагрузки Неко запускает процесс Muse R3 с приоритетом «Выше среднего». Это помогает, пока процессор занят другими программами. Настройка действует только в Windows. Чтобы вернуть обычный приоритет, задайте переменную среды NEKKO_MUSE_PRIORITY=0 и полностью перезапустите Неко.
 +
 +В новом профиле Неко выбирает [Muse Glimmer](aio-gpt.md#muse-glimmer), если на ПК есть её веса. Сначала Неко ищет R3, затем GSQ и R2. Обычно Atomic читает R3 блоками по 512 токенов. Если перед запуском занято от 1024 МиБ видеопамяти, блок уменьшается до 256 токенов. Профиль работает в Atomic без MTP и DFlash. При смене основной модели вручную Ваш выбор сохраняется.
 +
@@ -962,7 +964,7 @@ index 09735f9f2722db64a97d44d2d76e496cf54c908a..0b76d56b84e1e61003316eb8831fecae
  
  1. Open the chat's model picker. Turn on **Automatic** beside Cloud and Local, or above them in a narrow window.
 diff --git a/docs/hub/features.md b/docs/hub/features.md
-index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287ca7e3bf44 100644
+index 12b2b3055ead80aae1009735f6ff7cd9e64a39e0..6b923a41afde062e106a2305667078137bead075 100644
 --- a/docs/hub/features.md
 +++ b/docs/hub/features.md
 @@ -37,6 +37,14 @@ This is a capability guide, not a promise that every provider, platform or insta
@@ -981,7 +983,7 @@ index fd0213e5d4abdd1d4e5a7fd4f8f8e56769bb8ec0..be10fb75af1543d52a85a55336a1287c
  
  Models places cloud providers in up to **three columns** when there is enough room, falling back to two or one as the content narrows. Cloud accounts show their status and switch in compact rows. Each provider’s model list starts collapsed; click its **Models** row to see the list. A minimal floating menu beside the content jumps between **Cloud providers**, **Local model server**, and the local **Models** and **Connected servers** sections. On smaller windows the menu sits above the content. The local destinations have their own spaced targets. This is a shared-renderer layout; native phone app layouts and live provider sign-in are separate capabilities.
 diff --git a/docs/hub/getting-started.md b/docs/hub/getting-started.md
-index e13b4ab4a9136499cf9e68ce26bd2a45734e0c1a..25348d5d0379d3983a2fcc01e1657ca7bd4d06ce 100644
+index 07b9a2c5f108b86d56f5b3f7cd66567c1d10ab60..f442538fcae526c6e5e67aad94be2e35decdbc12 100644
 --- a/docs/hub/getting-started.md
 +++ b/docs/hub/getting-started.md
 @@ -91,7 +91,7 @@ On desktop and in the Local Web UI, you can start a chat and write your first me
@@ -1003,7 +1005,7 @@ index e13b4ab4a9136499cf9e68ce26bd2a45734e0c1a..25348d5d0379d3983a2fcc01e1657ca7
  
  ## Run it from source
 diff --git a/docs/perf-history.md b/docs/perf-history.md
-index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866fba0126e 100644
+index cfc56575bcf056031cfb66b5557b081e85e65105..ffe5db48f712e363525792625786e1c812130d07 100644
 --- a/docs/perf-history.md
 +++ b/docs/perf-history.md
 @@ -265,6 +265,487 @@ single sequential runs or compare different machines as a time-series speedup.
@@ -1494,10 +1496,23 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
  ### #6230 Cold, warm and damaged Library preview reads (2026-12-31)
  Area: engine and Cloud, local HTTP bodies
  Result: cache measurement, not billed traffic
-@@ -1302,6 +1783,125 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
+@@ -1302,6 +1783,138 @@ Flag by flag on the same build: q8_0 against f16 with the rest new, Gemma decode
  
  Why: q8_0 was the default because it sped up decode on Metal (#3325); on CUDA it slows it. Larger micro-batches fill the GPU during prefill, and Qwen3.8's MTP head drafts ordinary text that the n-gram drafter cannot. Source: #3825, runs kept with the head-to-head bench (`bench/exploratory/ablation`, b12658 rows).
  
++<a id="muse-r20"></a>
++## Windows · Muse R3 under CPU load (2027-01-03)
++
++Area: Atomic 3742a223c on Windows x64, Xeon E5-1680 v3 and RX 6700 XT 12 GB. One R3 IQ2_S worker, mmap, 512-token blocks, Q8_0 for both caches, 131072 slots. No draft model. Rates include hidden tokens and exclude the first token. Each rate divides total intervals by elapsed stream time.
++
++**Scheduling.** With all 16 logical processors busy, four paired short prompts went from 15.561567332125325 to 25.9429489218336 tokens/s. After warm-up, the same process alternated normal and above-normal priority in AB, BA, BA, AB order. Sixteen background processes repeatedly computed CRC32 over 32 KiB each. Each stream had 64 intervals. The priority change affects just the automatic R3 worker. Token hashes varied across some repeated prompts with different prefix reuse. This test measures contention and cannot establish quality parity.
++
++**Long prompts.** The synthetic orders suite used 130880 prompt tokens and seven 192-token generations with temperature 1, top-k 64, top-p 0.95 and seed 42. An initial run overlapping several full builds yielded 7.344240324513943 tokens/s. The same previous worker outside the parallel compile burst reached 30.53880718466149 tokens/s, minimum 30.451342302337995. It recovered 5 of 7 amounts and copied 15 of 16 rows. A Rust build was still running. The performance difference between these two runs is not the effect of the scheduling patch.
++
++**Release worker.** With normal single-token sampling restored, the seven streams reached 30.60162401422511 tokens/s overall and 30.548456593607032 at minimum. Cold prefill took 474504.1 ms, compared with 479531.0 ms on the earlier worker. Different background CPU load during prefill limits this comparison. Both runs recovered 5 of 7 amounts and 15 of 16 rows. Both wrong answers in the release run used the value for order 3333 instead of 3133. One run per build cannot establish an improvement on an idle system or equivalent quality across tasks. The 35 tokens/s target remains unmet.
++
++**Rejected experiment.** Verifying up to three suffix proposals with the ordinary sampler after five matching tokens gave 29.7832666340749 tokens/s, minimum 29.13214545561621. It recovered 5 of 7 amounts and 15 of 16 rows. Both passed 24 of 24 arithmetic checks. Median prefill for three fresh 2048-token prompts was 5229.3 ms before and 5230.8 ms with the experiment. The three short Russian streams fell from 34.541 to 33.697 tokens/s with matching token hashes. The suffix change was removed.
++
 +<a id="muse-r17"></a>
 +## Windows · Muse R3 on RX 6700 XT (2027-01-02)
 +
@@ -1620,7 +1635,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
  ## Strict native permission-return comparison (#2518, 2026-11-10)
  
  Area: perf harness. Result: failed acceptance and measurement repair; no product speedup established.
-@@ -3222,6 +3822,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
+@@ -3222,6 +3835,9 @@ speed. Source: [#152](https://github.com/nekko-labs/nekko-agent/pull/152).
  
  ## Unmeasured
  
@@ -1630,7 +1645,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
  - Grok imports: trim the end of a citation tag’s attribute list once instead of rescanning the same whitespace for every attribute. A parser test covers a long padded tag; end-to-end preview and import latency were not measured.
  
  - Chat startup (#6265): show the first prompt before waiting for host admission. Verified ordering with a deliberately stalled host, not wall-clock latency or provider response time.
-@@ -3433,3 +4036,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
+@@ -3433,3 +4049,92 @@ Why: pause fresh SVGs without redundant zero-time seeks; cancel timers/listeners
  - Android idle costs (2026-11-26, #3412): the computer page's 30 s poll and a chat's 15 s watch tick now stop while the screen is not started; the Keystore key is opened once per process instead of once per secure-store read; an agent event that changes no activity returns the same computers state; relay redials add 0 to 50% jitter. Not measured: calls made in the background and battery over a 30 minute idle with the app backgrounded (Energy Profiler or `adb shell dumpsys batterystats` plus Perfetto, before and after), the milliseconds a Keystore `getEntry` costs per read on a mid-range phone (a `Trace.beginSection` around `AndroidSecureStore.get` on cold start), and the allocation rate per streamed token in the repository. JVM unit tests cover the behaviour only.
  - Android streaming (2026-11-26, #3410): not measured on a phone or emulator: dropped frames and P90/P99 frame time while streaming into a 300-message chat, the recomposition count of the visible rows, the effect of the per-frame word join on frames, and battery over a long run. A Macrobenchmark `FrameTimingMetric` run streaming `android/scripts/fake-model.mjs` output into a 300-message chat, before and after on the same emulator or device, would settle it.
  - Context gauge connector reads (2026-12-04, #4125): the gauge's `context:preview`, refreshed up to every 1.5 s during a turn, read every connected connector live each time (GitHub `/user/repos` in the connections log 4 to 20 s apart during a working turn); it now reuses those snippets for 5 minutes (60 s after an empty read). Not measured: GitHub requests per minute during a long turn and the preview's round-trip time, before and after. Counting `/user/repos` lines in `logs/connections.log` over a 10 minute agent turn on each build would settle it.
@@ -1725,7 +1740,7 @@ index cfc56575bcf056031cfb66b5557b081e85e65105..80f528a47ff3c8ea80325e0895d6c866
 +in both builds. This is a regression check, not a word error rate evaluation.
 diff --git a/scripts/archive-gfx1031.py b/scripts/archive-gfx1031.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..471cb8eb63c5895a50c2be09ea17c4caf90af374
+index 0000000000000000000000000000000000000000..437234ba5e30846e6ed73090a115fe61f9ecd9ac
 --- /dev/null
 +++ b/scripts/archive-gfx1031.py
 @@ -0,0 +1,83 @@
@@ -1743,7 +1758,7 @@ index 0000000000000000000000000000000000000000..471cb8eb63c5895a50c2be09ea17c4ca
 +out = root / "target/artifacts"
 +out.mkdir(exist_ok=True, parents=True)
 +runtime = root / "target/release"
-+names = {"atomic-engine": "3742a223c-r19", "stable-diffusion.cpp": "46b35a917-r19"}
++names = {"atomic-engine": "3742a223c-r20", "stable-diffusion.cpp": "cf692c31b-r20"}
 +banned = {".safetensors", ".gguf", ".ckpt", ".pfx", ".key", ".log", ".env"}
 +def git(repo, *args):
 +    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf8")
@@ -1958,10 +1973,10 @@ index f7b6dd5cc4c151f61399f9931481856171e58907..1a6d6c68f39017617f47213efbed8621
  if (cached && existsSync(cached)) {
 diff --git a/scripts/build-gfx1031.ps1 b/scripts/build-gfx1031.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e039a3cb0f
+index 0000000000000000000000000000000000000000..980ebe39836af4f026d9f96f6a50164a6dbf5006
 --- /dev/null
 +++ b/scripts/build-gfx1031.ps1
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,208 @@
 +#Requires -Version 7.4
 +[CmdletBinding()]
 +param(
@@ -2003,7 +2018,7 @@ index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e0
 +$atomicURL='https://github.com/AtomicBot-ai/atomic-engine.git'
 +$sdURL='https://github.com/leejet/stable-diffusion.cpp.git'
 +$atomicPin='3742a223cf4f7c395b17acf443d020e41f303ba5'
-+$sdPin='46b35a91792ea73ba31313020ab2fbc63a20a4f9'
++$sdPin='cf692c31b0e1b3a4c2a537c61260ba2ed516c0b7'
 +if ($Pinned) {
 +    $release=git rev-parse --verify "refs/tags/v${Version}^{commit}"
 +    if ($release -ne (git rev-parse HEAD) -or (git status --porcelain --untracked-files=no)) {
@@ -2038,8 +2053,8 @@ index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e0
 +}
 +Initialize-EngineSource 'atomic-engine' $atomicURL $atomicPin
 +Initialize-EngineSource 'stable-diffusion.cpp' $sdURL $sdPin
-+if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne '955f9b14fa9723ea3bd75540f2703be0f343e2ca'){throw 'Check the Atomic patch series'}
-+if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '9569fd6e6cb5ca3e895972a09b0c9accc1b16a6a'){throw 'Check the diffusion checkout'}
++if((git -C vendor/atomic-engine rev-parse 'HEAD^{tree}') -ne 'c47bcad71b5454daf17fc9e1b1bc6b6b1e50e72b'){throw 'Check the Atomic patch series'}
++if((git -C vendor/stable-diffusion.cpp rev-parse 'HEAD^{tree}') -ne '17af63c4031e3ef651a1e2efb5544c3eb57e69ee'){throw 'Check the diffusion checkout'}
 +$vc="$kit\msvc\Contents\VC\Tools\MSVC\14.44.35207"
 +$sdk="$kit\sdk\c"
 +$inc="$sdk\Include\10.0.26100.0"
@@ -2081,6 +2096,7 @@ index 0000000000000000000000000000000000000000..f921955a262228b03b00b19078fc46e0
 +npm.cmd run build --workspace=apps/cli
 +npm.cmd run build:app --prefix apps/cli
 +npm.cmd run typecheck -w @nekko-agent/desktop
++npm.cmd exec -w @nekko-agent/desktop -- vitest run src/shellTexts.test.ts src/renderer/texts.test.ts
 +npm.cmd run build -w @nekko-agent/desktop
 +node scripts/third-party.mjs notices
 +$oldStrip=$env:CARGO_PROFILE_RELEASE_STRIP
@@ -2949,10 +2965,10 @@ index 0000000000000000000000000000000000000000..00e9ad951fd7f370c8921a8965489b8d
 +!native-validation.txt
 diff --git a/scripts/muse/README.md b/scripts/muse/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..7dbc2d5fe8e9f1b12b70851e67d78db69572ff18
+index 0000000000000000000000000000000000000000..3c6a83bea46631b94a23bb0933791a978475cd7f
 --- /dev/null
 +++ b/scripts/muse/README.md
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,210 @@
 +# Повторная калибровка Muse Glimmer 1.5 для RX 6700 XT
 +
 +[Готовая R3 на Hugging Face](https://huggingface.co/FeraVolt/Muse-Glimmer-1.5-30B-Uncensored-R3-RDNA2-GGUF) · [Установка в Неко](../../docs/aio-gpt.md#muse-glimmer)
@@ -3145,6 +3161,13 @@ index 0000000000000000000000000000000000000000..7dbc2d5fe8e9f1b12b70851e67d78db6
 +
 +Для отдельной проверки с моделью запустите `orders-index` вместо `orders`. В этом тесте поиск по точному номеру выбирает одну строку из тех же 6 931 записей. Мьюз получает только эту строку и вопрос. Сравнение показывает, что меняется при сокращении входа. Оно не оценивает способность модели самостоятельно найти запись в длинном документе. Поиск не включается автоматически в чат.
 +
++<a id="r20"></a>
++### Приоритет процесса Muse в Windows
++
++В автоматическом режиме R3 фоновые вычисления могут задерживать отправку команд на видеокарту. Сравните два запуска profile с одинаковой нагрузкой на ЦП. Первый запуск с NEKKO_MUSE_PRIORITY=0 использует обычный приоритет. Перед вторым удалите переменную в тестовой сессии. Для ручного распределения слоёв приоритет не меняется. В диспетчере задач проверьте приоритет именно strata-glimmer.exe. Отдельно запустите orders на свободном ПК, чтобы измерить скорость при заполненном окне.
++
++[Условия и результаты](../../docs/perf-history.md#muse-r20)
++
 +<a id="r17"></a>
 +### Профиль R3 для RX 6700 XT
 +
@@ -3158,10 +3181,10 @@ index 0000000000000000000000000000000000000000..7dbc2d5fe8e9f1b12b70851e67d78db6
 +- Перепроверьте полное окно через `orders` и точность вычислений через `checks` и `scripts/test-muse-prompt.py` с флагом `--r3`. [Результаты](../../docs/perf-history.md#muse-r17).
 diff --git a/scripts/muse/benchmark.py b/scripts/muse/benchmark.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..85f22aa3e14f753103858aff36fad7f04e3975cb
+index 0000000000000000000000000000000000000000..9954df9987e6b1ad9cd724e9e1ddc9cefe1b0778
 --- /dev/null
 +++ b/scripts/muse/benchmark.py
-@@ -0,0 +1,268 @@
+@@ -0,0 +1,271 @@
 +"""Measure local Muse with the shipped Atomic launcher and synthetic Russian requests."""
 +import argparse
 +import hashlib
@@ -3292,9 +3315,12 @@ index 0000000000000000000000000000000000000000..85f22aa3e14f753103858aff36fad7f0
 +    emit(model=model.name, engine=exe.name, engine_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), context=131072,
 +         chunk=int(cmd[cmd.index("--prefill-chunk") + 1]), suite=suite)
 +    started = perf_counter()
++    flags = subprocess.CREATE_NO_WINDOW
++    if plan["env"].get("NEKKO_MUSE_PRIORITY") == "above-normal":
++        flags |= subprocess.ABOVE_NORMAL_PRIORITY_CLASS
 +    with subprocess.Popen(cmd, cwd=plan["cwd"], env={**os.environ, **plan["env"]}, text=True,
 +                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
-+                          creationflags=subprocess.CREATE_NO_WINDOW) as worker:
++                          creationflags=flags) as worker:
 +        timeout = threading.Timer(2700, worker.kill)
 +        timeout.start()
 +        try:
@@ -5967,86 +5993,6 @@ index 0000000000000000000000000000000000000000..37b4f77900617ae7349f2573c3f6f92f
 +    parser.add_argument("--runs", type=int, choices=range(1, 101), default=3, metavar="COUNT")
 +    with tempfile.TemporaryDirectory(prefix="muse-vision-") as folder:
 +        compare(parser.parse_args(), Path(folder))
-diff --git a/scripts/nekko-fix-pr.mjs b/scripts/nekko-fix-pr.mjs
-index 065f3da5e027010db153cfef014b458a0113ecf8..342c4f9c105d7a63d05c9eaaa4e5fd5ad62da437 100644
---- a/scripts/nekko-fix-pr.mjs
-+++ b/scripts/nekko-fix-pr.mjs
-@@ -168,7 +168,8 @@ export function spentOf({ durationMs, usage, toolCalls }, { provider, model } =
-     ...(Number.isFinite(durationMs) ? { seconds: Math.round(durationMs / 1000) } : {}),
-     ...(Array.isArray(toolCalls) ? { toolCalls: toolCalls.length } : {}),
-     ...(usage?.calls ? {
--      calls: usage.calls, inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens ?? 0, outputTokens: usage.outputTokens,
-+      calls: usage.calls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
-+      cacheReadTokens: usage.cacheReadTokens ?? 0, cacheWriteTokens: usage.cacheWriteTokens ?? 0,
-     } : {}),
-   };
- }
-@@ -187,7 +188,7 @@ export function recordSpent(entry, file = USAGE_LOG) {
- /** "4 min, 1.2M tokens in (90% cached), 8k out", as much of it as is known. */
- export function spentText(spent = {}) {
-   const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
--  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0);
-+  const input = (spent.inputTokens ?? 0) + (spent.cacheReadTokens ?? 0) + (spent.cacheWriteTokens ?? 0);
-   return [
-     spent.seconds === undefined ? '' : spent.seconds < 90 ? `${spent.seconds} s` : `${Math.round(spent.seconds / 60)} min`,
-     spent.calls ? `${short(input)} tokens in${input ? ` (${Math.round((100 * (spent.cacheReadTokens ?? 0)) / input)}% cached)` : ''}, ${short(spent.outputTokens)} out` : '',
-diff --git a/scripts/nekko-fix-pr.test.mjs b/scripts/nekko-fix-pr.test.mjs
-index b6a80e84d2c8688a43211abcf0ee22a6e5d23aad..7c8a1896fd4fb80d0c93ca3e234a15aafcb0f2c6 100644
---- a/scripts/nekko-fix-pr.test.mjs
-+++ b/scripts/nekko-fix-pr.test.mjs
-@@ -143,10 +143,10 @@ test('cleaning up a worktree unlinks a linked node_modules and keeps what it poi
- });
- 
- test('a chat records what it took, and leaves out tokens an older CLI undercounts', (t) => {
--  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 0, outputTokens: 7, calls: 3 };
-+  const usage = { inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7, calls: 3 };
-   const spent = spentOf({ durationMs: 61_400, usage, toolCalls: [{}, {}] }, { provider: 'p', model: 'm' });
--  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, outputTokens: 7 });
--  assert.equal(spentText(spent), '61 s, 100 tokens in (95% cached), 7 out');
-+  assert.deepEqual(spent, { provider: 'p', model: 'm', seconds: 61, toolCalls: 2, calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 });
-+  assert.equal(spentText(spent), '61 s, 125 tokens in (76% cached), 7 out');
-   const old = spentOf({ durationMs: 1000, usage: { inputTokens: 5, outputTokens: 7 } });
-   assert.equal('inputTokens' in old, false);
-   assert.equal(spentText(old), '1 s');
-@@ -157,5 +157,7 @@ test('a chat records what it took, and leaves out tokens an older CLI undercount
-   const file = path.join(dir, 'state', 'usage.jsonl');
-   recordSpent({ pr: 7, ...spent }, file);
-   recordSpent({ pr: 8 }, file);
--  assert.deepEqual(fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l).pr), [7, 8]);
-+  const entries = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-+  assert.deepEqual(entries.map((entry) => entry.pr), [7, 8]);
-+  assert.equal(entries[0].cacheWriteTokens, 25);
- });
-diff --git a/scripts/nekko-review-pr.mjs b/scripts/nekko-review-pr.mjs
-index 4a32776b1d70e22e9faaeab8dea93107e1c40007..511d4f240ec5eed2afa6af4b902412449ca9629c 100644
---- a/scripts/nekko-review-pr.mjs
-+++ b/scripts/nekko-review-pr.mjs
-@@ -349,7 +349,8 @@ export function usageSummary(entries) {
-     const mid = (field, of = es) => middle(of.map((e) => e[field]).filter(Number.isFinite));
-     const typical = spentText({
-       seconds: mid('seconds'), calls: mid('calls', counted),
--      inputTokens: mid('inputTokens', counted), cacheReadTokens: mid('cacheReadTokens', counted), outputTokens: mid('outputTokens', counted),
-+      inputTokens: mid('inputTokens', counted), outputTokens: mid('outputTokens', counted),
-+      cacheReadTokens: mid('cacheReadTokens', counted), cacheWriteTokens: mid('cacheWriteTokens', counted),
-     });
-     return `${key}: ${es.length} on ${new Set(es.map((e) => e.pr)).size} PRs; a typical one took ${typical || 'an unknown time'}`;
-   });
-diff --git a/scripts/nekko-review-pr.test.mjs b/scripts/nekko-review-pr.test.mjs
-index 7f1dd90b3c2dd81f966a2ad6c246d41ecbc19851..dd043c5ed75dfc8f61fbafd2102b912948850ce1 100644
---- a/scripts/nekko-review-pr.test.mjs
-+++ b/scripts/nekko-review-pr.test.mjs
-@@ -128,9 +128,11 @@ test('the usage summary groups by work and model, and skips tokens nobody counte
-   const e = (over) => ({ what: 'review', model: 'm', pr: 1, seconds: 300, ...over });
-   assert.deepEqual(usageSummary([
-     e({ calls: 20, inputTokens: 100_000, cacheReadTokens: 900_000, outputTokens: 8000 }), e({ pr: 2 }), e({ what: 'fix-ci', seconds: 60 }),
-+    e({ what: 'fix-review', calls: 3, inputTokens: 5, cacheReadTokens: 95, cacheWriteTokens: 25, outputTokens: 7 }),
-   ]), [
-     'review, m: 2 on 2 PRs; a typical one took 5 min, 1.0M tokens in (90% cached), 8k out',
-     'fix-ci, m: 1 on 1 PRs; a typical one took 60 s',
-+    'fix-review, m: 1 on 1 PRs; a typical one took 5 min, 125 tokens in (76% cached), 7 out',
-   ]);
-   assert.deepEqual(usageSummary([]), []);
- });
 diff --git a/scripts/package-personal.py b/scripts/package-personal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..86bfe2179d7487aff75e969446caeefd2ebd2a27
@@ -6374,7 +6320,7 @@ index 39dd6bcd0d708b359bb6a88c3cfab32f502d7a26..733130014965a88bdc11cbb9e6756185
    assert.match(flip.run, /-f make_latest=true/);
 diff --git a/scripts/stage-atomic.py b/scripts/stage-atomic.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c47789e9c9c9a60ffcd60b5857db7470ac3de817
+index 0000000000000000000000000000000000000000..38834009f71d9fffbe07b109673f846af420ab37
 --- /dev/null
 +++ b/scripts/stage-atomic.py
 @@ -0,0 +1,62 @@
@@ -6439,10 +6385,10 @@ index 0000000000000000000000000000000000000000..c47789e9c9c9a60ffcd60b5857db7470
 +shutil.copy2(src / "LICENSE", dest / "muse/LICENSE.Atomic")
 +if not (dest / "bin/strata-glimmer.exe").is_file():
 +    sys.exit("Missing Atomic Muse worker")
-+(dest / "version.txt").write_text("3742a223c-gfx1031.19\n", encoding="ascii")
++(dest / "version.txt").write_text("3742a223c-gfx1031.20\n", encoding="ascii")
 diff --git a/scripts/stage-diffusion.py b/scripts/stage-diffusion.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d619e51aaea35b396d5d8fc3e13d0369109d4f1f
+index 0000000000000000000000000000000000000000..7f03caebbb17efa7b1cfea3ca0c7021001e30a84
 --- /dev/null
 +++ b/scripts/stage-diffusion.py
 @@ -0,0 +1,65 @@
@@ -6510,7 +6456,7 @@ index 0000000000000000000000000000000000000000..d619e51aaea35b396d5d8fc3e13d0369
 +            shutil.copy2(license_file, dest)
 +    if not (notices / "rocblas").is_dir():
 +        raise RuntimeError("The SDK's ROCm notices are missing")
-+(output / "version.txt").write_text("46b35a917-gfx1031.19\n", encoding="ascii")
++(output / "version.txt").write_text("cf692c31b-gfx1031.20\n", encoding="ascii")
 diff --git a/scripts/test-aio-cpu.py b/scripts/test-aio-cpu.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecb99960e5c7a1f1bf4a2ec3eeb4bb63ad800757
@@ -7672,10 +7618,10 @@ index 0000000000000000000000000000000000000000..9f8c361c0f9a96bf38049bee5ff2f027
 +    check(args.model, args.r3)
 diff --git a/scripts/test-muse.py b/scripts/test-muse.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d2be8244a0800364947e4b7c51fb7cc060def8d8
+index 0000000000000000000000000000000000000000..f15848d2d3012ed5f1504147ce7ce4d950f66046
 --- /dev/null
 +++ b/scripts/test-muse.py
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,115 @@
 +"""Check Muse tool history with the local GGUF template, without exporting user data."""
 +from pathlib import Path
 +import importlib.util
@@ -7706,6 +7652,14 @@ index 0000000000000000000000000000000000000000..d2be8244a0800364947e4b7c51fb7cc0
 +        r3_file.write_bytes(b"test")
 +        with patch.object(launcher, "available_ram", return_value=7):
 +            assert launcher.muse_read_mode(r3_file) == "auto"
++        with patch.dict("os.environ", NEKKO_MUSE_PRIORITY="1"):
++            def priority(cpu):
++                cfg = launcher.muse_config(r3_file, "muse", 131072, path, cpu_ffn=cpu)
++                return cfg["env"].get("NEKKO_MUSE_PRIORITY")
++            assert priority("auto") == "above-normal"
++            assert priority(1) is None
++            with patch.dict("os.environ", NEKKO_MUSE_PRIORITY="0"):
++                assert priority("auto") is None
 +        with patch.object(launcher, "available_ram", return_value=8):
 +            assert launcher.muse_read_mode(r3_file) == "mmap"
 +            assert launcher.muse_read_mode(path / "other.gguf") == "auto"
@@ -8344,10 +8298,10 @@ index 0000000000000000000000000000000000000000..8494be1391950412f3becc2fa13c6c95
 +    compare(args.home, args.workers, args.clips, args.runs)
 diff --git a/spec/agents/feravolt-swarm.md b/spec/agents/feravolt-swarm.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..ae94a885f11c054022db2a4971eb4f03224a26c8
+index 0000000000000000000000000000000000000000..49bebac8d392d27608d397624861b5f61603a7d1
 --- /dev/null
 +++ b/spec/agents/feravolt-swarm.md
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,92 @@
 +---
 +title: "FeraVolt Windows swarm and free Kilo roster"
 +area: agents
@@ -8366,6 +8320,10 @@ index 0000000000000000000000000000000000000000..ae94a885f11c054022db2a4971eb4f03
 +Show a collapsed memory marker on the specific assistant reply only when the local review reports recalled, added or revised notes. Look up both chat and answer IDs in the active profile and scope. Move enable, delete and clear controls to Memory. Never include personal note text in the swarm's cloud rules. Keep private, remote, imported and child sessions excluded. Test profile isolation, reload and clearing. Earlier version notes below describe historical behavior.
 +
 +Preload TinyASR and Kokoro on CPU without opening a microphone. Use a private pipe. Only an allowed online service can retry a failed local dictation in Auto. Never invoke a second local recognizer. Explicit online mode skips local warmup. Tested with synthetic Russian and English recordings, pending physical microphone verification.
++
++## Windows worker scheduling
++
++Keep local Muse R3 responsive while other programs use the CPU. On Windows with automatic CPU offload, launch only the Glimmer worker at above-normal priority. Manual offload, the HTTP server and the standalone image encoder keep their usual priorities. Setting NEKKO_MUSE_PRIORITY=0 before starting Nekko restores normal scheduling. This changes no model files, sampling options, context size or network permissions. Check both launch modes and measure generation under load separately from long-context throughput.
 +
 +## Selection
 +
@@ -8805,21 +8763,6 @@ index 8772ed3c11c31beced5c0fd9a579068c6fd27812..401e8c3eea09cbc711a2d1e0ddd68538
 +## Windows fork 0.12.1025
 +
 +Russian settings distinguish provider charges, estimates, local GPU power and subscription use. Show the limit action and cloud synchronization scope in Russian. Amounts stay in USD. No live organization credentials or billing data are needed to inspect this page.
-diff --git a/spec/automation/nekko-github-app-and-cloud-automations.md b/spec/automation/nekko-github-app-and-cloud-automations.md
-index ff2564c55d7c4a7cfde63c3035b1d4aa6b4a6db0..06dd58c431442a63cdcba7dcf1c0bff5d2ceea26 100644
---- a/spec/automation/nekko-github-app-and-cloud-automations.md
-+++ b/spec/automation/nekko-github-app-and-cloud-automations.md
-@@ -22,6 +22,10 @@ Nekko does work around your repositories: it keeps ready PRs merging, fixes the
- - **Updates keep arriving.** When an engine runtime Nekko ships releases a new version, Cloud notices and starts the update workflow, which opens a PR as the bot.
- - **One place to see it.** The Automations tab lists Cloud rules and their runs beside scheduled tasks and CI runners, on the desktop and the phones. `[planned, phase 5]`
- 
-+## Review and fix usage
-+
-+To see what reviews and fixes used, run `node scripts/nekko-review-pr.mjs --usage` on the worker. Its local `usage.jsonl` records cache reads and writes separately. Both count toward total input; only reads count as cache hits. Older records without cache-write counts are not backfilled. This accounting is covered by local worker tests.
-+
- ## Private repair instructions
- 
- The polling repair implementation builds the prompt on the worker from the repair kind, the PR, and optional private local instructions. The worker uses only a matching head and known kind from the configured App; it does not turn comment text into instructions. GitHub publishes status and commit identifiers, never the prompt, raw reply or worker diagnostics. Details stay in the Nekko chat and are subject to the worker’s model and chat settings. Local fixture tests cover the hand-off and outcome bodies; live automated repair is not yet verified with this change.
 diff --git a/spec/brand/first-run-setup.md b/spec/brand/first-run-setup.md
 index 135a3608225b6fb184415d9834c046f67c451f07..8a2808726cc2a3fca9e6cf44c0dcb82a98092a35 100644
 --- a/spec/brand/first-run-setup.md
@@ -8966,10 +8909,10 @@ index cf4230a1facdbe55a2ad93508aad67e6b5216bd3..c413547b9374bf42c26183e26e05e8c3
 +
 +Settings → Agents → Your instructions lets the owner edit or reset a concise common rule set. Keep the server request wrapper, additional instructions and the three profile previews distinct. Ordinary chat, child agents with personal settings and swarm consultations reuse the common rules. Isolated sandboxes ignore the personal replacement. Preserve tool permissions and context boundaries. Warn that cloud participants can receive the rules. The desktop check covers save and restore. A local Swift chat also followed a custom rule in a temporary profile.
 diff --git a/spec/desktop/library-and-first-visit-guide.md b/spec/desktop/library-and-first-visit-guide.md
-index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f6944306895 100644
+index 3847683dab3641088f35ec3168555a5d7bbe4f5e..d5c3112d3077898847694cbc70cfc994c1f8fd80 100644
 --- a/spec/desktop/library-and-first-visit-guide.md
 +++ b/spec/desktop/library-and-first-visit-guide.md
-@@ -196,3 +196,13 @@ The guide uses original inline artwork and reads no files or external resources.
+@@ -197,3 +197,13 @@ The guide uses original inline artwork and reads no files or external resources.
  - Modal keyboard dismissal, file opening, source-chat navigation, filtering and narrow-screen return behavior remain usable.
  - Focused tests cover copy, storage failure/persistence, static artwork, voice navigation and the unchanged artifact index. The full-App isolated Electron journey records desktop/narrow screenshots in default dark and light themes and checks actual interactions.
  - Visual and packaged-platform verification status is recorded in the implementing PR; code existence is not proof of shipped or verified behavior.
@@ -8984,7 +8927,7 @@ index d369384d505aaf7575147292bf94b7b5bdedf5fb..b00e9bb31092587ff0222cea8dd10f69
 +
 +Only a regular local file gets a Move to Trash choice. The app shows the resolved path in a native dialog with Cancel selected. The main process checks the sender and file identity before moving that version to the system trash. No permanent deletion fallback. Implemented with automated coverage for hiding and restoring a fixture, cancellation, a changed file and trash errors. Manual system trash recovery remains unverified.
 diff --git a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
-index f5a24890b9fbea7c78a17e90da54d9765f750299..e5cd577fb6c3781f6be2dd7a86455a2f8aa74f04 100644
+index 73b6fc1e647831eb93338934f52725eab8fa39c9..22eca6ade758c3190eafdda3c1b63caa2109abbb 100644
 --- a/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 +++ b/spec/desktop/model-picker-tool-categories-artifacts-tab-and-wall-polish.md
 @@ -41,13 +41,21 @@ Implemented on the desktop (and the Local Web UI, which shares the renderer), iP
@@ -9098,7 +9041,7 @@ index b28f273f4370b0f76df0906027c2285a0e8362fb..ab44ceac648b0a73f416def97e42b178
  
  Both: JVM or Linux unit tests only; neither app's screens have been looked at on a device or emulator yet.
 diff --git a/spec/platform/plugins.md b/spec/platform/plugins.md
-index 58f55ee445650596d2e60c7af16531a24772ae23..97dac9f3ed33225f0a87a97b4ef8f6833b8dd76a 100644
+index 2bb77ff1358e4ec5c8850bd919a806a2e3623e5a..4aafba7c7309d867417a36d4c75d1247b2882e16 100644
 --- a/spec/platform/plugins.md
 +++ b/spec/platform/plugins.md
 @@ -285,6 +285,7 @@ MCP servers are **Connectors**, next to the built-in connectors (GitHub, Slack,

@@ -168,7 +168,7 @@ export function RepoBrowser({ onPick, onConnect, autoFocus = true, isAdded, comp
   }
 
   if (computerId && list && !list.providers.length) {
-    return <p role={error ? 'alert' : 'status'} className={`px-3 py-2 text-2xs ${error ? 'text-danger' : 'text-ink-faint'}`}>{error ?? `Connect GitHub or GitLab on ${computerLabel(computerId)}, in Settings > Connectors, to add its repositories here.`}</p>;
+    return <p role={error ? 'alert' : 'status'} className={`px-3 py-2 text-2xs ${error ? 'text-danger' : 'text-ink-faint'}`}>{error ?? `Connect GitHub or GitLab on ${computerLabel(computerId)}, in Settings > Apps, to add its repositories here.`}</p>;
   }
 
   const failures = (list?.providers ?? []).filter((p) => p.error);
