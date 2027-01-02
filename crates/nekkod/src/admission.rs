@@ -416,6 +416,7 @@ async fn send_with(ctx: &Ctx, adm: &Arc<Admission>, opts: Value, queued: Option<
         return Err(nekko_store::IMPORTED_READ_ONLY.into());
     }
     let pending = adm.begin(&session_id)?;
+    crate::workspace::chat_folder_used(ctx, &session_id).await;
     let attended = !crate::claude_policy::is_unattended(&opts);
     let _attended = attended.then(|| adm.begin_attended());
     let _attended_local = if attended {

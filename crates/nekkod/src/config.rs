@@ -107,6 +107,9 @@ pub struct NativeConfig {
     /// A generic update feed (`<url>/latest.yml`) in place of `app-update.yml`'s
     /// (tests and sandboxes; also turns updates on in an unpackaged app).
     pub update_feed_url: Option<String>,
+    /// The app says why before a Keychain dialog comes up (`NEKKOD_ASK`), and answers on stdin.
+    #[serde(default)]
+    pub explains_keychain: bool,
     /// Where downloads are kept; absent, electron-updater's cache folder.
     pub update_cache_dir: Option<String>,
     /// `bridge` has Electron main draw the dialogs (macOS always does; tests

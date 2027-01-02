@@ -360,6 +360,10 @@ pub fn anonymous_read(method: &str, path: &str) -> bool {
 impl Cloud {
     pub fn new(o: Options) -> Arc<Cloud> {
         let mut state = State::load(&o.dir);
+        let root = o.dir.join("library");
+        for file in state.library_remote.values_mut() {
+            library::restore_copy(&root, file);
+        }
         state.device_label = o.device_label.clone();
         let http = http::client();
         Arc::new(Cloud {

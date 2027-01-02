@@ -80,5 +80,10 @@
   "{name} finished": "{name} が完了しました",
   "Let {name} change automations?": "{name} に自動化の変更を許可しますか？",
   "your phone": "お使いのスマートフォン",
-  "It can’t until you say yes on this computer": "このコンピューターで許可するまで変更できません"
+  "It can’t until you say yes on this computer": "このコンピューターで許可するまで変更できません",
+  "macOS will ask to use your Keychain": "macOS がキーチェーンの使用について確認します",
+  "Your API keys, sign-ins and encryption keys are kept in your Mac’s Keychain. They were saved by another copy of Nekko Agent, or the Keychain is locked, so macOS checks with you first.": "API キー、サインイン、暗号化キーは Mac のキーチェーンに保管されています。別の Nekko Agent が保存したか、キーチェーンがロックされているため、macOS が先に確認します。",
+  "Enter your Mac login password and choose Always Allow, and it won’t ask this copy again. Nekko Agent never sees the password.": "Mac のログインパスワードを入力して「常に許可」を選ぶと、このアプリについては再び確認されません。Nekko Agent がパスワードを見ることはありません。",
+  "Continue": "続ける",
+  "Quit": "終了"
 }

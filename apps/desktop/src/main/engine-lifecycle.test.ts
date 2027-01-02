@@ -249,6 +249,32 @@ describe('a daemon that never comes up', () => {
     const final = engine.stop(); first.emit('exit', 0, null); await final;
   });
 
+  it('says why before macOS asks for the Keychain, and lets nekkod go on only after that', async () => {
+    const first = child(); mocked.spawn.mockReturnValue(first);
+    const write = vi.spyOn(first.stdin, 'write');
+    let goOn = () => {};
+    const onKeychainAsk = vi.fn(() => new Promise<void>((resolve) => { goOn = resolve; }));
+    const engine = new EngineProcess({ ...options, onKeychainAsk });
+    engine.start();
+    expect(JSON.parse(String(write.mock.calls[0]![0])).native.explainsKeychain).toBe(true);
+    first.stdout.write('NEKKOD_ASK {"on":"keychain"}\n');
+    await vi.waitFor(() => expect(onKeychainAsk).toHaveBeenCalledTimes(1));
+    expect(write).toHaveBeenCalledTimes(1);
+    goOn();
+    await vi.waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    expect(write.mock.calls[1]![0]).toBe('\n');
+    const final = engine.stop(); first.emit('exit', 0, null); await final;
+  });
+
+  it('does not have nekkod check the Keychain when nothing explains it', async () => {
+    const first = child(); mocked.spawn.mockReturnValue(first);
+    const write = vi.spyOn(first.stdin, 'write');
+    const engine = new EngineProcess(options);
+    engine.start();
+    expect(JSON.parse(String(write.mock.calls[0]![0])).native).not.toHaveProperty('explainsKeychain');
+    const final = engine.stop(); first.emit('exit', 0, null); await final;
+  });
+
   it('gives startup a full endpoint budget after Keychain consent, even near the old deadline', async () => {
     vi.useFakeTimers();
     const first = child(); mocked.spawn.mockReturnValue(first);

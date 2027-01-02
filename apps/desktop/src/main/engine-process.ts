@@ -72,6 +72,11 @@ export interface EngineOptions {
    * than leave an empty app open; nothing restarts the daemon meanwhile.
    */
   onNewerLayout?: (reason: string) => void;
+  /**
+   * macOS is about to ask for the Keychain: say why, and resolve when the
+   * person goes on. Without it nekkod doesn't check and macOS just asks.
+   */
+  onKeychainAsk?: () => Promise<void>;
 }
 
 /** How many of a daemon's last stderr lines are kept, to say what went wrong if it stops. */
@@ -132,6 +137,8 @@ const DAEMON_READY = 'NEKKOD_READY ';
  * the daemon only shows the user the same dialog again.
  */
 const DAEMON_WAITING = 'NEKKOD_WAITING ';
+/** `NEKKOD_ASK {"on":"keychain"}`: macOS is about to show a Keychain dialog. nekkod waits for a line on stdin. */
+const DAEMON_ASK = 'NEKKOD_ASK ';
 const MAX_BACKOFF_MS = 5000;
 const READY_TIMEOUT_MS = 30_000;
 /** After SIGTERM (which also cuts nekkod's own shutdown short), how long before SIGKILL. */
@@ -335,7 +342,7 @@ export class EngineProcess {
     // No `backend`: nekkod serves everything itself, the desktop-only features
     // (local API server, CLI install, webhook listener, local relay, network
     // visibility) included, from what `native` tells it about the app.
-    const config = { token: this.token, allowedOrigins: this.opts.origins, dataDir: this.opts.dataDir, allowBrowserControl: true, appVersion: this.opts.app.version, edition: 'desktop', native: nativeConfig(this.opts.app, process.env, this.opts.mainDir), ...(this.opts.browserBridge ? { browserBridge: this.opts.browserBridge } : {}) };
+    const config = { token: this.token, allowedOrigins: this.opts.origins, dataDir: this.opts.dataDir, allowBrowserControl: true, appVersion: this.opts.app.version, edition: 'desktop', native: { ...nativeConfig(this.opts.app, process.env, this.opts.mainDir), ...(this.opts.onKeychainAsk ? { explainsKeychain: true } : {}) }, ...(this.opts.browserBridge ? { browserBridge: this.opts.browserBridge } : {}) };
     // The config (with its token) is stdin's first line, never the
     // environment: a process's initial environment is readable by any
     // process of the same user (`ps eww`), the agent's commands included.
@@ -399,6 +406,10 @@ export class EngineProcess {
           console.error('engine: nekkod is no longer waiting; ready timeout restarted');
         }
         this.waiters.forEach(w => this.armEndpointWaiter(w));
+        return;
+      }
+      if (line.startsWith(DAEMON_ASK)) {
+        void Promise.resolve(this.opts.onKeychainAsk?.()).catch(() => {}).then(() => { if (this.child === child && !this.stopping) child.stdin?.write('\n'); });
         return;
       }
       const at = line.indexOf(marker);

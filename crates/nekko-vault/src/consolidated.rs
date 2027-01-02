@@ -215,8 +215,29 @@ struct Native {
     label: String,
 }
 
+/// Turning the Keychain's dialogs off is for the whole process, so nothing else reads meanwhile.
+#[cfg(target_os = "macos")]
+static DIALOGS: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
+/// Whether reading this item now would bring up a Keychain dialog. Never brings one up.
+#[cfg(target_os = "macos")]
+fn would_ask(keychain: &security_framework::os::macos::keychain::SecKeychain, service: &str, name: &str) -> bool {
+    use security_framework::os::macos::keychain::SecKeychain;
+    // errSecInteractionNotAllowed, and errSecAuthFailed from an item whose access list leaves us out.
+    const NEEDS_THE_PERSON: [i32; 2] = [-25308, -25293];
+    let _alone = DIALOGS.write().unwrap_or_else(|e| e.into_inner());
+    let Ok(_off) = SecKeychain::disable_user_interaction() else { return false };
+    keychain.find_generic_password(service, name).is_err_and(|e| NEEDS_THE_PERSON.contains(&e.code()))
+}
+
 #[cfg(target_os = "macos")]
 fn read_entry(service: &str, name: &str) -> Result<Option<String>, String> {
+    if super::explain::wanted()
+        && security_framework::os::macos::keychain::SecKeychain::default().is_ok_and(|k| would_ask(&k, service, name))
+    {
+        super::explain::now();
+    }
+    let _dialogs = DIALOGS.read().unwrap_or_else(|e| e.into_inner());
     match keyring::Entry::new(service, name).and_then(|e| e.get_password()) {
         Ok(value) => Ok(Some(value)),
         Err(keyring::Error::NoEntry) => Ok(None),
@@ -230,6 +251,7 @@ impl Store for Native {
         read_entry(&self.label, "Nekko Agent credentials")
     }
     fn write(&self, value: &str) -> Result<(), String> {
+        let _dialogs = DIALOGS.read().unwrap_or_else(|e| e.into_inner());
         keyring::Entry::new(&self.label, "Nekko Agent credentials")
             .and_then(|e| e.set_password(value))
             .map_err(|_| "could not save Nekko Agent credentials to Keychain".into())
@@ -241,6 +263,29 @@ impl Store for Native {
         // keyring's macOS delete first reads the password, which can request
         // a second approval immediately after migration. Delete by attributes.
         let _ = security_framework::passwords::delete_generic_password(service, name);
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod keychain_tests {
+    use super::would_ask;
+    use security_framework::os::macos::keychain::CreateOptions;
+
+    /// In a keychain file of its own, which is never added to the person's.
+    #[test]
+    fn knows_without_a_dialog_whether_the_keychain_would_ask() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("test.keychain");
+        let keychain = CreateOptions::new().password("test").create(&path).unwrap();
+        keychain.set_generic_password("svc", "ours", b"x").unwrap();
+        assert!(!would_ask(&keychain, "svc", "ours"), "saved by this program");
+        assert!(!would_ask(&keychain, "svc", "missing"));
+        // Saved by another program: what a development build's item is to the released app.
+        let add = ["add-generic-password", "-s", "svc", "-a", "theirs", "-w", "x", "-T", "/usr/bin/security"];
+        let out = std::process::Command::new("/usr/bin/security").args(add).arg(&path).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert!(would_ask(&keychain, "svc", "theirs"));
+        let _ = std::process::Command::new("/usr/bin/security").arg("delete-keychain").arg(&path).output();
     }
 }
 

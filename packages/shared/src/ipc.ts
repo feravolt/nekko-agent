@@ -2278,8 +2278,11 @@ export interface NekkoApi {
   networkVisibilityStatus(): Promise<import('./relay-route.js').NetworkVisibilityStatus>;
   networkVisibilityStart(): Promise<import('./relay-route.js').NetworkVisibilityStatus>;
   networkVisibilityStop(): Promise<import('./relay-route.js').NetworkVisibilityStatus>;
-  /** Features held back until the person has read why Windows is about to ask about network access. Desktop only. */
-  networkAskStatus(): Promise<import('./relay-route.js').NetworkAskStatus>;
+  /**
+   * Features and folders held back until the person has read why the system is about to ask. Desktop only.
+   * With a chat's id: that chat was just opened, so the folder it works in is wanted now.
+   */
+  networkAskStatus(openedChat?: string): Promise<import('./relay-route.js').NetworkAskStatus>;
   /** True: go on, so they open and Windows asks. False: not now. */
   networkAskAnswer(ok: boolean): Promise<import('./relay-route.js').NetworkAskStatus>;
   onNetworkAsk(cb: (s: import('./relay-route.js').NetworkAskStatus) => void): () => void;

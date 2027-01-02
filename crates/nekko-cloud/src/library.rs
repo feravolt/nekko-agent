@@ -59,6 +59,18 @@ pub fn folder_key(device_id: &str, path: &str) -> String {
     crate::records::digest(format!("{device_id}\n{parent}").as_bytes())
 }
 
+/// A moved profile keeps its Library tree, not the absolute prefix in state.json.
+/// Derive the destination exactly as on pull, never from a saved absolute path.
+pub fn restore_copy(root: &std::path::Path, file: &mut RemoteFile) {
+    if file.thumb_only || file.copy.is_empty() {
+        return;
+    }
+    let copy = root.join(folder_key(&file.device_id, &file.path)).join(safe_name(&file.path));
+    if copy != std::path::Path::new(&file.copy) {
+        file.copy = if copy.is_file() { copy.to_string_lossy().into_owned() } else { String::new() };
+    }
+}
+
 /// The files the app reported, cleaned: a known kind, an absolute path, short text. Anything else is dropped.
 pub fn files_from_app(v: &Value) -> Vec<LibraryFile> {
     let text =
@@ -236,6 +248,22 @@ pub fn safe_name(path: &str) -> String {
         name.insert(0, '_');
     }
     name
+}
+
+#[test]
+fn moved_library_uses_the_current_profile_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut file = RemoteFile { path: "/remote/a.html".into(), copy: "/old/a.html".into(), ..Default::default() };
+    let folder = dir.path().join(folder_key("", &file.path));
+    std::fs::create_dir(&folder).unwrap();
+    let copy = folder.join("a.html");
+    std::fs::write(&copy, "test").unwrap();
+    restore_copy(dir.path(), &mut file);
+    assert_eq!(std::path::Path::new(&file.copy), copy);
+    file.copy = "/other/a.html".into();
+    std::fs::remove_file(copy).unwrap();
+    restore_copy(dir.path(), &mut file);
+    assert!(file.copy.is_empty());
 }
 
 #[cfg(test)]

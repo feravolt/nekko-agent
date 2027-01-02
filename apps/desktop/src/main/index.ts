@@ -464,6 +464,30 @@ function createScreenWindow(displayId: string, bounds: { x: number; y: number; w
   return win;
 }
 
+/**
+ * macOS is about to ask for the Keychain before the engine can start, so this
+ * can't be a window of the app's own: say what is in there and why it asks.
+ */
+async function explainKeychain(): Promise<void> {
+  const { response } = await dialog.showMessageBox({
+    type: 'info',
+    title: app.name,
+    message: tx('macOS will ask to use your Keychain'),
+    detail: [
+      tx('Your API keys, sign-ins and encryption keys are kept in your Mac’s Keychain. They were saved by another copy of Nekko Agent, or the Keychain is locked, so macOS checks with you first.'),
+      tx('Enter your Mac login password and choose Always Allow, and it won’t ask this copy again. Nekko Agent never sees the password.'),
+    ].join('\n\n'),
+    buttons: [tx('Continue'), tx('Quit')],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response === 0) return;
+  // Never goes on: closing the engine's stdin as the app quits ends it, and macOS never asks.
+  app.quit();
+  await new Promise<never>(() => {});
+}
+
 function createWindow(): void {
   if (!unlocked) return;
   if (mainWindow && !mainWindow.isDestroyed()) { showWindow(); return; }
@@ -887,6 +911,7 @@ app.whenReady().then(async () => {
       void engine?.call(IpcChannels.telemetryCapture, 'error', { source: 'engine-exit', message: `EngineExit: nekkod exited (${crash.exit})`, stack: '' }).catch(() => {});
       for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send(IpcEvents.engineRecovered, crash);
     },
+    ...(process.platform === 'darwin' ? { onKeychainAsk: explainKeychain } : {}),
     // An older build on a data folder a newer one has moved on: say so and quit, never an empty app.
     onNewerLayout: (reason) => { void dialog.showMessageBox({ type: 'warning', title: 'Nekko Agent', message: reason, buttons: ['Quit'], noLink: true }).finally(() => app.quit()); },
   });

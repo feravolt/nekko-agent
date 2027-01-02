@@ -668,3 +668,42 @@ async fn a_token_opens_its_own_profile_only() {
     assert!(refused["error"].is_string(), "{refused}");
     quit(d);
 }
+
+/// A saved folder inside Downloads is looked up in the background at every launch. None of that may
+/// make macOS ask: only opening a chat there brings up why, and Continue is remembered.
+#[cfg(target_os = "macos")]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_in_downloads_is_not_touched_until_it_is_explained() {
+    let desk = Desk::new("folder-ask");
+    let repo = desk.home.join("Downloads/app");
+    std::fs::create_dir_all(&repo).unwrap();
+    for args in [&["init", "-q"][..], &["remote", "add", "origin", "git@github.com:sam/app.git"]] {
+        assert!(Command::new("git").args(args).current_dir(&repo).status().unwrap().success());
+    }
+    desk.settings(json!({ "workspaces": [{ "id": "w1", "name": "app", "path": repo }] }));
+    let kept = json!({ "name": "app", "workspaceId": "w1", "projectKey": "repo:github:sam/app" });
+    let chat = json!({ "id": "s1", "title": "Chat", "workspaceId": "w1", "createdAt": 1, "updatedAt": 2, "messages": [], "chatProject": kept });
+    std::fs::write(desk.data.join("sessions/s1.json"), chat.to_string()).unwrap();
+    let call = async |d: &Daemon, channel: &str, args: Value| post(d.port, channel, args, Some(TOKEN)).await.1;
+
+    let d = desk.start(&[]);
+    assert_eq!(call(&d, "workspace:projectKey", json!(["w1"])).await, json!(null));
+    assert_eq!(call(&d, "workspace:icon", json!(["w1"])).await, json!(null));
+    assert_eq!(call(&d, "workspace:chatProject", json!(["s1"])).await, kept, "what the chat already knew");
+    assert_eq!(call(&d, "workspace:gitStatus", json!(["session:s1"])).await["repo"], false);
+    assert_eq!(call(&d, "networkAsk:status", json!([])).await["waiting"], json!([]), "nothing was asked for");
+
+    // The chat is opened: its folder waits, and a call that needs it says so.
+    assert_eq!(call(&d, "networkAsk:status", json!(["s1"])).await["waiting"], json!(["folder-downloads"]));
+    let (status, refused) = post(d.port, "git:branches", json!(["session:s1"]), Some(TOKEN)).await;
+    assert_ne!(status, 200);
+    assert!(refused["error"].as_str().unwrap().contains("macOS has to ask"), "{refused}");
+
+    assert_eq!(call(&d, "networkAsk:answer", json!([true])).await["waiting"], json!([]));
+    assert_eq!(call(&d, "workspace:projectKey", json!(["w1"])).await, "repo:github:sam/app");
+    assert_eq!(call(&d, "workspace:gitStatus", json!(["session:s1"])).await["repo"], true);
+    drop(d);
+
+    let d = desk.start(&[]);
+    assert_eq!(call(&d, "workspace:projectKey", json!(["w1"])).await, "repo:github:sam/app", "remembered");
+}

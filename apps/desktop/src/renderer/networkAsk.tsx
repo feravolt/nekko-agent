@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { create } from 'zustand';
-import type { LocalRelayStatus, NetworkAskListener, NetworkAskStatus } from '@nekko-agent/shared';
+import type { LocalRelayStatus, NetworkAskListener, NetworkAskStatus, ProtectedFolder } from '@nekko-agent/shared';
 import { tx, useTexts } from './texts.js';
 
 /**
@@ -54,6 +54,43 @@ export async function startLocalRelay(): Promise<LocalRelayStatus> {
   useNetworkAsk.setState({ ...ask, review: true });
   if (await answered('local-relay')) return window.nekko.localRelayStart();
   return { ...started, error: tx('Not started yet: Windows has to ask about network access first.') };
+}
+
+/** The folders among what waits, in the order the system's own window would name them. */
+export const askFolders = (waiting: readonly NetworkAskListener[]): ProtectedFolder[] =>
+  (['folder-downloads', 'folder-desktop', 'folder-documents'] as const).filter((id) => waiting.includes(id));
+
+/** As Finder names it. */
+export const folderName = (id: ProtectedFolder): string =>
+  id === 'folder-downloads' ? tx('Downloads') : id === 'folder-desktop' ? tx('Desktop') : tx('Documents');
+
+/** `/Users/sam/Downloads/app` is in `folder-downloads`. */
+const inFolder = (path: string, id: ProtectedFolder): boolean => path.split('/')[3]?.toLowerCase() === id.slice('folder-'.length);
+
+/**
+ * A chat on screen wants its folder: the window says why before macOS asks about it. Returns the
+ * folder while it waits (put off with Not now). Null wherever nothing is held.
+ */
+export function useFolderWaits(chatId: string | undefined, workspaceId: string | undefined, saved: readonly { id: string; path: string }[] | undefined): ProtectedFolder | null {
+  useEffect(() => {
+    if (!chatId || !workspaceId) return;
+    void window.nekko?.networkAskStatus?.(chatId)?.then(setNetworkAsk).catch(() => {});
+  }, [chatId, workspaceId]);
+  const path = workspaceId ? saved?.find((w) => w.id === workspaceId)?.path : undefined;
+  return useNetworkAsk((s) => (path ? askFolders(s.waiting).find((id) => inFolder(path, id)) ?? null : null));
+}
+
+/** In a chat whose folder waits. */
+export function FolderAskNote({ folder }: { folder: ProtectedFolder }) {
+  useTexts();
+  return (
+    <p role="status" data-folder-ask-note={folder} className="mb-1 flex flex-wrap items-center gap-2 text-xs text-warning-text">
+      {tx('Files and git are off in this chat: macOS has to ask about your {folder} folder first.', { folder: folderName(folder) })}
+      <button type="button" className="btn btn-outline py-0.5 text-xs" onClick={() => useNetworkAsk.setState({ review: true })}>
+        {tx('Review')}
+      </button>
+    </p>
+  );
 }
 
 /** On a settings row whose feature waits for an OK. Nothing when it doesn't. */

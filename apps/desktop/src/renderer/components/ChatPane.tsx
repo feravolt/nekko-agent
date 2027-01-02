@@ -80,6 +80,7 @@ import { createChatIn, foldersLike, newChatFolders } from '../newChatFolders.js'
 import { notifyModelsChanged, useModelCatalogVersion } from '../modelCatalog.js';
 import { SubagentBanner } from './SubagentBanner.js';
 import { useGitStatus } from '../useGitStatus.js';
+import { FolderAskNote, useFolderWaits } from '../networkAsk.js';
 import { anchorLiveRun, beginResumedRun, clearLiveRun, engineLost, getLiveRun, lastHeardAt, onRunOrphaned, takeFinishedRun, useLiveRun, type LiveRun } from '../liveRuns.js';
 import { dropCachedSession, getCachedSession, loadSession, putCachedSession, withSummaryFields } from '../sessionCache.js';
 import { EARLIER_PAGE, isRemoteChat, keepEarlier, messageGone, uploadToChat, wholeOutput, withEarlier } from '../chatPages.js';
@@ -998,6 +999,7 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
   // that branch is going into. The same read the sidebar card makes (the host
   // caches it), so the header and the card never disagree.
   const git = useGitStatus(session ? `session:${session.id}` : undefined, session?.gitIsolation);
+  const folderWaits = useFolderWaits(session?.id, session?.workspaceId, settings?.workspaces);
   // The photo viewer: the gallery it was opened from and where in it.
   const [viewer, setViewer] = useState<{ items: ChatImageItem[]; index: number } | null>(null);
   const setLightbox = useCallback((src: string | null) => setViewer(src ? { items: [{ src }], index: 0 } : null), []);
@@ -4679,8 +4681,9 @@ function ChatPaneImpl({ sessionId, onRunningChange, readOnly = false, commandCen
 
   // The chat's details: a row of the composer itself, holding the pieces
   // Settings > What shows has on. In the drawer under the card; in a panel, inside it.
-  const detailsRow = (!cleanStart || (checkEngine && engineNotice)) && !imageMode && !voiceMode && surface !== 'composer' && (!wallWindow || modelHint || planUsageNotice) && (
+  const detailsRow = (!cleanStart || (checkEngine && engineNotice)) && !imageMode && !voiceMode && surface !== 'composer' && (!wallWindow || modelHint || planUsageNotice || folderWaits) && (
     <div className="composer-details is-open empty:hidden" data-composer-details aria-label={tx('Chat details')}>
+      {folderWaits && <FolderAskNote folder={folderWaits} />}
       {modelHint && <p role="status" data-model-note className="mb-1 flex items-center gap-2 text-xs" style={{ color: unavailableModel ? 'var(--warning)' : 'var(--accent)' }}><span aria-hidden>●</span>{modelHint}</p>}
       {!modelHint && planUsageNotice && <p role="status" data-plan-usage-note={planUsageNotice.kind} className="mb-1 flex items-center gap-2 text-xs" style={{ color: planUsageNotice.kind === 'near-limit' ? 'var(--warning)' : 'var(--ink-soft)' }}><span aria-hidden>●</span>{planUsageNotice.text}</p>}
       {/* The model sits in the bar and the context meter on the row above. */}

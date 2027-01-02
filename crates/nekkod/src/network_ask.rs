@@ -1,4 +1,5 @@
-//! Say why before Windows or macOS asks about the network (spec/platform/network-access-prompts.md).
+//! Say why before Windows or macOS asks about the network, or macOS about a folder
+//! (spec/platform/network-access-prompts.md).
 //!
 //! Windows Firewall asks once for each program that opens a port beyond this computer and has no
 //! rule yet. Two of ours do: the app, which runs the phone relay, and this service. A listener whose
@@ -11,10 +12,14 @@
 //! macOS 15 and later ask once for the whole app (this service counts as the app), and only for
 //! reaching out to the local network: accepting connections never asks (Apple's TN3179). An app
 //! can't read the answer, so a Continue is remembered and nothing is held after it.
+//!
+//! macOS also asks the first time an app reads inside Downloads, Desktop or Documents. Looking up a
+//! saved folder's project in the background never brings that up (`workspace.rs`): it is held until a
+//! chat that works there is opened, explained, and then asked.
 
 use nekko_net::ask;
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -30,14 +35,50 @@ const SETTLE: Duration = Duration::from_secs(30);
 const WINDOWS: &[&str] = &["local-relay", "network-visibility", "api-server-lan", "model-server-lan"];
 /// What makes macOS ask.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-const MACOS: &[&str] = &["network-visibility", "runner-router"];
+const MACOS: &[&str] =
+    &["network-visibility", "runner-router", "folder-downloads", "folder-desktop", "folder-documents"];
 /// Stands for the service in `quiet` on macOS, which knows the app by its signature, not its path.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const MACOS_APP: &str = "macOS Local Network";
+/// The released app's bundle id. Any other build is another app to macOS, with its own answers.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const RELEASE: &str = "dev.nekkolabs.nekkoagent";
 
-/// Which program opens each listener.
-fn is_apps(id: &str) -> bool {
-    id == "local-relay"
+/// The folders in the home folder that macOS asks about, each on its own.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const FOLDERS: &[(&str, &str)] =
+    &[("Downloads", "folder-downloads"), ("Desktop", "folder-desktop"), ("Documents", "folder-documents")];
+
+/// The one of [`FOLDERS`] that `path` is, or is inside.
+fn protected_in(home: &Path, path: &Path) -> Option<&'static str> {
+    let first = path.strip_prefix(home).ok()?.components().next()?;
+    FOLDERS.iter().find(|(name, _)| first.as_os_str().eq_ignore_ascii_case(name)).map(|(_, id)| *id)
+}
+
+/// The folder still to be explained before anything reads `path`, if there is one.
+pub fn folder_held(path: &Path) -> Option<&'static str> {
+    protected_in(&nekko_js::host::home_dir()?, path).filter(|id| ask::held(id))
+}
+
+/// Who a question is about: the system asks once for each.
+fn kind(id: &str) -> &str {
+    match id {
+        "local-relay" => "app",
+        folder if folder.starts_with("folder-") => folder,
+        _ => "service",
+    }
+}
+
+/// A build that isn't the release keeps its own answers: `" (<bundle id>)"`, from the app's Info.plist.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn build_suffix(app_exe: &str) -> String {
+    // <app>/Contents/MacOS/<exe>
+    let plist = Path::new(app_exe).parent().and_then(Path::parent).map(|c| c.join("Info.plist"));
+    let text = plist.and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+    match plist_text(&text, "CFBundleIdentifier") {
+        Some(id) if id != RELEASE => format!(" ({id})"),
+        _ => String::new(),
+    }
 }
 
 /// Whether Windows would ask when the program at this path opens a port beyond this computer.
@@ -56,6 +97,8 @@ pub struct NetworkAsk {
     file: PathBuf,
     app: String,
     service: String,
+    /// Names a build of its own in the answers kept for folders; empty for the released app.
+    build: String,
     would_ask: WouldAsk,
     /// How long after Continue to look whether the system still has no answer.
     settle: Duration,
@@ -72,6 +115,7 @@ impl NetworkAsk {
         file: PathBuf,
         app: String,
         service: String,
+        build: String,
         ids: &[&str],
         settle: Duration,
         would_ask: WouldAsk,
@@ -82,24 +126,41 @@ impl NetworkAsk {
             v[k].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default()
         };
         let saved = Saved { later: list("later"), quiet: list("quiet") };
-        let asks =
-            |program: &str| !program.is_empty() && !saved.quiet.iter().any(|q| q == program) && would_ask(program);
-        let (for_app, for_service) = (asks(&app), asks(&service));
-        ask::hold(ids.iter().copied().filter(|id| if is_apps(id) { for_app } else { for_service }));
-        Arc::new(Self { file, app, service, would_ask, settle, saved: Mutex::new(saved) })
+        let this = Self { file, app, service, build, would_ask, settle, saved: Mutex::new(saved) };
+        let held: Vec<&str> = {
+            let saved = lock(&this.saved);
+            let asks = |id: &str| {
+                let program = this.program(kind(id));
+                !program.is_empty() && !saved.quiet.contains(&program) && (this.would_ask)(&program)
+            };
+            ids.iter().copied().filter(|id| asks(id)).collect()
+        };
+        ask::hold(held);
+        Arc::new(this)
+    }
+
+    /// How `quiet` names the one a question is about.
+    fn program(&self, kind: &str) -> String {
+        match kind {
+            "app" => self.app.clone(),
+            "service" => self.service.clone(),
+            folder => format!("macOS {folder}{}", self.build),
+        }
     }
 
     /// This computer's: the app that started this service, and the service itself.
     #[cfg(target_os = "macos")]
-    pub fn for_this_computer(file: PathBuf, _app: String) -> Arc<Self> {
+    pub fn for_this_computer(file: PathBuf, app: String) -> Arc<Self> {
         remember_earlier_answer(&file);
+        let build = build_suffix(&app);
         Self::new(
             file,
             String::new(),
-            MACOS_APP.into(),
+            format!("{MACOS_APP}{build}"),
+            build,
             MACOS,
             Duration::ZERO,
-            Arc::new(|_| local_network::would_ask()),
+            Arc::new(|program| !program.starts_with(MACOS_APP) || local_network::would_ask()),
         )
     }
 
@@ -107,7 +168,7 @@ impl NetworkAsk {
     #[cfg(not(target_os = "macos"))]
     pub fn for_this_computer(file: PathBuf, app: String) -> Arc<Self> {
         let service = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-        Self::new(file, app, service, WINDOWS, SETTLE, Arc::new(firewall::would_ask))
+        Self::new(file, app, service, String::new(), WINDOWS, SETTLE, Arc::new(firewall::would_ask))
     }
 
     /// `{ system, waiting, later }`: which system asks, listeners waiting for an OK, and the ones of
@@ -143,7 +204,7 @@ impl NetworkAsk {
         let opened = ask::wanted();
         // The system asks once for a program, so one OK covers all it opens. The other program's
         // question was not explained and keeps waiting.
-        ask::release(|id| opened.iter().any(|o| is_apps(o) == is_apps(id)));
+        ask::release(|id| opened.iter().any(|o| kind(o) == kind(id)));
         {
             let mut saved = lock(&self.saved);
             saved.later.clear();
@@ -165,15 +226,25 @@ impl NetworkAsk {
     /// one that macOS would ask about is being asked now. Neither is held again.
     fn learn(&self, opened: &[String]) {
         let mut saved = lock(&self.saved);
-        for (program, apps) in [(&self.app, true), (&self.service, false)] {
-            if opened.iter().any(|id| is_apps(id) == apps)
-                && !saved.quiet.contains(program)
-                && (self.would_ask)(program)
-            {
-                saved.quiet.push(program.clone());
+        for id in opened {
+            let program = self.program(kind(id));
+            if !saved.quiet.contains(&program) && (self.would_ask)(&program) {
+                saved.quiet.push(program);
             }
         }
         self.save(&saved);
+    }
+
+    /// The person is using this folder now (sent a message there, or just chose it): macOS's own
+    /// question is no surprise, so nothing waits. True when it was held.
+    pub fn use_folder(&self, id: &str) -> bool {
+        if !ask::held(id) {
+            return false;
+        }
+        ask::release(|held| held == id);
+        lock(&self.saved).later.retain(|l| l != id);
+        self.learn(&[id.to_string()]);
+        true
     }
 
     fn save(&self, saved: &Saved) {
@@ -317,8 +388,14 @@ fn remember_earlier_answer(file: &std::path::Path) {
 /// The `major` of the `ProductVersion` in macOS's SystemVersion.plist.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn macos_major(plist: &str) -> Option<u32> {
-    let after = plist.split_once("<key>ProductVersion</key>")?.1;
-    after.split_once("<string>")?.1.split(['.', '<']).next()?.trim().parse().ok()
+    plist_text(plist, "ProductVersion")?.split('.').next()?.trim().parse().ok()
+}
+
+/// A text value of an XML property list.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn plist_text<'a>(plist: &'a str, key: &str) -> Option<&'a str> {
+    let after = plist.split_once(&format!("<key>{key}</key>"))?.1;
+    after.split_once("<string>")?.1.split_once("</string>").map(|(value, _)| value)
 }
 
 #[cfg(target_os = "macos")]
@@ -366,8 +443,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join(FILE);
         // One program's OK leaves the other's question to be explained when it comes.
-        let both =
-            NetworkAsk::new(file.clone(), "app.exe".into(), "service.exe".into(), WINDOWS, SETTLE, Arc::new(|_| true));
+        let both = NetworkAsk::new(
+            file.clone(),
+            "app.exe".into(),
+            "service.exe".into(),
+            String::new(),
+            WINDOWS,
+            SETTLE,
+            Arc::new(|_| true),
+        );
         assert!(ask::wait_for_ok("network-visibility"));
         assert_eq!(both.go_on(), ["network-visibility"]);
         assert!(!ask::held("model-server-lan") && ask::held("local-relay"));
@@ -376,7 +460,15 @@ mod tests {
         // Windows knows the service, not the app.
         let would_ask: WouldAsk = Arc::new(|p| p == "app.exe");
         let new = || {
-            NetworkAsk::new(file.clone(), "app.exe".into(), "service.exe".into(), WINDOWS, SETTLE, would_ask.clone())
+            NetworkAsk::new(
+                file.clone(),
+                "app.exe".into(),
+                "service.exe".into(),
+                String::new(),
+                WINDOWS,
+                SETTLE,
+                would_ask.clone(),
+            )
         };
         let a = new();
         assert!(ask::held("local-relay") && !ask::held("network-visibility"));
@@ -413,22 +505,67 @@ mod tests {
 
         // macOS: only reaching out is held, and one Continue is remembered at once, since macOS
         // doesn't say what the person answered.
-        let mac = || {
+        let build = |build: &str| {
             NetworkAsk::new(
                 dir.path().join("mac.json"),
                 String::new(),
-                MACOS_APP.into(),
+                format!("{MACOS_APP}{build}"),
+                build.into(),
                 MACOS,
                 Duration::ZERO,
                 Arc::new(|_| true),
             )
         };
+        let mac = || build("");
         let a = mac();
         assert!(ask::held("network-visibility") && ask::held("runner-router") && !ask::held("local-relay"));
         assert!(ask::wait_for_ok("runner-router"));
         assert_eq!(a.go_on(), ["runner-router"]);
-        let _ = mac();
+        let a = mac();
         assert!(!ask::held("network-visibility") && !ask::held("runner-router"));
+
+        // Each folder is a question of its own, and using one answers only for it.
+        assert!(ask::held("folder-downloads") && ask::held("folder-desktop"));
+        let app = nekko_js::host::home_dir().unwrap().join("Downloads/app");
+        assert_eq!(folder_held(&app), Some("folder-downloads"));
+        assert!(ask::wait_for_ok("folder-downloads"));
+        assert_eq!(a.go_on(), ["folder-downloads"]);
+        assert!(!ask::held("folder-downloads") && ask::held("folder-desktop"));
+        assert_eq!(folder_held(&app), None);
+        assert!(a.use_folder("folder-desktop") && !a.use_folder("folder-desktop"));
+        let _ = mac();
+        assert!(!ask::held("folder-downloads") && !ask::held("folder-desktop") && ask::held("folder-documents"));
+
+        // A development build is another app to macOS: the release's answers aren't its own.
+        let _ = build(" (com.nekkoagent.desktop.dev)");
+        assert!(ask::held("network-visibility") && ask::held("folder-downloads"));
+        ask::release(|_| true);
+    }
+
+    #[test]
+    fn knows_the_folders_macos_asks_about() {
+        let at = |p: &str| protected_in(Path::new("/Users/sam"), Path::new(p));
+        assert_eq!(at("/Users/sam/Downloads"), Some("folder-downloads"));
+        assert_eq!(at("/Users/sam/Documents/code/app"), Some("folder-documents"));
+        assert_eq!(at("/Users/sam/Downloads-old/app"), None);
+        assert_eq!(at("/Users/sam/code/Downloads"), None);
+        assert_eq!(at("/Users/sam"), None);
+        assert_eq!(at("/Users/kim/Downloads"), None);
+    }
+
+    #[test]
+    fn tells_a_development_build_from_the_release() {
+        let dir = tempfile::tempdir().unwrap();
+        let contents = dir.path().join("A.app/Contents");
+        std::fs::create_dir_all(&contents).unwrap();
+        let suffix = |id: &str| {
+            let plist = format!("<key>CFBundleIdentifier</key>\n\t<string>{id}</string>");
+            std::fs::write(contents.join("Info.plist"), plist).unwrap();
+            build_suffix(contents.join("MacOS/A").to_str().unwrap())
+        };
+        assert_eq!(suffix(RELEASE), "");
+        assert_eq!(suffix("com.nekkoagent.desktop.dev"), " (com.nekkoagent.desktop.dev)");
+        assert_eq!(build_suffix(""), "");
     }
 
     #[test]

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { queueCapture } from './captureQueue.js';
 import { usePreview } from './usePreview.js';
 import { isServableHtml, type LibraryPreviewRequest, type HtmlPreviewServed } from '@nekko-agent/shared';
 import type { ArtifactKind } from '../../artifactsIndex.js';
@@ -81,15 +82,16 @@ function Preview({ kind, path, ext, revision, enabled, thumbnailData: fallback, 
   useEffect(() => {
     if (!offlineCopy || !seen || !html || !checked || picture || !window.nekko.libraryThumbCapture) return;
     let live = true;
-    void window.nekko.serveHtmlPreview!(path, { internet: false }).then(async (s) => {
+    const cancel = queueCapture(async () => {
+      const s = await window.nekko.serveHtmlPreview!(path, { internet: false });
       if (!s?.url) return;
       try {
         if (!live) return;
         const png = await captureAndStoreHtmlThumbnail(path, revision, s.url);
         if (live && png) setPicture(png);
       } finally { await window.nekko.releaseHtmlPreview?.(s.id); }
-    }).catch(() => {});
-    return () => { live = false; };
+    });
+    return () => { live = false; cancel(); };
   }, [offlineCopy, seen, html, checked, picture, path, revision]);
 
   useEffect(() => {
@@ -129,18 +131,20 @@ function Preview({ kind, path, ext, revision, enabled, thumbnailData: fallback, 
   useEffect(() => {
     if (!loaded || !needsFrame || !served) return;
     let live = true;
+    let cancel: (() => void) | undefined;
     const timer = setTimeout(() => {
       setReady(true);
       // Decode the still before taking the settled frame away.
-      void captureAndStoreHtmlThumbnail(path, revision, served.url).then(async (png) => {
+      cancel = queueCapture(async () => {
+        const png = await captureAndStoreHtmlThumbnail(path, revision, served.url);
         if (!png || !live) return;
         const image = new Image();
         image.src = png;
         await image.decode();
         if (live) setPicture(png);
-      }).catch(() => {});
+      });
     }, SETTLE_MS);
-    return () => { live = false; clearTimeout(timer); };
+    return () => { live = false; cancel?.(); clearTimeout(timer); };
   }, [loaded, needsFrame, served, path, revision]);
 
   const pictureUrl = !enabled ? null : local ? picture : rasterThumbnail(thumbnailData);
